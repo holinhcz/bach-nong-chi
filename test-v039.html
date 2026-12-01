@@ -1130,12 +1130,12 @@ function vnPhotoGround39(material,grass,soil){
    shader.uniforms.vnGrass={value:gd};shader.uniforms.vnSoil={value:sd};
    shader.fragmentShader='uniform sampler2D vnGrass;\nuniform sampler2D vnSoil;\n'+shader.fragmentShader;
    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`
-    vec4 layout=texture2D(map,vMapUv);
-    float road=smoothstep(-.015,.095,layout.r-layout.g);
+    vec4 terrainMask=texture2D(map,vMapUv);
+    float road=smoothstep(-.015,.095,terrainMask.r-terrainMask.g);
     vec2 uvTile=vMapUv*vec2(72.,64.);
     vec3 grassColor=texture2D(vnGrass,uvTile).rgb;
     vec3 soilColor=texture2D(vnSoil,uvTile*.68).rgb;
-    vec3 macroColor=mix(vec3(.75),vec3(1.15),clamp(dot(layout.rgb,vec3(.299,.587,.114))*3.,0.,1.));
+    vec3 macroColor=mix(vec3(.75),vec3(1.15),clamp(dot(terrainMask.rgb,vec3(.299,.587,.114))*3.,0.,1.));
     diffuseColor.rgb*=mix(grassColor,soilColor,road)*macroColor;
    `);
  };
