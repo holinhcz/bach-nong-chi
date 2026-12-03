@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e5e7da">
+<title>Nam nông dân Nam Bộ · Nông Bách Chí</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#293024;background:#e5e7da}*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+header,footer{position:fixed;z-index:1;left:clamp(14px,4vw,48px);right:clamp(14px,4vw,48px);pointer-events:none}
+header{top:max(17px,env(safe-area-inset-top))}footer{bottom:max(18px,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+h1{font:500 clamp(31px,5.5vw,64px)/.98 Georgia,serif;letter-spacing:-.040em;margin:.29em 0 .25em}.eyebrow{font-weight:750;font-size:10px;letter-spacing:.25em;text-transform:uppercase;color:#495641}
+p{margin:.2rem 0;font-size:13px;color:#495343}.actions{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}
+button,a{font:660 12px system-ui;color:#293329;background:#f6f7ef;border:1px solid #a1aa94;border-radius:22px;text-decoration:none;padding:9px 13px;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true],button:hover,a:hover{background:#3b4d35;color:#fff}button:disabled{opacity:.5;cursor:default}#state[data-error=true]{color:#8d3329}
+@media(max-width:570px){footer{gap:5px}button,a{min-height:41px;padding:9px 11px}p{font-size:12px}}
+</style>
+</head>
+<body>
+<main id="scene" aria-label="Khung xem nhân vật 3D xoay 360 độ"></main>
+<header><div class="eyebrow">Nông Bách Chí · Nhân vật 01</div><h1>Nam nông dân Nam Bộ</h1><p id="state" role="status">Đang tải mô hình 3D…</p></header>
+<footer><p>Kéo để xoay · Chụm hai ngón hoặc cuộn để zoom</p><div class="actions">
+<button id="spin" type="button" aria-pressed="false" disabled>Tự xoay</button><button id="face" type="button" aria-pressed="false" disabled>Cận mặt</button><button id="reset" type="button" disabled>Toàn thân</button><a download href="./nam-nong-dan.glb">Tải GLB</a>
+</div></footer>
+<script>
+window.nbcError=function(t){const s=document.querySelector('#state');s.dataset.error='true';s.textContent=t;};
+setTimeout(()=>{if(!document.querySelector('canvas'))nbcError('Không tải được khung xem. Bạn vẫn có thể tải GLB.');},12000);
+</script>
+<script type="module">
+import { T, OrbitControls, GLTFLoader } from '../nha-tranh-glb/viewer-three.js';
+const mount=document.querySelector('#scene'),state=document.querySelector('#state');
+const spin=document.querySelector('#spin'),face=document.querySelector('#face'),reset=document.querySelector('#reset');
+const scene=new T.Scene();scene.background=new T.Color('#e5e7da');
+const cam=new T.PerspectiveCamera(34,1,.018,50);
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+catch(e){nbcError('Không mở được WebGL. Bạn vẫn có thể tải GLB.');throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.55));renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+mount.append(renderer.domElement);renderer.domElement.setAttribute('aria-label','Nam nông dân 3D');
+scene.add(new T.HemisphereLight('#fff1dc','#889788',2.03));
+const key=new T.DirectionalLight('#fff2dc',2.17);key.position.set(-3.1,5,4.5);key.castShadow=true;key.shadow.mapSize.set(1024,1024);key.shadow.normalBias=.007; key.shadow.bias=-.00012;
+Object.assign(key.shadow.camera,{left:-1.35,right:1.35,top:1.5,bottom:-1.5,near:.1,far:12});key.target.position.y=.65;
+scene.add(key,key.target);
+const fill=new T.DirectionalLight('#d4e4ff',.62);fill.position.set(2,3,-3);scene.add(fill);
+const ground=new T.Mesh(new T.PlaneGeometry(90,90),new T.ShadowMaterial({opacity:.20}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const c=new OrbitControls(cam,renderer.domElement);c.enablePan=false;c.enableDamping=true;c.autoRotateSpeed=.70;c.minDistance=.31;c.maxDistance=10;c.maxPolarAngle=Math.PI*.515;
+let dirty=true;
+function stop(){c.autoRotate=false;spin.setAttribute('aria-pressed','false');}
+function view(detail=false) {
+ stop();const tight=cam.aspect<.78;
+ if(detail){c.target.set(0,1.498,.045);cam.position.set(tight?.14:.12,1.53,tight?1.25:.92);}
+ else {c.target.set(0,.83,0);cam.position.set(tight?.87:.82,tight?1.20:1.19,tight?3.9:3.35);}
+ c.update();dirty=true;face.setAttribute('aria-pressed',String(detail));
+}
+function resize(){cam.aspect=mount.clientWidth/mount.clientHeight;cam.updateProjectionMatrix();renderer.setSize(mount.clientWidth,mount.clientHeight,false);dirty=true;}
+resize();view();
+addEventListener('resize',()=>{resize();view(face.getAttribute('aria-pressed')==='true');});
+c.addEventListener('start',stop);c.addEventListener('change',()=>{dirty=true;});
+spin.onclick=()=>{c.autoRotate=!c.autoRotate;spin.setAttribute('aria-pressed',String(c.autoRotate));};
+face.onclick=()=>view(true);reset.onclick=()=>view(false);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();nbcError('Khung 3D bị gián đoạn. Hãy tải lại trang.');});
+new GLTFLoader().load('./nam-nong-dan.glb',({scene:model})=>{
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+ scene.add(model);renderer.shadowMap.needsUpdate=true;dirty=true;
+ state.textContent='Áo bà ba · Khăn rằn · Quần xắn gối';state.dataset.ready='true';
+ for(const btn of [spin,face,reset])btn.disabled=false;
+},undefined,()=>nbcError('Không tải được mô hình GLB. Hãy thử tải lại trang.'));
+renderer.setAnimationLoop(()=>{c.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
+</script>
+</body>
+</html>
