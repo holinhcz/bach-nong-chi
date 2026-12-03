@@ -16,3 +16,8 @@ Bản V2: mái tranh dày có sợi nhỏ và bề mặt mờ; vân tre/phên đ
 Tầng trên rộng 4,50 m so với 5,42 m của tầng dưới, mặt trước lùi gần 0,9 m. Hiên dưới có mái thấp riêng, tầng trên có ban công. Thang sát hông, đầu thang lên chiếu nghỉ bằng bề rộng thang và mở thông vào hành lang. Mái chính gồm các lớp tranh dày mỏng và mép rủ so le. Nút **So V2** giữ góc xem và chế độ sáng.
 - `nha-tre-hai-tang-v3.glb`: phiên bản V3 xem 360°.
 - `nha-tre-hai-tang-v3.blend`: file V3 với vật liệu đóng gói.
+
+## V4
+Bù dải sàn lầu bên trái đến xà biên, có lớp lót liên tục dưới ván và đà viền kín đầu vách dưới. Hai cửa chính dùng hai cánh ghép ván mở vào trong, không quét ra ban công. Mười ô cửa sổ có khung, bậu và hai cánh chớp lắp theo bề rộng thông thủy từng ô. Cánh ở tư thế tĩnh để duyệt; chưa gắn hoạt ảnh đóng mở. Chọn **Sàn trái**, **Cửa** và **So V3** trên trang xem.
+- `nha-tre-hai-tang-v4.glb`: phiên bản V4 xem 360°.
+- `nha-tre-hai-tang-v4.blend`: file V4 với vật liệu đóng gói.

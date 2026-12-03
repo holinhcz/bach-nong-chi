@@ -1,1 +1,1 @@
-{"floors": 2, "steps": 14, "height": 6.781, "upper_setback_m": 0.894, "upper_width_m": 4.5, "lower_width_m": 5.42, "landing_width_m": 1.13, "width": 7.293, "triangles": 342446}
+{"floors": 2, "steps": 14, "doors": 2, "windows": 10, "left_deck_sealed": true, "height": 6.771, "upper_setback_m": 0.894, "upper_width_m": 4.5, "lower_width_m": 5.42, "landing_width_m": 1.13, "width": 7.248, "triangles": 313482}

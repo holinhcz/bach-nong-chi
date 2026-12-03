@@ -128,7 +128,18 @@ boards(-2.82,2.83,-3.24,2.22,deck0)
 # The upper room is narrower and sits behind the open front balcony.
 # Its posts bear on transfer beams running to the lower main frame.
 joist(2.597,-2.76,2.91,-2.27,2.14)
-boards(-2.48,2.95,-2.34,2.18,deck1)
+boards(-2.790,2.95,-2.34,2.18,deck1)
+# The left wall at x=-2.67 must terminate under the floor, not outside it.
+# A continuous subfloor covers the gaps between individual plank meshes.
+box(F,(.08,-.080,2.704),(5.746,4.520,.027),color('827158'))
+# Close the floor band between lower wall head and upper deck. The exposed
+# left edge now has a rim joist below it and a continuous fascia in front.
+box(F,(-2.700,-.021,2.697),(.150,4.207,.113),color('8f7c5e'))
+box(F,(.090,2.075,2.697),(5.415,.079,.113),color('8c795a'))
+bamboo((-2.75,-2.271,2.577),(-2.75,2.136,2.577),.086,F)
+for y in [-2.10,-.05,2.07]:
+ bamboo((-2.72,y,2.470),(-2.72,y,2.635),.093)
+ wrap((-2.72,y,2.596),.097,3)
 boards(2.96,4.09,1.10,1.84,deck1)
 for y in [-1.20,2.06]:
  bamboo((-2.76,y,2.62),(2.94,y,2.62),.116,F)
@@ -191,62 +202,99 @@ def wall(origin,ux,normal,w,low,high,openings):
    if z2-z1>.035:pane(o+u*l+Z*z1,u,Z,normal,r-l,z2-z1)
  for z in [low+.025,high-.022]:
   bamboo(o+Z*z,o+u*w+Z*z,.048,H)
- for a,b,z0,z1 in openings:
-  for k in [a,b]:
-   bamboo(o+u*k+Z*z0+normal*.018,o+u*k+Z*z1+normal*.018,.054,H)
-  for z in [z0,z1]:bamboo(o+u*a+Z*z+normal*.010,o+u*b+Z*z+normal*.010,.046,H)
- for l in breaks[1:-1]:
-  # Uprights outside window apertures continue the rhythm of the woven coaming.
-  for a,b,z0,z1 in openings:
-   if abs(l-a)<1e-5 or abs(l-b)<1e-5:
-    for zz,yy in [(low,z0),(z1,high)]:
-     if yy-zz>.05:bamboo(o+u*l+Z*zz,o+u*l+Z*yy,.035,H)
-    break
-def shutter(a,U,n,ww,hh,opening):
- a=vec(a);U=vec(U);n=vec(n)
- d=(U*cos(opening)+n*sin(opening)).normalized();s=d.cross(Z)
- p=a+d*ww
- for j in range(8):
-  z=hh*(j+.5)/8
-  plank(a+Z*z,p+Z*z,hh*.104,.043,R.choice(bam),H)
- for k in (a,p):bamboo(k,k+Z*hh,.032,H)
- for z in (.021,hh-.018):bamboo(a+Z*z,p+Z*z,.030,H)
-# Lower frontage has a broad entrance and one wide front shutter; the
-# narrower upper room has its own asymmetrical façade and access.
-def front(y,left,width,low,high,upper):
- if upper:
-  door=(.98,2.10,low+.038,low+1.90)
-  wins=[(2.91,3.90,low+.97,low+1.67)]
+# Door and window leaves are cut from the actual clear frame dimensions
+# rather than using independent guessed dimensions for the openings.
+door_checks=[];win_checks=[]
+def obox(batch,c,axes,size,co):
+ X,Y,U=map(vec,axes);p=vec(c);x,y,z=[t*.5 for t in size]
+ corners=[(-x,-y,-z),(x,-y,-z),(x,y,-z),(-x,y,-z),(-x,-y,z),(x,-y,z),(x,y,z),(-x,y,z)]
+ ids=[batch.vertex(p+X*a+Y*b+U*d,mult(co,1.04 if d>0 else .93)) for a,b,d in corners]
+ flatfaces.setdefault(batch,set()).update(range(len(batch.f),len(batch.f)+6))
+ for inds in [(0,3,2,1),(0,1,5,4),(1,2,6,5),(2,3,7,6),(3,0,4,7),(4,5,6,7)]:
+  batch.face(*(ids[i] for i in inds))
+jambColor=color('816f54');hingeColor=color('534e44');peg=color('685a48')
+warmBoards=pal('9d896a','a39272','8a785d','a18d72','978063','a38f72')
+def fitted_opening(o,U,N,r,kind,left_deg,right_deg,story):
+ o,U,N=map(vec,(o,U,N))
+ a,b,z0,z1=r;w=b-a;hh=z1-z0;mid=(a+b)*.5
+ J=.068 if kind=='door' else .057
+ inset=.069 if kind=='door' else .059
+ base=.037 if kind=='door' else .048
+ clear_bottom=z0+base;clear_top=z1-.053
+ leafh=clear_top-clear_bottom-.018
+ leafw=(w-2*inset-.016)*.5
+ assert leafw>0 and leafh>.45
+ assert 0<w-2*inset-2*leafw<.02
+ assert 0<clear_top-(clear_bottom+leafh)<.025
+ for x in [a+J*.49,b-J*.49]:
+  obox(H,o+U*x+Z*(z0+hh*.50)+N*.009,(U,N,Z),(J,.104,hh),jambColor)
+ obox(H,o+U*mid+Z*(z1-.031)+N*.008,(U,N,Z),(w,.108,.062),jambColor)
+ if kind=='door':
+  obox(H,o+U*mid+Z*(z0+.015)+N*.008,(U,N,Z),(w,.146,.030),jambColor)
  else:
-  door=(2.12,3.40,low+.044,low+1.98)
-  wins=[(.51,1.50,low+.81,low+1.73),(4.10,4.88,low+.95,low+1.65)]
- wall((left,y,0),(1,0,0),(0,-1,0),width,low,high,[door,*wins])
- for a,b,lo,hi in wins:
-  pane(Vector((left+a,y+.019,lo)),Vector((1,0,0)),Z,Vector((0,-1,0)),b-a,.13)
-  shutter((left+a,y-.041,lo+.140),(1,0,0),(0,-1,0),(b-a)*.45,hi-lo-.15,R.uniform(.46,.77))
-  shutter((left+b,y-.041,lo+.140),(-1,0,0),(0,-1,0),(b-a)*.45,hi-lo-.15,R.uniform(.73,1.12))
- a,b,lo,hi=door
- shutter((left+a,y-.044,lo+.018),(1,0,0),(0,-1,0),.525 if upper else .59,hi-lo-.063,1.23)
- if not upper:shutter((left+b,y-.044,lo+.018),(-1,0,0),(0,-1,0),.59,hi-lo-.063,1.09)
-front(-2.082,-2.71,5.42,.281,2.64,False)
-front(-1.188,-2.25,4.50,2.80,5.07,True)
-# The smaller upstairs box is supported by the broad ground-floor frame.
-for side in [-1,1]:
- x=side*2.67
- wall((x,-2.08,0),(0,1,0),(side,0,0),4.16,.281,2.64,[(1.42,2.43,1.18,2.10)])
- shutter((x+side*.024,-.66,1.185),(0,1,0),(side,0,0),.47,.895,.64)
- shutter((x+side*.024,.35,1.185),(0,-1,0),(side,0,0),.47,.895,.87)
- x=side*2.225
- upperSide=[(1.20,2.20,3.67,4.61)] if side<0 else [(1.66,2.53,3.68,4.55)]
- wall((x,-1.187,0),(0,1,0),(side,0,0),3.241,2.80,5.07,upperSide)
- for a,b,lo,hi in upperSide:
-  shutter((x+side*.023,-1.187+a,lo+.03),(0,1,0),(side,0,0),(b-a)*.45,hi-lo-.054,.54 if side<0 else .48)
-  shutter((x+side*.023,-1.187+b,lo+.03),(0,-1,0),(side,0,0),(b-a)*.45,hi-lo-.054,.83)
-wall((-2.68,2.08,0),(1,0,0),(0,1,0),5.36,.281,2.64,[(1.13,2.13,1.11,2.10),(3.36,4.31,1.16,2.11)])
-for x in [-1.55,.68]:shutter((x,2.105,1.17),(1,0,0),(0,1,0),.92,.89,.13)
-wall((-2.22,2.051,0),(1,0,0),(0,1,0),4.44,2.80,5.07,[(1.56,2.71,3.83,4.66)])
-shutter((-.66,2.069,3.84),(1,0,0),(0,1,0),.55,.79,.64)
-shutter((.49,2.069,3.84),(-1,0,0),(0,1,0),.55,.79,.74)
+  obox(H,o+U*mid+Z*(z0+.025)+N*.019,(U,N,Z),(w+.046,.156,.051),jambColor)
+ for k,(sg,x,degs) in enumerate(((1,a+inset,left_deg),(-1,b-inset,right_deg))):
+  A=math.radians(degs)
+  # Positive angles open out in window frames; doors open in so they
+  # don't obstruct the front landing. Both leaf ends start at their hinges.
+  d=U*(sg*cos(A))+N*sin(A)*(1 if kind=='window' else -1)
+  n=-U*(sg*sin(A))*(1 if kind=='window' else -1)+N*cos(A)
+  P=o+U*x+Z*(clear_bottom+.008)+N*(.019 if kind=='window' else -.025)
+  def part(l,v,z,w,h,thick,co):
+   obox(H,P+d*l+n*v+Z*z,(d,n,Z),(w,thick,h),co)
+  w0=.041 if kind=='door' else .031
+  for lx in [w0*.5,leafw-w0*.5]:part(lx,0,leafh*.5,w0,leafh,.045,jambColor)
+  for z in [w0*.5,leafh-w0*.5]:part(leafw*.5,0,z,leafw,w0,.044,jambColor)
+  for q in [.20,.79]:
+   pos=P+Z*(leafh*q)+n*.026
+   tube(TIE,[pos-Z*.038,pos+Z*.038],[.012,.012],hingeColor,peg,8)
+   obox(TIE,pos+n*.004+d*.033,(d,n,Z),(.058,.015,.043),hingeColor)
+  if kind=='door':
+   span=leafw-2*w0;ncol=8
+   for j in range(ncol):
+    l=w0+span*(j+.5)/ncol
+    part(l,.001,leafh*.5,span/ncol-.0028,leafh-2*w0,.025,warmBoards[(j+k+story)%len(warmBoards)])
+   # Horizontal ledges on panel backs and a small wooden handle at the edge.
+   for zz in [leafh*.25,leafh*.70]:
+    part(leafw*.5,-.026,zz,leafw-.03,.052,.030,jambColor)
+   part(leafw-.074,.031,leafh*.51,.028,.087,.028,peg)
+   base=P+d*(leafw-.074)+Z*(leafh*.51)+n*.052
+   tube(TIE,[base-Z*.043,base,base+Z*.043],[.010,.013,.010],hingeColor,peg,7)
+   expected=n.dot(N);assert expected>0
+   assert (d.dot(N)<-.23)
+   door_checks.append((story,round(leafw,3),round(leafh,3),degs))
+  else:
+   clear=leafh-2*w0;count=max(5,int(round(clear/.071)))
+   step=clear/count
+   # Overlapping pitched slats, fitted within the four frame rails.
+   ang=.379;vis=n*cos(ang)+Z*sin(ang);vert=Z*cos(ang)-n*sin(ang)
+   for j in range(count):
+    pos=P+d*(leafw*.50)+Z*(w0+step*(j+.5))
+    obox(H,pos,(d,vis,vert),(leafw-2*w0+.009,.048,step*.98),warmBoards[(j//3+k)%len(warmBoards)])
+   win_checks.append((story,round(leafw,3),count,degs))
+def fitted_wall(origin,U,N,w,low,high,ops,story):
+ wall(origin,U,N,w,low,high,[x[1] for x in ops])
+ for kind,r,angleL,angleR in ops:fitted_opening(origin,U,N,r,kind,angleL,angleR,story)
+# A solid split entrance door is not made from the same louvers as a window.
+fitted_wall((-2.71,-2.082,0),(1,0,0),(0,-1,0),5.42,.281,2.64,[
+ ('door',(2.12,3.40,.325,2.261),58,74),
+ ('window',(.51,1.50,1.091,2.011),49,34),
+ ('window',(4.10,4.88,1.231,1.931),25,49)],1)
+fitted_wall((-2.25,-1.188,0),(1,0,0),(0,-1,0),4.50,2.8,5.07,[
+ ('door',(.98,2.10,2.838,4.70),57,72),
+ ('window',(2.91,3.90,3.77,4.47),35,48)],2)
+for s in [-1,1]:
+ fitted_wall((s*2.67,-2.08,0),(0,1,0),(s,0,0),4.16,.281,2.64,[
+  ('window',(1.42,2.43,1.18,2.10),36,52 if s<0 else 30)],1)
+ fitted_wall((s*2.225,-1.187,0),(0,1,0),(s,0,0),3.241,2.80,5.07,[
+  ('window',(1.20,2.20,3.67,4.61) if s<0 else (1.66,2.53,3.68,4.55),52 if s<0 else 27,37)],2)
+fitted_wall((-2.68,2.08,0),(1,0,0),(0,1,0),5.36,.281,2.64,[
+ ('window',(1.13,2.13,1.11,2.10),32,41),
+ ('window',(3.36,4.31,1.16,2.11),24,36)],1)
+fitted_wall((-2.22,2.051,0),(1,0,0),(0,1,0),4.44,2.80,5.07,[
+ ('window',(1.56,2.71,3.83,4.66),41,30)],2)
+assert len(door_checks)==4 and len(win_checks)==20
+print('DOOR FIT',door_checks,'WINDOW LEAVES',len(win_checks))
 # Front balcony railing, right gallery and the landing with an open stair mouth.
 def rail(a,b,z,step=.25):
  a=vec((*a,z));b=vec((*b,z));l=(b-a).length
@@ -256,8 +304,9 @@ def rail(a,b,z,step=.25):
   t=i/num;p=a.lerp(b,t);r=.052 if i in (0,num) else .026
   bamboo(p,p+Z*(.935 if i in (0,num) else .914),r,H)
   if i in (0,num):wrap(p+Z*.886,r+.005,2)
-rail((-2.42,-2.27),(2.89,-2.27),deck1,.288)
-rail((-2.42,-2.27),(-2.42,-1.16),deck1,.24)
+rail((-2.72,-2.27),(2.89,-2.27),deck1,.288)
+rail((-2.72,-2.27),(-2.72,2.07),deck1,.25)
+rail((-2.72,2.07),(-2.24,2.07),deck1,.239)
 rail((2.90,-2.27),(2.90,1.075),deck1,.266)
 rail((2.91,1.835),(4.04,1.835),deck1,.25)
 rail((4.03,1.105),(4.03,1.835),deck1,.25)
@@ -488,12 +537,12 @@ def applygrain(o,kind):
  ls.new(mult0.outputs[0],bsdf.inputs['Base Color'])
  tex_bind.append((ls,bsdf,image,mult0))
 for ob,kind in zip(objs,['wood','wood','mat','wood','roof','roof','wood','clay']):applygrain(ob,kind)
-bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v3.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v4.blend'),compress=True)
 for ll,bs,im,mul in tex_bind:ll.new(im.outputs['Color'],bs.inputs['Base Color'])
-bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v3-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v4-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 for ll,bs,im,mul in tex_bind:ll.new(mul.outputs[0],bs.inputs['Base Color'])
 pts=[v.co for o in objs for v in o.data.vertices]
-meta={'floors':2,'steps':14,'height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.50,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
+meta={'floors':2,'steps':14,'doors':len(door_checks)//2,'windows':len(win_checks)//2,'left_deck_sealed':True,'height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.50,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
 (D/'asset.json').write_text(json.dumps(meta,ensure_ascii=False));print('NHA',meta)
 if '--preview' in sys.argv:
  s.render.engine='CYCLES';s.cycles.samples=24;s.cycles.use_denoising=False;s.render.film_transparent=True
@@ -502,6 +551,6 @@ if '--preview' in sys.argv:
  def aim(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
  for loc,power,size,col in [((-6,-8,12),1700,8,(1,.94,.80)),((8,-5,7),950,7,(.85,.91,1)),((2,7,10),1080,6,(1,.95,.83))]:
   bpy.ops.object.light_add(type='AREA',location=loc);a=bpy.context.object;a.data.energy=power;a.data.shape='DISK';a.data.size=size;a.data.color=col;aim(a,(0,0,3.25))
- for tag,loc,tar,scale in [('chinh',(10,-15,8.3),(.39,-.05,3.15),11.54),('sau',(-10,13,8.1),(.35,0,3.16),11.54),('can',(10,-11,5.20),(1.12,-1.45,2.47),8.10)]:
+ for tag,loc,tar,scale in [('chinh',(-8.4,-14,7.72),(.45,-.12,3.15),11.15),('sau',(-11.5,9.4,7.2),(.23,.11,3.11),10.9),('can',(-1.53,-12,5.61),(-.28,-1.19,3.20),6.55)]:
   bpy.ops.object.camera_add(location=loc);c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=scale;aim(c,tar);s.camera=c
   s.render.filepath=str(D/f'nha-{tag}.png');bpy.ops.render.render(write_still=True)
