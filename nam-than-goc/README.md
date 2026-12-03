@@ -1,10 +1,14 @@
 # Thân nam · Nông Bách Chí
 
-[Xem 360°](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/) · [Tải GLB](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v3.glb) · [Tải Blender](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v3.blend)
+[Xem 360°](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/) · [Tải GLB](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v4.glb) · [Tải Blender](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v4.blend)
 
 Bản nặn thân nam từ mẫu nam trước đó, chỉ để duyệt hình thể. Không tóc, trang phục, phụ kiện hay rig. Giữ nguyên mẫu nam mặc áo ở trang cũ. Chất liệu đất nặn, vùng chậu giản lược dạng ma-nơ-canh.
 
 Thân gồm một lưới liền từ đầu tới chân (13.380 đỉnh trong Blender); hai mắt là hình học riêng. Đã kiểm tra không có cạnh hở dưới vùng cổ. Chiều cao 1,68 m; khoảng 7,4 chiều dài đầu theo mốc của mẫu này. Các mốc là điểm dựng của nhân vật, không phải kích thước chung cho mọi người. Đổi **Trước**, **Ngang**, **Sau**, **Góc ¾** để duyệt. **Lưới** hiện lưới tam giác của GLB; file Blender giữ topology gốc để nặn tiếp.
+
+## Mẫu nặn 04
+
+Nắn lại khối từ cơ vai xuống đầu bắp tay thay vì chỉ bồi giữa bắp. Tăng thể tích phía ngoài và theo chiều sâu ngay dưới vai, giữ hõm nách và thu dần về khuỷu. Dùng **Cận vai ¾**, **Cận vai trước** và **So V3** để đối chiếu cùng góc. V1–V3 vẫn có thể mở bằng `?v=1`, `?v=2`, `?v=3`.
 
 ## Mẫu nặn 03
 

@@ -228,6 +228,38 @@ for i,(x,y,z) in enumerate(P.copy()):
  depth=smooth(1.105,1.161,y)*(1-smooth(1.265,1.319,y))
  P[i,2]=z-(z-.019)*.066*depth*arm
 
+# Rebuild the upper shoulder-to-arm transition, not just the middle biceps.
+# The broad envelope fills the tapers around the deltoid insertion while the
+# inner correction stays on the upper arm side of the axillary fold.
+baseline=P.copy()
+delta=np.zeros_like(P)
+mask=np.zeros(len(P))
+for i,(x,y,z) in enumerate(baseline):
+ a=abs(x);sg=1 if x>=0 else -1
+ raw=abs(V[i,0])
+ start=smooth(1.082,1.161,y)
+ end=1-smooth(1.325,1.384,y)
+ envelope=M.exp(-((y-1.290)/(.066 if y>1.29 else .064))**2)*start*end
+ if envelope<.00001:continue
+ lateral=smooth(.174,.226,a)*smooth(.185,.225,raw)
+ # Shift the lateral outline, distributing volume around the front and back of
+ # the upper arm. Do not fill the rib cage-side center of the armpit.
+ wall=smooth(.202,.239,a)
+ inner=smooth(.209,.239,raw)*(1-smooth(.185,.222,a))
+ fold=M.exp(-((y-1.245)/.050)**2)*smooth(1.117,1.194,y)*(1-smooth(1.259,1.310,y))
+ delta[i,0]=sg*(envelope*lateral*(.0035+.0135*wall)-.0075*inner*fold)
+ davg=.012+.031*clamp((1.27-y)/.19)
+ polarization=M.tanh((z-davg)/.034)
+ delta[i,2]=.0075*envelope*lateral*polarization
+ mask[i]=start*end*smooth(.167,.22,raw)
+# Smooth the displacement field, not the surface: avoid shrinking the axilla.
+for _ in range(5):
+ update=delta.copy()
+ for i in np.flatnonzero(mask>.01):
+  update[i]+=(delta[list(adj0[i])].mean(axis=0)-delta[i])*.38*mask[i]
+ delta=update
+P+=delta
+
 model=obj('NAM_BODY — lưới thân nguyên khối',P,F,clay)
 # Keep the original topology editable and add no clothes, hair, hat, or accessories.
 # Eyeballs are independent anatomy so they can be rigged later.
@@ -266,7 +298,7 @@ landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
  'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
  'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
  'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
-(out/'moc-ty-le-v3.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+(out/'moc-ty-le-v4.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=1.0
 model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
@@ -276,9 +308,9 @@ bpy.context.scene.world=bpy.data.worlds.new('Studio')
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v3.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v4.blend'))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v3.glb'),export_format='GLB',use_selection=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v4.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
  sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100

@@ -21,7 +21,7 @@ button[aria-pressed=true],button:hover,a:hover{background:#4e5143;color:#fff}but
 <footer><p>Kéo để xoay · Chụm hai ngón hoặc cuộn để zoom</p><div class="controls">
 <button type="button" data-view="front" disabled>Trước</button><button type="button" data-view="side" disabled>Ngang</button>
 <button type="button" data-view="back" disabled>Sau</button><button type="button" data-view="three" disabled>Góc ¾</button>
-<button type="button" data-view="arms" disabled>Cận vai</button><button id="grid" type="button" aria-pressed="false" disabled>Lưới</button><button id="guide" type="button" aria-pressed="false" disabled>Mốc tỷ lệ</button>
+<button type="button" data-view="arms" disabled>Cận vai ¾</button><button type="button" data-view="armsFront" disabled>Cận vai trước</button><button id="grid" type="button" aria-pressed="false" disabled>Lưới</button><button id="guide" type="button" aria-pressed="false" disabled>Mốc tỷ lệ</button>
 <a id="glb" download href="./nam-than-goc.glb">Tải GLB</a><a id="blend" download href="./nam-than-goc.blend">Tải Blender</a><a href="?v=1" id="compare">Bản trước</a>
 </div></footer>
 <script>
@@ -32,14 +32,15 @@ setTimeout(()=>{if(!document.querySelector("canvas"))failBody("Không tải đư
 import { T, OrbitControls, GLTFLoader } from '../nha-tranh-glb/viewer-three.js';
 const scene=new T.Scene(), el=document.querySelector('#scene'),state=document.querySelector('#state');
 const query=new URLSearchParams(location.search);
-const v=['1','2'].includes(query.get('v'))?query.get('v'):'3';
+const v=['1','2','3','4'].includes(query.get('v'))?query.get('v'):(query.get('rev')==='16d59b53'?'3':'4');
 const suffix=v==='1'?'':'-v'+v;
 const base='./nam-than-goc'+suffix;
 const source='./moc-ty-le'+suffix+'.json';
 document.querySelector('#rev').textContent='0'+v;
 document.querySelector('#glb').href=base+'.glb';document.querySelector('#blend').href=base+'.blend';
 const compare=document.querySelector('#compare');
-compare.href=v==='3'?'?v=2':'?v=3';compare.textContent=v==='3'?'So V2':'Xem V3';
+const comparison={1:'4',2:'3',3:'4',4:'3'}[v];
+compare.textContent=v==='4'?'So V3':('Xem V'+comparison);
 const choices=[...document.querySelectorAll('[data-view]')],grid=document.querySelector('#grid'),guide=document.querySelector('#guide'),marks=document.querySelector('#marks');
 scene.background=new T.Color('#e7e3da');
 const camera=new T.OrthographicCamera(-1,1,1,-1,.025,40);
@@ -60,26 +61,28 @@ const ground=new T.Mesh(new T.PlaneGeometry(90,90),new T.ShadowMaterial({opacity
 ground.rotation.x=-Math.PI/2;ground.position.y=-.003;ground.receiveShadow=true;scene.add(ground);
 const c=new OrbitControls(camera,renderer.domElement);
 c.enablePan=false;c.enableDamping=true;c.minZoom=.72;c.maxZoom=4;c.maxPolarAngle=Math.PI*.54;
-let dirty=true,active=query.get('goc')==='vai'?'arms':'front',L=null,wire=null,on=false;
+let dirty=true,active=({'vai':'arms','vai-thang':'armsFront'})[query.get('goc')]??'front',L=null,wire=null,on=false;
 function resetMarks(){on=false;marks.replaceChildren();guide.setAttribute('aria-pressed','false');dirty=true;}
 function place(which){
  active=which;
  const dest=new URLSearchParams();
- if(v==='3')dest.set('v','2');
- if(which==='arms')dest.set('goc','vai');
+ dest.set('v',comparison);
+ const close=which==='arms'||which==='armsFront';
+ if(close)dest.set('goc',which==='armsFront'?'vai-thang':'vai');
  compare.href=dest.size?'?'+dest.toString():'./';
  if(which!=='front')resetMarks();camera.zoom=1;
  const h=el.clientHeight,w=el.clientWidth;
  const top=document.querySelector('header').getBoundingClientRect().bottom+12;
  const bottom=document.querySelector('footer').getBoundingClientRect().top-12;
- const frame=which==='arms'?(w<570?.99:.62):Math.max(2.03,1.73*h/Math.max(h*.38,bottom-top));const mid=(which==='arms'?1.215:.84)+(((top+bottom)/2-h/2)/h)*frame;
+ const frame=close?(w<570?.99:.62):Math.max(2.03,1.73*h/Math.max(h*.38,bottom-top));const mid=(close?1.215:.84)+(((top+bottom)/2-h/2)/h)*frame;
  camera.left=-frame*w/h/2;camera.right=-camera.left;camera.top=frame/2;camera.bottom=-camera.top;
  camera.updateProjectionMatrix();c.target.set(0,mid,.0);
  if(which==='front')camera.position.set(0,mid,4);
  if(which==='back')camera.position.set(0,mid,-4);
  if(which==='side')camera.position.set(4,mid,0);
  if(which==='three')camera.position.set(1.8,mid+.41,4);
- if(which==='arms')camera.position.set(1.05,mid-.12,4);
+ if(which==='arms')camera.position.set(1.65,mid,4);
+ if(which==='armsFront')camera.position.set(0,mid,4);
  for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.view===active));
  c.update();dirty=true;
 }
