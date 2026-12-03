@@ -1,0 +1,6 @@
+# Nhà tre tranh 2 tầng · Nông Bách Chí
+Mô hình kiến trúc 3D độc lập. Tầng dưới có hiên và gian trong, tầng trên có cửa ra ban công; thang 14 bậc ở hông lên chiếu nghỉ. Cột và lan can bằng tre có mắt đốt, vách phên đan, mái tranh lợp gối lớp, cửa chớp và dây buộc. Trang xem có góc cận ban công và cầu thang, nút ẩn phần mái tranh.
+- `nha-tre-hai-tang.glb`: mô hình xem 360°, nén tọa độ nhẹ để tải nhanh hơn; bản Blender giữ lưới nguồn.
+- `nha-tre-hai-tang.blend`: tệp Blender chỉnh sửa.
+- `build_nha_hai_tang.py`: tạo lại bằng Blender Python.
+- Đây là mô hình minh họa cho game, chưa ghép vào bản đồ.
