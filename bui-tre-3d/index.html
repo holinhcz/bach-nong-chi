@@ -1,0 +1,44 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Bụi tre 3D · Nông Bách Chí</title><style>
+:root{font:16px system-ui,sans-serif;color:#253420;background:#e9ede0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(16px,4vw,54px);right:clamp(16px,4vw,54px);pointer-events:none}header{top:clamp(14px,3vh,40px)}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-end;gap:8px}.kicker{font-size:10px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#465f3d}h1{font-family:Georgia,serif;font-size:clamp(37px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;margin:.15em 0}p{margin:0;font-size:13px;color:#50634a}footer p{padding-bottom:4px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:650 12px system-ui;color:#293e25;border:1px solid #b9c5ad;border-radius:18px;background:#f6f7ee;min-height:38px;padding:7px 12px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{color:white;background:#4a653c;border-color:#4a653c}button:disabled{opacity:.45}*:focus-visible{outline:2px solid #55763e;outline-offset:2px}@media(max-width:570px){header{top:16px}nav>*{min-height:39px;padding:7px 10px}p{font-size:12px}}
+</style></head><body>
+<main id="stage" aria-label="Mô hình bụi tre 3D có thể xoay"></main><header><div class="kicker">Nông Bách Chí · Thực vật 3D</div><h1>Bụi tre</h1><p id="state" role="status">Đang tải mô hình…</p></header>
+<footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn bụi</button><button data-k="leaf" disabled>Cành lá</button><button data-k="node" disabled>Gốc tre</button><a href="./bui-tre.glb" download>Tải GLB</a><a href="./bui-tre.blend" download>Tải Blender</a></nav></footer>
+<script type="module">
+import {T, OrbitControls, GLTFLoader} from '../nha-tranh-glb/viewer-three.js';
+const stage=document.querySelector('#stage'), state=document.querySelector('#state'),buttons=[...document.querySelectorAll('[data-k]')];
+const scene=new T.Scene();scene.background=new T.Color('#e9ede0');
+const cam=new T.OrthographicCamera(-1,1,1,-1,.01,50);
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+catch(e){state.textContent='Máy không mở được WebGL. Có thể tải GLB hoặc Blender.';throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+stage.append(renderer.domElement);renderer.domElement.setAttribute('aria-label','Xoay mô hình bụi tre');
+scene.add(new T.HemisphereLight('#f7f4df','#7e8f6c',1.63));
+for(const [x,y,z,p] of [[-4,7,5,2.22],[4,3,-3,1.22],[3,5,3,.71]]){
+ const light=new T.DirectionalLight('#fff4d9',p);light.position.set(x,y,z);scene.add(light);
+}
+const controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minZoom=.58;controls.maxZoom=7;
+let current='all',dirty=true,bounds=null;
+function frame(view){
+ current=view;const w=stage.clientWidth,h=stage.clientHeight;
+ const top=document.querySelector('header').getBoundingClientRect().bottom+14;
+ const bottom=document.querySelector('footer').getBoundingClientRect().top-10;
+ const height=bounds?bounds.max.y-bounds.min.y:4.22, center=bounds?.getCenter(new T.Vector3())??new T.Vector3(0,2.11,0);
+ let scale=Math.max((height+.16)*h/Math.max(h*.39,bottom-top),3.18*h/w),aim=center.clone(),vec=new T.Vector3(4.3,1.04,9);
+ if(view==='leaf'){scale=Math.max(2.70,3.14*h/w);aim.set(.02,height*.76,0);vec.set(5.1,.75,8);}
+ if(view==='node'){scale=Math.max(1.31,.86*h/w);aim.set(.0,height*.136,0);vec.set(3.6,.58,8);}
+ const yoff=(((top+bottom)/2-h/2)/h)*scale;
+ aim.y+=yoff;
+ cam.left=-scale*w/h/2;cam.right=-cam.left;cam.top=scale/2;cam.bottom=-cam.top;cam.zoom=1;cam.updateProjectionMatrix();
+ controls.target.copy(aim);cam.position.copy(aim).add(vec);controls.update();dirty=true;
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.k===view));
+}
+function size(){renderer.setSize(stage.clientWidth,stage.clientHeight,false);frame(current);}
+window.addEventListener('resize',size);controls.addEventListener('change',()=>{dirty=true});size();
+for(const b of buttons)b.onclick=()=>frame(b.dataset.k);
+new GLTFLoader().load('./bui-tre.glb',({scene:model})=>{
+ const box=new T.Box3().setFromObject(model);bounds=box;scene.add(model);for(const b of buttons)b.disabled=false;
+ state.textContent='Bảy thân chung gốc · Cành lá là lưới 3D';state.dataset.ready='true';size();
+},undefined,()=>{state.textContent='Không tải được mô hình. Dùng nút tải GLB để mở riêng.'});
+renderer.setAnimationLoop(()=>{controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
+</script></body></html>
