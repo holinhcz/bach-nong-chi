@@ -153,8 +153,8 @@ def pose(p):
  if y<1.055:q=relax_hand(q,s)
  blend=smooth(-.074,.071,np.dot(orig-E,unit(unit(E-A)+unit(W-E))))
  upper_t=smooth(.008,.061,q[0]-A[0])*(1-smooth(.148,.231,q[0]-A[0]))
- upper=place(q,FR1,.94-.098*upper_t)
- upper[0]+=.0105*upper_t
+ upper=place(q,FR1,.958+.033*upper_t)
+ upper[0]+=.0112*upper_t
  # Keep width changes off the palm. Twist the forearm gradually toward a neutral wrist.
  f=smooth(-.158,.035,np.dot(orig-W,unit(W-E)))
  lower=place(q,FR2,mix(.93,1,f))
@@ -172,7 +172,7 @@ def pose(p):
  res[1]+=.020*web
  # Preserve natural front and back folds, not a single flat vertical sheet.
  zfold=M.exp(-((z-.013)/.041)**2)
- res[0]-=s*.0065*web*zfold
+ res[0]-=s*.0042*web*zfold
  return res
 # Existing male head and proportions, sculpted as a single uncut resting body.
 def form(p):
@@ -210,6 +210,24 @@ low=points[:,1].min(); scale=1.68/(points[:,1].max()-low)
 def scaled(p):
  q=np.array(p)*scale;q[1]-=low*scale;return q
 P=np.array([scaled(p) for p in points])
+# The prior correction narrowed the upper arm in front view much more than in
+# depth. Restore the lateral cross-section above the elbow, not the axillary web.
+for i,(x,y,z) in enumerate(P.copy()):
+ a=abs(x);sg=1 if x>=0 else -1
+ wave=smooth(1.117,1.204,y)*(1-smooth(1.254,1.309,y))
+ limit=float(np.interp(y,[1.13,1.19,1.24,1.28,1.31],[.155,.157,.160,.153,.151]))
+ arm=smooth(limit+.006,limit+.017,a)*smooth(.174,.229,abs(V[i,0]))
+ if wave*arm<.0001:continue
+ xc=float(np.interp(y,[1.12,1.17,1.22,1.25,1.28,1.31],[.217,.213,.207,.202,.196,.191]))
+ dx=(a-xc)*.25*arm*wave
+ if dx<0:dx*=smooth(limit+.007,limit+.020,a)
+ profile=float(np.interp(y,[1.10,1.13,1.16,1.19,1.22,1.25,1.28,1.315],
+    [1,.96,.917,.973,1.068,1.085,1.038,1]))
+ P[i,0]=sg*(a+dx+(a+dx-xc)*(profile-1)*arm)
+ # The original deficit was in width, so avoid making the biceps too deep.
+ depth=smooth(1.105,1.161,y)*(1-smooth(1.265,1.319,y))
+ P[i,2]=z-(z-.019)*.066*depth*arm
+
 model=obj('NAM_BODY — lưới thân nguyên khối',P,F,clay)
 # Keep the original topology editable and add no clothes, hair, hat, or accessories.
 # Eyeballs are independent anatomy so they can be rigged later.
@@ -248,7 +266,7 @@ landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
  'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
  'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
  'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
-(out/'moc-ty-le-v2.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+(out/'moc-ty-le-v3.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=1.0
 model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
@@ -258,9 +276,9 @@ bpy.context.scene.world=bpy.data.worlds.new('Studio')
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v2.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v3.blend'))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v2.glb'),export_format='GLB',use_selection=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v3.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
  sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100
@@ -279,4 +297,5 @@ if '--preview' in sys.argv:
  render((0,5,.84),(0,0,.84),1.93,'back.png')
  render((2,-5,1.37),(0,0,.84),1.93,'three-quarter.png')
  render((1,-4,1.38),(.02,0,1.24),.59,'shoulder-front.png')
+ render((0,-4,1.24),(0,0,1.24),.60,'shoulder-straight.png')
  render((1,4,1.38),(.02,0,1.24),.59,'shoulder-back.png')

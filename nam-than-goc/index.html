@@ -31,14 +31,15 @@ setTimeout(()=>{if(!document.querySelector("canvas"))failBody("Không tải đư
 <script type="module">
 import { T, OrbitControls, GLTFLoader } from '../nha-tranh-glb/viewer-three.js';
 const scene=new T.Scene(), el=document.querySelector('#scene'),state=document.querySelector('#state');
-const previous=new URLSearchParams(location.search).get('v')==='1';
-const base=previous?'./nam-than-goc':'./nam-than-goc-v2';
-const source=previous?'./moc-ty-le.json':'./moc-ty-le-v2.json';
-document.querySelector('#rev').textContent=previous?'01':'02';
+const query=new URLSearchParams(location.search);
+const v=['1','2'].includes(query.get('v'))?query.get('v'):'3';
+const suffix=v==='1'?'':'-v'+v;
+const base='./nam-than-goc'+suffix;
+const source='./moc-ty-le'+suffix+'.json';
+document.querySelector('#rev').textContent='0'+v;
 document.querySelector('#glb').href=base+'.glb';document.querySelector('#blend').href=base+'.blend';
 const compare=document.querySelector('#compare');
-compare.href=previous?'./':'?v=1';compare.textContent=previous?'Bản mới':'Bản trước';
-
+compare.href=v==='3'?'?v=2':'?v=3';compare.textContent=v==='3'?'So V2':'Xem V3';
 const choices=[...document.querySelectorAll('[data-view]')],grid=document.querySelector('#grid'),guide=document.querySelector('#guide'),marks=document.querySelector('#marks');
 scene.background=new T.Color('#e7e3da');
 const camera=new T.OrthographicCamera(-1,1,1,-1,.025,40);
@@ -59,10 +60,15 @@ const ground=new T.Mesh(new T.PlaneGeometry(90,90),new T.ShadowMaterial({opacity
 ground.rotation.x=-Math.PI/2;ground.position.y=-.003;ground.receiveShadow=true;scene.add(ground);
 const c=new OrbitControls(camera,renderer.domElement);
 c.enablePan=false;c.enableDamping=true;c.minZoom=.72;c.maxZoom=4;c.maxPolarAngle=Math.PI*.54;
-let dirty=true,active='front',L=null,wire=null,on=false;
+let dirty=true,active=query.get('goc')==='vai'?'arms':'front',L=null,wire=null,on=false;
 function resetMarks(){on=false;marks.replaceChildren();guide.setAttribute('aria-pressed','false');dirty=true;}
 function place(which){
- active=which;if(which!=='front')resetMarks();camera.zoom=1;
+ active=which;
+ const dest=new URLSearchParams();
+ if(v==='3')dest.set('v','2');
+ if(which==='arms')dest.set('goc','vai');
+ compare.href=dest.size?'?'+dest.toString():'./';
+ if(which!=='front')resetMarks();camera.zoom=1;
  const h=el.clientHeight,w=el.clientWidth;
  const top=document.querySelector('header').getBoundingClientRect().bottom+12;
  const bottom=document.querySelector('footer').getBoundingClientRect().top-12;
@@ -108,7 +114,7 @@ new GLTFLoader().load(base+'.glb',({scene:model})=>{
   wire.renderOrder=4;wire.visible=false;body.add(wire);grid.disabled=false;
  }
  scene.add(model);renderer.shadowMap.needsUpdate=true;
- state.textContent=previous?'Bản gốc · Cao 1,68 m':'Đã sửa vai và hõm nách · Cao 1,68 m';state.dataset.ready='true';
+ state.textContent=v==='3'?'Nắn lại khối bắp tay trên · Cao 1,68 m':v==='2'?'Mẫu 02 để đối chiếu':'Bản gốc · Cao 1,68 m';state.dataset.ready='true';
  for(const b of choices)b.disabled=false;if(L)guide.disabled=false;resize();
 },undefined,()=>failBody('Không tải được lưới thân. Hãy thử tải lại trang.'));
 renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();failBody('Khung 3D bị gián đoạn. Hãy tải lại trang.');});
