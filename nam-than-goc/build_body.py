@@ -1,0 +1,251 @@
+"""Blender batch generator. Input asset provenance: MakeHuman core CC0. See README."""
+import sys, math as M, random, json, os
+from pathlib import Path
+from collections import Counter, defaultdict
+from mathutils import Vector, Quaternion
+from mathutils.bvhtree import BVHTree
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from source import load, np
+import bpy
+D=Path(__file__).resolve().parent
+out=D/'out';out.mkdir(exist_ok=True)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+R=random.Random(740)
+def clamp(x,a=0,b=1):return min(b,max(a,x))
+def mix(a,b,t):return a*(1-t)+b*t
+def smooth(a,b,x):
+ t=clamp((x-a)/(b-a));return t*t*(3-2*t)
+def linear(c):
+ vals=[int(c[i:i+2],16)/255 for i in range(0,6,2)]
+ return tuple(q/12.92 if q<=.04045 else ((q+.055)/1.055)**2.4 for q in vals)
+def ccol(colors, x):
+ return tuple(float(mix(a,b,clamp(x))) for a,b in zip(*map(linear,colors)))
+def mat(name,color='ffffff',rough=.87,attr=False,double=False):
+ m=bpy.data.materials.new(name);m.diffuse_color=(*linear(color),1);m.use_nodes=True
+ bsdf=m.node_tree.nodes.get('Principled BSDF');bsdf.inputs['Base Color'].default_value=m.diffuse_color
+ bsdf.inputs['Roughness'].default_value=rough;bsdf.inputs['Specular IOR Level'].default_value=.25
+ if attr:
+  a=m.node_tree.nodes.new('ShaderNodeVertexColor');a.layer_name='Tint';m.node_tree.links.new(a.outputs['Color'],bsdf.inputs['Base Color'])
+ m.use_backface_culling=not double
+ return m
+clay=mat('Đất nặn nâu ấm','a68e7c',.83)
+eye=mat('Mắt cùng tông đất nặn','968271',.80)
+# GLTF convention X right, Y up, Z front -> Blender X right, Z up, -Y front.
+def bl(p): return (float(p[0]),-float(p[2]),float(p[1]))
+def obj(name,v,faces,material,cols=None):
+ mesh=bpy.data.meshes.new(name);mesh.from_pydata([bl(k) for k in v],[],faces);mesh.update()
+ o=bpy.data.objects.new(name,mesh);bpy.context.collection.objects.link(o);o.data.materials.append(material)
+ for p in mesh.polygons:p.use_smooth=True
+ if cols is not None:
+  a=mesh.color_attributes.new(name='Tint',type='BYTE_COLOR',domain='POINT')
+  a.data.foreach_set('color',np.column_stack((np.asarray(cols,float),np.ones(len(v)))).ravel())
+ return o
+def patch(name, rings, material, colors=None,cap=False,rev=False):
+ N=len(rings[0]); P=sum([list(q) for q in rings],[]);F=[]
+ for j in range(len(rings)-1):
+  for i in range(N-1):
+   a=j*N+i;f=(a,a+1,a+N+1,a+N);F.append(f[::-1] if rev else f)
+ if cap:
+  F.append(tuple(range(N-1,-1,-1)));F.append(tuple(range(len(P)-N,len(P))))
+ return obj(name,P,F,material,colors)
+def tube(name,pts,radius,ma,steps=8):
+ pts=[Vector(p) for p in pts]
+ ring=[]
+ for i,p in enumerate(pts):
+  ax=(pts[min(i+1,len(pts)-1)]-pts[max(i-1,0)]).normalized()
+  q=ax.cross(Vector((0,0,1)) if abs(ax.z)<.86 else Vector((0,1,0))).normalized();w=ax.cross(q)
+  r=radius[i] if isinstance(radius,(list,tuple)) else radius
+  ring.append([p+r*(M.cos(k*2*M.pi/steps)*q+M.sin(k*2*M.pi/steps)*w) for k in range(steps+1)])
+ return patch(name,ring,ma,rev=True)
+def ball(name,c,s,ma,seg=32,rings=16):
+ # Direct spheroid with poles closed; helper transform handles coordinate convention.
+ bpy.ops.mesh.primitive_uv_sphere_add(segments=seg,ring_count=rings,location=bl(c))
+ o=bpy.context.object;o.name=name;o.scale=(s[0],s[2],s[1]);o.data.materials.append(ma)
+ for f in o.data.polygons:f.use_smooth=True
+ return o
+V,UV,G=load()
+F=[[i for i,_ in f] for f in G['body']]
+F=[f for f in F if len(f)>=3]
+def joint(key):
+ ids=np.unique([i for f in G[key] for i,j in f]);return V[ids].mean(axis=0)
+FINGERS=np.array([[joint('joint-l-finger-%d-%d'%(i,j)) for j in range(1,5)] for i in range(1,6)])
+V=V[:13380]
+# Relax from the MakeHuman stock pose without separating the hands from the body.
+A=np.array([.1770,1.2942,.0108]);E=np.array([.3345,1.1142,.0087]);W=np.array([.4605,.9952,.1860])
+def rz(a):
+ return np.array([[M.cos(a),-M.sin(a),0],[M.sin(a),M.cos(a),0],[0,0,1]])
+def rx(a):
+ return np.array([[1,0,0],[0,M.cos(a),-M.sin(a)],[0,M.sin(a),M.cos(a)]])
+def unit(v):return v/max(1e-8,np.linalg.norm(v))
+def rod_rot(v, axis, a):
+ # Rodrigues rotation, used locally on each phalanx.
+ axis=unit(axis);return v*M.cos(a)+np.cross(axis,v)*M.sin(a)+axis*np.dot(axis,v)*(1-M.cos(a))
+palm_normal=-unit(np.cross(FINGERS[2,3]-FINGERS[2,0],FINGERS[4,0]-FINGERS[1,0]))
+fseg=FINGERS[:,1:]-FINGERS[:,:-1]
+flen2=np.sum(fseg*fseg,axis=2)
+def relax_hand(q,side):
+ if q[0]<.379 or q[1]>1.030 or q[2]<.205:return q
+ d=q[None,None,:]-FINGERS[:,:-1]
+ t=np.clip(np.sum(d*fseg,axis=2)/flen2,0,1)
+ ds=np.sum((d-t[:,:,None]*fseg)**2,axis=2)
+ idx=int(np.argmin(ds));f,j=divmod(idx,3)
+ J=FINGERS[f]
+ along=np.dot(q-J[0],unit(J[1]-J[0]))
+ if along<-.016:return q
+ dst=q.copy()
+ # Distal joints first, so flexing the base also carries the straightened middle segments.
+ factor=(.92 if side==1 else 1.06)
+ angles=(4,8,3) if f==0 else [(6,11,6),(9,15,7),(10,18,8),(12,20,9)][f-1]
+ for k in range(2,-1,-1):
+  tangent=unit(J[k+1]-J[k]); local_ax=unit(np.cross(tangent,palm_normal))
+  d0=float(np.dot(q-J[k],tangent))
+  weight=smooth(-.004,.013 if k==0 else .009,d0)
+  if k>j+1 or weight<.001:continue
+  dst=J[k]+rod_rot(dst-J[k],local_ax,angles[k]*M.pi/180*weight*factor)
+ if f==0:
+  # Opposition closes the open thumb gap without breaking the thumb-tip topology.
+  root=J[0];axis=unit(np.cross(J[3]-root,FINGERS[1,1]-J[3]))
+  dst=root+rod_rot(dst-root,axis,.39*smooth(.007,.055,along))
+ wrist=W
+ # Shorten the inherited long MakeHuman fingers/palm slightly, not the forearm.
+ t=smooth(.208,.266,q[2]);d=dst-wrist; u=unit(FINGERS[2,3]-wrist);du=u*np.dot(d,u)
+ dst=wrist+du*(1-.085*t)+(d-du)*(1-.070*t)
+ return q+(dst-q)*smooth(.379,.410,q[0])*(1-smooth(1.019,1.030,q[1]))
+# Anatomical targets in metres before the final height normalization. Upper arm and
+# forearm use independent rigid frames, joined smoothly around the physical elbow.
+SA=np.array([.153,1.313,.009])
+SE=np.array([.213,1.055,.020])
+SW=np.array([.249,.809,.043])
+def frame(src0,src1,dst0,dst1):
+ ds=src1-src0;dt=dst1-dst0
+ q=Vector(ds).rotation_difference(Vector(dt))
+ r=np.array(q.to_matrix());u=unit(ds);stretch=(np.linalg.norm(dt)/np.linalg.norm(ds)-1)
+ return (dst0,src0,r,u,stretch)
+FR1=frame(A,E,SA,SE);FR2=frame(E,W,SE,SW)
+def place(q,f,width=1.):
+ dest,src,r,u,st=f
+ d=q-src; ax=np.dot(d,u)*u
+ return dest+r@(ax*(1+st)+(d-ax)*width)
+def centerline(x,y,z):
+ chest=smooth(1.04,1.201,y)*(1-smooth(1.33,1.408,y))
+ pelvis=M.exp(-((y-.887)/.120)**2)
+ return np.array((x*(1-.039*chest-.043*pelvis),y+.006*chest,
+  z-.014*chest*smooth(.035,.115,z)+.004*pelvis*smooth(.025,.085,z)))
+def pose(p):
+ x,y,z=p;s=1 if x>=0 else -1;a=abs(x)
+ if y<.867 and a<.253:
+  below=1-smooth(.40,.813,y)
+  xx=x-s*.046*below
+  # Calf tapers around its own long axis. The foot is not shortened or bent.
+  calf=M.exp(-((y-.335)/.101)**2)*(1-smooth(.399,.459,y))*smooth(.094,.197,y)
+  axis=s*(.145+(.182-.145)*clamp((.46-y)/.39)) -s*.046*below
+  xx-=.095*calf*(xx-axis)
+  zz=z-(z-.007)*.095*calf
+  outward=.057*(1-smooth(.047,.14,y))
+  shape=smooth(.090,.177,a)*M.exp(-((y-.788)/.120)**2)
+  xx-=s*.0124*shape
+  zz+=.0035*M.exp(-((y-.857)/.105)**2)*smooth(.053,.096,-z)
+  leg=np.array((xx+s*outward*(z-.01),y,zz))
+  return mix(leg,centerline(x,y,z),smooth(.780,.867,y))
+ body=centerline(x,y,z)
+ if a<.146 or y>1.390:return body
+ q=np.array((a,y,z)); orig=q.copy()
+ if y<1.055:q=relax_hand(q,s)
+ blend=smooth(-.074,.071,np.dot(orig-E,unit(unit(E-A)+unit(W-E))))
+ upper=place(q,FR1,.94)
+ # Keep width changes off the palm. Twist the forearm gradually toward a neutral wrist.
+ f=smooth(-.158,.035,np.dot(orig-W,unit(W-E)))
+ lower=place(q,FR2,mix(.93,1,f))
+ axis=unit(SW-SE)
+ twist=(.10 if s>0 else .065)*f
+ lower=SW+rod_rot(lower-SW,axis,twist)
+ arm=mix(upper,lower,blend)
+ arm[0]*=s
+ k=smooth(.146,.263,a)*(1-smooth(1.345,1.391,y))
+ return mix(body,arm,k)
+# Existing male head and proportions, sculpted as a single uncut resting body.
+def form(p):
+ x,y,z=pose(p)
+ neck=(1-smooth(1.403,1.450,y))*smooth(1.345,1.386,y)*M.exp(-(x/.082)**6)
+ head=smooth(1.413,1.466,y)
+ # Muted anatomical detail at the pelvis for a clay study, beneath any future mesh.
+ pubis=M.exp(-((abs(x)/.054)**4+((y-.822)/.037)**4))*smooth(.054,.098,z)
+ z=mix(z,min(z,.091+.004*M.cos(x*42)),.91*pubis)
+ # Restore a gentle side contour through the lower rib cage and shape the abdomen.
+ rib=M.exp(-((y-1.13)/.10)**2)*smooth(.075,.142,abs(x))*(1-smooth(.154,.188,abs(x)))
+ x+=M.copysign(.0048*rib,x)
+ blade=M.exp(-((y-1.214)/.077)**2)*M.exp(-((abs(x)-.074)/.048)**2)*smooth(.031,.079,-z)
+ z-=.0041*blade
+ return np.array((x*(1-.112*neck+.025*head),y-.013*smooth(1.346,1.421,y),z-.004*neck-.011*smooth(1.350,1.463,y)))
+points=np.array([form(v) for v in V]); low=points[:,1].min(); scale=1.68/(points[:,1].max()-low)
+def scaled(p):
+ q=np.array(p)*scale;q[1]-=low*scale;return q
+P=np.array([scaled(p) for p in points])
+model=obj('NAM_BODY — lưới thân nguyên khối',P,F,clay)
+# Keep the original topology editable and add no clothes, hair, hat, or accessories.
+# Eyeballs are independent anatomy so they can be rigged later.
+for side in (-1,1):
+ p=scaled(form((side*.0309,1.5297,.1184)))
+ ball('NAM_EYE_L' if side>0 else 'NAM_EYE_R',p,np.array((.0145,.0141,.0145))*scale,eye,28,14)
+# Validate connectivity and look for any major open waist/hip rings (not expected).
+m=model.data
+adj=[set() for v in m.vertices]
+for edge in m.edges:
+ a,b=edge.vertices;adj[a].add(b);adj[b].add(a)
+todo={i for i,j in enumerate(adj) if j};sizes=[]
+while todo:
+ stack=[todo.pop()];count=0
+ while stack:
+  a=stack.pop();count+=1
+  for b in adj[a]:
+   if b in todo:todo.remove(b);stack.append(b)
+ sizes.append(count)
+assert len(sizes)==1 and sizes[0]==len(m.vertices),(sizes,len(m.vertices))
+counts=Counter()
+for f in F:
+ for i,a in enumerate(f):
+  b=f[(i+1)%len(f)];counts[tuple(sorted((a,b)))]+=1
+open_edge_ids=[(a,b) for (a,b),n in counts.items() if n==1]
+open_under_neck=[(a,b) for a,b in open_edge_ids if max(P[a,1],P[b,1])<1.40]
+assert not open_under_neck,len(open_under_neck)
+print('BODY CHECK',len(m.vertices),len(F),'connected components',sizes,'open edges below neck',len(open_under_neck))
+# Guide heights are construction landmarks for this model, not a universal template.
+def H(q):return round(float(scaled(form(q))[1]),3)
+# Use the actual remapped limb pivots rather than reapplying the arm transform.
+def armH(y):return round(float(scaled((0,y,0))[1]),3)
+jaw=V[(abs(V[:,0])<.020)&(V[:,2]>.131)&(V[:,1]>1.402)&(V[:,1]<1.46)]
+chin=round(float(min(scaled(form(p))[1] for p in jaw)),3)
+landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
+ 'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
+ 'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
+ 'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
+(out/'moc-ty-le.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+bpy.context.scene.unit_settings.system='METRIC'
+bpy.context.scene.unit_settings.scale_length=1.0
+model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
+model['Topology']='Body nguyên khối; không loại vùng thân, hông hay chân dưới quần áo.'
+bpy.ops.object.select_all(action='DESELECT');model.select_set(True);bpy.context.view_layer.objects.active=model
+bpy.context.scene.world=bpy.data.worlds.new('Studio')
+for a in bpy.context.screen.areas:
+ if a.type=='VIEW_3D':
+  v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc.blend'))
+bpy.ops.object.select_all(action='SELECT')
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc.glb'),export_format='GLB',use_selection=True,export_apply=True)
+if '--preview' in sys.argv:
+ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
+ sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100
+ sc.world.use_nodes=True
+ sc.world.node_tree.nodes.get('Background').inputs[0].default_value=(.69,.74,.78,1);sc.world.node_tree.nodes.get('Background').inputs[1].default_value=.58
+ ground=mat('Nền xem','c7c0ac')
+ bpy.ops.mesh.primitive_plane_add(size=30,location=(0,0,-.002));bpy.context.object.data.materials.append(ground)
+ def aim(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
+ for pos,power,size,color in [((-2.6,-3.8,4.1),450,3.8,(1,.92,.84)),((2.8,-2,2.7),145,2.9,(.83,.91,1)),((1.4,1,3.6),155,2,(1,.95,.88))]:
+  bpy.ops.object.light_add(type='AREA',location=pos);o=bpy.context.object;o.data.energy=power;o.data.shape='DISK';o.data.size=size;o.data.color=color;aim(o,(0,0,.86))
+ def render(p,target,r,path):
+  bpy.ops.object.camera_add(location=p);c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=r;aim(c,target);sc.camera=c
+  sc.render.filepath=str(out/path);bpy.ops.render.render(write_still=True)
+ render((0,-5,.84),(0,0,.84),1.93,'front.png')
+ render((5,0,.84),(0,0,.84),1.93,'side.png')
+ render((0,5,.84),(0,0,.84),1.93,'back.png')
+ render((2,-5,1.37),(0,0,.84),1.93,'three-quarter.png')
