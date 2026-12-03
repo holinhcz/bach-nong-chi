@@ -122,7 +122,9 @@ def relax_hand(q,side):
   dst=root+rod_rot(dst-root,axis,.39*smooth(.007,.055,along))
  wrist=W
  # Shorten the inherited long MakeHuman fingers/palm slightly, not the forearm.
- t=smooth(.208,.266,q[2]);dst=wrist+(dst-wrist)*(1-.067*t)
+ t=smooth(.205,.272,q[2]);d=dst-wrist
+ direction=unit(FINGERS[2,3]-wrist);along_dir=direction*np.dot(d,direction)
+ dst=wrist+along_dir*(1-.104*t)+(d-along_dir)*(1-.076*t)
  return q+(dst-q)*smooth(.379,.410,q[0])*(1-smooth(1.019,1.030,q[1]))
 def pose(p):
  x,y,z=p;s=1 if x>=0 else -1
@@ -141,19 +143,23 @@ def pose(p):
  if y>=1.416:return p
  a=abs(x)
  torso_shift=-.007*M.exp(-((y-1.20)/.167)**2)*(1-smooth(1.35,1.414,y))
- width=1-.059*smooth(1.03,1.26,y)*(1-smooth(1.36,1.41,y))
+ width=1-.085*smooth(1.03,1.26,y)*(1-smooth(1.36,1.41,y))
  if a<.152 or y>1.388:return (x*width+torso_shift,y,z)
  q=np.array([a,y,z])
- if y<1.045:q=relax_hand(q,s)
+ if y<1.075:
+  q0=q.copy();q=relax_hand(q,s)
+  axis=unit(W-E);project=float(np.dot(q0-W,axis))
+  tw=smooth(-.123,.023,project)*(1-smooth(1.045,1.075,y))
+  q=W+rod_rot(q-W,axis,(.23 if s>0 else -.34)*tw)
  # Shared pivot and blend at the elbow; same deformation applied to body and garment.
  f=smooth(.271,.397,a)
- q=E+rx(f*(.75 if s>0 else .82))@(q-E)
+ q=E+rx(f*(.84 if s>0 else .62))@(q-E)
  f=smooth(.151,.255,a)
- q=A+rz((-.390 if s>0 else -.425)*f)@(q-A)
+ q=A+rz((-.467 if s>0 else -.451)*f)@(q-A)
  # Neutral wrist: arm hangs outside the hip and turns the palm towards the seam.
- q[0]-=.012*smooth(1.02,1.27,y)
+ q[0]-=.017*smooth(1.02,1.27,y)
  q[0]=s*q[0]+torso_shift
- q[2]+=(.014 if s>0 else -.008)*smooth(.24,.45,a)
+ q[2]+=(-.010 if s>0 else .017)*smooth(.24,.45,a)
  return q
 def meshpart(name,faces,points,ma,paint):
  ids=sorted(set(i for f in faces for i in f))
@@ -226,14 +232,17 @@ def inflate(p,which):
    lo=near(A,E);hi=near(E,W)
    ac=lo if np.linalg.norm(P-lo)<np.linalg.norm(P-hi) else hi
   else:ac=(0,y,.007)
-  k=.009+.012*(1-upper)+.0015*M.sin(y*78+x*104)
+  k=.009+.013*(1-upper)+.0013*M.sin(y*78+x*104)
   if arm>.1:k=mix(k,.0125+.002*M.sin(y*94+z*66),arm)
   torso=Vector((x,0,z-.002)); ar=Vector((a-ac[0],y-ac[1],z-ac[2]))
   torso.normalize();ar.normalize()
   vx=mix(torso.x,s*ar.x,arm);vy=arm*ar.y;vz=mix(torso.z,ar.z,arm)
   chest=.0085*M.exp(-((y-1.25)/.059)**2)*(1-smooth(.125,.234,a))*smooth(.061,.102,z)
-  flank=.004*M.exp(-((y-1.035)/.15)**2)*smooth(.073,.139,a)*(1-arm)
-  return np.asarray((x+k*vx+s*flank,y+k*vy,z+k*vz-chest))
+  flank=.011*M.exp(-((y-1.04)/.116)**2)*smooth(.073,.139,a)*(1-arm)
+  g=arm*.0017*M.exp(-((a-.330)/.069)**2)*(M.sin(142*a+7*z)+.38*M.sin(229*a+50*z))
+  shrink=arm*.10*M.exp(-((a-.282)/.107)**2)
+  radial=np.array((s*(a-ac[0]),y-ac[1],z-ac[2]))
+  return np.asarray((x+(k+g)*vx+s*flank,y+(k+g)*vy,z+(k+g)*vz-chest))-shrink*radial
  ys=[.431,.46,.49,.52,.55,.58,.61,.64,.67,.70,.73,.76,.79,.82,.85]
  midx=[.153,.140,.135,.132,.128,.124,.121,.116,.107,.105,.100,.093,.086,.084,.079]
  midz=[.000,.010,.020,.023,.024,.024,.021,.024,.025,.023,.021,.016,.007,.006,.006]
@@ -378,11 +387,62 @@ for sign,edge in [(1,rs[0]),(-1,rs[-1])]:
  for j in range(1,len(edge)-1,2):
   x,y,z=edge[j];l=R.uniform(.006,.015)
   tube('Tua khăn',[(x,y,z),(x+R.uniform(-.003,.003),y-l*.57,z+sign*.001),(x+R.uniform(-.004,.004),y-l,z+sign*.003)],.00049,trim,5)
-# The stance is barefoot, appropriate for a field worker; no mesh underneath the clothes is exported.
-for o in list(bpy.context.scene.objects):
- o.location.z+=.004
+# A continuous pose pass in model coordinates. All seams, skin, hair and scarf follow
+# the same deformation rather than translating independently from the skeleton.
+def tracks(y, keys):
+ for (ly,lv),(hy,hv) in zip(keys,keys[1:]):
+  if y<=hy:return mix(lv,hv,smooth(ly,hy,y))
+ return keys[-1][1]
+def upper_pose(x,y,z):
+ # The hips lean over the planted left foot; the shoulders counter-rotate.
+ shift=tracks(y,[(.82,.053),(.96,.056),(1.12,.067),(1.275,.074),(1.43,.063),(1.70,.067)])
+ phi=tracks(y,[(.82,.105),(.96,.080),(1.17,-.065),(1.30,-.136),(1.45,-.110),(1.68,-.110)])
+ pivot=.024
+ twistx=x*M.cos(phi)+(z-pivot)*M.sin(phi)
+ twistz=-x*M.sin(phi)+(z-pivot)*M.cos(phi)+pivot
+ tilt=tracks(y,[(.82,.118),(.98,.055),(1.16,-.054),(1.28,-.152),(1.43,-.080),(1.68,-.046)])
+ return np.array((twistx+shift, y+tilt*x, twistz+.013))
+def leg_pose(x,y,z):
+ # One knee is soft. The planted foot stays flat; the other is set back with
+ # a small heel raise about the forefoot, not moved up as a rigid block.
+ side=smooth(-.108,.108,x)
+ ax=tracks(y,[(0,-.027),(.12,-.028),(.43,-.008),(.63,.021),(.79,.044),(.88,.052)])
+ bx=tracks(y,[(0,-.034),(.13,-.033),(.45,.012),(.63,.025),(.79,.043),(.88,.052)])
+ az=float(np.interp(y,[0,.12,.45,.64,.87],[.026,.026,.012,.008,.012]))
+ bz=float(np.interp(y,[0,.12,.45,.60,.78,.87],[-.048,-.044,.020,.025,.010,.012]))
+ ay=tracks(y,[(0,0),(.17,0),(.50,.005),(.72,.010),(.88,.014)])
+ by=tracks(y,[(0,0),(.15,0),(.39,-.014),(.59,-.020),(.76,-.014),(.88,-.010)])
+ foot=1-smooth(.045,.145,y)
+ # Rotate the staggered foot farther out, retaining toe and heel shape.
+ toefoot=foot*(z-.012)*.11
+ freeLift=foot*.089*max(0,.119-z)
+ return np.array((x+mix(bx,ax,side)+mix(-toefoot,.36*toefoot,side),y+mix(by+freeLift,ay,side),z+mix(bz,az,side)))
+def whole(x,y,z,part):
+ if part=='entire_skin':
+  if y<.52:return leg_pose(x,y,z)
+  if y<1.11:part='sleeve'
+ if part=='trousers':
+  x-=M.copysign(.009*smooth(.109,.180,abs(x))*M.exp(-((y-.754)/.087)**2),x)
+  b=smooth(.770,.910,y)
+  return (1-b)*leg_pose(x,y,z)+b*upper_pose(x,y,z)
+ if part=='sleeve' or (y<.95 and abs(x)>.177):
+  base=upper_pose(x,max(.92,y),z);base[1]-=max(0,.92-y)
+  return base
+ return upper_pose(x,y,z)
+for ob in [o for o in bpy.context.scene.objects if o.type=='MESH']:
+ mw=ob.matrix_world.copy();inv=mw.inverted_safe()
+ kind='entire_skin' if ob==b else 'trousers' if (ob==w or ob.name.startswith(('Mép gấu','Nếp cuộn gấu'))) else 'other'
+ for vert in ob.data.vertices:
+  world=mw@vert.co
+  pos=whole(world.x,world.z,-world.y,kind)
+  vert.co=inv@Vector(bl(pos))
+ ob.data.update()
+# Put the supporting sole exactly on the floor, leaving the free heel up.
+footz=[(o.matrix_world@v.co).z for o in bpy.context.scene.objects if o.type=='MESH' and o.name.startswith('Mặt, tay và chân') for v in o.data.vertices if (o.matrix_world@v.co).x>0 and (o.matrix_world@v.co).z<.13]
+base=min(footz) if footz else 0
+for o in list(bpy.context.scene.objects):o.location.z-=base
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-nong-dan-v2.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-nong-dan-v3.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=26;sc.cycles.use_denoising=False
  sc.render.resolution_x=940;sc.render.resolution_y=960;sc.render.resolution_percentage=100
@@ -396,10 +456,12 @@ if '--preview' in sys.argv:
  def render(p,target,r,path):
   bpy.ops.object.camera_add(location=p);c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=r;aim(c,target);sc.camera=c
   sc.render.filepath=str(out/path);bpy.ops.render.render(write_still=True)
- render((1.15,-6.6,1.82),(0,0,.825),1.91,'front-v2.png')
- render((6.0,-.07,1.58),(0,0,.825),1.91,'side-v2.png')
+ render((1.50,-6.6,1.82),(.043,0,.825),1.92,'front-v3.png')
+ render((-.045,-6.0,1.09),(.043,0,.825),1.92,'ortho-v3.png')
+ render((6.0,-.07,1.58),(0,0,.825),1.91,'side-v3.png')
  sc.render.resolution_x=780;sc.render.resolution_y=780
- render((.32,-3.5,1.69),(0,-.035,1.50),.36,'portrait-v2.png')
- render((1.7,5.2,1.7),(0,0,.85),1.94,'back-v2.png')
+ render((.39,-3.5,1.69),(.065,-.035,1.50),.36,'portrait-v3.png')
+ render((1.7,5.2,1.7),(0,0,.85),1.94,'back-v3.png')
 
- render((1.8,-1.8,.95),(.217,-.060,.80),.35,'hand-v2.png')
+ render((1.8,-1.8,.95),(.249,-.035,.80),.39,'hand-v3.png')
+ render((-1.8,-1.8,.95),(-.125,-.08,.825),.39,'other-hand-v3.png')
