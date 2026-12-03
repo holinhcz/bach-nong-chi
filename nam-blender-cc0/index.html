@@ -1,0 +1,62 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e7e3da"><title>Nam Realistic · Nông Bách Chí</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#282c25;background:#e7e3da}*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden}#scene,#marks{position:fixed;inset:0;width:100%;height:100%}#marks{pointer-events:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+header,footer{position:fixed;z-index:1;left:clamp(14px,4vw,48px);right:clamp(14px,4vw,48px);pointer-events:none}
+header{top:max(18px,env(safe-area-inset-top))}footer{bottom:max(17px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:end;gap:8px;flex-wrap:wrap}
+h1{font:500 clamp(34px,6vw,72px)/.99 Georgia,serif;letter-spacing:-.045em;margin:.22em 0 .20em}
+.kicker{color:#514d40;font-weight:750;font-size:10px;text-transform:uppercase;letter-spacing:.23em}
+p{font-size:13px;color:#565244;margin:.2rem 0}.controls{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto}
+button,a{font:660 12px system-ui;white-space:nowrap;color:#34342e;background:#f5f1e7;border:1px solid #a9a493;border-radius:22px;text-decoration:none;padding:9px 12px;cursor:pointer}
+button[aria-pressed=true],button:hover,a:hover{background:#4e5143;color:#fff}button:disabled{opacity:.5;cursor:default}[data-error=true]{color:#8d3227}
+#marks line{stroke:#595b4c;stroke-width:1;stroke-dasharray:3 4;opacity:.65}
+#marks text{fill:#3f4337;font:650 11px system-ui;paint-order:stroke;stroke:#e7e3da;stroke-width:3px;stroke-linejoin:round}
+@media(max-width:570px){p{font-size:12px}button,a{min-height:40px;padding:9px 11px}}
+[hidden]{display:none!important}
+</style></head><body>
+<main id="scene" aria-label="Xem mẫu thân nam 3D"></main>
+<header><div class="kicker">Nông Bách Chí · Mẫu có sẵn</div><h1>Nam Realistic</h1><p id="state" role="status">Đang tải mẫu Blender…</p></header>
+<footer><p>Kéo để xoay · Cuộn hoặc chụm để zoom</p><div class="controls">
+<button data-view="front" disabled>Trước</button><button data-view="three" disabled>Góc ¾</button><button data-view="back" disabled>Sau</button><button data-view="arm" disabled>Cận vai</button><button id="wire" disabled aria-pressed="false">Lưới</button>
+<a download href="nam-realistic.glb">Tải GLB</a><a href="https://www.blender.org/download/demo-files/#assets">Nguồn Blender · CC0</a>
+</div></footer>
+<script type="module">
+import {T,OrbitControls,GLTFLoader} from '../nha-tranh-glb/viewer-three.js';
+const el=document.querySelector('main'),state=document.querySelector('#state'),buttons=[...document.querySelectorAll('[data-view]')],wire=document.querySelector('#wire');
+const scene=new T.Scene();scene.background=new T.Color('#e7e3da');
+const cam=new T.OrthographicCamera(-1,1,1,-1,.01,40);
+let r;
+try{r=new T.WebGLRenderer({antialias:true});}
+catch(e){state.textContent='Máy không mở được WebGL. Bạn có thể tải GLB.';throw e}
+r.setPixelRatio(Math.min(1.65,devicePixelRatio));r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.18;
+el.append(r.domElement);
+const c=new OrbitControls(cam,r.domElement);c.enablePan=false;c.enableDamping=true;c.minZoom=.7;c.maxZoom=4;
+scene.add(new T.HemisphereLight('#f8eddd','#a7a8a1',2));
+for(const [x,y,z,p] of [[-3,5,4,2],[2,3,2,.7],[1,2,-4,.8]]){const key=new T.DirectionalLight('#fff3e9',p);key.position.set(x,y,z);scene.add(key);}
+let view='front',edges=null,dirty=true;
+function place(k){
+ view=k;const w=el.clientWidth,h=el.clientHeight;
+ const top=document.querySelector('header').getBoundingClientRect().bottom+12;
+ const bottom=document.querySelector('footer').getBoundingClientRect().top-12;
+ const frame=k==='arm'?Math.max(.60,.80*h/w):1.79*h/Math.max(h*.4,bottom-top);
+ const mid=(k==='arm'?1.245:.84)+(((top+bottom)/2-h/2)/h)*frame;
+ cam.left=-frame*w/h/2;cam.right=-cam.left;cam.top=frame/2;cam.bottom=-cam.top;cam.zoom=1;cam.updateProjectionMatrix();
+ c.target.set(0,mid,0);cam.position.set(k==='three'||k==='arm'?1.45:0,mid,k==='back'?-4:4);
+ for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.view===view));c.update();dirty=true;
+}
+function size(){r.setSize(el.clientWidth,el.clientHeight,false);place(view);}
+window.addEventListener('resize',size);size();
+for(const b of buttons)b.onclick=()=>place(b.dataset.view);
+c.addEventListener('change',()=>{dirty=true});
+wire.onclick=()=>{edges.visible=!edges.visible;wire.setAttribute('aria-pressed',String(edges.visible));dirty=true};
+new GLTFLoader().load('./nam-realistic.glb',({scene:model})=>{
+ const neutral=new T.MeshStandardMaterial({color:'#b3aba1',roughness:.91});
+ model.traverse(o=>{if(o.isMesh){o.material=neutral;if(o.name.startsWith('NAM_BODY')){edges=new T.LineSegments(new T.WireframeGeometry(o.geometry),new T.LineBasicMaterial({color:'#565047',transparent:true,opacity:.27}));edges.visible=false;o.add(edges);}}});
+ scene.add(model);state.textContent='Blender Studio · Giữ dáng gốc · Lưới thân 10.582 đỉnh';state.dataset.ready='true';
+ for(const b of buttons)b.disabled=false;wire.disabled=!edges;size();
+},undefined,()=>{state.textContent='Không tải được lưới. Hãy thử tải lại trang.';});
+r.setAnimationLoop(()=>{c.update();if(dirty){r.render(scene,cam);dirty=false;}});
+</script></body></html>
