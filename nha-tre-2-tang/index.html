@@ -8,7 +8,7 @@
 #lights{font-weight:750}
 </style></head><body>
 <main id="stage" aria-label="Mô hình nhà tre tranh 2 tầng 3D có thể xoay"></main><header><div class="kicker">Nông Bách Chí · Kiến trúc 3D</div><h1>Nhà tre tranh 2 tầng</h1><p id="state" role="status">Đang tải mô hình…</p></header>
-<footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn nhà</button><button data-k="leaf" disabled>Ban công</button><button data-k="node" disabled>Cầu thang</button><button id="roof" type="button" disabled aria-pressed="false">Ẩn mái</button><button id="lights" type="button" aria-pressed="false">Ban đêm</button><a id="dl" href="./nha-tre-hai-tang.glb" download>Tải GLB</a><a href="./nha-tre-hai-tang.blend" download>Tải Blender</a></nav></footer>
+<footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn nhà</button><button data-k="leaf" disabled>Ban công</button><button data-k="node" disabled>Cầu thang</button><button id="roof" type="button" disabled aria-pressed="false">Ẩn mái</button><button id="lights" type="button" aria-pressed="false">Ban đêm</button><button id="version" type="button" disabled>So bản cũ</button><a id="dl" href="./nha-tre-hai-tang-v2.glb" download>Tải GLB</a><a id="edit" href="./nha-tre-hai-tang-v2.blend" download>Tải Blender</a></nav></footer>
 <script type="module">
 import {T, OrbitControls, GLTFLoader} from '../nha-tranh-glb/viewer-three.js';
 const stage=document.querySelector('#stage'), state=document.querySelector('#state'),buttons=[...document.querySelectorAll('[data-k]')];
@@ -24,7 +24,7 @@ renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;
 const sky=new T.HemisphereLight('#fff6e1','#888672',1.05);
-const sun=new T.DirectionalLight('#ffe7b9',3.0);
+const sun=new T.DirectionalLight('#fff0dc',3.0);
 const bounce=new T.DirectionalLight('#c7d8f0',.24);
 bounce.position.set(4,5,-6);
 sun.castShadow=true;
@@ -37,7 +37,7 @@ sun.shadow.radius=2.25;
 sun.target.position.set(.1,2.62,0);
 scene.add(sky,sun,sun.target,bounce);
 // Neutral ground for the preview only, not part of the downloadable model.
-const groundMat=new T.MeshStandardMaterial({color:'#a8ad91',roughness:.98});
+const groundMat=new T.MeshStandardMaterial({color:'#aaa893',roughness:.98});
 const ground=new T.Mesh(new T.PlaneGeometry(160,160),groundMat);
 ground.rotation.x=-Math.PI/2;ground.position.y=-.015;ground.receiveShadow=true;scene.add(ground);
 const lamps=new T.Group();scene.add(lamps);
@@ -70,18 +70,18 @@ function lighting(mode){
  document.documentElement.dataset.light=lightingMode;
  document.documentElement.style.colorScheme=night?'dark':'light';
  scene.background.set(night?'#192336':'#e9eddf');
- groundMat.color.set(night?'#3e4a54':'#a8ad91');
+ groundMat.color.set(night?'#3e4a54':'#aaa893');
  sky.color.set(night?'#9ab0da':'#fff6e1');
  sky.groundColor.set(night?'#414a57':'#888672');
- sky.intensity=night?.63:1.03;
- sun.color.set(night?'#acc7ff':'#ffe7b9');sun.intensity=night?.89:3.0;
+ sky.intensity=night?.64:1.13;
+ sun.color.set(night?'#acc7ff':'#fff0dc');sun.intensity=night?.89:2.64;
  sun.position.set(night?7:-8,night?12:10,night?-7:6.8);
- bounce.color.set(night?'#c4d5fe':'#c7d8f0');bounce.intensity=night?.24:.22;
+ bounce.color.set(night?'#c4d5fe':'#c7d8f0');bounce.intensity=night?.24:.29;
  lamps.visible=night;
  renderer.toneMappingExposure=night?1.19:1.02;
  lightButton.textContent=night?'Ban ngày':'Ban đêm';
  lightButton.setAttribute('aria-pressed',String(night));
- if(bounds)state.textContent=night?'Đèn vàng trong nhà · Ánh trăng ngoài hiên':'Nắng xiên · Mái và hiên có bóng đổ';
+ if(bounds)status();
  renderer.shadowMap.needsUpdate=true;dirty=true;
 }
 lightButton.onclick=()=>{
@@ -111,28 +111,49 @@ function size(){renderer.setSize(stage.clientWidth,stage.clientHeight,false);fra
 window.addEventListener('resize',size);controls.addEventListener('change',()=>{dirty=true});size();
 for(const b of buttons)b.onclick=()=>frame(b.dataset.k);
 const roofButton=document.querySelector('#roof');
-let roofParts=[];
-new GLTFLoader().load('./nha-tre-hai-tang.glb',({scene:model})=>{
- bounds=new T.Box3().setFromObject(model);
- scene.add(model);
- model.traverse(o=>{
-  if(/^0[56]/.test(o.name))roofParts.push(o);
-  if(o.isMesh){
-   const group=o.parent?.name??'';
-   o.castShadow=!/^06/.test(group)&&!/^06/.test(o.name);
-   o.receiveShadow=true;
-  }
+const versionButton=document.querySelector('#version'),dl=document.querySelector('#dl'),edit=document.querySelector('#edit');
+let roofParts=[],model=null,busy=false,variant=null;
+const loader=new GLTFLoader(),cache=new Map();
+function status(){
+ const label=variant==='cu'?'Bản cũ':'Bản dựng lại';
+ state.textContent=label+(lightingMode==='dem'?' · Đèn vàng và ánh trăng':' · Nắng xiên, có bóng mái và hiên');
+}
+function loadModel(next){
+ if(busy)return;
+ busy=true;versionButton.disabled=true;
+ const stem=next==='cu'?'nha-tre-hai-tang':'nha-tre-hai-tang-v2';
+ const show=target=>{
+  if(model)scene.remove(model);const wasReady=!!bounds;
+  model=target;variant=next;scene.add(model);bounds=new T.Box3().setFromObject(model);
+  roofParts=[];model.traverse(o=>{
+   if(/^0[56]/.test(o.name))roofParts.push(o);
+   if(o.isMesh){const group=o.parent?.name??'';o.castShadow=!/^06/.test(group)&&!/^06/.test(o.name);o.receiveShadow=true;}
+  });
+  const hide=roofButton.getAttribute('aria-pressed')==='true';
+  for(const o of roofParts)o.visible=!hide;
+  roofButton.disabled=roofParts.length===0;
+  for(const b of buttons)b.disabled=false;
+  dl.href='./'+stem+'.glb';edit.href='./'+stem+'.blend';
+  versionButton.textContent=next==='cu'?'Xem bản mới':'So bản cũ';
+  state.dataset.ready='true';state.dataset.model=next;
+  status();busy=false;versionButton.disabled=false;
+  if(!wasReady)size();renderer.shadowMap.needsUpdate=true;dirty=true;
+ };
+ if(cache.has(next)){show(cache.get(next));return;}
+ loader.load('./'+stem+'.glb',({scene:target})=>{cache.set(next,target);show(target);},undefined,()=>{
+  state.textContent='Không tải được mô hình. Bạn có thể tải GLB để mở riêng.';busy=false;versionButton.disabled=!model;
  });
- for(const b of buttons)b.disabled=false;
- roofButton.disabled=roofParts.length===0;
- lighting(lightingMode);
- state.dataset.ready='true';size();
-},undefined,()=>{state.textContent='Không tải được mô hình. Bạn có thể tải GLB để mở riêng.';});
+}
 roofButton.onclick=()=>{
  const hide=roofButton.getAttribute('aria-pressed')!=='true';
  for(const o of roofParts)o.visible=!hide;
  roofButton.setAttribute('aria-pressed',String(hide));
  roofButton.textContent=hide?'Hiện mái':'Ẩn mái';renderer.shadowMap.needsUpdate=true;dirty=true;
 };
+versionButton.onclick=()=>{
+ const next=variant==='cu'?'moi':'cu';loadModel(next);
+ const url=new URL(location.href);if(next==='cu')url.searchParams.set('m','cu');else url.searchParams.delete('m');history.replaceState(null,'',url);
+};
+loadModel(new URLSearchParams(location.search).get('m')==='cu'?'cu':'moi');
 renderer.setAnimationLoop(()=>{controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
 </script></body></html>
