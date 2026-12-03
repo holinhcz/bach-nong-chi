@@ -58,10 +58,15 @@ let dirty=true,active='front';
 function stop(){c.autoRotate=false;spin.setAttribute('aria-pressed','false');}
 function view(which='front',stopSpin=true){
  if(stopSpin)stop();active=which;cam.zoom=1;
- const aspect=mount.clientWidth/mount.clientHeight;let h=aspect<.7?2.40:2.15;
- if(which==='front'){c.target.set(0,.875,0);cam.position.set(0,.875,4);}
- if(which==='side'){c.target.set(0,.875,.02);cam.position.set(4,.875,.02);}
- if(which==='back'){c.target.set(0,.875,0);cam.position.set(0,.875,-4);}
+ const pixels=mount.clientHeight,aspect=mount.clientWidth/pixels;
+ const top=document.querySelector('header').getBoundingClientRect().bottom+12;
+ const bottom=document.querySelector('footer').getBoundingClientRect().top-12;
+ const usable=Math.max(pixels*.37,bottom-top);
+ let h=Math.max(2.05,1.74*pixels/usable);
+ const mid=.833+(((top+bottom)/2-pixels/2)/pixels)*h;
+ if(which==='front'){c.target.set(0,mid,0);cam.position.set(0,mid,4);}
+ if(which==='side'){c.target.set(0,mid,.02);cam.position.set(4,mid,.02);}
+ if(which==='back'){c.target.set(0,mid,0);cam.position.set(0,mid,-4);}
  if(which==='hand'){c.target.set(.205,.799,.035);cam.position.set(2.2,1.06,2.1);h=aspect<.7?.62:.51;}
  if(which==='face'){c.target.set(0,1.50,.035);cam.position.set(.17,1.50,3);h=aspect<.7?.60:.48;}
  cam.left=-h*aspect/2;cam.right=h*aspect/2;cam.top=h/2;cam.bottom=-h/2;cam.updateProjectionMatrix();
@@ -79,7 +84,7 @@ new GLTFLoader().load(glb,({scene:model})=>{
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
  scene.add(model);renderer.shadowMap.needsUpdate=true;dirty=true;
  state.textContent=name==='V1'?'Bản gốc để đối chiếu':'Bản sửa tỷ lệ và dáng đứng';state.dataset.ready='true';
- for(const btn of [spin,...choices])btn.disabled=false;
+ for(const btn of [spin,...choices])btn.disabled=false;resize();
 },undefined,()=>nbcError('Không tải được mô hình GLB. Hãy thử tải lại trang.'));
 renderer.setAnimationLoop(()=>{c.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
 </script>
