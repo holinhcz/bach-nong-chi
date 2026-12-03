@@ -8,7 +8,7 @@
 #lights{font-weight:750}
 </style></head><body>
 <main id="stage" aria-label="Mô hình nhà tre tranh 2 tầng 3D có thể xoay"></main><header><div class="kicker">Nông Bách Chí · Kiến trúc 3D</div><h1>Nhà tre tranh 2 tầng</h1><p id="state" role="status">Đang tải mô hình…</p></header>
-<footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn nhà</button><button data-k="leaf" disabled>Ban công</button><button data-k="node" disabled>Cầu thang</button><button id="roof" type="button" disabled aria-pressed="false">Ẩn mái</button><button id="lights" type="button" aria-pressed="false">Ban đêm</button><button id="version" type="button" disabled>So bản cũ</button><a id="dl" href="./nha-tre-hai-tang-v2.glb" download>Tải GLB</a><a id="edit" href="./nha-tre-hai-tang-v2.blend" download>Tải Blender</a></nav></footer>
+<footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn nhà</button><button data-k="leaf" disabled>Ban công</button><button data-k="node" disabled>Cầu thang</button><button id="roof" type="button" disabled aria-pressed="false">Ẩn mái</button><button id="lights" type="button" aria-pressed="false">Ban đêm</button><button id="version" type="button" disabled>So V2</button><a id="dl" href="./nha-tre-hai-tang-v3.glb" download>Tải GLB</a><a id="edit" href="./nha-tre-hai-tang-v3.blend" download>Tải Blender</a></nav></footer>
 <script type="module">
 import {T, OrbitControls, GLTFLoader} from '../nha-tranh-glb/viewer-three.js';
 const stage=document.querySelector('#stage'), state=document.querySelector('#state'),buttons=[...document.querySelectorAll('[data-k]')];
@@ -55,9 +55,9 @@ function lantern(x,y,z,top,power){
  const light=new T.PointLight('#ffc279',power,7,2);
  light.position.set(0,-.15,.11);frame.add(light);
 }
-lantern(-1.06,2.18,3.14,2.60,18);
-lantern(.91,4.53,2.19,5.16,16);
-for(const [x,y,z,p] of [[-.12,1.48,1.68,16],[.00,4.00,1.61,17],[-2.41,3.81,-.28,10]]){
+lantern(-1.02,1.81,2.89,2.40,15);
+lantern(.84,4.60,1.73,5.19,16);
+for(const [x,y,z,p] of [[-.12,1.48,1.68,16],[-.46,4.0,.84,17],[-2.41,3.81,-.28,10]]){
  const light=new T.PointLight('#ffb567',p,5.6,2);light.position.set(x,y,z);lamps.add(light);
 }
 const controls=new OrbitControls(cam,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minZoom=.58;controls.maxZoom=7;
@@ -99,8 +99,8 @@ function frame(view){
  const bottom=document.querySelector('footer').getBoundingClientRect().top-10;
  const height=bounds?bounds.max.y-bounds.min.y:7.10, center=bounds?.getCenter(new T.Vector3())??new T.Vector3(0,2.11,0);
  let scale=Math.max((height+.76)*h/Math.max(h*.39,bottom-top),10.46*h/w),aim=center.clone(),vec=new T.Vector3(10,6.05,15);
- if(view==='leaf'){scale=Math.max(5.8,7.1*h/w);aim.set(.26,3.39,2.4);vec.set(4.6,2.05,12);}
- if(view==='node'){scale=Math.max(4.8,5.1*h/w);aim.set(3.10,1.95,.96);vec.set(12,2.0,9);}
+ if(view==='leaf'){scale=Math.max(5.8,7.1*h/w);aim.set(.10,3.48,1.72);vec.set(4.6,2.05,12);}
+ if(view==='node'){scale=Math.max(4.8,5.1*h/w);aim.set(2.94,1.94,.91);vec.set(12,2.0,9);}
  const yoff=(((top+bottom)/2-h/2)/h)*scale;
  aim.y+=yoff;
  cam.left=-scale*w/h/2;cam.right=-cam.left;cam.top=scale/2;cam.bottom=-cam.top;cam.zoom=1;cam.updateProjectionMatrix();
@@ -115,13 +115,13 @@ const versionButton=document.querySelector('#version'),dl=document.querySelector
 let roofParts=[],model=null,busy=false,variant=null;
 const loader=new GLTFLoader(),cache=new Map();
 function status(){
- const label=variant==='cu'?'Bản cũ':'Bản dựng lại';
+ const label=variant==='cu'?'V2 · Tầng trên sát mép':'V3 · Tầng trên lùi vào, hiên dưới có mái riêng';
  state.textContent=label+(lightingMode==='dem'?' · Đèn vàng và ánh trăng':' · Nắng xiên, có bóng mái và hiên');
 }
 function loadModel(next){
  if(busy)return;
  busy=true;versionButton.disabled=true;
- const stem=next==='cu'?'nha-tre-hai-tang':'nha-tre-hai-tang-v2';
+ const stem=next==='cu'?'nha-tre-hai-tang-v2':'nha-tre-hai-tang-v3';
  const show=target=>{
   if(model)scene.remove(model);const wasReady=!!bounds;
   model=target;variant=next;scene.add(model);bounds=new T.Box3().setFromObject(model);
@@ -134,7 +134,7 @@ function loadModel(next){
   roofButton.disabled=roofParts.length===0;
   for(const b of buttons)b.disabled=false;
   dl.href='./'+stem+'.glb';edit.href='./'+stem+'.blend';
-  versionButton.textContent=next==='cu'?'Xem bản mới':'So bản cũ';
+  versionButton.textContent=next==='cu'?'Về V3':'So V2';
   state.dataset.ready='true';state.dataset.model=next;
   status();busy=false;versionButton.disabled=false;
   if(!wasReady)size();renderer.shadowMap.needsUpdate=true;dirty=true;
@@ -152,8 +152,9 @@ roofButton.onclick=()=>{
 };
 versionButton.onclick=()=>{
  const next=variant==='cu'?'moi':'cu';loadModel(next);
- const url=new URL(location.href);if(next==='cu')url.searchParams.set('m','cu');else url.searchParams.delete('m');history.replaceState(null,'',url);
+ const url=new URL(location.href);if(url.searchParams.get('v')?.startsWith('dbdfcc03'))url.searchParams.delete('v');if(next==='cu')url.searchParams.set('m','cu');else url.searchParams.delete('m');history.replaceState(null,'',url);
 };
-loadModel(new URLSearchParams(location.search).get('m')==='cu'?'cu':'moi');
+const opt=new URLSearchParams(location.search);
+loadModel(opt.get('m')==='cu'||opt.get('v')?.startsWith('dbdfcc03')?'cu':'moi');
 renderer.setAnimationLoop(()=>{controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
 </script></body></html>
