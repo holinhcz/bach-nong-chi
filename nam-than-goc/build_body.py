@@ -260,6 +260,91 @@ for _ in range(5):
  delta=update
 P+=delta
 
+# One-arm fit: separate the connected source patch at a closed shoulder ring,
+# sculpt that patch on its own, then weld back to the body with the shared ring.
+candidate=[i for i,f in enumerate(F) if V[f,0].mean()>.159]
+touch=defaultdict(set)
+for i in candidate:
+ for k in F[i]:touch[k].add(i)
+face_arm=set()
+stack=[max(candidate,key=lambda i:V[F[i],0].mean())]
+while stack:
+ i=stack.pop()
+ if i in face_arm:continue
+ face_arm.add(i)
+ for k in F[i]:stack.extend(touch[k]-face_arm)
+patch_faces=[F[i] for i in sorted(face_arm)]
+edge_use=Counter(tuple(sorted((a,b))) for f in patch_faces for a,b in zip(f,f[1:]+f[:1]))
+border=defaultdict(list)
+for (a,b),count in edge_use.items():
+ if count==1:border[a].append(b);border[b].append(a)
+assert len(border)>20 and all(len(adj)==2 for adj in border.values())
+ring=[min(border)]
+while len(ring)<len(border):
+ ring.append(next(k for k in border[ring[-1]] if k not in ring))
+assert ring[0] in border[ring[-1]]
+ids=sorted({i for f in patch_faces for i in f})
+arm_pts=P[ids].copy()
+sub={j:i for i,j in enumerate(ids)}
+arm_faces=[[sub[i] for i in f] for f in patch_faces]
+# Build the medial half as a rounded oval: add volume below the fold and blend
+# toward the front/back of the arm. Let the lateral half keep its V4 contour.
+for n,i in enumerate(ids):
+ x,y,z=arm_pts[n]
+ cx=float(np.interp(y,[1.12,1.18,1.23,1.27,1.31],[.216,.212,.209,.208,.204]))
+ cy=float(np.interp(y,[1.12,1.18,1.24,1.30],[.029,.022,.013,.009]))
+ rho=(cx-x)/.046
+ medial=smooth(.04,.92,rho)
+ limb=smooth(.163,.198,V[i,0])
+ fullness=smooth(1.094,1.205,y)*(1-smooth(1.260,1.306,y))
+ # The inner cap is round across depth rather than a flat vertical sheet.
+ dome=M.exp(-((z-cy)/.035)**2)
+ arm_pts[n,0]-=.010*(.44+.56*dome)*medial*limb*fullness
+ side=clamp((z-cy)/.044,-1,1)
+ arm_pts[n,2]+=.0046*side*medial*fullness*limb
+# Ease the matching armpit saddle into the body and arm seam. The torso-facing
+# wall withdraws locally so that added medial volume does not close the gap.
+base=P.copy()
+P[ids]=arm_pts
+for i,(x,y,z) in enumerate(base):
+ if not (.125<x<.213 and 1.165<y<1.347):continue
+ raw=V[i,0]
+ yhead=M.exp(-((y-1.281)/.058)**2)
+ open_fold=smooth(.120,.159,x)*(1-smooth(.168,.194,x))*(1-smooth(.159,.185,raw))
+ deep=M.exp(-((z-.013)/.063)**4)
+ P[i,0]-=.0135*yhead*open_fold*deep
+ apex=M.exp(-((raw-.170)/.024)**2-((y-1.286)/.026)**2-((z-.008)/.057)**4)
+ P[i,1]+=.016*apex
+# Smooth the new fold field across the common border without re-sculpting the
+# surrounding mesh. Writing one shared vertex per original ID welds the join.
+ww=np.array([smooth(.127,.160,x)*(1-smooth(.184,.214,x))*smooth(1.166,1.232,y)*(1-smooth(1.294,1.351,y))
+  for x,y,z in base])
+for _ in range(5):
+ nxt=P.copy()
+ for i in np.flatnonzero(ww>.001):
+  nxt[i]+=(P[list(adj0[i])].mean(axis=0)-P[i])*.31*ww[i]
+ P=nxt
+assert np.array_equal(P[base[:,0]<=0],base[base[:,0]<=0])
+assert np.array_equal(P[base[:,0]>=.216],base[base[:,0]>=.216])
+# Closed preview of the detachable part; the cap is not used in the fitted body.
+arm_pts=P[ids].copy()
+cap=[sub[i] for i in ring]
+a,b=ring[:2]
+if any(any((j,k)==(a,b) for j,k in zip(f,f[1:]+f[:1])) for f in patch_faces):cap.reverse()
+# The standalone display gets a clean, planar cut on a duplicate rim.
+# The fitted body above is unaffected by the preview cap.
+rim=arm_pts[cap].copy()
+for _ in range(4):
+ rim=.58*rim+.21*np.roll(rim,-1,axis=0)+.21*np.roll(rim,1,axis=0)
+rim[:,0]=.158+.09*(rim[:,1]-1.32)
+arm_pts[cap]=rim
+arm_piece=obj('TAY_TRAI_RIENG',arm_pts,arm_faces+[cap],clay)
+arm_piece.data.polygons[-1].use_smooth=False
+bpy.ops.object.select_all(action='DESELECT');arm_piece.select_set(True);bpy.context.view_layer.objects.active=arm_piece
+bpy.ops.export_scene.gltf(filepath=str(out/'tay-trai-v5.glb'),export_format='GLB',use_selection=True,export_apply=True)
+if '--inspect' in sys.argv: np.save(out/'body-v5.npy',P)
+bpy.data.objects.remove(arm_piece,do_unlink=True)
+
 model=obj('NAM_BODY — lưới thân nguyên khối',P,F,clay)
 # Keep the original topology editable and add no clothes, hair, hat, or accessories.
 # Eyeballs are independent anatomy so they can be rigged later.
@@ -298,9 +383,10 @@ landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
  'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
  'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
  'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
-(out/'moc-ty-le-v4.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+(out/'moc-ty-le-v5.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=1.0
+model['Mẫu thử']='Tay trái nắn riêng rồi hàn; tay phải V4 đối chiếu.'
 model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
 model['Topology']='Body nguyên khối; không loại vùng thân, hông hay chân dưới quần áo.'
 bpy.ops.object.select_all(action='DESELECT');model.select_set(True);bpy.context.view_layer.objects.active=model
@@ -308,9 +394,9 @@ bpy.context.scene.world=bpy.data.worlds.new('Studio')
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v4.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v5.blend'))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v4.glb'),export_format='GLB',use_selection=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v5.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
  sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100

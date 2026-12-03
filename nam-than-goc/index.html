@@ -15,14 +15,15 @@ button[aria-pressed=true],button:hover,a:hover{background:#4e5143;color:#fff}but
 #marks line{stroke:#595b4c;stroke-width:1;stroke-dasharray:3 4;opacity:.65}
 #marks text{fill:#3f4337;font:650 11px system-ui;paint-order:stroke;stroke:#e7e3da;stroke-width:3px;stroke-linejoin:round}
 @media(max-width:570px){p{font-size:12px}button,a{min-height:40px;padding:9px 11px}}
+[hidden]{display:none!important}
 </style></head><body>
 <main id="scene" aria-label="Khung xem mẫu thân nam ba chiều"></main><svg id="marks" aria-hidden="true"></svg>
 <header><div class="kicker">Nông Bách Chí · Mẫu nặn <span id="rev">02</span></div><h1>Thân nam</h1><p id="state" role="status">Đang tải lưới thân 3D…</p></header>
 <footer><p>Kéo để xoay · Chụm hai ngón hoặc cuộn để zoom</p><div class="controls">
 <button type="button" data-view="front" disabled>Trước</button><button type="button" data-view="side" disabled>Ngang</button>
 <button type="button" data-view="back" disabled>Sau</button><button type="button" data-view="three" disabled>Góc ¾</button>
-<button type="button" data-view="arms" disabled>Cận vai ¾</button><button type="button" data-view="armsFront" disabled>Cận vai trước</button><button id="grid" type="button" aria-pressed="false" disabled>Lưới</button><button id="guide" type="button" aria-pressed="false" disabled>Mốc tỷ lệ</button>
-<a id="glb" download href="./nam-than-goc.glb">Tải GLB</a><a id="blend" download href="./nam-than-goc.blend">Tải Blender</a><a href="?v=1" id="compare">Bản trước</a>
+<button type="button" data-view="axilla" disabled>Cận trong nách</button><button type="button" data-view="arms" disabled>Cận vai ¾</button><button type="button" data-view="armsFront" disabled>Cận vai trước</button><button id="grid" type="button" aria-pressed="false" disabled>Lưới</button><button id="guide" type="button" aria-pressed="false" disabled>Mốc tỷ lệ</button>
+<a id="part" href="?v=5&amp;goc=roi" hidden>Tay trái riêng</a><a id="glb" download href="./nam-than-goc.glb">Tải GLB</a><a id="blend" download href="./nam-than-goc.blend">Tải Blender</a><a href="?v=1" id="compare">Bản trước</a>
 </div></footer>
 <script>
 window.failBody=function(message){const s=document.querySelector('#state');s.dataset.error='true';s.textContent=message};
@@ -32,15 +33,20 @@ setTimeout(()=>{if(!document.querySelector("canvas"))failBody("Không tải đư
 import { T, OrbitControls, GLTFLoader } from '../nha-tranh-glb/viewer-three.js';
 const scene=new T.Scene(), el=document.querySelector('#scene'),state=document.querySelector('#state');
 const query=new URLSearchParams(location.search);
-const v=['1','2','3','4'].includes(query.get('v'))?query.get('v'):(query.get('rev')==='16d59b53'?'3':'4');
+const v=['1','2','3','4','5'].includes(query.get('v'))?query.get('v'):(query.get('rev')==='16d59b53'?'3':'5');
+const detached=v==='5'&&query.get('goc')==='roi';
+const part=document.querySelector('#part');
+if(v==='5'){part.hidden=false;if(detached){part.href='?v=5&goc=nach';part.textContent='Ráp vào thân';}}
 const suffix=v==='1'?'':'-v'+v;
-const base='./nam-than-goc'+suffix;
+const base=detached?'./tay-trai-v5':'./nam-than-goc'+suffix;
+if(detached){document.querySelector('h1').textContent='Tay trái riêng';document.querySelector('#blend').hidden=true;document.querySelector('#guide').hidden=true;}
 const source='./moc-ty-le'+suffix+'.json';
 document.querySelector('#rev').textContent='0'+v;
 document.querySelector('#glb').href=base+'.glb';document.querySelector('#blend').href=base+'.blend';
 const compare=document.querySelector('#compare');
-const comparison={1:'4',2:'3',3:'4',4:'3'}[v];
-compare.textContent=v==='4'?'So V3':('Xem V'+comparison);
+const comparison={1:'5',2:'3',3:'4',4:'5',5:'4'}[v];
+compare.textContent=v==='5'?'So V4':('Xem V'+comparison);
+if(detached)compare.hidden=true;
 const choices=[...document.querySelectorAll('[data-view]')],grid=document.querySelector('#grid'),guide=document.querySelector('#guide'),marks=document.querySelector('#marks');
 scene.background=new T.Color('#e7e3da');
 const camera=new T.OrthographicCamera(-1,1,1,-1,.025,40);
@@ -61,28 +67,33 @@ const ground=new T.Mesh(new T.PlaneGeometry(90,90),new T.ShadowMaterial({opacity
 ground.rotation.x=-Math.PI/2;ground.position.y=-.003;ground.receiveShadow=true;scene.add(ground);
 const c=new OrbitControls(camera,renderer.domElement);
 c.enablePan=false;c.enableDamping=true;c.minZoom=.72;c.maxZoom=4;c.maxPolarAngle=Math.PI*.54;
-let dirty=true,active=({'vai':'arms','vai-thang':'armsFront'})[query.get('goc')]??'front',L=null,wire=null,on=false;
+let dirty=true,active=({'vai':'arms','vai-thang':'armsFront','nach':'axilla','roi':'three'})[query.get('goc')]??'front',L=null,wire=null,on=false;
 function resetMarks(){on=false;marks.replaceChildren();guide.setAttribute('aria-pressed','false');dirty=true;}
 function place(which){
  active=which;
  const dest=new URLSearchParams();
  dest.set('v',comparison);
- const close=which==='arms'||which==='armsFront';
- if(close)dest.set('goc',which==='armsFront'?'vai-thang':'vai');
+ const detail=which==='axilla'&&!detached;
+ const close=!detached&&(which==='arms'||which==='armsFront'||detail);
+ if(close)dest.set('goc',detail?'nach':which==='armsFront'?'vai-thang':'vai');
  compare.href=dest.size?'?'+dest.toString():'./';
  if(which!=='front')resetMarks();camera.zoom=1;
  const h=el.clientHeight,w=el.clientWidth;
  const top=document.querySelector('header').getBoundingClientRect().bottom+12;
  const bottom=document.querySelector('footer').getBoundingClientRect().top-12;
- const frame=close?(w<570?.99:.62):Math.max(2.03,1.73*h/Math.max(h*.38,bottom-top));const mid=(close?1.215:.84)+(((top+bottom)/2-h/2)/h)*frame;
+ const frame=detached?Math.max(.88,.76*h/Math.max(h*.4,bottom-top)):detail?(w<570?.77:.53):close?(w<570?.99:.62):Math.max(2.03,1.73*h/Math.max(h*.38,bottom-top));
+ const mid=(detached?1.055:detail?1.27:close?1.215:.84)+(((top+bottom)/2-h/2)/h)*frame;
+ const tx=detached?.215:detail?.142:0;
  camera.left=-frame*w/h/2;camera.right=-camera.left;camera.top=frame/2;camera.bottom=-camera.top;
- camera.updateProjectionMatrix();c.target.set(0,mid,.0);
+ camera.updateProjectionMatrix();c.target.set(tx,mid,0);
  if(which==='front')camera.position.set(0,mid,4);
  if(which==='back')camera.position.set(0,mid,-4);
  if(which==='side')camera.position.set(4,mid,0);
  if(which==='three')camera.position.set(1.8,mid+.41,4);
  if(which==='arms')camera.position.set(1.65,mid,4);
  if(which==='armsFront')camera.position.set(0,mid,4);
+ if(detail)camera.position.set(tx+1.02,mid,4);
+ if(detached){camera.position.x+=tx;if(which==='three')camera.position.set(tx+.55,mid+.04,4);}
  for(const b of choices)b.setAttribute('aria-pressed',String(b.dataset.view===active));
  c.update();dirty=true;
 }
@@ -108,17 +119,17 @@ function draw(){
  }
  marks.replaceChildren(...nodes);
 }
-fetch(source).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{L=d;if(state.dataset.ready==='true')guide.disabled=false;}).catch(()=>{});
+if(!detached)fetch(source).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{L=d;if(state.dataset.ready==='true')guide.disabled=false;}).catch(()=>{});
 new GLTFLoader().load(base+'.glb',({scene:model})=>{
  let body;
- model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.name.startsWith('NAM_BODY'))body=o;}});
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.name.startsWith('NAM_BODY')||detached)body=o;}});
  if(body){
   wire=new T.LineSegments(new T.WireframeGeometry(body.geometry),new T.LineBasicMaterial({color:'#4d3f39',transparent:true,opacity:.25,depthTest:true,depthWrite:false}));
   wire.renderOrder=4;wire.visible=false;body.add(wire);grid.disabled=false;
  }
  scene.add(model);renderer.shadowMap.needsUpdate=true;
- state.textContent=v==='3'?'Nắn lại khối bắp tay trên · Cao 1,68 m':v==='2'?'Mẫu 02 để đối chiếu':'Bản gốc · Cao 1,68 m';state.dataset.ready='true';
- for(const b of choices)b.disabled=false;if(L)guide.disabled=false;resize();
+ state.textContent=detached?'Chi tiết nắn riêng trước khi ráp':v==='5'?'Tay trái đã ráp · Tay phải giữ nguyên để so':v==='4'?'Mẫu 04 chưa nắn lại mặt trong nách':v==='3'?'Nắn lại khối bắp tay trên · Cao 1,68 m':v==='2'?'Mẫu 02 để đối chiếu':'Bản gốc · Cao 1,68 m';state.dataset.ready='true';
+ for(const b of choices){b.disabled=false;if(detached&&['arms','armsFront','axilla'].includes(b.dataset.view))b.hidden=true;}if(L)guide.disabled=false;resize();
 },undefined,()=>failBody('Không tải được lưới thân. Hãy thử tải lại trang.'));
 renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();failBody('Khung 3D bị gián đoạn. Hãy tải lại trang.');});
 renderer.setAnimationLoop(()=>{c.update();if(dirty){renderer.render(scene,camera);draw();dirty=false;}});

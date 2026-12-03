@@ -1,10 +1,14 @@
 # Thân nam · Nông Bách Chí
 
-[Xem 360°](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/) · [Tải GLB](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v4.glb) · [Tải Blender](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v4.blend)
+[Xem 360°](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/) · [Tải GLB](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v5.glb) · [Tải Blender](https://holinhcz.github.io/bach-nong-chi/nam-than-goc/nam-than-goc-v5.blend)
 
 Bản nặn thân nam từ mẫu nam trước đó, chỉ để duyệt hình thể. Không tóc, trang phục, phụ kiện hay rig. Giữ nguyên mẫu nam mặc áo ở trang cũ. Chất liệu đất nặn, vùng chậu giản lược dạng ma-nơ-canh.
 
 Thân gồm một lưới liền từ đầu tới chân (13.380 đỉnh trong Blender); hai mắt là hình học riêng. Đã kiểm tra không có cạnh hở dưới vùng cổ. Chiều cao 1,68 m; khoảng 7,4 chiều dài đầu theo mốc của mẫu này. Các mốc là điểm dựng của nhân vật, không phải kích thước chung cho mọi người. Đổi **Trước**, **Ngang**, **Sau**, **Góc ¾** để duyệt. **Lưới** hiện lưới tam giác của GLB; file Blender giữ topology gốc để nặn tiếp.
+
+## Mẫu thử 05
+
+Dùng một cánh tay trái riêng để nắn lại tiết diện bắp tay phía trong. Sau đó ráp và hàn chung vòng lưới tại vai, với hõm nách được mở và bo lại cục bộ. Không thay đổi đường mép ngoài của bắp tay, không sửa tay phải để dễ đối chiếu. Chọn **Cận trong nách**, **Tay trái riêng** hoặc **So V4**. Tay riêng cũng có [GLB độc lập](./tay-trai-v5.glb). Đây là bản thử một bên, chưa áp dụng cho cả hai bên.
 
 ## Mẫu nặn 04
 
