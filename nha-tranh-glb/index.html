@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nhà tranh Nam Bộ · Nông Bách Chí</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#292b23;background:#e8e4d8}*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden}canvas{display:block;width:100%;height:100%;touch-action:none}#scene{position:fixed;inset:0}
+header,footer{position:fixed;z-index:1;left:clamp(14px,4vw,48px);right:clamp(14px,4vw,48px);pointer-events:none}
+header{top:max(16px,env(safe-area-inset-top))}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;align-items:end;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-family:Georgia,serif;font-weight:500;letter-spacing:-.04em;line-height:1;margin:.27em 0 .3em;font-size:clamp(30px,6vw,68px)}
+.eyebrow{font-weight:700;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#4c5842}
+p{margin:.2rem 0;font-size:13px;color:#4b5042}.actions{display:flex;gap:7px;flex-wrap:wrap;pointer-events:auto}
+button,a{font:650 12px system-ui;color:#272c22;background:#f5f2e9;border:1px solid #a6a68f;border-radius:20px;text-decoration:none;padding:9px 13px;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true],button:hover,a:hover{background:#3f4b37;color:#fff}button:disabled{opacity:.5;cursor:default}
+#state[data-error=true]{color:#9b3621}
+@media(max-width:500px){header{top:max(16px,env(safe-area-inset-top))}footer{gap:5px;justify-content:start}p{font-size:12px}button,a{min-height:42px;padding:10px 11px}}
+</style>
+</head><body>
+<main id="scene" aria-label="Khung xem mô hình nhà tranh xoay 360 độ"></main>
+<header><div class="eyebrow">Nông Bách Chí · Mẫu 03</div><h1>Nhà tranh Nam Bộ</h1><p id="state" role="status" aria-live="polite">Đang tải mô hình 3D…</p></header>
+<footer><p>Kéo để xoay · Chụm hai ngón hoặc cuộn để zoom</p><div class="actions" aria-label="Điều khiển mô hình">
+<button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button><button type="button" id="wall" aria-pressed="false" disabled>Cận vách tre</button><button type="button" id="reset" disabled>Góc đầu</button><a href="./nha-tranh-nam-bo.glb" download>Tải GLB</a>
+</div></footer>
+<script>
+window.hutError = function(message){var s=document.getElementById('state');s.textContent=message;s.dataset.error='true';};
+window.addEventListener('error',function(){if(!document.querySelector('canvas'))window.hutError('Không mở được khung 3D. Bạn vẫn có thể tải GLB.');});
+window.setTimeout(function(){if(!document.querySelector('canvas'))window.hutError('Không tải được khung 3D. Bạn vẫn có thể tải GLB.');},15000);
+</script>
+<script type="module">
+import { T, OrbitControls, GLTFLoader } from './viewer-three.js';
+const mount=document.querySelector('#scene'), state=document.querySelector('#state');
+const spin=document.querySelector('#spin'), wall=document.querySelector('#wall'), reset=document.querySelector('#reset');
+const scene=new T.Scene(); scene.background=new T.Color('#e8e4d8');
+const camera=new T.PerspectiveCamera(35,1,.05,65);
+let renderer;
+try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+catch(e){window.hutError('Trình duyệt không mở được WebGL. Bạn vẫn có thể tải GLB.');throw e;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.65)); renderer.outputColorSpace=T.SRGBColorSpace;
+renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.13;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+renderer.domElement.setAttribute('aria-label','Mô hình 3D nhà tranh Nam Bộ');
+mount.append(renderer.domElement);
+scene.add(new T.HemisphereLight('#fff5db','#798476',2.1));
+const sun=new T.DirectionalLight('#ffe8c9',2.25);sun.position.set(-5.9,9.2,5.4);
+sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);sun.shadow.normalBias=.026;sun.shadow.bias=-.0001;
+Object.assign(sun.shadow.camera,{left:-6.1,right:6.1,top:6.1,bottom:-6.1,near:.2,far:27});
+scene.add(sun);
+const fill=new T.DirectionalLight('#e0e9ff',.43);fill.position.set(3,6,-7);scene.add(fill);
+const floor=new T.Mesh(new T.PlaneGeometry(100,100),new T.ShadowMaterial({opacity:.29}));
+floor.rotation.x=-Math.PI/2;floor.position.y=.005;floor.receiveShadow=true;scene.add(floor);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;controls.enablePan=false;controls.minDistance=3.1;controls.maxDistance=42;
+controls.maxPolarAngle=Math.PI*.487;controls.autoRotateSpeed=.95;
+function stop(){controls.autoRotate=false;spin.setAttribute('aria-pressed','false');}
+function setView(detail=false) {
+ stop();const narrow=camera.aspect<.8;
+ if(detail){camera.position.set(5.1,2.79,3.63);controls.target.set(1.66,1.47,.31);}
+ else {controls.target.set(0,1.88,.05);const dir=new T.Vector3(7.65,3.57,10.75).normalize();camera.position.copy(controls.target).addScaledVector(dir,narrow?Math.min(40,Math.max(14,12.0/camera.aspect)):13.7);}
+ wall.setAttribute('aria-pressed',String(detail));controls.update();
+}
+function resize(){ const w=mount.clientWidth,h=mount.clientHeight;
+ camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}
+resize();setView();
+window.addEventListener('resize',()=>{resize();setView(wall.getAttribute('aria-pressed')==='true');});
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();window.hutError('Khung 3D bị gián đoạn. Hãy tải lại trang.');});
+controls.addEventListener('start',()=>{stop();wall.setAttribute('aria-pressed','false');});
+spin.addEventListener('click',()=>{controls.autoRotate=!controls.autoRotate;spin.setAttribute('aria-pressed',String(controls.autoRotate));});
+wall.addEventListener('click',()=>setView(wall.getAttribute('aria-pressed')!=='true'));reset.addEventListener('click',()=>setView());
+new GLTFLoader().load('./nha-tranh-nam-bo.glb',({scene:hut})=>{
+ hut.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;
+ for(const m of Array.isArray(o.material)?o.material:[o.material]){
+ for(const k of ['map','normalMap'])if(m[k])m[k].anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ }}});scene.add(hut);renderer.shadowMap.needsUpdate=true;
+ for(const button of [spin,wall,reset])button.disabled=false;
+ state.textContent='Mái lá xếp lớp · Vách tre đan · Nền đất'; state.dataset.ready='true';
+},undefined,()=>window.hutError('Không tải được mô hình GLB. Vui lòng thử tải lại trang.'));
+renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+</script></body></html>
