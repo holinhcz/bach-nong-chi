@@ -80,6 +80,9 @@ def ball(name,c,s,ma,seg=32,rings=16):
 V,UV,G=load()
 F=[[i for i,_ in f] for f in G['body']]
 F=[f for f in F if len(f)>=3]
+def joint(key):
+ ids=np.unique([i for f in G[key] for i,j in f]);return V[ids].mean(axis=0)
+FINGERS=np.array([[joint('joint-l-finger-%d-%d'%(i,j)) for j in range(1,5)] for i in range(1,6)])
 V=V[:13380]
 # Relax from the MakeHuman stock pose without separating the hands from the body.
 A=np.array([.1770,1.2942,.0108]);E=np.array([.3345,1.1142,.0087]);W=np.array([.4605,.9952,.1860])
@@ -87,20 +90,71 @@ def rz(a):
  return np.array([[M.cos(a),-M.sin(a),0],[M.sin(a),M.cos(a),0],[0,0,1]])
 def rx(a):
  return np.array([[1,0,0],[0,M.cos(a),-M.sin(a)],[0,M.sin(a),M.cos(a)]])
+def unit(v):return v/max(1e-8,np.linalg.norm(v))
+def rod_rot(v, axis, a):
+ # Rodrigues rotation, used locally on each phalanx.
+ axis=unit(axis);return v*M.cos(a)+np.cross(axis,v)*M.sin(a)+axis*np.dot(axis,v)*(1-M.cos(a))
+palm_normal=-unit(np.cross(FINGERS[2,3]-FINGERS[2,0],FINGERS[4,0]-FINGERS[1,0]))
+fseg=FINGERS[:,1:]-FINGERS[:,:-1]
+flen2=np.sum(fseg*fseg,axis=2)
+def relax_hand(q,side):
+ if q[0]<.379 or q[1]>1.030 or q[2]<.205:return q
+ d=q[None,None,:]-FINGERS[:,:-1]
+ t=np.clip(np.sum(d*fseg,axis=2)/flen2,0,1)
+ ds=np.sum((d-t[:,:,None]*fseg)**2,axis=2)
+ idx=int(np.argmin(ds));f,j=divmod(idx,3)
+ J=FINGERS[f]
+ along=np.dot(q-J[0],unit(J[1]-J[0]))
+ if along<-.016:return q
+ dst=q.copy()
+ # Distal joints first, so flexing the base also carries the straightened middle segments.
+ factor=(.92 if side==1 else 1.06)
+ angles=(4,8,3) if f==0 else [(6,11,6),(9,15,7),(10,18,8),(12,20,9)][f-1]
+ for k in range(2,-1,-1):
+  tangent=unit(J[k+1]-J[k]); local_ax=unit(np.cross(tangent,palm_normal))
+  d0=float(np.dot(q-J[k],tangent))
+  weight=smooth(-.004,.013 if k==0 else .009,d0)
+  if k>j+1 or weight<.001:continue
+  dst=J[k]+rod_rot(dst-J[k],local_ax,angles[k]*M.pi/180*weight*factor)
+ if f==0:
+  # Opposition closes the open thumb gap without breaking the thumb-tip topology.
+  root=J[0];axis=unit(np.cross(J[3]-root,FINGERS[1,1]-J[3]))
+  dst=root+rod_rot(dst-root,axis,.39*smooth(.007,.055,along))
+ wrist=W
+ # Shorten the inherited long MakeHuman fingers/palm slightly, not the forearm.
+ t=smooth(.208,.266,q[2]);dst=wrist+(dst-wrist)*(1-.067*t)
+ return q+(dst-q)*smooth(.379,.410,q[0])*(1-smooth(1.019,1.030,q[1]))
 def pose(p):
  x,y,z=p;s=1 if x>=0 else -1
- if y<.83:
-  a=1-smooth(.47,.84,y)
-  return (x-s*.042*a,y,z+s*.012*a)
- if abs(x)<.166 or y>1.385:return p
- p=np.array([abs(x),y,z]); x0=p[0]
- # Open the elbow slightly, allow a relaxed wrist, then lower the shoulder.
- f=smooth(.292,.407,x0)
- p=E+rx(f*(.79 if s>0 else .86))@(p-E)
- f=smooth(.158,.259,x0)
- p=A+rz((-0.49 if s>0 else -.52)*f)@(p-A)
- p[0]*=s
- return p
+ if y<.855:
+  lower=1-smooth(.40,.855,y)
+  foot=1-smooth(.105,.78,y)
+  root=.012*smooth(.19,.74,y)*(1-smooth(.76,.854,y))
+  # Offset the feet fore/aft while keeping both soles on the ground.
+  xx=x-s*.046*lower
+  zz=z+s*.030*foot
+  if y<.16:
+   # Toes turn out at the hip instead of pointing at each other.
+   ft=1-smooth(.055,.18,y)
+   xx+=s*(z-.010)*.076*ft
+  return (xx+root,y,zz)
+ if y>=1.416:return p
+ a=abs(x)
+ torso_shift=-.007*M.exp(-((y-1.20)/.167)**2)*(1-smooth(1.35,1.414,y))
+ width=1-.059*smooth(1.03,1.26,y)*(1-smooth(1.36,1.41,y))
+ if a<.152 or y>1.388:return (x*width+torso_shift,y,z)
+ q=np.array([a,y,z])
+ if y<1.045:q=relax_hand(q,s)
+ # Shared pivot and blend at the elbow; same deformation applied to body and garment.
+ f=smooth(.271,.397,a)
+ q=E+rx(f*(.75 if s>0 else .82))@(q-E)
+ f=smooth(.151,.255,a)
+ q=A+rz((-.390 if s>0 else -.425)*f)@(q-A)
+ # Neutral wrist: arm hangs outside the hip and turns the palm towards the seam.
+ q[0]-=.012*smooth(1.02,1.27,y)
+ q[0]=s*q[0]+torso_shift
+ q[2]+=(.014 if s>0 else -.008)*smooth(.24,.45,a)
+ return q
 def meshpart(name,faces,points,ma,paint):
  ids=sorted(set(i for f in faces for i in f))
  index={n:i for i,n in enumerate(ids)}
@@ -172,15 +226,33 @@ def inflate(p,which):
    lo=near(A,E);hi=near(E,W)
    ac=lo if np.linalg.norm(P-lo)<np.linalg.norm(P-hi) else hi
   else:ac=(0,y,.007)
-  k=.012+.011*(1-upper)+.0021*M.sin(y*78+x*104)
+  k=.009+.012*(1-upper)+.0015*M.sin(y*78+x*104)
   if arm>.1:k=mix(k,.0125+.002*M.sin(y*94+z*66),arm)
   torso=Vector((x,0,z-.002)); ar=Vector((a-ac[0],y-ac[1],z-ac[2]))
   torso.normalize();ar.normalize()
   vx=mix(torso.x,s*ar.x,arm);vy=arm*ar.y;vz=mix(torso.z,ar.z,arm)
-  return np.asarray((x+k*vx,y+k*vy,z+k*vz))
- k=.011+.003*M.sin(y*57+x*36)
- middle=s*(.097+.045*clamp((.82-y)/.40))
- return np.asarray((x+k*clamp((x-middle)/.058,-1,1),y,z+k*clamp((z-.012)/.065,-1,1)))
+  chest=.0085*M.exp(-((y-1.25)/.059)**2)*(1-smooth(.125,.234,a))*smooth(.061,.102,z)
+  flank=.004*M.exp(-((y-1.035)/.15)**2)*smooth(.073,.139,a)*(1-arm)
+  return np.asarray((x+k*vx+s*flank,y+k*vy,z+k*vz-chest))
+ ys=[.431,.46,.49,.52,.55,.58,.61,.64,.67,.70,.73,.76,.79,.82,.85]
+ midx=[.153,.140,.135,.132,.128,.124,.121,.116,.107,.105,.100,.093,.086,.084,.079]
+ midz=[.000,.010,.020,.023,.024,.024,.021,.024,.025,.023,.021,.016,.007,.006,.006]
+ rx0=[.051,.054,.054,.057,.060,.063,.070,.076,.080,.082,.082,.086,.085,.081,.076]
+ rz0=[.060,.058,.060,.060,.063,.068,.074,.077,.081,.083,.085,.088,.095,.104,.106]
+ x0=float(np.interp(y,ys,midx));z0=float(np.interp(y,ys,midz))
+ u=(abs(x)-x0)/float(np.interp(y,ys,rx0));v=(z-z0)/float(np.interp(y,ys,rz0))
+ th=M.atan2(v,u)
+ # Increase ease below the thigh instead of reproducing calf/knee muscles.
+ ur=float(np.interp(y,ys,[.068,.068,.069,.070,.073,.076,.080,.084,.085,.086,.086,.088,.089,.089,.087]))
+ vr=float(np.interp(y,ys,[.067,.069,.069,.073,.077,.080,.082,.085,.088,.090,.092,.095,.103,.111,.112]))
+ folds=(.0025*M.sin(105*y+2*th)+.002*M.sin(137*y-3*th))*M.exp(-((y-.488)/.086)**2)
+ folds+=.0015*M.cos(th*4+y*7)
+ xx=s*(x0+(ur+folds)*M.cos(th));zz=z0+(vr+folds)*M.sin(th)
+ k=.0075+.0016*M.sin(y*67+x*29)
+ baseX=x+s*k*clamp((abs(x)-x0)/.059,-1,1);baseZ=z+k*clamp((z-z0)/.065,-1,1)
+ ease=.88*(1-smooth(.704,.815,y))
+ tuck=smooth(.835,.870,y)*.14
+ return np.asarray((mix(baseX,xx,ease)*(1-tuck),y,mix(baseZ,zz,ease)*(1-tuck)))
 SV,SF=clipped(F,cut_skin); QV,QF=clipped(F,cut_shirt); PV,PF=clipped(F,cut_pants)
 SP=np.array([inflate(v,'shirt') for v in QV]); PP=np.array([inflate(v,'pants') for v in PV])
 sortedbody=np.array([pose(v) for v in SV]); sortedshirt=np.array([pose(v) for v in SP]); sortedpants=np.array([pose(v) for v in PP])
@@ -310,7 +382,7 @@ for sign,edge in [(1,rs[0]),(-1,rs[-1])]:
 for o in list(bpy.context.scene.objects):
  o.location.z+=.004
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-nong-dan.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-nong-dan-v2.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=26;sc.cycles.use_denoising=False
  sc.render.resolution_x=940;sc.render.resolution_y=960;sc.render.resolution_percentage=100
@@ -324,7 +396,10 @@ if '--preview' in sys.argv:
  def render(p,target,r,path):
   bpy.ops.object.camera_add(location=p);c=bpy.context.object;c.data.type='ORTHO';c.data.ortho_scale=r;aim(c,target);sc.camera=c
   sc.render.filepath=str(out/path);bpy.ops.render.render(write_still=True)
- render((2.6,-6.6,2.6),(0,0,.845),1.94,'overview.png')
+ render((1.15,-6.6,1.82),(0,0,.825),1.91,'front-v2.png')
+ render((6.0,-.07,1.58),(0,0,.825),1.91,'side-v2.png')
  sc.render.resolution_x=780;sc.render.resolution_y=780
- render((.32,-3.5,1.69),(0,-.035,1.50),.36,'portrait.png')
- render((1.7,5.2,1.7),(0,0,.85),1.94,'back.png')
+ render((.32,-3.5,1.69),(0,-.035,1.50),.36,'portrait-v2.png')
+ render((1.7,5.2,1.7),(0,0,.85),1.94,'back-v2.png')
+
+ render((1.8,-1.8,.95),(.217,-.060,.80),.35,'hand-v2.png')
