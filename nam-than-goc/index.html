@@ -33,7 +33,7 @@ setTimeout(()=>{if(!document.querySelector("canvas"))failBody("Không tải đư
 import { T, OrbitControls, GLTFLoader } from '../nha-tranh-glb/viewer-three.js';
 const scene=new T.Scene(), el=document.querySelector('#scene'),state=document.querySelector('#state');
 const query=new URLSearchParams(location.search);
-const v=['1','2','3','4','5'].includes(query.get('v'))?query.get('v'):(query.get('rev')==='16d59b53'?'3':'5');
+const v=['1','2','3','4','5','6'].includes(query.get('v'))?query.get('v'):(query.get('rev')==='16d59b53'?'3':'6');
 const detached=v==='5'&&query.get('goc')==='roi';
 const part=document.querySelector('#part');
 if(v==='5'){part.hidden=false;if(detached){part.href='?v=5&goc=nach';part.textContent='Ráp vào thân';}}
@@ -44,8 +44,8 @@ const source='./moc-ty-le'+suffix+'.json';
 document.querySelector('#rev').textContent='0'+v;
 document.querySelector('#glb').href=base+'.glb';document.querySelector('#blend').href=base+'.blend';
 const compare=document.querySelector('#compare');
-const comparison={1:'5',2:'3',3:'4',4:'5',5:'4'}[v];
-compare.textContent=v==='5'?'So V4':('Xem V'+comparison);
+const comparison={1:'6',2:'3',3:'4',4:'5',5:'6',6:'5'}[v];
+compare.textContent=v==='6'?'So V5':('Xem V'+comparison);
 if(detached)compare.hidden=true;
 const choices=[...document.querySelectorAll('[data-view]')],grid=document.querySelector('#grid'),guide=document.querySelector('#guide'),marks=document.querySelector('#marks');
 scene.background=new T.Color('#e7e3da');
@@ -128,7 +128,7 @@ new GLTFLoader().load(base+'.glb',({scene:model})=>{
   wire.renderOrder=4;wire.visible=false;body.add(wire);grid.disabled=false;
  }
  scene.add(model);renderer.shadowMap.needsUpdate=true;
- state.textContent=detached?'Chi tiết nắn riêng trước khi ráp':v==='5'?'Tay trái đã ráp · Tay phải giữ nguyên để so':v==='4'?'Mẫu 04 chưa nắn lại mặt trong nách':v==='3'?'Nắn lại khối bắp tay trên · Cao 1,68 m':v==='2'?'Mẫu 02 để đối chiếu':'Bản gốc · Cao 1,68 m';state.dataset.ready='true';
+ state.textContent=detached?'Chi tiết nắn riêng trước khi ráp':v==='6'?'Hai tay mở nhẹ · Thân nam 1,68 m':v==='5'?'Tay trái đã ráp · Tay phải giữ nguyên để so':v==='4'?'Mẫu 04 chưa nắn lại mặt trong nách':v==='3'?'Nắn lại khối bắp tay trên · Cao 1,68 m':v==='2'?'Mẫu 02 để đối chiếu':'Bản gốc · Cao 1,68 m';state.dataset.ready='true';
  for(const b of choices){b.disabled=false;if(detached&&['arms','armsFront','axilla'].includes(b.dataset.view))b.hidden=true;}if(L)guide.disabled=false;resize();
 },undefined,()=>failBody('Không tải được lưới thân. Hãy thử tải lại trang.'));
 renderer.domElement.addEventListener('webglcontextlost',event=>{event.preventDefault();failBody('Khung 3D bị gián đoạn. Hãy tải lại trang.');});

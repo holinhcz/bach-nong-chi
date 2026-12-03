@@ -4,6 +4,7 @@ from pathlib import Path
 from collections import Counter, defaultdict
 from mathutils import Vector, Quaternion
 from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from source import load, np
 import bpy
@@ -326,24 +327,38 @@ for _ in range(5):
  P=nxt
 assert np.array_equal(P[base[:,0]<=0],base[base[:,0]<=0])
 assert np.array_equal(P[base[:,0]>=.216],base[base[:,0]>=.216])
-# Closed preview of the detachable part; the cap is not used in the fitted body.
-arm_pts=P[ids].copy()
-cap=[sub[i] for i in ring]
-a,b=ring[:2]
-if any(any((j,k)==(a,b) for j,k in zip(f,f[1:]+f[:1])) for f in patch_faces):cap.reverse()
-# The standalone display gets a clean, planar cut on a duplicate rim.
-# The fitted body above is unaffected by the preview cap.
-rim=arm_pts[cap].copy()
-for _ in range(4):
- rim=.58*rim+.21*np.roll(rim,-1,axis=0)+.21*np.roll(rim,1,axis=0)
-rim[:,0]=.158+.09*(rim[:,1]-1.32)
-arm_pts[cap]=rim
-arm_piece=obj('TAY_TRAI_RIENG',arm_pts,arm_faces+[cap],clay)
-arm_piece.data.polygons[-1].use_smooth=False
-bpy.ops.object.select_all(action='DESELECT');arm_piece.select_set(True);bpy.context.view_layer.objects.active=arm_piece
-bpy.ops.export_scene.gltf(filepath=str(out/'tay-trai-v5.glb'),export_format='GLB',use_selection=True,export_apply=True)
-if '--inspect' in sys.argv: np.save(out/'body-v5.npy',P)
-bpy.data.objects.remove(arm_piece,do_unlink=True)
+# Use the revised round medial section on both arms, independent of the pose.
+# Match source topology mirrored across the body centerline; preserve the
+# individual hand shape rather than replacing it.
+ref=KDTree(len(V))
+for i,v in enumerate(V):ref.insert(Vector(v),i)
+ref.balance()
+for i in np.flatnonzero((P!=base).any(axis=1)):
+ x,y,z=V[i]; _,j,err=ref.find(Vector((-x,y,z)))
+ assert err<.0003,(i,j,err)
+ P[j]=base[j]+(P[i]-base[i])*np.array((-1,1,1))
+# Repose the paired arms as one anatomical unit. The illustrated reference
+# has a visible gap into the waist, not just a local bump at the armpit.
+arm_source=V.copy()
+def swing(y):
+ # Shoulder stays in place; then a continuous outward trajectory to the wrist.
+ return .018*smooth(1.303,1.112,y)+.026*smooth(1.178,.889,y)
+for i,(x,y,z) in enumerate(P.copy()):
+ a=abs(arm_source[i,0])
+ if a<.135 or y<.63 or y>1.347:continue
+ # Source-space arm isolation prevents any pulling of the rib cage/upper leg.
+ branch=smooth(.165,.214,a)
+ handclear=smooth(.216,.264,a) if y<.94 else 1.
+ load=branch*handclear*(1-smooth(1.274,1.346,y))
+ dx=swing(y)*load
+ if dx<1e-8:continue
+ P[i,0]+=M.copysign(dx,x)
+ # Rotation around the shoulder raises the wrist slightly; keep the hand
+ # together so the fingers and wrist do not stretch under the transform.
+ P[i,1]+=.003*smooth(1.24,.90,y)*load
+if '--inspect' in sys.argv:
+ np.savez(out/'body-v6.npz',P=P,V=V,baseline=base)
+ (out/'faces.json').write_text(json.dumps(F))
 
 model=obj('NAM_BODY — lưới thân nguyên khối',P,F,clay)
 # Keep the original topology editable and add no clothes, hair, hat, or accessories.
@@ -383,10 +398,10 @@ landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
  'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
  'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
  'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
-(out/'moc-ty-le-v5.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+(out/'moc-ty-le-v6.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=1.0
-model['Mẫu thử']='Tay trái nắn riêng rồi hàn; tay phải V4 đối chiếu.'
+model['Mẫu thử']='Hai tay nắn đối xứng và mở nhẹ theo dáng mẫu.'
 model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
 model['Topology']='Body nguyên khối; không loại vùng thân, hông hay chân dưới quần áo.'
 bpy.ops.object.select_all(action='DESELECT');model.select_set(True);bpy.context.view_layer.objects.active=model
@@ -394,9 +409,9 @@ bpy.context.scene.world=bpy.data.worlds.new('Studio')
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v5.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v6.blend'))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v5.glb'),export_format='GLB',use_selection=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v6.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
  sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100
