@@ -4,3 +4,5 @@ Mô hình kiến trúc 3D độc lập. Tầng dưới có hiên và gian trong,
 - `nha-tre-hai-tang.blend`: tệp Blender chỉnh sửa.
 - `build_nha_hai_tang.py`: tạo lại bằng Blender Python.
 - Đây là mô hình minh họa cho game, chưa ghép vào bản đồ.
+
+Bản xem có nắng xiên và bóng đổ, nút **Ban đêm / Ban ngày** bật đèn vàng và ánh trăng. Đèn và mặt đất dùng để xem, không đưa vào lưới GLB/Blender.
