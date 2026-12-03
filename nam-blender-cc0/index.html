@@ -18,14 +18,25 @@ button[aria-pressed=true],button:hover,a:hover{background:#4e5143;color:#fff}but
 [hidden]{display:none!important}
 </style></head><body>
 <main id="scene" aria-label="Xem mẫu thân nam 3D"></main>
-<header><div class="kicker">Nông Bách Chí · Mẫu có sẵn</div><h1>Nam Realistic</h1><p id="state" role="status">Đang tải mẫu Blender…</p></header>
+<header><div class="kicker">Nông Bách Chí · Body Blender Studio</div><h1 id="label">Nam nông dân</h1><p id="state" role="status">Đang tải mẫu Blender…</p></header>
 <footer><p>Kéo để xoay · Cuộn hoặc chụm để zoom</p><div class="controls">
 <button data-view="front" disabled>Trước</button><button data-view="three" disabled>Góc ¾</button><button data-view="back" disabled>Sau</button><button data-view="arm" disabled>Cận vai</button><button id="wire" disabled aria-pressed="false">Lưới</button>
-<a download href="nam-realistic.glb">Tải GLB</a><a href="https://www.blender.org/download/demo-files/#assets">Nguồn Blender · CC0</a>
+<a id="swap" href="?m=body">Xem thân gốc</a><a id="edit" download href="Nam-Nong-Dan-Blender.blend">Tải Blender</a><a id="glb" download href="nam-nong-dan-mac-do.glb">Tải GLB</a><a href="https://www.blender.org/download/demo-files/#assets">Nguồn Blender · CC0</a>
 </div></footer>
 <script type="module">
 import {T,OrbitControls,GLTFLoader} from '../nha-tranh-glb/viewer-three.js';
 const el=document.querySelector('main'),state=document.querySelector('#state'),buttons=[...document.querySelectorAll('[data-view]')],wire=document.querySelector('#wire');
+const params=new URLSearchParams(location.search);
+const bare=params.get('m')==='body'||params.get('rev')==='ba5ac973';
+const asset=bare?'nam-realistic.glb':'nam-nong-dan-mac-do.glb';
+const edit=document.querySelector('#edit');
+const swap=document.querySelector('#swap');
+document.querySelector('#glb').href='./'+asset;
+if(bare){
+ document.querySelector('#label').textContent='Nam Realistic';
+ edit.href='Nam-realistic-Blender-CC0.blend';
+ swap.href='?m=do';swap.textContent='Xem mặc đồ';
+}
 const scene=new T.Scene();scene.background=new T.Color('#e7e3da');
 const cam=new T.OrthographicCamera(-1,1,1,-1,.01,40);
 let r;
@@ -52,10 +63,10 @@ window.addEventListener('resize',size);size();
 for(const b of buttons)b.onclick=()=>place(b.dataset.view);
 c.addEventListener('change',()=>{dirty=true});
 wire.onclick=()=>{edges.visible=!edges.visible;wire.setAttribute('aria-pressed',String(edges.visible));dirty=true};
-new GLTFLoader().load('./nam-realistic.glb',({scene:model})=>{
+new GLTFLoader().load('./'+asset,({scene:model})=>{
  const neutral=new T.MeshStandardMaterial({color:'#b3aba1',roughness:.91});
- model.traverse(o=>{if(o.isMesh){o.material=neutral;if(o.name.startsWith('NAM_BODY')){edges=new T.LineSegments(new T.WireframeGeometry(o.geometry),new T.LineBasicMaterial({color:'#565047',transparent:true,opacity:.27}));edges.visible=false;o.add(edges);}}});
- scene.add(model);state.textContent='Blender Studio · Giữ dáng gốc · Lưới thân 10.582 đỉnh';state.dataset.ready='true';
+ model.traverse(o=>{if(o.isMesh){if(bare)o.material=neutral;if(o.name.startsWith('NAM_BODY')){edges=new T.LineSegments(new T.WireframeGeometry(o.geometry),new T.LineBasicMaterial({color:'#565047',transparent:true,opacity:.27}));edges.visible=false;o.add(edges);}}});
+ scene.add(model);state.textContent=bare?'Blender Studio · Giữ dáng gốc · Lưới thân 10.582 đỉnh':'Áo bà ba chàm · Quần xắn gấu · Lưới trang phục riêng';state.dataset.ready='true';
  for(const b of buttons)b.disabled=false;wire.disabled=!edges;size();
 },undefined,()=>{state.textContent='Không tải được lưới. Hãy thử tải lại trang.';});
 r.setAnimationLoop(()=>{c.update();if(dirty){r.render(scene,cam);dirty=false;}});

@@ -1,2 +1,6 @@
-# Nam Realistic · mẫu có sẵn
-Blender Studio và các cộng tác viên, *Human Base Meshes Bundle v1.4.1*, asset “Body Male - Realistic”, giấy phép CC0. [Nguồn chính thức](https://www.blender.org/download/demo-files/). GLB giữ lưới cơ sở, mắt riêng; không áp mức điêu khắc Multires. Không đổi hình thể hay tư thế nguồn, chỉ căn lại gốc tọa độ để xem. Không lắp vào game.
+# Nam nông dân · Nông Bách Chí
+- `Nam-realistic-Blender-CC0.blend`: thân gốc Blender Studio, giữ nguyên lưới và Multires. Chỉ nén lại cùng nội dung.
+- `Nam-Nong-Dan-Blender.blend`: bản áo bà ba chàm, hai túi, nút gỗ và quần nâu than xắn gấu. Tắt collection **TRANG PHỤC** để xem thân dưới; không xóa bất kỳ phần nào của thân. Dáng gốc, chưa rig.
+- `nam-realistic.glb` và `nam-nong-dan-mac-do.glb` là bản xem 360° từ lưới cơ sở. Đây là asset riêng, chưa tích hợp vào game.
+
+Nguồn thân: Blender Studio và cộng tác viên, *Human Base Meshes Bundle v1.4.1*, “Body Male - Realistic”, CC0. [Nguồn chính thức](https://www.blender.org/download/demo-files/#assets).
