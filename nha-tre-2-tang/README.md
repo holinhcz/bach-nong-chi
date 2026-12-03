@@ -26,3 +26,7 @@ Bù dải sàn lầu bên trái đến xà biên, có lớp lót liên tục dư
 Thu mép mái chính phía trước khoảng 31 cm, giữ mái sau và độ dốc. Kết thúc lan can ở góc ban công trước; dải sàn đã làm kín vẫn nằm dưới một mái hắt hẹp sát bên trái. Viền khung cửa chính đậm và rõ hơn, giữ nguyên cánh mở vào trong và nút **So V4**. Ánh hắt nhẹ vào hai ngưỡng cửa chỉ có trong bản xem ban ngày.
 - `nha-tre-hai-tang-v5.glb`: bản V5 xem 360°.
 - `nha-tre-hai-tang-v5.blend`: tệp chỉnh sửa với vật liệu đóng gói.
+
+## V6
+Vách trái lầu nới 42 cm để thẳng hàng với vách dưới; bỏ mái hắt nhỏ và không chừa ban công bên trái. Khung mái chính phủ qua vách mới, vẫn giữ hiên và ban công phía trước, cầu thang bên phải. Bản xem ban ngày không có đèn hắt ở cửa chính; đèn vàng vẫn chỉ xuất hiện ban đêm. Chọn **Vách trái** và **So V5** để đối chiếu.
+- `nha-tre-hai-tang-v6.glb` và `nha-tre-hai-tang-v6.blend`: hai tệp của V6.

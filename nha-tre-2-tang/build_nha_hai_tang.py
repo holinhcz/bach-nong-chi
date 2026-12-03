@@ -143,7 +143,7 @@ for y in [-2.10,-.05,2.07]:
 boards(2.96,4.09,1.10,1.84,deck1)
 for y in [-1.20,2.06]:
  bamboo((-2.76,y,2.62),(2.94,y,2.62),.116,F)
-for x,y in [(-2.25,-1.19),(2.25,-1.19),(-2.25,2.05),(2.25,2.05),(-2.25,.48),(2.25,.48),(0,2.05)]:
+for x,y in [(-2.67,-1.19),(2.25,-1.19),(-2.67,2.05),(2.25,2.05),(-2.67,.48),(2.25,.48),(0,2.05)]:
  bamboo((x,y,deck1-.085),(x,y,5.15),.088,taper=.89)
  for z in [2.85,4.99]:wrap((x,y,z),.088,3)
 # Porches are separate: a low front awning rests on short posts; the
@@ -289,19 +289,19 @@ fitted_wall((-2.71,-2.082,0),(1,0,0),(0,-1,0),5.42,.281,2.64,[
  ('door',(2.12,3.40,.325,2.261),58,74),
  ('window',(.51,1.50,1.091,2.011),49,34),
  ('window',(4.10,4.88,1.231,1.931),25,49)],1)
-fitted_wall((-2.25,-1.188,0),(1,0,0),(0,-1,0),4.50,2.8,5.07,[
- ('door',(.98,2.10,2.838,4.70),57,72),
- ('window',(2.91,3.90,3.77,4.47),35,48)],2)
+fitted_wall((-2.67,-1.188,0),(1,0,0),(0,-1,0),4.92,2.8,5.07,[
+ ('door',(1.40,2.52,2.838,4.70),57,72),
+ ('window',(3.33,4.32,3.77,4.47),35,48)],2)
 for s in [-1,1]:
  fitted_wall((s*2.67,-2.08,0),(0,1,0),(s,0,0),4.16,.281,2.64,[
   ('window',(1.42,2.43,1.18,2.10),36,52 if s<0 else 30)],1)
- fitted_wall((s*2.225,-1.187,0),(0,1,0),(s,0,0),3.241,2.80,5.07,[
+ fitted_wall(((-2.67 if s<0 else 2.225),-1.187,0),(0,1,0),(s,0,0),3.241,2.80,5.07,[
   ('window',(1.20,2.20,3.67,4.61) if s<0 else (1.66,2.53,3.68,4.55),52 if s<0 else 27,37)],2)
 fitted_wall((-2.68,2.08,0),(1,0,0),(0,1,0),5.36,.281,2.64,[
  ('window',(1.13,2.13,1.11,2.10),32,41),
  ('window',(3.36,4.31,1.16,2.11),24,36)],1)
-fitted_wall((-2.22,2.051,0),(1,0,0),(0,1,0),4.44,2.80,5.07,[
- ('window',(1.56,2.71,3.83,4.66),41,30)],2)
+fitted_wall((-2.67,2.051,0),(1,0,0),(0,1,0),4.89,2.80,5.07,[
+ ('window',(2.01,3.16,3.83,4.66),41,30)],2)
 assert len(door_checks)==4 and len(win_checks)==20
 print('DOOR FIT',door_checks,'WINDOW LEAVES',len(win_checks))
 # Front balcony railing, right gallery and the landing with an open stair mouth.
@@ -315,7 +315,7 @@ def rail(a,b,z,step=.25):
   if i in (0,num):wrap(p+Z*.886,r+.005,2)
 rail((-2.72,-2.27),(2.89,-2.27),deck1,.288)
 rail((-2.72,-2.27),(-2.72,-1.175),deck1,.245)
-rail((-2.72,-1.175),(-2.244,-1.175),deck1,.23)
+
 rail((2.90,-2.27),(2.90,1.075),deck1,.266)
 rail((2.91,1.835),(4.04,1.835),deck1,.25)
 rail((4.03,1.105),(4.03,1.835),deck1,.25)
@@ -344,9 +344,9 @@ xend=2.735;yend=2.49;ridgeY=.43
 def roofz(y,x):
  s=abs(y)/yend
  return 6.535-.575*abs(y)-.092*s*s+.046*cos(x*.61)
-for y in [-1.19,2.05]:bamboo((-2.29,y,5.13),(2.29,y,5.13),.096)
+for y in [-1.19,2.05]:bamboo((-2.72,y,5.13),(2.29,y,5.13),.096)
 roof_frame_begin=len(F.v)
-for x in [-2.25,-1.10,0,1.10,2.25]:
+for x in [-2.67,-1.31,0,1.10,2.25]:
  for side in [-1,1]:
   q=side*2.45
   bamboo((x,ridgeY,roofz(0,x)-.087),(x,ridgeY+q,roofz(q,x)-.112),.064,F)
@@ -355,14 +355,14 @@ for x in [-2.25,-1.10,0,1.10,2.25]:
  bamboo((x,-1.20,5.12),(x,2.06,5.12),.063,F)
 for y in [-2.34,-1.66,-1.16,-.55,0,.55,1.16,1.66,2.34]:
  z=roofz(y,0)-.108
- bamboo((-2.80,ridgeY+y,z),(2.80,ridgeY+y,z),.055,F)
-for x in [-2.226,2.226]:
+ bamboo((-3.21,ridgeY+y,z),(2.80,ridgeY+y,z),.055,F)
+for x in [-2.671,2.226]:
  for j in range(13):
   la=-1.19+j*(3.24/13);ra=la+3.24/13;top=min(roofz(la-ridgeY,x),roofz(ra-ridgeY,x))-.153
   if top>5.055:pane((x,la,5.055),(0,1,0),(0,0,1),(-1 if x<0 else 1,0,0),ra-la,top-5.055)
 for y in [-1.197,2.056]:
- for i in range(23):
-  x=-2.19+i*.193
+ for i in range(26):
+  x=-2.61+i*.193
   bamboo((x,y,5.09),(x,y,roofz(y-ridgeY,x)-.12),.020,H)
 # Thatch is a continuous, thick rough mat; the exposed straw goes along the
 # roof slope with a broken hem. Broad bright plank-like strips are avoided.
@@ -439,38 +439,15 @@ def trim_front(y):
  return y+.31*t*t*(3-2*t)
 def trimmed(x,y,z):
  yy=trim_front(y)
- return x,yy,z+roofz(yy,x)-roofz(y,x)
+ return x*(3.157/2.735) if x<0 else x,yy,z+roofz(yy,x)-roofz(y,x)
 for q in (ROOF,FIB):
  q.v=[(x,y+ridgeY,z) for x,y,z in (trimmed(*v0) for v0 in q.v)]
 for k in range(roof_frame_begin,len(F.v)):
  x,y,z=F.v[k]
  if z>4.82 and y-ridgeY<-1.60:
-  xx,yy,zz=trimmed(x,y-ridgeY,z);F.v[k]=(xx,yy+ridgeY,zz)
-# Finish the narrow strip outside the left upper wall as a sloping drip
-# ledge. The sealed floor remains below it, but it is no longer a walkway.
-def sx(t):return -2.220-.642*t
-def sz(t,y):return 3.060-.309*t+.011*sin(y*8.1)*t
-S=[]
-for j in range(11):
- t=j/10;row=[]
- for i in range(42):
-  y=-1.15+3.31*i/41
-  row.append(ROOF.vertex((sx(t),y,sz(t,y)-.023),mult(color('8b7c63'),.85+.14*sin(y*4+t*3))))
- S.append(row)
-for j in range(10):
- for i in range(41):ROOF.face(S[j][i],S[j][i+1],S[j+1][i+1],S[j+1][i])
-for k in range(69):
- y=-1.15+3.31*k/68+R.uniform(-.018,.018)
- a0=R.uniform(-.035,.052);a1=R.uniform(.944,1.074);w=R.uniform(.033,.064)
- co=mix(R.choice(straw),color('8d7e65'),.49)
- Q=[]
- for q in [0,.22,.48,.73,1]:
-  t=max(0,a0+(a1-a0)*q); yy=y+.021*sin(3*q+.91*k)*q
-  Q.append([FIB.vertex((sx(t),yy+w*b*(1-.48*q**3),sz(t,yy)+.014*sin(pi*q)+.007*(1-abs(b))),mult(co,m)) for b,m in [(-.5,.90),(0,1.04),(.5,.95)]])
- for j in range(4):
-  for i in range(2):FIB.face(Q[j][i],Q[j][i+1],Q[j+1][i+1],Q[j+1][i])
-for y in [-.97,-.18,.70,1.65]:
- bamboo((-2.23,y,3.022),(-2.81,y,2.774),.026,F)
+  _xx,yy,zz=trimmed(x,y-ridgeY,z);F.v[k]=(x,yy+ridgeY,zz)
+# The left wall now runs down to the floor edge; there is no side
+# gallery and no roof strip here. The lower porch awning is separate.
 # Lower porch gets its own lower, lean-to roof between the door and the
 # post beam. The wide awning does not consume the upper balcony floor.
 def awnz(t,x):return 2.689-.475*t+.018*sin(x*4.3)+.014*cos(x*9+2*t)
@@ -584,12 +561,12 @@ def applygrain(o,kind):
  ls.new(mult0.outputs[0],bsdf.inputs['Base Color'])
  tex_bind.append((ls,bsdf,image,mult0))
 for ob,kind in zip(objs,['wood','wood','mat','wood','roof','roof','wood','clay']):applygrain(ob,kind)
-bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v5.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v6.blend'),compress=True)
 for ll,bs,im,mul in tex_bind:ll.new(im.outputs['Color'],bs.inputs['Base Color'])
-bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v5-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v6-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 for ll,bs,im,mul in tex_bind:ll.new(mul.outputs[0],bs.inputs['Base Color'])
 pts=[v.co for o in objs for v in o.data.vertices]
-meta={'floors':2,'steps':14,'doors':len(door_checks)//2,'windows':len(win_checks)//2,'left_deck_sealed':True,'front_eave_trimed_m':.31,'left_gallery':'front return only','height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.50,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
+meta={'floors':2,'steps':14,'doors':len(door_checks)//2,'windows':len(win_checks)//2,'left_deck_sealed':True,'front_eave_trimed_m':.31,'left_gallery':False,'upper_left_wall_x_m':-2.67,'lower_left_wall_x_m':-2.67,'height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.92,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
 (D/'asset.json').write_text(json.dumps(meta,ensure_ascii=False));print('NHA',meta)
 if '--preview' in sys.argv:
  s.render.engine='CYCLES';s.cycles.samples=24;s.cycles.use_denoising=False;s.render.film_transparent=True
