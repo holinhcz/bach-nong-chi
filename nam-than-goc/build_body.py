@@ -152,7 +152,9 @@ def pose(p):
  q=np.array((a,y,z)); orig=q.copy()
  if y<1.055:q=relax_hand(q,s)
  blend=smooth(-.074,.071,np.dot(orig-E,unit(unit(E-A)+unit(W-E))))
- upper=place(q,FR1,.94)
+ upper_t=smooth(.008,.061,q[0]-A[0])*(1-smooth(.148,.231,q[0]-A[0]))
+ upper=place(q,FR1,.94-.098*upper_t)
+ upper[0]+=.0105*upper_t
  # Keep width changes off the palm. Twist the forearm gradually toward a neutral wrist.
  f=smooth(-.158,.035,np.dot(orig-W,unit(W-E)))
  lower=place(q,FR2,mix(.93,1,f))
@@ -161,8 +163,17 @@ def pose(p):
  lower=SW+rod_rot(lower-SW,axis,twist)
  arm=mix(upper,lower,blend)
  arm[0]*=s
- k=smooth(.146,.263,a)*(1-smooth(1.345,1.391,y))
- return mix(body,arm,k)
+ ax_window=M.exp(-((y-1.226)/.091)**2)
+ k=smooth(.146+.015*ax_window,.263+.004*ax_window,a)*(1-smooth(1.345,1.391,y))
+ res=mix(body,arm,k)
+ # Raise the over-stretched axillary web without cutting the mesh or modifying the wrist.
+ web=M.exp(-((a-.205)/.039)**2-((y-1.222)/.056)**2)
+ web*=smooth(.144,.183,a)*(1-smooth(.237,.280,a))
+ res[1]+=.020*web
+ # Preserve natural front and back folds, not a single flat vertical sheet.
+ zfold=M.exp(-((z-.013)/.041)**2)
+ res[0]-=s*.0065*web*zfold
+ return res
 # Existing male head and proportions, sculpted as a single uncut resting body.
 def form(p):
  x,y,z=pose(p)
@@ -177,7 +188,25 @@ def form(p):
  blade=M.exp(-((y-1.214)/.077)**2)*M.exp(-((abs(x)-.074)/.048)**2)*smooth(.031,.079,-z)
  z-=.0041*blade
  return np.array((x*(1-.112*neck+.025*head),y-.013*smooth(1.346,1.421,y),z-.004*neck-.011*smooth(1.350,1.463,y)))
-points=np.array([form(v) for v in V]); low=points[:,1].min(); scale=1.68/(points[:,1].max()-low)
+points=np.array([form(v) for v in V])
+# Local compensated smoothing over the shoulder/armpit topology only. The mask
+# ends well above the wrist and leaves chest centre, head, and lower body intact.
+adj0=[set() for _ in V]
+for face0 in F:
+ for idx,u in enumerate(face0):
+  v=face0[(idx+1)%len(face0)];adj0[u].add(v);adj0[v].add(u)
+lax=np.abs(V[:,0]);ly=V[:,1]
+weights=np.array([smooth(.150,.190,x)*(1-smooth(.276,.333,x))*smooth(1.137,1.192,y)*(1-smooth(1.300,1.371,y))
+ for x,y in zip(lax,ly)])
+idx=np.flatnonzero(weights>.002)
+for _ in range(7):
+ for mul in (.48,-.24):
+  updated=points.copy()
+  for k in idx:
+   ids=list(adj0[k])
+   if ids:updated[k]+=(points[ids].mean(axis=0)-points[k])*(weights[k]*mul)
+  points=updated
+low=points[:,1].min(); scale=1.68/(points[:,1].max()-low)
 def scaled(p):
  q=np.array(p)*scale;q[1]-=low*scale;return q
 P=np.array([scaled(p) for p in points])
@@ -219,7 +248,7 @@ landmarks={'height':1.680,'chin':chin,'shoulder_joint':armH(float(SA[1])),
  'elbow':armH(float(SE[1])),'wrist':armH(float(SW[1])),
  'knee':H((.1444,.4616,.019)),'hip_joint':H((.1025,.8594,-.0143)),
  'head_count':round(1.680/(1.680-chin),2),'body_vertices':len(P),'body_components':len(sizes)}
-(out/'moc-ty-le.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
+(out/'moc-ty-le-v2.json').write_text(json.dumps(landmarks,ensure_ascii=False,indent=2),encoding='utf-8')
 bpy.context.scene.unit_settings.system='METRIC'
 bpy.context.scene.unit_settings.scale_length=1.0
 model['Rig']='Chưa rig; đây là bản duyệt tỷ lệ.'
@@ -229,9 +258,9 @@ bpy.context.scene.world=bpy.data.worlds.new('Studio')
 for a in bpy.context.screen.areas:
  if a.type=='VIEW_3D':
   v=a.spaces.active.region_3d;v.view_distance=2.8;v.view_location=(0,0,.84);v.view_rotation=Quaternion((.704,.704,.064,.064)).normalized();v.view_perspective='ORTHO'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(out/'nam-than-goc-v2.blend'))
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc.glb'),export_format='GLB',use_selection=True,export_apply=True)
+bpy.ops.export_scene.gltf(filepath=str(out/'nam-than-goc-v2.glb'),export_format='GLB',use_selection=True,export_apply=True)
 if '--preview' in sys.argv:
  sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=29;sc.cycles.use_denoising=False
  sc.render.resolution_x=860;sc.render.resolution_y=960;sc.render.resolution_percentage=100
@@ -249,3 +278,5 @@ if '--preview' in sys.argv:
  render((5,0,.84),(0,0,.84),1.93,'side.png')
  render((0,5,.84),(0,0,.84),1.93,'back.png')
  render((2,-5,1.37),(0,0,.84),1.93,'three-quarter.png')
+ render((1,-4,1.38),(.02,0,1.24),.59,'shoulder-front.png')
+ render((1,4,1.38),(.02,0,1.24),.59,'shoulder-back.png')
