@@ -21,3 +21,8 @@ Tầng trên rộng 4,50 m so với 5,42 m của tầng dưới, mặt trước 
 Bù dải sàn lầu bên trái đến xà biên, có lớp lót liên tục dưới ván và đà viền kín đầu vách dưới. Hai cửa chính dùng hai cánh ghép ván mở vào trong, không quét ra ban công. Mười ô cửa sổ có khung, bậu và hai cánh chớp lắp theo bề rộng thông thủy từng ô. Cánh ở tư thế tĩnh để duyệt; chưa gắn hoạt ảnh đóng mở. Chọn **Sàn trái**, **Cửa** và **So V3** trên trang xem.
 - `nha-tre-hai-tang-v4.glb`: phiên bản V4 xem 360°.
 - `nha-tre-hai-tang-v4.blend`: file V4 với vật liệu đóng gói.
+
+## V5
+Thu mép mái chính phía trước khoảng 31 cm, giữ mái sau và độ dốc. Kết thúc lan can ở góc ban công trước; dải sàn đã làm kín vẫn nằm dưới một mái hắt hẹp sát bên trái. Viền khung cửa chính đậm và rõ hơn, giữ nguyên cánh mở vào trong và nút **So V4**. Ánh hắt nhẹ vào hai ngưỡng cửa chỉ có trong bản xem ban ngày.
+- `nha-tre-hai-tang-v5.glb`: bản V5 xem 360°.
+- `nha-tre-hai-tang-v5.blend`: tệp chỉnh sửa với vật liệu đóng gói.

@@ -224,11 +224,20 @@ def fitted_opening(o,U,N,r,kind,left_deg,right_deg,story):
  leafh=clear_top-clear_bottom-.018
  leafw=(w-2*inset-.016)*.5
  assert leafw>0 and leafh>.45
+ trim= color('66513c') if kind=='door' else jambColor
+ if kind=='door':
+  # An outer casing sits ON the woven wall, so making it visibly heavier
+  # takes nothing away from the clear opening or the inward hinge swing.
+  for l in [a-.038,b+.038]:
+   obox(H,o+U*l+N*.031+Z*(z0+hh*.50),(U,N,Z),(.077,.082,hh+.033),trim)
+  obox(H,o+U*mid+N*.037+Z*(z1+.035),(U,N,Z),(w+.161,.091,.085),trim)
+  obox(H,o+U*mid+N*.094+Z*(z0+.014),(U,N,Z),(w+.118,.209,.028),color('ab9472'))
+
  assert 0<w-2*inset-2*leafw<.02
  assert 0<clear_top-(clear_bottom+leafh)<.025
  for x in [a+J*.49,b-J*.49]:
-  obox(H,o+U*x+Z*(z0+hh*.50)+N*.009,(U,N,Z),(J,.104,hh),jambColor)
- obox(H,o+U*mid+Z*(z1-.031)+N*.008,(U,N,Z),(w,.108,.062),jambColor)
+  obox(H,o+U*x+Z*(z0+hh*.50)+N*.009,(U,N,Z),(J,.104,hh),trim)
+ obox(H,o+U*mid+Z*(z1-.031)+N*.008,(U,N,Z),(w,.108,.062),trim)
  if kind=='door':
   obox(H,o+U*mid+Z*(z0+.015)+N*.008,(U,N,Z),(w,.146,.030),jambColor)
  else:
@@ -305,8 +314,8 @@ def rail(a,b,z,step=.25):
   bamboo(p,p+Z*(.935 if i in (0,num) else .914),r,H)
   if i in (0,num):wrap(p+Z*.886,r+.005,2)
 rail((-2.72,-2.27),(2.89,-2.27),deck1,.288)
-rail((-2.72,-2.27),(-2.72,2.07),deck1,.25)
-rail((-2.72,2.07),(-2.24,2.07),deck1,.239)
+rail((-2.72,-2.27),(-2.72,-1.175),deck1,.245)
+rail((-2.72,-1.175),(-2.244,-1.175),deck1,.23)
 rail((2.90,-2.27),(2.90,1.075),deck1,.266)
 rail((2.91,1.835),(4.04,1.835),deck1,.25)
 rail((4.03,1.105),(4.03,1.835),deck1,.25)
@@ -336,6 +345,7 @@ def roofz(y,x):
  s=abs(y)/yend
  return 6.535-.575*abs(y)-.092*s*s+.046*cos(x*.61)
 for y in [-1.19,2.05]:bamboo((-2.29,y,5.13),(2.29,y,5.13),.096)
+roof_frame_begin=len(F.v)
 for x in [-2.25,-1.10,0,1.10,2.25]:
  for side in [-1,1]:
   q=side*2.45
@@ -421,9 +431,46 @@ for j in range(112):
 for x in [-2.72,-1.84,-.89,0,.91,1.85,2.74]:
  for sg in [-1,1]:
   bamboo((x,ridgeY+sg*.11,topz(.11,x)+.05),(x+.015,ridgeY+sg*.245,topz(.245,x)+.022),.015,TIE,False,tint=rope)
-# Translate only the roof skin from its local ridge coordinates.
+# Shorten only the top front eave by 31 cm at the drip edge. The rear
+# and wall crown are untouched. Move the front rafters and purlins with it.
+def trim_front(y):
+ if y>=-1.60:return y
+ t=min(1.,max(0.,(-y-1.60)/.95))
+ return y+.31*t*t*(3-2*t)
+def trimmed(x,y,z):
+ yy=trim_front(y)
+ return x,yy,z+roofz(yy,x)-roofz(y,x)
 for q in (ROOF,FIB):
- q.v=[(x,y+ridgeY,z) for x,y,z in q.v]
+ q.v=[(x,y+ridgeY,z) for x,y,z in (trimmed(*v0) for v0 in q.v)]
+for k in range(roof_frame_begin,len(F.v)):
+ x,y,z=F.v[k]
+ if z>4.82 and y-ridgeY<-1.60:
+  xx,yy,zz=trimmed(x,y-ridgeY,z);F.v[k]=(xx,yy+ridgeY,zz)
+# Finish the narrow strip outside the left upper wall as a sloping drip
+# ledge. The sealed floor remains below it, but it is no longer a walkway.
+def sx(t):return -2.220-.642*t
+def sz(t,y):return 3.060-.309*t+.011*sin(y*8.1)*t
+S=[]
+for j in range(11):
+ t=j/10;row=[]
+ for i in range(42):
+  y=-1.15+3.31*i/41
+  row.append(ROOF.vertex((sx(t),y,sz(t,y)-.023),mult(color('8b7c63'),.85+.14*sin(y*4+t*3))))
+ S.append(row)
+for j in range(10):
+ for i in range(41):ROOF.face(S[j][i],S[j][i+1],S[j+1][i+1],S[j+1][i])
+for k in range(69):
+ y=-1.15+3.31*k/68+R.uniform(-.018,.018)
+ a0=R.uniform(-.035,.052);a1=R.uniform(.944,1.074);w=R.uniform(.033,.064)
+ co=mix(R.choice(straw),color('8d7e65'),.49)
+ Q=[]
+ for q in [0,.22,.48,.73,1]:
+  t=max(0,a0+(a1-a0)*q); yy=y+.021*sin(3*q+.91*k)*q
+  Q.append([FIB.vertex((sx(t),yy+w*b*(1-.48*q**3),sz(t,yy)+.014*sin(pi*q)+.007*(1-abs(b))),mult(co,m)) for b,m in [(-.5,.90),(0,1.04),(.5,.95)]])
+ for j in range(4):
+  for i in range(2):FIB.face(Q[j][i],Q[j][i+1],Q[j+1][i+1],Q[j+1][i])
+for y in [-.97,-.18,.70,1.65]:
+ bamboo((-2.23,y,3.022),(-2.81,y,2.774),.026,F)
 # Lower porch gets its own lower, lean-to roof between the door and the
 # post beam. The wide awning does not consume the upper balcony floor.
 def awnz(t,x):return 2.689-.475*t+.018*sin(x*4.3)+.014*cos(x*9+2*t)
@@ -537,12 +584,12 @@ def applygrain(o,kind):
  ls.new(mult0.outputs[0],bsdf.inputs['Base Color'])
  tex_bind.append((ls,bsdf,image,mult0))
 for ob,kind in zip(objs,['wood','wood','mat','wood','roof','roof','wood','clay']):applygrain(ob,kind)
-bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v4.blend'),compress=True)
+bpy.ops.wm.save_as_mainfile(filepath=str(D/'nha-tre-hai-tang-v5.blend'),compress=True)
 for ll,bs,im,mul in tex_bind:ll.new(im.outputs['Color'],bs.inputs['Base Color'])
-bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v4-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
+bpy.ops.export_scene.gltf(filepath=str(D/'nha-tre-hai-tang-v5-full.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 for ll,bs,im,mul in tex_bind:ll.new(mul.outputs[0],bs.inputs['Base Color'])
 pts=[v.co for o in objs for v in o.data.vertices]
-meta={'floors':2,'steps':14,'doors':len(door_checks)//2,'windows':len(win_checks)//2,'left_deck_sealed':True,'height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.50,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
+meta={'floors':2,'steps':14,'doors':len(door_checks)//2,'windows':len(win_checks)//2,'left_deck_sealed':True,'front_eave_trimed_m':.31,'left_gallery':'front return only','height':round(max(p.z for p in pts),3),'upper_setback_m':.894,'upper_width_m':4.50,'lower_width_m':5.42,'landing_width_m':1.13,'width':round(max(p.x for p in pts)-min(p.x for p in pts),3),'triangles':sum(len(f.vertices)-2 for o in objs for f in o.data.polygons)}
 (D/'asset.json').write_text(json.dumps(meta,ensure_ascii=False));print('NHA',meta)
 if '--preview' in sys.argv:
  s.render.engine='CYCLES';s.cycles.samples=24;s.cycles.use_denoising=False;s.render.film_transparent=True
