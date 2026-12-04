@@ -1,142 +1,27 @@
 <!doctype html>
-<html lang="vi">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>Nông Bách Chí — Nhà tranh hai tầng (mẫu mới)</title>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Nhà tranh hai tầng – mẫu mới</title>
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17221d;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
-#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-.panel{position:fixed;left:14px;top:14px;max-width:min(390px,calc(100vw - 28px));padding:13px 15px;border:1px solid #ffffff25;border-radius:14px;background:#101b17d9;backdrop-filter:blur(12px);color:#f4ead5;box-shadow:0 10px 35px #0005}
-h1{font-size:16px;margin:0 0 5px;letter-spacing:.2px}.sub{font-size:12px;color:#c6c5b4;line-height:1.45}
-.controls{position:fixed;right:14px;top:14px;display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:48vw}
-button{border:1px solid #e5d1a466;border-radius:10px;padding:9px 12px;background:#18251fdd;color:#f8edda;font-weight:600;font-size:12px}
-button:active{transform:scale(.97)}#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:99px;background:#101b17bb;color:#e6dfca;font-size:11px;white-space:nowrap}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:#17221d;color:#f4ead5;font-size:14px}
-@media(max-width:600px){.panel{max-width:calc(100vw - 28px);padding:10px 12px}.controls{top:auto;bottom:52px;right:12px;max-width:calc(100vw - 24px)}button{padding:8px 10px}#hint{bottom:12px;font-size:10px}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#17231d;color:#f5ecd9;font-family:system-ui,sans-serif}#view{position:fixed;inset:0}#loading{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:28px;background:#17231d;z-index:2;line-height:1.6}#hud{position:fixed;left:12px;right:12px;top:12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}#hud span{background:#17231dcc;border:1px solid #b99b68;border-radius:20px;padding:8px 13px;font-size:13px}button{pointer-events:auto;background:#b99b68;color:#241d13;border:0;border-radius:18px;padding:9px 14px;font-weight:700}
 </style>
-</head>
-<body>
-<div id="view"></div>
-<div class="panel"><h1>NHÀ TRANH NAM BỘ · 2 TẦNG</h1><div class="sub">Mẫu mới độc lập · Không chỉnh sửa hay ghi đè mẫu nhà cũ.<br>Khung gỗ, vách tre đan, mái lá nhiều lớp, hiên và ban công.</div></div>
-<div class="controls"><button id="reset">Góc nhìn ban đầu</button><button id="day">Ánh sáng: ban ngày</button><button id="roof">Ẩn mái để xem kết cấu</button></div>
-<div id="hint">Kéo để xoay · Chụm/mở để zoom · Vuốt hai ngón để dịch</div><div id="loading">Đang dựng mô hình 3D…</div><div id="error" style="display:none;position:fixed;left:12px;right:12px;bottom:60px;padding:12px;border-radius:10px;background:#401f1f;color:white;font-size:12px"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="view"></div><div id="loading">Đang tải mô hình nhà tranh 3D…</div><div id="hud"><span>NHÀ TRANH HAI TẦNG · MẪU MỚI</span><button id="reset">Đặt lại góc nhìn</button></div>
 <script type="module">
 const loading=document.getElementById('loading');
-const showError=e=>{loading.style.display='grid';loading.style.padding='24px';loading.style.textAlign='center';loading.style.lineHeight='1.6';loading.textContent='Không khởi tạo được mô hình 3D. '+(e?.message||e||'Lỗi không xác định')+' · Hãy tải lại trang hoặc kiểm tra kết nối mạng.';};
-window.addEventListener('error',e=>showError(e.message||'Lỗi JavaScript'));
-window.addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason||'Không tải được thư viện 3D'));
-try {
-const imports=await Promise.race([Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Quá thời gian tải thư viện 3D (15 giây)')),15000))]);
-const THREE=imports[0];const {OrbitControls}=imports[1];
-const host=document.getElementById('view');
-const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b8a5');scene.fog=new THREE.Fog('#a9b8a5',28,75);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(13,10,16);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;host.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,3.1,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=7;controls.maxDistance=35;controls.maxPolarAngle=Math.PI*.48;
-scene.add(new THREE.HemisphereLight(0xe4efd9,0x66513b,2.0));
-const sun=new THREE.DirectionalLight(0xffe3b5,3.1);sun.position.set(-9,17,10);sun.castShadow=false;scene.add(sun);
-function grainTexture(base,kind){
- const cv=document.createElement('canvas');cv.width=512;cv.height=512;const ctx=cv.getContext('2d');
- ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
- let seed=kind==='straw'?71:kind==='bamboo'?29:43;
- const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
- if(kind==='straw'){
-  for(let i=0;i<2100;i++){const x=rnd()*512,y=rnd()*512,len=8+rnd()*65;ctx.strokeStyle=['#d0ad70','#80613b','#b9955d','#e0c18a'][i%4];ctx.globalAlpha=.13+rnd()*.25;ctx.lineWidth=.5+rnd()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rnd()-.5)*5,y+len);ctx.stroke()}
- }else{
-  for(let i=0;i<620;i++){const x=rnd()*512,y=rnd()*512,len=18+rnd()*220;ctx.strokeStyle=kind==='bamboo'?(i%3?'#e0c88c':'#655033'):(i%2?'#c29b6a':'#4d3523');ctx.globalAlpha=.10+rnd()*.24;ctx.lineWidth=.4+rnd()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rnd()-.5)*3,y+len);ctx.stroke()}
-  if(kind==='bamboo'){for(let y=32;y<512;y+=128){ctx.globalAlpha=.26;ctx.fillStyle='#5d472c';ctx.fillRect(0,y,512,3);ctx.globalAlpha=.18;ctx.fillStyle='#ead39a';ctx.fillRect(0,y+4,512,2)}}
- }
- ctx.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
-}
-const textures={wood:grainTexture('#8b6946','wood'),bamboo:grainTexture('#b99a5e','bamboo'),straw:grainTexture('#9b7844','straw')};
-const mat=(c,r=.85,m=0,kind=null)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,map:kind?textures[kind]:null});
-const wood=mat('#a17a50',.94,0,'wood'),woodLight=mat('#b18a5d',.92,0,'wood'),woodDark=mat('#493321',.96,0,'wood'),bamboo=mat('#b99a5e',.96,0,'bamboo'),bambooDark=mat('#80633d',.97,0,'bamboo'),thatch=mat('#9b7844',1,0,'straw'),thatch2=mat('#b08b50',1,0,'straw'),leaf=mat('#526c3c'),leaf2=mat('#78904d'),earth=mat('#7e7656'),stone=mat('#777467'),dark=mat('#302a20');
-const house=new THREE.Group();scene.add(house);
-function box(parent,x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
-const cylinderCache=new Map();function cyl(parent,a,b,r1,r2,material,segments=10){const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const ratio=Math.round((r2/r1)*100)/100,key=segments+':'+ratio;let geo=cylinderCache.get(key);if(!geo){geo=new THREE.CylinderGeometry(ratio,1,1,segments);cylinderCache.set(key,geo)}const o=new THREE.Mesh(geo,material);o.scale.set(r1,d.length(),r1);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=false;o.receiveShadow=false;parent.add(o);return o}
-function beam(p,a,b,r,material=wood){return cyl(p,a,b,r,r,material,8)}
-function plankFloor(y,w,d){box(house,0,y,0,w,.18,d,woodDark);for(let z=-d/2+.13;z<d/2;z+=.24)box(house,0,y+.105,z,w-.12,.055,.19,woodLight)}
-// stone footings and timber stilts
-for(let x of [-3.55,3.55])for(let z of [-2.55,2.55]){const s=new THREE.Mesh(new THREE.CylinderGeometry(.36,.43,.38,7),stone);s.position.set(x,.19,z);s.castShadow=false;s.receiveShadow=false;house.add(s);cyl(house,[x,.38,z],[x,1.45,z],.16,.13,woodDark)}
-// lower and upper floor structure
-plankFloor(1.48,7.4,5.5);plankFloor(4.55,7.4,5.5);
-for(let y of [1.58,4.65,7.48])for(let x of [-3.55,3.55])for(let z of [-2.55,2.55])beam(house,[x,y-.1,z],[x,y+.22,z],.13,wood);
-for(let y of [1.7,4.78]){beam(house,[-3.65,y,-2.7],[3.65,y,-2.7],.13,woodDark);beam(house,[-3.65,y,2.7],[3.65,y,2.7],.13,woodDark);beam(house,[-3.7,y,-2.65],[-3.7,y,2.65],.13,woodDark);beam(house,[3.7,y,-2.65],[3.7,y,2.65],.13,woodDark)}
-// walls: woven bamboo panels, deliberately segmented so the weave reads at close range
-function wovenWall(z,level,front=true){const y=level===0?2.55:5.6;const w=6.85,h=1.75;box(house,0,y,z,w,.08,h,woodDark,false);
-for(let x=-3.35;x<=3.36;x+=.15){const lean=(Math.round((x+3.35)/.105)%2)*.055;cyl(house,[x,y-h/2,z-.045],[x+lean,y+h/2,z-.045],.018,.018,bamboo,5)}
-for(let yy=y-h/2+.08;yy<y+h/2;yy+=.16)beam(house,[-3.42,yy,z-.065],[3.42,yy,z-.065],.018,bambooDark);
-for(let x of [-3.48,3.48])beam(house,[x,y-h/2,z],[x,y+h/2,z],.075,wood);
-}
-wovenWall(-2.63,0);wovenWall(-2.63,1);wovenWall(2.63,0);wovenWall(2.63,1);
-for(let x of [-3.63,3.63]){for(let level=0;level<2;level++){const y=level?5.55:2.5;box(house,x,y,0,.09,1.9,5.15,bambooDark)}}
-// front façade has open central door/window bays with detailed jambs and shutters
-for(let level=0;level<2;level++){const base=level?4.72:1.65,cy=base+.93;
-for(let x of [-2.45,-.95,.95,2.45])beam(house,[x,base,-2.78],[x,base+1.95,-2.78],.07,wood);
-for(let x of [-1.7,1.7]){box(house,x,cy,-2.7,.85,1.25,.12,woodDark);for(let k=0;k<5;k++)box(house,x-.32+k*.16,cy,-2.62,.035,1.08,.04,bamboo)}
-box(house,0,base+1.88,-2.78,7.2,.13,.18,woodLight);
-}
-// diagonal braces on frame
-for(let y of [1.65,4.72]){beam(house,[-3.48,y,-2.5],[-2.5,y+.8,-2.5],.065,woodDark);beam(house,[3.48,y,-2.5],[2.5,y+.8,-2.5],.065,woodDark);beam(house,[-3.48,y,2.5],[-2.5,y+.8,2.5],.065,woodDark);beam(house,[3.48,y,2.5],[2.5,y+.8,2.5],.065,woodDark)}
-// upper balcony wrap on front and sides
-box(house,0,4.73,-3.45,8.25,.16,1.35,woodDark);for(let z=-3.95;z<=-2.95;z+=.22)box(house,0,4.84,z,8.1,.055,.18,woodLight);
-for(let x=-4;x<=4.01;x+=.42){beam(house,[x,4.82,-4.05],[x,5.65,-4.05],.045,wood);beam(house,[x,5.65,-4.05],[x+.08,5.65,-4.05],.045,woodLight)}
-beam(house,[-4,5.65,-4.05],[4,5.65,-4.05],.075,woodDark);
-for(let side of [-1,1]){box(house,side*4,4.73,0,1.3,.16,5.4,woodDark);for(let z=-2.5;z<=2.51;z+=.42)beam(house,[side*4.55,4.82,z],[side*4.55,5.55,z],.045,wood);beam(house,[side*4.55,5.55,-2.7],[side*4.55,5.55,2.7],.07,woodDark)}
-// broad external staircase on right side
-const stairX=4.9, stairZ=1.2;for(let i=0;i<12;i++){const t=i/11;const y=1.55+t*3.15,z=3.2-t*4.8;box(house,stairX,y,z,1.45,.16,.48,woodLight)}
-beam(house,[4.25,1.65,3.4],[4.25,5.0,-1.8],.095,woodDark);beam(house,[5.55,1.65,3.4],[5.55,5.0,-1.8],.095,woodDark);
-for(let i=0;i<9;i++){const t=i/8;beam(house,[4.25,1.9+t*2.8,3.0-t*4.3],[5.55,1.9+t*2.8,3.0-t*4.3],.035,wood)}
-// roof geometry: two deep pitched thatched roofs, with layered straw texture strands
-function roof(level,scale=1){const ridgeY=level, eaveY=level-1.65,half=4.65*scale,depth=3.65*scale;
-const left=[-half,eaveY,0],top=[0,ridgeY,0],right=[half,eaveY,0];
-const g=new THREE.BufferGeometry();const verts=[left[0],left[1],-depth,top[0],top[1],-depth,right[0],right[1],-depth,left[0],left[1],depth,top[0],top[1],depth,right[0],right[1],depth];g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex([0,1,4,1,5,4,1,2,5,0,4,1,1,4,5,1,5,2]);g.computeVertexNormals();const shell=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:'#987445',roughness:1,side:THREE.DoubleSide}));shell.castShadow=true;shell.receiveShadow=true;house.add(shell);
-for(let side of [-1,1]){for(let row=0;row<8;row++){const t=(row+.5)/8;const x=side*half*(1-t),y=eaveY+(ridgeY-eaveY)*t;for(let j=0;j<14;j++){const z=-depth+(2*depth)*(j/13);const len=.55+Math.random()*.45;const x2=x-side*len*.22;const y2=y+len*.42;beam(house,[x,y,z],[x2,y2,z+(Math.random()-.5)*.07],.018+Math.random()*.012,row%2?thatch:thatch2)}}
-for(let j=0;j<38;j++){const z=-depth+2*depth*j/37;beam(house,[0,ridgeY+.04,z],[0,ridgeY-.13,z],.065,thatch2)}
-// fascia edge beams
-beam(house,[-half,eaveY,-depth],[-half,eaveY,depth],.12,woodDark);beam(house,[half,eaveY,-depth],[half,eaveY,depth],.12,woodDark);
-}
-}
-roof(8.25,1);roof(4.95,.93);
-// exposed rafters under roof and ridge cap
-for(let z=-3.2;z<=3.21;z+=.48){beam(house,[-4.35,6.55,z],[0,8.32,z],.055,woodDark);beam(house,[0,8.32,z],[4.35,6.55,z],.055,woodDark)}
-// Hand-tied bamboo joints: raised nodes and thin darker binding rings.
-function bambooNode(x,y,z,r=.16){
- const ring=new THREE.Mesh(new THREE.TorusGeometry(r*.99,.018,5,14),bambooDark);
- ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);house.add(ring);
- const glint=new THREE.Mesh(new THREE.TorusGeometry(r*.99,.006,4,14),woodLight);
- glint.rotation.x=Math.PI/2;glint.position.set(x,y+.022,z);house.add(glint);
-}
-for(let x of [-3.55,3.55])for(let z of [-2.55,2.55])for(let y of [1.1,2.0,4.15,5.05,6.0])bambooNode(x,y,z,.16);
-// Fine straw fibers laid along each roof slope, with varied lengths and tones.
-for(let side of [-1,1])for(let row=0;row<11;row++)for(let j=0;j<58;j++){
- const t=(row+.25)/11, z=-3.58+j*.125+(Math.random()-.5)*.045;
- const x=side*(.12+t*4.42), y=6.62+t*1.62+(Math.random()-.5)*.07;
- const len=.16+Math.random()*.31;
- beam(house,[x,y,z],[x-side*len*.24,y+len*.39,z+(Math.random()-.5)*.06],.008+Math.random()*.009,j%3?thatch:thatch2);
-}
-// thatch eave fringe: short hanging straw bundles
-for(let z=-3.5;z<=3.51;z+=.16)for(let side of [-1,1])beam(house,[side*4.45,6.65,z],[side*4.55,6.25+(Math.random()*.12),z],.022,thatch2);
-// ground, path, stones
-const ground=new THREE.Mesh(new THREE.CircleGeometry(35,64),earth);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;ground.receiveShadow=true;scene.add(ground);
-for(let i=0;i<8;i++){const x=5.6+i*.7,z=4.4+i*.28;const s=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.12,7),stone);s.position.set(x,.02,z);s.rotation.y=i*.5;s.receiveShadow=true;scene.add(s)}
-// small vegetation clumps around the building
-function shrub(x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);for(let i=0;i<7;i++){const a=i*2.4;const l=new THREE.Mesh(new THREE.IcosahedronGeometry(.38*s,1),i%2?leaf:leaf2);l.position.set(Math.cos(a)*.42*s,.45*s+(i%3)*.12,Math.sin(a)*.42*s);l.scale.set(.75,1.25,.75);l.castShadow=false;g.add(l)}}
-shrub(-6,-4,1.2);shrub(6,-5,.9);shrub(-6,4,1.1);shrub(7,4,1.3);
-for(let i=0;i<18;i++){const x=(Math.random()-.5)*22,z=(Math.random()-.5)*18;if(Math.abs(x)<5.8&&Math.abs(z)<4.8)continue;const h=.3+Math.random()*.5;const m=new THREE.Mesh(new THREE.ConeGeometry(.09,h,5),i%2?leaf:leaf2);m.position.set(x,h/2,z);m.castShadow=false;scene.add(m)}
-// ground contact and framing
-const pad=new THREE.Mesh(new THREE.BoxGeometry(9.4,.18,7.3),mat('#6d654c'));pad.position.set(0,-.02,0);pad.receiveShadow=true;scene.add(pad);house.position.y=.02;
-document.getElementById('loading').remove();
-let night=false,roofHidden=false;document.getElementById('reset').onclick=()=>{camera.position.set(13,10,16);controls.target.set(0,3.1,0);controls.update()};
-document.getElementById('day').onclick=e=>{night=!night;scene.background.set(night?'#202b39':'#a9b8a5');scene.fog.color.set(night?'#202b39':'#a9b8a5');sun.intensity = night ? 0.65 : 3.1;scene.children.find(o=>o.isHemisphereLight).intensity = night ? 0.55 : 2;e.target.textContent='Ánh sáng: '+(night?'chiều tối':'ban ngày')};
-document.getElementById('roof').onclick=e=>{roofHidden=!roofHidden;house.children.forEach(o=>{if(o.userData.roofPart)o.visible=!roofHidden});e.target.textContent=roofHidden?'Hiện lại mái':'Ẩn mái để xem kết cấu'};
-// tag roof meshes by height/thatched material
-house.children.forEach(o=>{if(o.position.y>6.1 || (o.geometry&&o.geometry.type==='BufferGeometry'))o.userData.roofPart=true});
-// rebuild roof button visibility tags for roof parts by material identity
-house.children.forEach(o=>{if(o.material===thatch||o.material===thatch2||o.material?.color?.getHexString()==='987445')o.userData.roofPart=true});
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-
-} catch(err) { console.error(err); showError(err); }
+const fail=e=>{loading.style.display='grid';loading.textContent='Không tải được mô hình: '+(e?.message||e||'lỗi không xác định')+'. Kiểm tra kết nối rồi tải lại trang.'};
+try{
+ const THREE=await import('three');
+ const [{OrbitControls},{GLTFLoader}]=await Promise.all([import('three/addons/controls/OrbitControls.js'),import('three/addons/loaders/GLTFLoader.js')]);
+ const scene=new THREE.Scene();scene.background=new THREE.Color(0x17231d);
+ const camera=new THREE.PerspectiveCamera(37,innerWidth/innerHeight,.1,100);camera.position.set(9,-13,9);
+ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;document.getElementById('view').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xffedcf,0x435344,2.0));
+ const sun=new THREE.DirectionalLight(0xffe2b5,2.4);sun.position.set(-6,-8,12);scene.add(sun);
+ const fill=new THREE.DirectionalLight(0xc4d8ff,1.1);fill.position.set(7,4,8);scene.add(fill);
+ const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,2.9);controls.maxPolarAngle=Math.PI*.49;controls.minDistance=5;controls.maxDistance=24;
+ const loader=new GLTFLoader();
+ await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Quá 45 giây chờ tải mô hình')),45000);loader.load('./nha-tranh-hai-tang-moi.glb?v=1',g=>{clearTimeout(timer);scene.add(g.scene);const box=new THREE.Box3().setFromObject(g.scene);const size=box.getSize(new THREE.Vector3());const center=box.getCenter(new THREE.Vector3());controls.target.copy(center);camera.position.set(center.x+size.x*1.25,center.y-size.y*1.8,center.z+size.z*1.0);controls.update();loading.style.display='none';resolve()},undefined,e=>{clearTimeout(timer);reject(e)})});
+ document.getElementById('reset').onclick=()=>{controls.target.set(0,0,2.9);camera.position.set(9,-13,9);controls.update()};
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ (function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)})();
+}catch(e){console.error(e);fail(e)}
 </script></body></html>
