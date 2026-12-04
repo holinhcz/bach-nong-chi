@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ghế tre 3D – Bách Nông Chí</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18251d;color:#f4e7c7;font:14px system-ui}#view{position:fixed;inset:0}canvas{display:block}header{position:fixed;top:16px;left:18px;z-index:2;background:#18251ddd;border:1px solid #a88a54;border-radius:12px;padding:10px 15px}header b{display:block;font-size:18px;color:#f5d795}header small{color:#d5c6a3}#help{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:9px 14px;background:#18251ddd;border:1px solid #a88a54;border-radius:10px;white-space:nowrap;color:#eee0bd}#reset{position:fixed;right:16px;top:16px;background:#6b512d;color:#fff1cf;border:1px solid #c8a86b;border-radius:9px;padding:10px 14px;cursor:pointer}
+</style></head><body><div id="view"></div><header><b>GHẾ TRE 3D</b><small>Mô hình riêng · Bách Nông Chí</small></header><button id="reset">Góc nhìn ban đầu</button><div id="help">Kéo chuột: xoay 360° · Cuộn: phóng to / thu nhỏ</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const root=document.querySelector('#view'),scene=new THREE.Scene();scene.background=new THREE.Color(0x9eaa91);scene.fog=new THREE.Fog(0x9eaa91,9,20);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(4.6,3.2,5.8);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.05,0);controls.enableDamping=true;controls.minDistance=2.4;controls.maxDistance=10;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xfff4dc,0x59614a,2));const sun=new THREE.DirectionalLight(0xffedcf,2.4);sun.position.set(4,7,5);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const mat=(c,r=.82)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const bamboo=[0xb58a4d,0xc49a5b,0xa97d43,0xd0a86b].map(c=>mat(c));
+const dark=mat(0x79552e),floor=mat(0x78836c);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),floor);ground.rotation.x=-Math.PI/2;ground.position.y=-.03;ground.receiveShadow=true;scene.add(ground);
+const chair=new THREE.Group();scene.add(chair);
+function rod(a,b,r,material,radial=16){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),radial),material);mesh.position.copy(A).add(B).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;mesh.receiveShadow=true;chair.add(mesh);return mesh}
+function node(p,r=.055,m=dark){const o=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),m);o.position.set(...p);o.castShadow=true;chair.add(o)}
+function ringY(x,y,z,r,t,m){const o=new THREE.Mesh(new THREE.TorusGeometry(r,t,8,32),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);chair.add(o)}
+// Four legs, slightly splayed, with rounded bamboo joints
+for(const x of [-.57,.57])for(const z of [-.52,.52]){
+ const front=z<0;const top=[x,.98,z],bottom=[x*1.12,.08,z*1.12];rod(bottom,top,.075,bamboo[(x>0?1:0)+(front?0:2)]);
+ ringY(x,.20,z,.076,.012,dark);ringY(x,.78,z,.077,.012,dark);
+}
+// Seat frame
+for(const z of [-.52,.52])rod([-.59,.91,z],[.59,.91,z],.065,dark);
+for(const x of [-.57,.57])rod([x,.91,-.54],[x,.91,.54],.065,dark);
+// Woven seat: close parallel bamboo slats with small gaps
+for(let i=0;i<9;i++){const z=-.45+i*.112;rod([-.53,.99,z],[.53,.99,z],.034,bamboo[i%4],12)}
+for(let i=0;i<7;i++){const x=-.46+i*.153;rod([x,1.015,-.47],[x,1.015,.47],.022,dark,10)}
+// Back posts and top rail
+for(const x of [-.57,.57]){rod([x,.92,.49],[x*1.02,2.05,.62],.073,bamboo[x>0?1:0]);ringY(x,.99,.50,.074,.012,dark);ringY(x,1.72,.59,.074,.012,dark)}
+rod([-.60,2.02,.62],[.60,2.02,.62],.075,bamboo[1]);
+// Backrest horizontal bamboo rails and woven vertical strips
+for(const y of [1.25,1.52,1.79])rod([-.54,y,.58],[.54,y,.58],.045,bamboo[2]);
+for(let i=0;i<9;i++){const x=-.47+i*.117;rod([x,1.20,.585],[x,1.88,.585],.018,dark,10)}
+// Side stretchers and lower cross braces
+for(const z of [-.52,.52])rod([-.62,.43,z],[.62,.43,z],.042,bamboo[2]);
+for(const x of [-.57,.57])rod([x,.43,-.57],[x,.43,.57],.04,bamboo[1]);
+for(const z of [-.52,.52]){rod([-.64,.48,z],[.64,.48,z],.025,dark,10)}
+// Decorative natural bamboo node collars
+for(const x of [-.57,.57]){for(const y of [1.02,1.62,1.94]){rod([x-.078,y,.61],[x+.078,y,.61],.012,dark,10)}}
+const grid=new THREE.GridHelper(12,24,0x65715e,0x87917c);grid.position.y=-.018;scene.add(grid);
+document.querySelector('#reset').onclick=()=>{camera.position.set(4.6,3.2,5.8);controls.target.set(0,1.05,0);controls.update()};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
