@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ghế tre 3D – mẫu mới</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#18211d;font-family:system-ui,Segoe UI,sans-serif}
+#view{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+.hud{position:fixed;left:20px;top:18px;color:#f5ead2;pointer-events:none;text-shadow:0 2px 10px #0008}
+h1{font-size:20px;margin:0 0 5px;font-weight:700;letter-spacing:.2px}.sub{font-size:12px;color:#d4c4a5}
+.controls{position:fixed;right:18px;top:18px;display:flex;gap:8px}
+button{border:1px solid #d6b87866;background:#26352c;color:#f5ead2;border-radius:10px;padding:10px 13px;font-size:12px;cursor:pointer}
+button:hover{background:#40513e}.hint{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);color:#eee0c4;background:#111a;padding:8px 13px;border-radius:20px;font-size:12px;white-space:nowrap}
+#status{position:fixed;inset:0;display:grid;place-items:center;color:#f5ead2;background:#18211d;font-size:14px}
+</style>
+</head>
+<body>
+<div id="view"></div>
+<div class="hud"><h1>GHẾ TRE – MẪU 3D MỚI</h1><div class="sub">Khung tre già · mặt ngồi nan tre · tựa lưng 3 thanh</div></div>
+<div class="controls"><button id="reset">Góc nhìn ban đầu</button><button id="spin">Tự xoay: TẮT</button></div>
+<div class="hint">Kéo chuột để xoay · Cuộn để phóng to / thu nhỏ · Chuột phải để rê</div>
+<div id="status">Đang dựng mô hình 3D…</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const host=document.getElementById('view'), status=document.getElementById('status');
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x18211d);scene.fog=new THREE.Fog(0x18211d,5,12);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(2.55,1.95,3.35);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9f1df,0x55412a,2.0));
+const key=new THREE.DirectionalLight(0xffe0ad,3.2);key.position.set(-3,5,4);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-3;key.shadow.camera.right=3;key.shadow.camera.top=3;key.shadow.camera.bottom=-3;scene.add(key);
+const fill=new THREE.DirectionalLight(0xb8d8d0,1.1);fill.position.set(3,2,-4);scene.add(fill);
+function bambooTexture(){
+ const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#d8b66e');g.addColorStop(.25,'#b98b43');g.addColorStop(.52,'#e3c783');g.addColorStop(.78,'#bc914d');g.addColorStop(1,'#8f6735');x.fillStyle=g;x.fillRect(0,0,512,128);
+ for(let i=0;i<180;i++){const xx=Math.random()*512,yy=Math.random()*128;x.strokeStyle=i%3?'rgba(80,48,17,.12)':'rgba(255,239,180,.22)';x.lineWidth=Math.random()*1.5+.3;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()*18+2),yy+(Math.random()*3-1.5));x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);return t;
+}
+const tex=bambooTexture();
+const bamboo=new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:.48,metalness:0});
+const cut=new THREE.MeshStandardMaterial({color:0xb98a47,roughness:.75});
+const dark=new THREE.MeshStandardMaterial({color:0x76502a,roughness:.8});
+const jointMat=new THREE.MeshStandardMaterial({color:0x96703d,roughness:.9});
+const chair=new THREE.Group();scene.add(chair);
+function rod(a,b,r,mat=bamboo,radial=16){
+ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),len=d.length();
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r,len,radial,1,false),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;chair.add(m);return {mesh:m,A,B,r};
+}
+function nodeOnRod(info,t,rScale=1.08){
+ const p=info.A.clone().lerp(info.B,t);const tor=new THREE.Mesh(new THREE.TorusGeometry(info.r*rScale,.009,6,18),jointMat);
+ tor.position.copy(p);tor.quaternion.copy(info.mesh.quaternion);tor.castShadow=true;chair.add(tor);
+}
+function bambooRod(a,b,r,withNodes=true){
+ const q=rod(a,b,r);if(withNodes){nodeOnRod(q,.16);nodeOnRod(q,.84)}return q;
+}
+// Chân ghế hơi choãi, đầu chân có bịt tre sẫm
+const legs=[
+ [[-.30,.49,.25],[-.37,.035,.31]],[[.30,.49,.25],[.37,.035,.31]],
+ [[-.30,.49,-.25],[-.36,.035,-.31]],[[.30,.49,-.25],[.36,.035,-.31]]
+];
+legs.forEach(([top,bot])=>{bambooRod(bot,top,.043);rod([bot[0],.035,bot[2]],[bot[0],.085,bot[2]],.044,dark,14)});
+const y=.49;
+// Khung đỡ mặt ghế
+bambooRod([-.32,y,.27],[.32,y,.27],.047);
+bambooRod([-.32,y,-.27],[.32,y,-.27],.047);
+bambooRod([-.32,y,-.27],[-.32,y,.27],.043);
+bambooRod([.32,y,-.27],[.32,y,.27],.043);
+// Nan mặt ngồi: 12 ống tre tròn song song, chạy ngang
+for(let i=0;i<12;i++){
+ const z=-.225+i*.041;
+ const r=rod([-.285,.535,z],[.285,.535,z],.018,bamboo,12);
+ // đầu nan cắt tròn màu sáng
+ for(const x of [-.286,.286]){const cap=new THREE.Mesh(new THREE.CircleGeometry(.017,16),cut);cap.position.set(x,.535,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap)}
+}
+// Thanh giằng dưới mặt ghế
+bambooRod([-.29,.34,0],[.29,.34,0],.027);
+bambooRod([0,.34,-.25],[0,.34,.25],.027);
+// Tựa lưng: hai trụ sau vươn cao, hơi ngả
+const backL=bambooRod([-.30,.49,-.25],[-.34,1.18,-.31],.047);
+const backR=bambooRod([.30,.49,-.25],[.34,1.18,-.31],.047);
+// 3 thanh tựa ngang, hơi cong nhẹ bằng các đoạn nối
+for(const yy of [.73,.91,1.09]){
+ const z=-.31-(yy-.49)*.085;
+ bambooRod([-.325,yy,z],[.325,yy,z],.035);
+}
+// thanh giằng sau dưới và hai thanh chéo gia cố
+bambooRod([-.31,.60,-.29],[.31,.60,-.29],.026);
+bambooRod([-.28,.30,-.19],[.28,.67,-.29],.022);
+bambooRod([.28,.30,-.19],[-.28,.67,-.29],.022);
+// vòng đốt tre nhỏ trên các thanh tựa
+// Sàn trưng bày mờ
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x28352d,roughness:.94}));floor.rotation.x=-Math.PI/2;floor.position.y=.005;floor.receiveShadow=true;scene.add(floor);
+const disc=new THREE.Mesh(new THREE.CircleGeometry(.92,64),new THREE.MeshStandardMaterial({color:0x354338,roughness:.92}));disc.rotation.x=-Math.PI/2;disc.position.y=.008;disc.scale.set(1,.72,1);disc.receiveShadow=true;scene.add(disc);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.62,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=1.5;controls.maxDistance=7;controls.maxPolarAngle=Math.PI*.49;
+const initial={p:camera.position.clone(),t:controls.target.clone()};let spin=false;
+document.getElementById('reset').onclick=()=>{camera.position.copy(initial.p);controls.target.copy(initial.t);controls.update()};
+document.getElementById('spin').onclick=e=>{spin=!spin;e.currentTarget.textContent='Tự xoay: '+(spin?'BẬT':'TẮT')};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+status.remove();
+function animate(){requestAnimationFrame(animate);if(spin)chair.rotation.y+=.003;controls.update();renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
