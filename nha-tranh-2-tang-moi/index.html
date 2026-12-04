@@ -36,8 +36,22 @@ const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-per
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,3.1,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.minDistance=7;controls.maxDistance=35;controls.maxPolarAngle=Math.PI*.48;
 scene.add(new THREE.HemisphereLight(0xe4efd9,0x66513b,2.0));
 const sun=new THREE.DirectionalLight(0xffe3b5,3.1);sun.position.set(-9,17,10);sun.castShadow=false;scene.add(sun);
-const mat=(c,r=.85,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
-const wood=mat('#765033'),woodLight=mat('#a77b4b'),woodDark=mat('#493321'),bamboo=mat('#b99a5e'),bambooDark=mat('#80633d'),thatch=mat('#9b7844'),thatch2=mat('#b08b50'),leaf=mat('#526c3c'),leaf2=mat('#78904d'),earth=mat('#7e7656'),stone=mat('#777467'),dark=mat('#302a20');
+function grainTexture(base,kind){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=512;const ctx=cv.getContext('2d');
+ ctx.fillStyle=base;ctx.fillRect(0,0,512,512);
+ let seed=kind==='straw'?71:kind==='bamboo'?29:43;
+ const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ if(kind==='straw'){
+  for(let i=0;i<2100;i++){const x=rnd()*512,y=rnd()*512,len=8+rnd()*65;ctx.strokeStyle=['#d0ad70','#80613b','#b9955d','#e0c18a'][i%4];ctx.globalAlpha=.13+rnd()*.25;ctx.lineWidth=.5+rnd()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rnd()-.5)*5,y+len);ctx.stroke()}
+ }else{
+  for(let i=0;i<620;i++){const x=rnd()*512,y=rnd()*512,len=18+rnd()*220;ctx.strokeStyle=kind==='bamboo'?(i%3?'#e0c88c':'#655033'):(i%2?'#c29b6a':'#4d3523');ctx.globalAlpha=.10+rnd()*.24;ctx.lineWidth=.4+rnd()*2;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rnd()-.5)*3,y+len);ctx.stroke()}
+  if(kind==='bamboo'){for(let y=32;y<512;y+=128){ctx.globalAlpha=.26;ctx.fillStyle='#5d472c';ctx.fillRect(0,y,512,3);ctx.globalAlpha=.18;ctx.fillStyle='#ead39a';ctx.fillRect(0,y+4,512,2)}}
+ }
+ ctx.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
+}
+const textures={wood:grainTexture('#8b6946','wood'),bamboo:grainTexture('#b99a5e','bamboo'),straw:grainTexture('#9b7844','straw')};
+const mat=(c,r=.85,m=0,kind=null)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,map:kind?textures[kind]:null});
+const wood=mat('#a17a50',.94,0,'wood'),woodLight=mat('#b18a5d',.92,0,'wood'),woodDark=mat('#493321',.96,0,'wood'),bamboo=mat('#b99a5e',.96,0,'bamboo'),bambooDark=mat('#80633d',.97,0,'bamboo'),thatch=mat('#9b7844',1,0,'straw'),thatch2=mat('#b08b50',1,0,'straw'),leaf=mat('#526c3c'),leaf2=mat('#78904d'),earth=mat('#7e7656'),stone=mat('#777467'),dark=mat('#302a20');
 const house=new THREE.Group();scene.add(house);
 function box(parent,x,y,z,sx,sy,sz,material,cast=true){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;parent.add(o);return o}
 const cylinderCache=new Map();function cyl(parent,a,b,r1,r2,material,segments=10){const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const ratio=Math.round((r2/r1)*100)/100,key=segments+':'+ratio;let geo=cylinderCache.get(key);if(!geo){geo=new THREE.CylinderGeometry(ratio,1,1,segments);cylinderCache.set(key,geo)}const o=new THREE.Mesh(geo,material);o.scale.set(r1,d.length(),r1);o.position.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());o.castShadow=false;o.receiveShadow=false;parent.add(o);return o}
@@ -87,6 +101,21 @@ beam(house,[-half,eaveY,-depth],[-half,eaveY,depth],.12,woodDark);beam(house,[ha
 roof(8.25,1);roof(4.95,.93);
 // exposed rafters under roof and ridge cap
 for(let z=-3.2;z<=3.21;z+=.48){beam(house,[-4.35,6.55,z],[0,8.32,z],.055,woodDark);beam(house,[0,8.32,z],[4.35,6.55,z],.055,woodDark)}
+// Hand-tied bamboo joints: raised nodes and thin darker binding rings.
+function bambooNode(x,y,z,r=.16){
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(r*.99,.018,5,14),bambooDark);
+ ring.rotation.x=Math.PI/2;ring.position.set(x,y,z);house.add(ring);
+ const glint=new THREE.Mesh(new THREE.TorusGeometry(r*.99,.006,4,14),woodLight);
+ glint.rotation.x=Math.PI/2;glint.position.set(x,y+.022,z);house.add(glint);
+}
+for(let x of [-3.55,3.55])for(let z of [-2.55,2.55])for(let y of [1.1,2.0,4.15,5.05,6.0])bambooNode(x,y,z,.16);
+// Fine straw fibers laid along each roof slope, with varied lengths and tones.
+for(let side of [-1,1])for(let row=0;row<11;row++)for(let j=0;j<58;j++){
+ const t=(row+.25)/11, z=-3.58+j*.125+(Math.random()-.5)*.045;
+ const x=side*(.12+t*4.42), y=6.62+t*1.62+(Math.random()-.5)*.07;
+ const len=.16+Math.random()*.31;
+ beam(house,[x,y,z],[x-side*len*.24,y+len*.39,z+(Math.random()-.5)*.06],.008+Math.random()*.009,j%3?thatch:thatch2);
+}
 // thatch eave fringe: short hanging straw bundles
 for(let z=-3.5;z<=3.51;z+=.16)for(let side of [-1,1])beam(house,[side*4.45,6.65,z],[side*4.55,6.25+(Math.random()*.12),z],.022,thatch2);
 // ground, path, stones
