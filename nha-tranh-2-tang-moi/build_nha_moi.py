@@ -1,7 +1,7 @@
 import bpy, math, random, os
 from mathutils import Vector
 from pathlib import Path
-R=random.Random(20261204)
+RNG=random.Random(20261204)
 OUT=Path(__file__).resolve().parent
 bpy.ops.wm.read_factory_settings(use_empty=True)
 # V6-inspired pipeline: batched meshes, vertex colour variation, rough packed textures.
@@ -28,7 +28,7 @@ wood=[C(x) for x in ['79583b','916c48','a17b52','866343','aa855c']]
 straw=[C(x) for x in ['92764a','a98a57','b39461','806844','c09b62','9c8050']]
 woven=[C(x) for x in ['a58a63','b49a70','9a805d','bda47c','8d7555']]
 M={k:material(k) for k in ['Bamboo','Timber','Woven','Thatch','Stone']}
-B=Batch();W=Batch();T=Batch();R=Batch();D=Batch()
+B=Batch();W=Batch();T=Batch();Roof=Batch();D=Batch()
 def box(b,center,size,col):
  x,y,z=center; sx,sy,sz=[q/2 for q in size]
  pts=[(x-sx,y-sy,z-sz),(x+sx,y-sy,z-sz),(x+sx,y+sy,z-sz),(x-sx,y+sy,z-sz),(x-sx,y-sy,z+sz),(x+sx,y-sy,z+sz),(x+sx,y+sy,z+sz),(x-sx,y+sy,z+sz)]
@@ -38,11 +38,11 @@ def rod(b,a,z,r,col=None,nodes=True):
  a=Vector(a);z=Vector(z);d=z-a;L=d.length
  if L<.001:return
  axis=d.normalized();u=axis.cross(Vector((0,0,1)) if abs(axis.z)<.9 else Vector((1,0,0))).normalized();v=axis.cross(u)
- col=col or R.choice(bam);rows=[]
+ col=col or RNG.choice(bam);rows=[]
  marks=[0,L]
  if nodes:
-  x=R.uniform(.2,.4)
-  while x<L-.08:marks.extend([x-.012,x,x+.014]);x+=R.uniform(.32,.48)
+  x=RNG.uniform(.2,.4)
+  while x<L-.08:marks.extend([x-.012,x,x+.014]);x+=RNG.uniform(.32,.48)
  marks=sorted(set(max(0,min(L,x)) for x in marks))
  for i,t in enumerate(marks):
   bulge=1.07 if i%3==1 else 1
@@ -66,7 +66,7 @@ def plank(a,z,w,h,col):
 for x in [-2.7,0,2.7]:
  for y in [-2.05,2.05]:
   box(D,(x,y,.12),(.48,.46,.24),C('817766'))
-  rod(B,(x,y,.22),(x,y,3.02),R.uniform(.105,.13))
+  rod(B,(x,y,.22),(x,y,3.02),RNG.uniform(.105,.13))
   rod(B,(x,y,3.02),(x,y,5.35),.105)
   for h in [.42,2.84,3.12,5.18]:rod(B,(x,y,h-.025),(x,y,h+.025),.125,nodes=False,col=C('725638'))
 # Floor joists, deck boards and continuous upper floor fascia.
@@ -76,7 +76,7 @@ for z in [.32,3.02]:
  for x in [-2.45+i*.38 for i in range(14)]:rod(B,(x,-2.12,z),(x,2.12,z),.047,nodes=False)
  for i in range(38):
   x=-2.8+i*.15
-  box(T,(x,0,z+.015),(.135,4.26,.075),R.choice(wood))
+  box(T,(x,0,z+.015),(.135,4.26,.075),RNG.choice(wood))
 # Upper storey walls set back, with a broad open front gallery.
 # Woven wall panels are made from individual over-under strips.
 def woven_panel(origin,axis,width,height,zbase):
@@ -84,7 +84,7 @@ def woven_panel(origin,axis,width,height,zbase):
  box(W,o+u*width/2+Vector((0,0,zbase+height/2)),(width,.055,height),C('90734d'))
  count=max(8,int(width/.095))
  for i in range(count):
-  x=(i+.5)*width/count;col=R.choice(woven)
+  x=(i+.5)*width/count;col=RNG.choice(woven)
   for j in range(max(5,int(height/.09))):
    z=zbase+(j+.5)*height/max(5,int(height/.09))
    off=.018 if (i+j)%2 else -.018
@@ -92,7 +92,7 @@ def woven_panel(origin,axis,width,height,zbase):
    rod(W,p-normal*.012,p+normal*.012,.018,nodes=False,col=col)
  for j in range(max(5,int(height/.09))):
   z=zbase+(j+.5)*height/max(5,int(height/.09))
-  rod(W,o+Vector((0,0,z)),o+u*width+Vector((0,0,z)),.014,nodes=False,col=R.choice(woven))
+  rod(W,o+Vector((0,0,z)),o+u*width+Vector((0,0,z)),.014,nodes=False,col=RNG.choice(woven))
 # Rear and side woven panels on both floors, split facade around large doors.
 for z,h in [(.45,2.35),(3.18,2.0)]:
  woven_panel((-2.62,2.02,0),(1,0,0),5.24,h,z)
@@ -109,8 +109,8 @@ woven_panel((1.24,-2.02,0),(1,0,0),1.38,2.0,3.18)
 for x in [-.60,.60]:
  rod(B,(x,-2.13, .48),(x,-2.13,2.68),.055,nodes=False)
  for z in [.50,2.65]:rod(B,(x-.58,-2.13,z),(x+.58,-2.13,z),.055,nodes=False)
- box(T,(x*.5,-2.16,1.57),(.55,.055,1.95),R.choice(wood))
- for k in range(8):box(T,(x*.5-.23+k*.066,-2.20,1.57),(.042,.035,1.82),R.choice(wood))
+ box(T,(x*.5,-2.16,1.57),(.55,.055,1.95),RNG.choice(wood))
+ for k in range(8):box(T,(x*.5-.23+k*.066,-2.20,1.57),(.042,.035,1.82),RNG.choice(wood))
 # Upper room doors, shutters and gallery balustrade.
 for x in [-2.62,2.62]:
  rod(B,(x,-2.08,3.17),(x,-2.08,5.18),.067)
@@ -132,10 +132,10 @@ for i in range(16):
  rod(B,(2.78,y,3.2),(2.78,y,4.12),.025)
 # external stair climbs along right wall to a small side landing
 for x in [2.92,4.12]:
- plank((x,-1.85,.30),(x,1.78,3.17),.105,.11,R.choice(wood))
+ plank((x,-1.85,.30),(x,1.78,3.17),.105,.11,RNG.choice(wood))
 for i in range(15):
  t=(i+1)/15;y=-1.85+3.63*t;z=.38+2.68*t
- box(T,(3.52,y,z),(1.22,.28,.10),R.choice(wood))
+ box(T,(3.52,y,z),(1.22,.28,.10),RNG.choice(wood))
 # roof gable frame, two broad pitched planes with hand-laid thatch.
 ridge=5.82; eave=5.05; half=3.55; front=-2.48; back=2.48
 for x in [-2.9,-1.45,0,1.45,2.9]:
@@ -152,33 +152,33 @@ for side in [-1,1]:
    x=-3.12+6.24*i/41
    y=side*(.04+t*half)
    z=ridge-(ridge-eave)*t+.025*math.sin(x*4+t*13)+.012*math.sin(x*17+t*8)
-   row.append(R.vert((x,y,z),shade(C('9b815a'),.88+.12*math.sin(x*3+t*7))))
+   row.append(Roof.vert((x,y,z),shade(C('9b815a'),.88+.12*math.sin(x*3+t*7))))
   rows.append(row)
  for j in range(21):
-  for i in range(41):R.face(rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1])
+  for i in range(41):Roof.face(rows[j][i],rows[j+1][i],rows[j+1][i+1],rows[j][i+1])
  # thousands of tapered, overlapping straw locks follow the slope
  for row in range(8):
   t0=row/8
   for i in range(145):
-   x=-3.12+6.24*i/144+R.uniform(-.025,.025)
-   t=min(.99,t0+R.uniform(-.018,.025));length=R.uniform(.20,.43)
+   x=-3.12+6.24*i/144+RNG.uniform(-.025,.025)
+   t=min(.99,t0+RNG.uniform(-.018,.025));length=RNG.uniform(.20,.43)
    pts=[]
    for k in range(5):
     q=k/4;tt=min(1,t+length*q/half)
-    xx=x+R.uniform(-.008,.008)*q
+    xx=x+RNG.uniform(-.008,.008)*q
     yy=side*(.04+tt*half)
     zz=ridge-(ridge-eave)*tt+.035+.035*math.sin(math.pi*q)+.018*math.sin(x*9+q*5)
     pts.append((xx,yy,zz))
-   col=R.choice(straw);wid=R.uniform(.018,.045);ids=[]
+   col=RNG.choice(straw);wid=RNG.uniform(.018,.045);ids=[]
    for px,py,pz in pts:
-    ids.append([R.vert((px-wid,py,pz),shade(col,.92)),R.vert((px,py,pz+.012),shade(col,1.08)),R.vert((px+wid,py,pz),shade(col,.88))])
+    ids.append([Roof.vert((px-wid,py,pz),shade(col,.92)),Roof.vert((px,py,pz+.012),shade(col,1.08)),Roof.vert((px+wid,py,pz),shade(col,.88))])
    for k in range(4):
-    for j in range(2):R.face(ids[k][j],ids[k+1][j],ids[k+1][j+1],ids[k][j+1])
+    for j in range(2):Roof.face(ids[k][j],ids[k+1][j],ids[k+1][j+1],ids[k][j+1])
 # Thick ridge cap bundles and woven tie cords.
 for i in range(100):
  x=-3.15+i*6.3/99
  for side in [-1,1]:
-  rod(D,(x,side*.02,5.86),(x,side*.19,5.81),.022,nodes=False,col=R.choice(straw))
+  rod(D,(x,side*.02,5.86),(x,side*.19,5.81),.022,nodes=False,col=RNG.choice(straw))
 # Decorative bamboo ties at every major post and roof beam intersection.
 for x in [-2.7,0,2.7]:
  for y in [-2.05,2.05]:
@@ -198,7 +198,7 @@ for ob in objects:
  pixels=[]
  for y in range(256):
   for x in range(256):
-   n=.84+.08*math.sin(x*.27+math.sin(y*.09)*3)+.045*math.sin(x*.83+y*.17)+R.random()*.045
+   n=.84+.08*math.sin(x*.27+math.sin(y*.09)*3)+.045*math.sin(x*.83+y*.17)+RNG.random()*.045
    pixels.extend([n,n,n,1])
  tex.pixels.foreach_set(pixels);tex.pack()
  mat=ob.data.materials[0];nodes=mat.node_tree.nodes;links=mat.node_tree.links
