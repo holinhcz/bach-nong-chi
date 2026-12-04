@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ghế tre 3D — Nông Bách Chí</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#e9e1d2;font-family:system-ui,sans-serif}
+#view{position:fixed;inset:0} .hud{position:fixed;left:14px;top:14px;color:#342817;background:#fff9eddf;border:1px solid #bda77e;border-radius:12px;padding:10px 14px;box-shadow:0 3px 16px #4b3b2418}
+.hud b{display:block;font-size:16px}.hud small{font-size:12px;opacity:.8}
+.controls{position:fixed;right:14px;bottom:16px;display:flex;gap:8px}
+button{border:1px solid #9a7844;background:#fff8e9;color:#49351d;border-radius:10px;padding:11px 14px;font-size:14px}
+</style></head><body><div id="view"></div>
+<div class="hud"><b>Ghế tre 3D</b><small>Kéo để xoay · Vuốt hai ngón để phóng to/thu nhỏ</small></div>
+<div class="controls"><button id="reset">Đặt lại góc nhìn</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const host=document.querySelector('#view');
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#e9e1d2');
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(2.25,1.8,2.65);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff4df,0x776044,2.0));
+const key=new THREE.DirectionalLight(0xffe6bd,2.6);key.position.set(-3,5,4);scene.add(key);
+const fill=new THREE.DirectionalLight(0xffffff,1.2);fill.position.set(3,2,-4);scene.add(fill);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,.53,0);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=1.2;controls.maxDistance=6;controls.maxPolarAngle=Math.PI*.49;
+const chair=new THREE.Group();scene.add(chair);
+const bamboo=new THREE.MeshStandardMaterial({color:0xc99143,roughness:.48,metalness:0});
+const pale=new THREE.MeshStandardMaterial({color:0xe0b66d,roughness:.46});
+const nodeMat=new THREE.MeshStandardMaterial({color:0x92713c,roughness:.58});
+const capMat=new THREE.MeshStandardMaterial({color:0xb17b39,roughness:.5});
+function rod(a,b,r,material=bamboo,withNodes=true){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=new THREE.Vector3().subVectors(B,A);const len=d.length();const g=new THREE.CylinderGeometry(r,r,len,24,1);const m=new THREE.Mesh(g,material);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());chair.add(m);
+if(withNodes&&len>.24){for(const t of [.34,.68]){const p=A.clone().lerp(B,t);const ring=new THREE.Mesh(new THREE.CylinderGeometry(r*1.045,r*1.045,.022,24),nodeMat);ring.position.copy(p);ring.quaternion.copy(m.quaternion);chair.add(ring);}}}
+function ball(p,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),material);m.position.set(...p);chair.add(m);}
+const fl=[-.34,-.36,.02],fr=[.34,-.36,.02],bl=[-.34,.32,.02],br=[.34,.32,.02];
+const flt=[-.30,-.31,.49],frt=[.30,-.31,.49];
+rod(fl,flt,.065,pale);rod(fr,frt,.065,pale);rod(bl,[-.34,.32,1.05],.072,pale);rod(br,[.34,.32,1.05],.072,pale);
+rod([-.30,-.31,.49],[.30,-.31,.49],.055);rod([-.30,.27,.49],[.30,.27,.49],.055);rod([-.30,-.31,.49],[-.30,.27,.49],.052);rod([.30,-.31,.49],[.30,.27,.49],.052);
+for(let i=0;i<7;i++){let y=-.245+i*.078;rod([-.265,y,.525],[.265,y,.525],.035,pale);}
+rod([-.34,.32,1.05],[.34,.32,1.05],.065,pale);rod([-.34,.32,.72],[.34,.32,.72],.052);
+for(let i=0;i<7;i++){let x=-.255+i*.085;rod([x,.32,.73],[x,.32,1.00],.027,pale);}
+rod([-.33,-.02,.24],[.33,-.02,.24],.038);rod([-.34,-.02,.25],[-.34,.30,.25],.038,pale);rod([.34,-.02,.25],[.34,.30,.25],.038,pale);rod([-.34,-.02,.25],[-.34,-.02,.49],.032);rod([.34,-.02,.25],[.34,-.02,.49],.032);
+for(const p of [fl,fr,bl,br])ball(p,.064,capMat);
+const ground=new THREE.Mesh(new THREE.CircleGeometry(2.5,64),new THREE.MeshStandardMaterial({color:0xe9e1d2,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.012;scene.add(ground);
+document.querySelector('#reset').onclick=()=>{camera.position.set(2.25,1.8,2.65);controls.target.set(0,.53,0);controls.update();};
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+</script></body></html>
