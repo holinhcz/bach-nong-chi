@@ -213,3 +213,5 @@ for ob in objects:ob.select_set(True)
 bpy.context.view_layer.objects.active=objects[0]
 bpy.ops.export_scene.gltf(filepath=str(OUT/'nha-tranh-hai-tang-moi.glb'),export_format='GLB',use_selection=True,export_apply=True,export_vertex_color='ACTIVE')
 print('EXPORTED',OUT/'nha-tranh-hai-tang-moi.glb','objects',len(objects))
+
+# Rebuild trigger: generate the independent new V6-quality model.
