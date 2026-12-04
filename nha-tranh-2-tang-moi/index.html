@@ -19,10 +19,10 @@ button:active{transform:scale(.97)}#hint{position:fixed;bottom:14px;left:50%;tra
 <div id="view"></div>
 <div class="panel"><h1>NHÀ TRANH NAM BỘ · 2 TẦNG</h1><div class="sub">Mẫu mới độc lập · Không chỉnh sửa hay ghi đè mẫu nhà cũ.<br>Khung gỗ, vách tre đan, mái lá nhiều lớp, hiên và ban công.</div></div>
 <div class="controls"><button id="reset">Góc nhìn ban đầu</button><button id="day">Ánh sáng: ban ngày</button><button id="roof">Ẩn mái để xem kết cấu</button></div>
-<div id="hint">Kéo để xoay · Chụm/mở để zoom · Vuốt hai ngón để dịch</div><div id="loading">Đang dựng mô hình 3D…</div>
+<div id="hint">Kéo để xoay · Chụm/mở để zoom · Vuốt hai ngón để dịch</div><div id="loading">Đang dựng mô hình 3D…</div><div id="error" style="display:none;position:fixed;left:12px;right:12px;bottom:60px;padding:12px;border-radius:10px;background:#401f1f;color:white;font-size:12px"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from 'three';
+window.addEventListener('error',e=>{const l=document.getElementById('loading');if(l){l.textContent='Không tải được mô hình: '+(e.message||'lỗi JavaScript');} });\nimport * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const host=document.getElementById('view');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b8a5');scene.fog=new THREE.Fog('#a9b8a5',28,75);
@@ -94,7 +94,7 @@ for(let i=0;i<18;i++){const x=(Math.random()-.5)*22,z=(Math.random()-.5)*18;if(M
 const pad=new THREE.Mesh(new THREE.BoxGeometry(9.4,.18,7.3),mat('#6d654c'));pad.position.set(0,-.02,0);pad.receiveShadow=true;scene.add(pad);house.position.y=.02;
 document.getElementById('loading').remove();
 let night=false,roofHidden=false;document.getElementById('reset').onclick=()=>{camera.position.set(13,10,16);controls.target.set(0,3.1,0);controls.update()};
-document.getElementById('day').onclick=e=>{night=!night;scene.background.set(night?'#202b39':'#a9b8a5');scene.fog.color.set(night?'#202b39':'#a9b8a5');sun.intensity=night?.65:3.1;scene.children.find(o=>o.isHemisphereLight).intensity=night?.55:2;e.target.textContent='Ánh sáng: '+(night?'chiều tối':'ban ngày')};
+document.getElementById('day').onclick=e=>{night=!night;scene.background.set(night?'#202b39':'#a9b8a5');scene.fog.color.set(night?'#202b39':'#a9b8a5');sun.intensity = night ? 0.65 : 3.1;scene.children.find(o=>o.isHemisphereLight).intensity = night ? 0.55 : 2;e.target.textContent='Ánh sáng: '+(night?'chiều tối':'ban ngày')};
 document.getElementById('roof').onclick=e=>{roofHidden=!roofHidden;house.children.forEach(o=>{if(o.userData.roofPart)o.visible=!roofHidden});e.target.textContent=roofHidden?'Hiện lại mái':'Ẩn mái để xem kết cấu'};
 // tag roof meshes by height/thatched material
 house.children.forEach(o=>{if(o.position.y>6.1 || (o.geometry&&o.geometry.type==='BufferGeometry'))o.userData.roofPart=true});
