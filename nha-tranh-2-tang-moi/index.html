@@ -22,9 +22,13 @@ button:active{transform:scale(.97)}#hint{position:fixed;bottom:14px;left:50%;tra
 <div id="hint">Kéo để xoay · Chụm/mở để zoom · Vuốt hai ngón để dịch</div><div id="loading">Đang dựng mô hình 3D…</div><div id="error" style="display:none;position:fixed;left:12px;right:12px;bottom:60px;padding:12px;border-radius:10px;background:#401f1f;color:white;font-size:12px"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-window.addEventListener('error',e=>{const l=document.getElementById('loading');if(l){l.textContent='Không tải được mô hình: '+(e.message||'lỗi JavaScript');} });
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const loading=document.getElementById('loading');
+const showError=e=>{loading.style.display='grid';loading.style.padding='24px';loading.style.textAlign='center';loading.style.lineHeight='1.6';loading.textContent='Không khởi tạo được mô hình 3D. '+(e?.message||e||'Lỗi không xác định')+' · Hãy tải lại trang hoặc kiểm tra kết nối mạng.';};
+window.addEventListener('error',e=>showError(e.message||'Lỗi JavaScript'));
+window.addEventListener('unhandledrejection',e=>showError(e.reason?.message||e.reason||'Không tải được thư viện 3D'));
+try {
+const imports=await Promise.race([Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Quá thời gian tải thư viện 3D (15 giây)')),15000))]);
+const THREE=imports[0];const {OrbitControls}=imports[1];
 const host=document.getElementById('view');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b8a5');scene.fog=new THREE.Fog('#a9b8a5',28,75);
 const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,150);camera.position.set(13,10,16);
@@ -104,4 +108,6 @@ house.children.forEach(o=>{if(o.position.y>6.1 || (o.geometry&&o.geometry.type==
 house.children.forEach(o=>{if(o.material===thatch||o.material===thatch2||o.material?.color?.getHexString()==='987445')o.userData.roofPart=true});
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+
+} catch(err) { console.error(err); showError(err); }
 </script></body></html>
