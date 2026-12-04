@@ -22,7 +22,8 @@ button:active{transform:scale(.97)}#hint{position:fixed;bottom:14px;left:50%;tra
 <div id="hint">Kéo để xoay · Chụm/mở để zoom · Vuốt hai ngón để dịch</div><div id="loading">Đang dựng mô hình 3D…</div><div id="error" style="display:none;position:fixed;left:12px;right:12px;bottom:60px;padding:12px;border-radius:10px;background:#401f1f;color:white;font-size:12px"></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
-window.addEventListener('error',e=>{const l=document.getElementById('loading');if(l){l.textContent='Không tải được mô hình: '+(e.message||'lỗi JavaScript');} });\nimport * as THREE from 'three';
+window.addEventListener('error',e=>{const l=document.getElementById('loading');if(l){l.textContent='Không tải được mô hình: '+(e.message||'lỗi JavaScript');} });
+import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const host=document.getElementById('view');
 const scene=new THREE.Scene();scene.background=new THREE.Color('#a9b8a5');scene.fog=new THREE.Fog('#a9b8a5',28,75);
