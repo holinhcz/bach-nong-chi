@@ -265,6 +265,39 @@ for(let i=0;i<12;i++){
   cap.position.set(x,seatY,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap);
  }
 }
+// Nẹp tre chẻ ôm mép trước mặt ngồi, tì lên hai đầu chân và thanh dọc.
+function buildFrontLip(){
+ // [cao độ, chiều sâu], mặt trên bằng với đỉnh các nan (0,553 m).
+ const profile=[
+  [.516,.2435],[.540,.2435],[.548,.245],[.552,.249],[.553,.254],[.553,.280],
+  [.551,.289],[.547,.296],[.540,.301],[.532,.302],[.524,.298],
+  [.517,.291],[.514,.282],[.514,.253]
+ ];
+ const rows=[[-.338,.85],[-.330,1],[.330,1],[.338,.85]];
+ const verts=[],uv=[],idx=[],groups=[],n=profile.length;
+ const cy=.534,cz=.273;
+ for(const [x,scale] of rows)for(let j=0;j<=n;j++){
+  const [y,z]=profile[j%n];
+  verts.push(x,cy+(y-cy)*scale,cz+(z-cz)*scale);
+  uv.push(j/n,(x+.338)/.676);
+ }
+ for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
+  const a=i*(n+1)+j,b=a+n+1;idx.push(a,a+1,b,a+1,b+1,b);
+ }
+ groups.push([0,idx.length,0]);
+ for(const [index,right] of [[0,false],[rows.length-1,true]]){
+  const [x,s]=rows[index],center=verts.length/3,begin=idx.length;
+  verts.push(x,cy,cz);uv.push(.5,.5);
+  profile.forEach(([y,z])=>{verts.push(x,cy+(y-cy)*s,cz+(z-cz)*s);uv.push((z-.2435)/.0585,(y-.514)/.039);});
+  for(let j=0;j<n;j++){
+   const a=center+1+j,b=center+1+(j+1)%n;if(right)idx.push(center,a,b);else idx.push(center,b,a);
+  }
+  groups.push([begin,idx.length-begin,1]);
+ }
+ surfaceMesh('Nẹp bo mép trước của mặt ngồi',verts,uv,idx,[bamboo,cut],groups);
+}
+buildFrontLip();
+
 // Giằng chân nằm thấp hơn và nối theo đúng trụ đã uốn.
 const braceHeight=.32,low=posts.map(post=>post.at(braceHeight));
 const mid=(a,b)=>a.map((x,i)=>(x+b[i])/2);
@@ -307,7 +340,7 @@ chair.traverse(mesh=>{
 });
 const chairPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
 const views = {
- all:   {direction:[3.0,1.95,4.1], text:'Góc 3/4 · Khung tre hai cao độ, chân sau liền trụ'},
+ all:   {direction:[3.0,1.95,4.1], text:'Góc 3/4 · Nẹp bo mép trước, khung tre hai cao độ'},
  front: {direction:[0,.22,5.0],    text:'Chính diện · So độ cân của hai chân và ba thanh tựa'},
  side:  {direction:[5.0,.22,0],    text:'Nhìn ngang · Xem độ ngả lưng, độ cao mặt ngồi và chân choãi'},
  top:   {direction:[0,5.0,1.3],    text:'Nhìn từ trên · 12 nan tre · Mặt ngồi cao 46,6 cm'},
