@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bến ghe 3D · Nông Bách Chí</title>
+<title>Bến ghe &amp; xuồng ba lá 3D · Nông Bách Chí</title>
 <style>
 :root{font:16px system-ui,sans-serif;color:#253420;background:#e9ede0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,main>canvas,main>svg{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(16px,4vw,54px);right:clamp(16px,4vw,54px);pointer-events:none}header{top:clamp(14px,3vh,40px)}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-end;gap:8px}.kicker{font-size:10px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#465f3d}h1{font-family:Georgia,serif;font-size:clamp(37px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;margin:.15em 0}p{margin:0;font-size:13px;color:#50634a}footer p{padding-bottom:4px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:650 12px system-ui;color:#293e25;border:1px solid #b9c5ad;border-radius:18px;background:#f6f7ee;min-height:38px;padding:7px 12px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{color:white;background:#4a653c;border-color:#4a653c}button:disabled{opacity:.45}*:focus-visible{outline:2px solid #55763e;outline-offset:2px}@media(max-width:570px){header{top:16px}nav>*{min-height:39px;padding:7px 10px}p{font-size:12px}}
 
@@ -9,6 +9,9 @@
 :root[data-light=dem] nav>*{color:#f0e7d4;background:#273348;border-color:#5a6573}
 :root[data-light=dem] nav>[aria-pressed=true]{background:#735438;border-color:#a68458;color:#fff2de}
 #lights{font-weight:750}
+footer{display:block}footer p{margin-bottom:6px}
+footer nav{margin-top:5px}footer nav[aria-label="Chọn món"] button{font-weight:760}
+@media(max-width:570px){footer nav[aria-label="Góc xem và ánh sáng"] button{min-height:40px;padding-inline:9px}}
 
 #state{max-width:44ch} [hidden]{display:none!important}
 #fit{position:fixed;left:clamp(12px,5vw,70px);right:clamp(12px,5vw,70px);display:grid;place-items:center;overflow:auto;padding:8px;box-sizing:border-box}
@@ -23,20 +26,24 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<main id="stage" aria-label="Mô hình bến ghe 3D có thể xoay"></main>
+<main id="stage" aria-label="Mô hình bến ghe và xuồng ba lá có thể xoay"></main>
 <header><div class="kicker">Nông Bách Chí · Bờ kênh Nam Bộ</div><h1>Bến ghe</h1><p id="state" role="status">Đang tải mô hình…</p></header>
 <footer><p>Kéo để xoay · Cuộn hoặc chụm hai ngón để phóng to</p>
-<nav aria-label="Điều khiển mô hình">
+<nav aria-label="Chọn món">
+<button type="button" data-part="all" aria-pressed="true" disabled>Cả bến và xuồng</button>
+<button type="button" data-part="ben" aria-pressed="false" disabled>Bến ghe</button>
+<button type="button" data-part="xuong" aria-pressed="false" disabled>Xuồng ba lá</button>
+</nav>
+<nav aria-label="Góc xem và ánh sáng">
 <button type="button" data-k="all" disabled>Toàn bến</button>
 <button type="button" data-k="front" disabled>Từ nước</button>
 <button type="button" data-k="side" disabled>Từ bờ</button>
 <button type="button" data-k="top" disabled>Nhìn từ trên</button>
-<button type="button" id="toggle-boat" aria-pressed="false" disabled>Ẩn xuồng</button>
 <button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
 <button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
 <button type="button" id="retry" hidden>Tải lại</button>
 </nav></footer>
-<noscript>Cần bật JavaScript để xem mô hình ghế tre 3D.</noscript>
+<noscript>Cần bật JavaScript để xem mô hình bến ghe và xuồng ba lá 3D.</noscript>
 <script type="module">
 const stage = document.querySelector('#stage'), state = document.querySelector('#state');
 document.querySelector('#retry').onclick = () => location.reload();
@@ -343,42 +350,78 @@ controls.enableDamping = true; controls.enablePan = false; controls.minZoom = .6
 controls.maxPolarAngle = Math.PI*.49; controls.autoRotateSpeed = 1.05;
 const buttons = [...document.querySelectorAll('[data-k]')];
 const lightButton = document.getElementById('lights'), spinButton = document.getElementById('spin');
-// Giữ cả cụm bếp trong khung ở mọi preset, kể cả màn hình hẹp.
+const partButtons=[...document.querySelectorAll('[data-part]')];
+const partNames={all:'Bến ghe',ben:'Bến ghe',xuong:'Xuồng ba lá'};
 landing.updateMatrixWorld(true);
-const landingBounds=new THREE.Box3().setFromObject(landing,true);
-const landingCenter=landingBounds.getCenter(new THREE.Vector3());
-const outline=new Set(), vertex=new THREE.Vector3();
-landing.traverse(mesh=>{
- if(!mesh.isMesh)return;
- const p=mesh.geometry.getAttribute('position');
- for(let i=0;i<p.count;i++){
-  vertex.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(landingCenter);
-  outline.add([vertex.x,vertex.y,vertex.z].map(n=>n.toFixed(5)).join(','));
+function study(objects){
+ const bounds=new THREE.Box3(),raw=[],v=new THREE.Vector3();
+ for(const group of objects){
+  bounds.expandByObject(group,true);
+  group.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const p=mesh.geometry.getAttribute('position');
+   for(let i=0;i<p.count;i++)raw.push(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).clone());
+  });
  }
-});
-const landingPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
+ const center=bounds.getCenter(new THREE.Vector3());
+ return {center,points:raw.map(v=>v.sub(center))};
+}
+const dockOnly=landing.children.filter(o=>o!==boat&&o!==tie);
+const parts={all:study(landing.children),ben:study(dockOnly),xuong:study([boat])};
+let part='all';
 const views={
  all:{direction:[3.85,4.65,7.4],text:'Toàn bến · Lối đất, cầu tre, cọc tràm và xuồng ba lá'},
  front:{direction:[-5.4,2.30,4.55],text:'Nhìn từ nước · Sàn tre, cọc buộc ghe và thang mép nước'},
  side:{direction:[4.2,2.4,-5.4],text:'Từ bờ xuống · Lối đất và bậc tre ăn vào bờ'},
  top:{direction:[0,7,.42],text:'Nhìn từ trên · Xuồng neo bên phải, thang xuống nước để trống'}
 };
+const boatViews={
+ all:{direction:[6.6,3.35,3.85],text:'Xuồng ba lá · Hai mạn, lá đáy, ghế ngang và mái chèo'},
+ front:{direction:[2.35,1.95,6.3],text:'Từ mũi · Mũi thon, hất nhẹ lên khỏi đường nước'},
+ side:{direction:[-3.5,2.5,-5.5],text:'Từ lái · Thấy lòng xuồng và hai ghế ngang'},
+ top:{direction:[0,7,.42],text:'Nhìn từ trên · Dáng thuôn hai đầu và mái chèo nằm trong lòng'}
+};
+const angles=()=>part==='xuong'?boatViews:views;
+const bankWords={all:'Bến ghe · Lối đất nối cầu tre, thang xuống nước ở đầu bến',
+ front:'Từ nước · Sàn tre, cọc buộc ghe và thang mép nước',
+ side:'Từ bờ · Lối đất và bậc tre ăn vào bờ',
+ top:'Nhìn từ trên · Thấy lối từ bờ ra cầu và khoảng nước quanh bến'};
 const frameRight=new THREE.Vector3(),frameUp=new THREE.Vector3(),frameOut=new THREE.Vector3();
 function outlineForCamera(){
  frameOut.copy(cam.position).sub(controls.target).normalize();
  frameRight.crossVectors(cam.up,frameOut).normalize();
  frameUp.crossVectors(frameOut,frameRight).normalize();
  let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
- for(const p of landingPoints){
+ for(const p of parts[part].points){
   const x=frameRight.dot(p),y=frameUp.dot(p);
   if(x<left)left=x;if(x>right)right=x;if(y<low)low=y;if(y>high)high=y;
  }
  return {width:right-left,height:high-low,x:(left+right)/2,y:(low+high)/2};
 }
 let current='all',night=false,dirty=true;
-let boatHidden=false;
-function status(){state.textContent=views[current].text+(boatHidden?' · Bến trống':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
-function choose(key){current=Object.hasOwn(views,key)?key:'all';frame(current);size();}
+function status(){state.textContent=(part==='ben'?bankWords[current]:angles()[current].text)+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
+function choose(key){current=Object.hasOwn(angles(),key)?key:'all';frame(current);size();}
+const presetKey={all:'',front:'chinh',side:'ngang',top:'tren'};
+function saveView(){
+ const url=new URL(location.href);
+ if(part==='all')url.searchParams.delete('mon');else url.searchParams.set('mon',part);
+ if(current==='all')url.searchParams.delete('goc');else url.searchParams.set('goc',presetKey[current]);
+ history.replaceState(history.state,'',url);
+}
+function selectPart(key,angle='all'){
+ part=Object.hasOwn(parts,key)?key:'all';
+ for(const obj of landing.children)obj.visible=part==='all'||(part==='xuong'?obj===boat:dockOnly.includes(obj));
+ floor.visible=part!=='xuong';
+ controls.maxPolarAngle=Math.PI*(part==='xuong'?.67:.49);
+ document.querySelector('h1').textContent=partNames[part];
+ partButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===part)));
+ for(const b of buttons){
+  b.textContent=({all:part==='all'?'Toàn bến':'Tổng thể',front:part==='xuong'?'Từ mũi':'Từ nước',
+  side:part==='xuong'?'Từ lái':'Từ bờ',top:'Từ trên'})[b.dataset.k];
+ }
+ if(!basic)renderer.shadowMap.needsUpdate=true;
+ choose(angle);
+}
 function lighting() {
  document.documentElement.dataset.light = night?'dem':'ngay';
  scene.background = new THREE.Color(night?'#192936':'#e5ebd8');
@@ -399,7 +442,7 @@ function setSpin(spin) {
  dirty=true;
 }
 function frame(key, reset=true) {
- current=key;const view=views[key],w=stage.clientWidth,h=stage.clientHeight;
+ current=key;const view=angles()[key],w=stage.clientWidth,h=stage.clientHeight;
  if(!w||!h)return;
  const top=Math.min(h*.48,document.querySelector('header').getBoundingClientRect().bottom+18);
  const edge=document.querySelector('footer').getBoundingClientRect().top-16;
@@ -407,7 +450,7 @@ function frame(key, reset=true) {
  const usableHeight=Math.max(h*.22,bottom-top),usableWidth=w-Math.min(96,w*.14);
  if(reset){
   setSpin(false);cam.zoom=1;
-  if(view.aim)controls.target.set(...view.aim);else controls.target.copy(landingCenter);
+  controls.target.copy(parts[part].center);
   cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
   // Discard OrbitControls damping left over from the previous view.
   const damping=controls.enableDamping;controls.enableDamping=false;
@@ -428,21 +471,16 @@ function size(){
  renderer.setSize(stage.clientWidth,stage.clientHeight,false);
  frame(current,false);
 }
-buttons.forEach(b=>{b.disabled=false;b.onclick=()=>choose(b.dataset.k);});
+buttons.forEach(b=>{b.disabled=false;b.onclick=()=>{choose(b.dataset.k);saveView();};});
+partButtons.forEach(b=>{b.disabled=false;b.onclick=()=>{selectPart(b.dataset.part);saveView();};});
 lightButton.disabled=spinButton.disabled=false;
-const lift=document.getElementById('toggle-boat');lift.disabled=false;
-lift.onclick=()=>{
- boatHidden=!boatHidden;boat.visible=tie.visible=!boatHidden;
- lift.textContent=boatHidden?'Hiện xuồng':'Ẩn xuồng';lift.setAttribute('aria-pressed',String(boatHidden));
- if(!basic)renderer.shadowMap.needsUpdate=true;status();dirty=true;
-};
 lightButton.onclick=()=>{night=!night;lighting();};
 spinButton.onclick=()=>setSpin(!controls.autoRotate);
 controls.addEventListener('change',()=>{dirty=true;});
 controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
 lighting();
-const incomingView=new URLSearchParams(location.search).get('goc');
-choose(({chinh:'front',ngang:'side',tren:'top'})[incomingView]||'all');
+const incoming=new URLSearchParams(location.search);
+selectPart(incoming.get('mon'),({chinh:'front',ngang:'side',tren:'top'})[incoming.get('goc')]||'all');
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
 function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
@@ -450,7 +488,6 @@ if(basic){
  const tick=()=>{requestAnimationFrame(tick);draw();};tick();
 }else{
  renderer.domElement.addEventListener('webglcontextlost',()=>{
-  if(document.hidden)return;
   const url=new URL(location.href);url.searchParams.set('che-do','nhe');location.replace(url);
  },{once:true});
  renderer.setAnimationLoop(draw);
