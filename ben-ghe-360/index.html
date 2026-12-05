@@ -121,7 +121,7 @@ function block(g,w,h,d,m,x,y,z,name=''){return put(g,new THREE.BoxGeometry(w,h,d
 const damp=matte(0x665c48),rope=matte(0x927655),joint=matte(0x856d48);
 const grassM=[0x778447,0x8c914d,0x657944,0xa0a15b].map(matte);
 const bambooTrim=[0x9a865d,0xa9966b,0xb19f76,0xa08f6a,0xbaa676].map(c=>{const m=bamboo.clone();if(basic)m.color.setHex(c);else m.color.multiply(new THREE.Color(c===0xbaa676?0xffffed:c===0x9a865d?0xd7d1b7:0xf1e7cb));return m;});
-const deckY=.467,waterY=0;
+const deckY=.467,waterY=0,boatX=1.255,boatZ=2.36,boatYaw=-Math.PI/2+.033;
 const shore=x=>-.115+.092*Math.sin(x*1.27)+.035*Math.sin(x*3.14+.9);
 function bankY(x,z){
  const distance=Math.max(0,shore(x)-z);
@@ -176,7 +176,7 @@ function buildWater(){
  const lo=new THREE.MeshBasicMaterial({color:0x546f60,transparent:true,opacity:.24,depthWrite:false});
  for(let i=0;i<(basic?40:68);i++){
   const x=-2.91+5.82*rand(),z=.15+4.24*rand(),w=.09+rand()*.27;
-  if(Math.abs(x)<.80&&z<2.94 || Math.abs(x-.29)<2.05&&Math.abs(z-3.584)<.49)continue;
+  if(Math.abs(x)<.80&&z<2.94 || Math.abs(x-boatX)<.49&&Math.abs(z-boatZ)<2.07)continue;
   const pts=[V(x-w,.004,z+.013),V(x,.004,z),V(x+w,.004,z+.011)];
   cord(water,pts,.0038,i%3?hi:lo,6,'Gợn nước').castShadow=false;
  }
@@ -259,12 +259,17 @@ const coilPts=[];for(let j=0;j<=64;j++){const a=j/64*2*Math.PI*3.4,r=.13-.092*j/
 cord(dock,coilPts,.0055,rope,64,'Cuộn dây để trên bến');
 
 // Xuồng độc lập. Đáy là lá thứ nhất, hai mạn là hai lá gỗ cong còn lại.
-const boat=group('Xuồng ba lá',.29,0,3.584);
+const boat=group('Xuồng ba lá',boatX,0,boatZ);boat.rotation.y=boatYaw;
 const teak=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.88,side:THREE.DoubleSide,map:basic?null:bambooTexture()});
 const plankBrown=new THREE.Color(basic?0x876344:0xd2b290),plankWarm=new THREE.Color(basic?0xb5885c:0xffe1bb),seam=matte(0x594330),oar=matte(0x936743);
 function section(s){
- const a=Math.abs(s),q=Math.pow(Math.max(.018,1-a*a),.81),bias=1-.075*s;
- return [2.03*s,(.292*q+.007)*bias,(.464*q+.009)*bias,.018+.117*a*a*a,.270+.107*a*a*a];
+ const a=Math.abs(s),pinch=THREE.MathUtils.smoothstep(a,.68,1);
+ const q=Math.pow(Math.max(0,1-a*a),.76)*(1-.37*pinch),bias=1-.070*s;
+ const sheer=s>=0?.163:.083;
+ return [2.01*s,(.293*q+.0025)*bias,(.467*q+.0028)*bias,.018+(s>=0?.133:.104)*a**3,.270+sheer*a**3];
+}
+function hullX(s,t){
+ return 2.01*s+Math.sign(s)*THREE.MathUtils.smoothstep(Math.abs(s),.72,1)*(.065*t-.036);
 }
 function hullPanel(side,underside=false){
  const steps=basic?28:48,across=side===0?6:5,v=[],c=[],uv=[],idx=[];
@@ -275,7 +280,7 @@ function hullPanel(side,underside=false){
    const z=side===0?keel*(2*t-1):side*THREE.MathUtils.lerp(keel,beam,Math.pow(t,.86));
    const yy=side===0?y+.067*Math.abs(2*t-1)**1.6:THREE.MathUtils.lerp(y+.067,high,t);
    const tint=plankBrown.clone().lerp(plankWarm,side===0?.57:.20+.43*t).multiplyScalar(.91+.072*Math.sin(35*z+4*x)+.038*Math.cos(83*z-3*x));
-   v.push(x,yy-(underside?.034:0),z);c.push(...tint.multiplyScalar(underside?.74:1).toArray());uv.push(t,(s+1)/2);
+   v.push(hullX(s,side===0?0:t),yy-(underside?.034:0),z);c.push(...tint.multiplyScalar(underside?.74:1).toArray());uv.push(t,(s+1)/2);
   }
  }
  for(let i=0;i<steps;i++)for(let j=0;j<across;j++){const a=i*(across+1)+j,b=a+across+1;idx.push(a,a+1,b,a+1,b+1,b);}
@@ -287,13 +292,14 @@ for(const side of [-1,1]){
  const pts=[],seams=[];
  for(let i=0;i<=36;i++){
   const s=-1+2*i/36,[x,k,b,y,h]=section(s);
-  pts.push(V(x,h+.002,side*b));seams.push(V(x,y+.066,side*k));
+  pts.push(V(hullX(s,1),h+.002,side*b));seams.push(V(hullX(s,0),y+.066,side*k));
  }
  cord(boat,pts,.019,seam,50,'Nẹp mạn gỗ');cord(boat,seams,.008,seam,38,'Mối ghép lá đáy');
 }
-for(const s of [-.99,.99]){
+for(const s of [-1,1]){
  const [x,k,b,y,h]=section(s);
- const cap=block(boat,.032,h-y-.035,b*1.95,seam,x,(y+h)/2+.010,0,'Đầu xuồng thu nhọn');cap.rotation.z=-Math.sign(x)*.15;
+ const stem=Array.from({length:5},(_,i)=>{const t=i/4;return V(hullX(s,t),THREE.MathUtils.lerp(y+.061,h+.006,t),0);});
+ cord(boat,stem,s>0?.0095:.0085,seam,15,s>0?'Sống mũi vuốt lên':'Sống lái thon');
 }
 for(const s of [-.70,-.39,0,.39,.70]){
  const [x,k,b,y,h]=section(s);
@@ -315,7 +321,16 @@ blade.quadraticCurveTo(.430,-.055,.430,0);blade.quadraticCurveTo(.429,.056,.358,
 const bladeGeom=new THREE.ExtrudeGeometry(blade,{steps:1,depth:.009,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2});
 bladeGeom.rotateX(Math.PI/2);put(paddle,bladeGeom,oar,.66,.004,0,'Bản chèo bằng gỗ');
 const tie=group('Dây neo tháo cùng xuồng',0,0,0,landing);
-cord(tie,[V(.55,.661,2.77),V(.664,.488,2.871),V(.679,.260,3.011),V(.756,.244,3.065),V(.872,.289,3.176)],.0055,rope,30,'Dây neo từ cọc xuống xuồng');
+
+const nearCleat=.225,[cx,,cw,,cy]=section(nearCleat);
+pole(boat,[cx,cy-.033,cw-.035],[cx,cy+.025,cw-.035],.017,seam,.019,.014,'Chốt buộc dây trên mạn');
+ring(boat,.015,.004,rope,cx,cy+.012,cw-.035);
+boat.updateMatrixWorld(true);
+const anchor=boat.localToWorld(V(cx,cy+.012,cw-.035));
+const postAnchor=V(.581,.657,2.811);
+cord(tie,[postAnchor,postAnchor.clone().lerp(anchor,.30).add(V(.02,-.05,0)),
+          postAnchor.clone().lerp(anchor,.77).add(V(.015,-.059,.009)),anchor],.0055,rope,26,'Dây neo từ cọc phải xuống xuồng');
+
 const groundMat = new THREE.MeshStandardMaterial({color:'#b1a18a', roughness:.98});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
 floor.rotation.x = -Math.PI/2; floor.position.y = -.118; floor.receiveShadow = true;
@@ -343,10 +358,10 @@ landing.traverse(mesh=>{
 });
 const landingPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
 const views={
- all:{direction:[4.8,4.45,6.95],text:'Toàn bến · Lối đất, cầu tre, cọc tràm và xuồng ba lá'},
+ all:{direction:[3.85,4.65,7.4],text:'Toàn bến · Lối đất, cầu tre, cọc tràm và xuồng ba lá'},
  front:{direction:[-5.4,2.30,4.55],text:'Nhìn từ nước · Sàn tre, cọc buộc ghe và thang mép nước'},
  side:{direction:[4.2,2.4,-5.4],text:'Từ bờ xuống · Lối đất và bậc tre ăn vào bờ'},
- top:{direction:[0,7,.42],text:'Nhìn từ trên · Xuồng neo ngang đầu bến, không chắn lối xuống'}
+ top:{direction:[0,7,.42],text:'Nhìn từ trên · Xuồng neo bên phải, thang xuống nước để trống'}
 };
 const frameRight=new THREE.Vector3(),frameUp=new THREE.Vector3(),frameOut=new THREE.Vector3();
 function outlineForCamera(){
