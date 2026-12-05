@@ -143,7 +143,7 @@ function bambooRod(a,b,r,withNodes=true){
 // qua cao độ mặt ghế; không ghép hai trụ bằng hai mặt cắt trùng nhau.
 const frontTop=.519, rearTop=1.13, footY=.035;
 const sideY=.488, crossY=.414, sideR=.031, crossR=.026;
-const seatY=.535, slatR=.018;
+const seatY=.535, slatR=.018, seatHalfWidth=.325, capOffset=.0004;
 function makePost(sign,rear){
  const top=rear?rearTop:frontTop;
  function at(y,offset=0){
@@ -258,9 +258,9 @@ fittedRail('Ngang trước · mộng hạ',posts[0],posts[1],crossY,crossR);
 fittedRail('Ngang sau · mộng hạ',posts[2],posts[3],crossY,crossR);
 for(let i=0;i<12;i++){
  const z=-.225+i*.041;
- const slat=rod([-.325,seatY,z],[.325,seatY,z],slatR,bamboo,12).mesh;
+ const slat=rod([-seatHalfWidth,seatY,z],[seatHalfWidth,seatY,z],slatR,bamboo,12).mesh;
  slat.name='Nan ngồi '+(i+1);
- for(const x of [-.3254,.3254]){
+ for(const x of [-(seatHalfWidth+capOffset),seatHalfWidth+capOffset]){
   const cap=new THREE.Mesh(new THREE.CircleGeometry(x<0?.0178:.0168,basic?12:18),cut);
   cap.position.set(x,seatY,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap);
  }
@@ -270,7 +270,7 @@ function buildFrontLip(){
  const [px,py,pz]=posts[1].at(frontTop),r=posts[1].radius(frontTop);
  const slatPitch=.041, lastSlatZ=-.225+11*slatPitch;
  const rearZ=lastSlatZ+slatPitch-slatR; // khe 5 mm, bằng khe giữa các nan
- const edgeZ=.302, width=.338;
+ const edgeZ=.302, width=seatHalfWidth+capOffset; // ngang đúng mặt ngoài đầu nan
  // [cao độ, chiều sâu, độ theo lòng mộng]; đi vòng từ mặt sau lên mặt trên.
  const profile=[
   [.514,rearZ,1],[.539,rearZ,0],[.547,rearZ+.0015,0],[.551,rearZ+.004,0],
@@ -279,14 +279,14 @@ function buildFrontLip(){
   [.514,.287,1],[.514,.282,1],[.514,.277,1],[.514,.272,1],[.514,.266,1],
   [.514,.260,1],[.514,.255,1],[.514,.251,1]
  ];
- const half=[.075,.155,.216,.237,.246,.252,.259,.269,.281,.292,.303,.314,.323,.330,.334,width];
+ const half=[.075,.155,.216,.237,.246,.252,.259,.269,.281,.292,.303,.312,.319,.323,width];
  const rows=[...half.slice().reverse().map(x=>-x),0,...half];
  const verts=[],uv=[],idx=[],groups=[],n=profile.length;
  const round=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
  function point(x,y,z,bed){
   const u=Math.abs(x),tip=round(u,.302,width),nose=round(z,rearZ,edgeZ);
   // Hai đầu lùi nhẹ theo đường tròn chân, không còn hai đầu vuông chìa ra.
-  const zz=z-.012*tip*nose;
+  const zz=z-.005*tip*nose;
   const distance=Math.hypot(u-px,zz-pz);
   const hollow=1-round(distance,r+.0009,r+.005);
   const cheek=(1-round(distance,r+.010,r+.023))*(1-hollow);
@@ -297,7 +297,9 @@ function buildFrontLip(){
   verts.push(...point(x,...profile[j%n]));uv.push(j/n,(x+width)/(2*width));
  }
  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
-  const a=i*(n+1)+j,b=a+n+1;idx.push(a,a+1,b,a+1,b+1,b);
+  const a=i*(n+1)+j,b=a+n+1;
+  if(rows[i]<0)idx.push(a,a+1,b+1,a,b+1,b);
+  else idx.push(a,a+1,b,a+1,b+1,b);
  }
  groups.push([0,idx.length,0]);
  for(const x of [-width,width]){
