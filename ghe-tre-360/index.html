@@ -149,7 +149,9 @@ function makePost(sign,rear){
  function at(y,offset=0){
   if(!rear){
    const t=THREE.MathUtils.clamp((y-footY)/(top-footY),0,1);
-   return [sign*THREE.MathUtils.lerp(.37,.296,t),y,THREE.MathUtils.lerp(.31,.25,t)+offset];
+   // Chân vẫn choãi ở dưới; phần đầu thu vào để nằm dưới mặt ngồi.
+   const neck=.022*THREE.MathUtils.smoothstep(y,.322,.519);
+   return [sign*(THREE.MathUtils.lerp(.37,.296,t)-neck),y,THREE.MathUtils.lerp(.31,.25,t)+offset];
   }
   if(y<=.49){
    const t=THREE.MathUtils.clamp((y-footY)/(.49-footY),0,1),e=1-(1-t)*(1-t);
@@ -270,7 +272,7 @@ function buildFrontLip(){
  const [px,py,pz]=posts[1].at(frontTop),r=posts[1].radius(frontTop);
  const slatPitch=.041, lastSlatZ=-.225+11*slatPitch;
  const rearZ=lastSlatZ+slatPitch-slatR; // khe 5 mm, bằng khe giữa các nan
- const edgeZ=.302, width=seatHalfWidth+capOffset; // ngang đúng mặt ngoài đầu nan
+ const edgeZ=.302, frontReach=.030, width=seatHalfWidth+capOffset; // ngang đúng mặt ngoài đầu nan
  // [cao độ, chiều sâu, độ theo lòng mộng]; đi vòng từ mặt sau lên mặt trên.
  const profile=[
   [.514,rearZ,1],[.539,rearZ,0],[.547,rearZ+.0015,0],[.551,rearZ+.004,0],
@@ -279,14 +281,15 @@ function buildFrontLip(){
   [.514,.287,1],[.514,.282,1],[.514,.277,1],[.514,.272,1],[.514,.266,1],
   [.514,.260,1],[.514,.255,1],[.514,.251,1]
  ];
- const half=[.075,.155,.216,.237,.246,.252,.259,.269,.281,.292,.303,.312,.319,.323,width];
+ const half=[.075,.155,.216,.226,.234,.241,.248,.256,.265,.274,.283,.293,.303,.313,.319,.323,width];
  const rows=[...half.slice().reverse().map(x=>-x),0,...half];
  const verts=[],uv=[],idx=[],groups=[],n=profile.length;
  const round=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
  function point(x,y,z,bed){
   const u=Math.abs(x),tip=round(u,.302,width),nose=round(z,rearZ,edgeZ);
   // Hai đầu lùi nhẹ theo đường tròn chân, không còn hai đầu vuông chìa ra.
-  const zz=z-.005*tip*nose;
+  // Kéo mũi nẹp 3 cm, giữ nguyên cạnh sau, khe nan và lòng mộng.
+  const zz=z+frontReach*round(z,.284,edgeZ)-.005*tip*nose;
   const distance=Math.hypot(u-px,zz-pz);
   const hollow=1-round(distance,r+.0009,r+.005);
   const cheek=(1-round(distance,r+.010,r+.023))*(1-hollow);
@@ -305,7 +308,7 @@ function buildFrontLip(){
  for(const x of [-width,width]){
   const base=verts.length/3,begin=idx.length;
   verts.push(x,.534,.268);uv.push(.5,.5);
-  profile.forEach(p=>{const [xx,y,z]=point(x,...p);verts.push(xx,y,z);uv.push((z-rearZ)/.035,(y-.506)/.047);});
+  profile.forEach(p=>{const [xx,y,z]=point(x,...p);verts.push(xx,y,z);uv.push((z-rearZ)/(edgeZ+frontReach-rearZ),(y-.506)/.047);});
   for(let j=0;j<n;j++){
    const a=base+1+j,b=base+1+(j+1)%n;if(x>0)idx.push(base,a,b);else idx.push(base,b,a);
   }
