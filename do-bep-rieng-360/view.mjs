@@ -4,7 +4,14 @@ const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon
 const state=E('state'),stage=E('stage');
 E('item').textContent=info.name;document.title=info.name+' 3D · Nông Bách Chí';
 if(window.self===window.top){
- for(const ext of ['glb','blend']){const a=E(ext);a.hidden=false;a.href='../thu-vien-3d/tep/'+id+'.'+ext;}
+ const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
+ const version=['ban-soan','coi-da','chay-go','va-canh','mam-nhom'].includes(id)?'?v=be-mat-6':'';
+ for(const ext of ['glb','blend']){
+  const a=E(ext),name=id+'.'+ext;
+  a.hidden=false;
+  a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+name+version;
+  if(android)a.removeAttribute('download');else a.download=name;
+ }
 }
 E('retry').onclick=()=>location.reload();
 try{
