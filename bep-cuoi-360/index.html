@@ -130,7 +130,7 @@ function lathe(g,outline,mat,x,y,z,paint){
 }
 
 // Lò đất mở bụng thật: hai vách, thành miệng, lòng bếp và ba gối kê.
-const stove=group('Bếp đất ba chấu',-.51,floorY,.185);
+const stove=group('Bếp đất ba chấu',-.44,floorY,.155);
 const potSupportY=.352;
 function clayBody(){
  const rings=[[.008,.282],[.025,.291],[.049,.287],[.074,.271],[.123,.260],[.178,.251],[.217,.248],[.249,.247],[.279,.257],[.300,.258],[.309,.249]];
@@ -163,16 +163,42 @@ function clayBody(){
 clayBody();
 put(stove,new THREE.CylinderGeometry(.216,.226,.022,30),fireInside,0,.034,0,'Đáy lòng bếp');
 put(stove,new THREE.CylinderGeometry(.188,.195,.013,25),ash,0,.047,-.03,'Tro nguội');
-const gshape=new THREE.Shape();
-gshape.moveTo(-.057,-.036);gshape.lineTo(.052,-.037);gshape.quadraticCurveTo(.066,-.031,.064,-.019);
-gshape.lineTo(.039,.035);gshape.quadraticCurveTo(.036,.044,.026,.046);gshape.lineTo(-.034,.044);
-gshape.quadraticCurveTo(-.048,.042,-.052,.029);gshape.closePath();
-for(const a of [Math.PI/2-.99,Math.PI/2+.99,Math.PI*1.50]){
- const gg=new THREE.ExtrudeGeometry(gshape,{depth:.039,steps:1,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:2});
- gg.rotateX(-Math.PI/2);gg.translate(0,.308,0);
- const m=put(stove,gg,terracotta,.212*Math.cos(a),0,.212*Math.sin(a),'Chấu kê nồi');
- m.rotation.y=-a+Math.PI/2;
+// Vuốt chấu bằng các tiết diện tròn: chân bè nhập vào thân lò,
+ // mặt đỉnh phẳng nhỏ vẫn cùng cao độ kê nồi.
+function clayLug(a){
+ const bands=[
+  [.264,.068,.031,.022],[.275,.067,.045,.022],[.289,.061,.052,.017],
+  [.303,.054,.055,.011],[.318,.047,.054,.005],[.331,.043,.050,0],
+  [.340,.041,.047,-.004],[.347,.038,.043,-.006],[potSupportY,.031,.036,-.007]
+ ];
+ const n=basic?14:24,v=[],c=[],ids=[],bodyTint=new THREE.Color(0xa46040),heatTint=new THREE.Color(0x544035);
+ const axis=[Math.cos(a),Math.sin(a)],side=[-Math.sin(a),Math.cos(a)];
+ function push(y,w,d,radial){
+  const r=.213+radial+d;
+  v.push(r*axis[0]+w*side[0],y,r*axis[1]+w*side[1]);
+  const heat=(.08+.32*THREE.MathUtils.smoothstep(y,.302,potSupportY))*(.40+.6*THREE.MathUtils.smoothstep(-d,-.019,.039));
+  c.push(...bodyTint.clone().lerp(heatTint,heat).multiplyScalar(.95+.073*Math.sin(w*73+r*66+y*119)).toArray());
+ }
+ for(const [y,w,d,f] of bands)for(let i=0;i<n;i++){
+  const b=i/n*2*Math.PI,h=Math.cos(b),s=Math.sin(b);
+  push(y,w*Math.sign(h)*Math.pow(Math.abs(h),.78),d*Math.sign(s)*Math.pow(Math.abs(s),.85),f);
+ }
+ for(let k=0;k<bands.length-1;k++)for(let j=0;j<n;j++){
+  const q=k*n+j,r=k*n+(j+1)%n,s=q+n,t=r+n;ids.push(q,r,s,r,t,s);
+ }
+ for(const isTop of [false,true]){
+  const k=isTop?bands.length-1:0,center=v.length/3;
+  push(bands[k][0],0,0,bands[k][3]);
+  for(let j=0;j<n;j++){
+   const q=k*n+j,r=k*n+(j+1)%n;
+   if(isTop)ids.push(center,q,r);else ids.push(center,r,q);
+  }
+ }
+ const gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ gg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));gg.setIndex(ids);gg.computeVertexNormals();
+ put(stove,gg,clay,0,0,0,'Chấu kê nồi');
 }
+for(const a of [Math.PI/2-.99,Math.PI/2+.99,Math.PI*1.50])clayLug(a);
 let seed=401;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
 for(let j=0;j<24;j++){
  const a=rand()*2*Math.PI,r=.017+rand()*.145;
@@ -211,7 +237,7 @@ function splitLog(g,x,y,z,angle,len,r,charred=false){
  }
  return piece;
 }
-const logs=group('Bó củi',.055,floorY,.39);
+const logs=group('Bó củi',-.034,floorY,.405);
 for(let j=0;j<9;j++){
  const row=j<4?0:j<7?1:2,idx=j-(row===0?0:row===1?4:7),count=4-row;
  splitLog(logs,(idx-(count-1)*.5)*.055,.030+row*.043,(rand()-.5)*.05,.18+(rand()-.5)*.29,.30+rand()*.095,.026+rand()*.006);
@@ -220,7 +246,7 @@ splitLog(stove,-.043,.068,.164,-.24,.334,.023,true);
 splitLog(stove,.044,.064,.171,.17,.298,.018,true);
 
 // Chạn tre hai tầng, nan rời và chén men cũ.
-const rack=group('Chạn tre hai tầng',.48,floorY,-.325);
+const rack=group('Chạn tre hai tầng',.360,floorY,-.263);
 for(const x of [-.295,.295])for(const z of [-.157,.157]){
  pole(rack,[x*1.07,.006,z*1.07],[x,.935,z],.023,bamboo,.023,.020);
  for(const y of [.098,.370,.680,.884]){
@@ -255,7 +281,7 @@ const scoop=lathe(ladle,[[0,0],[.039,0],[.059,.016],[.071,.038],[.068,.040],[.05
 scoop.scale.set(.54,.65,.87);scoop.rotation.x=.97;
 
 // Rổ tre thấp: nan dọc và nan ngang đan luân phiên, không phải mặt trơn.
-const basket=group('Rổ tre đan',.622,floorY,.337);basket.rotation.y=-.21;
+const basket=group('Rổ tre đan',.550,floorY,.163);basket.rotation.y=-.21;
 const stakeN=basic?22:32,bandCount=basic?8:12;
 function basketRadius(y){return .106+.084*Math.pow(THREE.MathUtils.clamp(y/.136,0,1),.78);}
 for(let j=0;j<stakeN;j++){
@@ -271,9 +297,45 @@ for(let k=0;k<bandCount;k++){
 put(basket,new THREE.CylinderGeometry(.104,.104,.011,basic?22:36),rattanDark,0,.008,0);
 for(let j=-6;j<=6;j++){const x=j*.015,L=Math.sqrt(.102*.102-x*x);pole(basket,[x,.016,-L],[x,.016,L],.0035,rattan);}
 torus(basket,.189,.009,rattan,.0,.136,.0);torus(basket,.184,.0045,rattanDark,.0,.124,.0);
+// Nền đất nện liền mạch, đủ mỏng để không lấn mất dáng cụm bếp.
+function earthenPatch(){
+ const n=64,steps=10,x0=.025,z0=.050,rx=.857,rz=.633,verts=[],color=[],idx=[];
+ const earth=new THREE.Color(0xb19b78),fray=new THREE.Color(0x8d775d),newEarth=new THREE.Color(0xc1ad89),char=new THREE.Color(0x7e6854);
+ function add(x,y,z,t,side=false){
+  verts.push(x,y,z);
+  const ripple=.41+.24*Math.sin(34*x+17*z)*Math.cos(14*z-37*x)+.10*Math.sin(104*x-39*z);
+  const soot=Math.exp(-(((x-stove.position.x)*4.5)**2+((z-(stove.position.z+.22))*4.05)**2))*.36;
+  const c=earth.clone().lerp(newEarth,ripple).lerp(char,soot)
+   .lerp(fray,side?.73:THREE.MathUtils.smoothstep(t,.76,1)*.46);
+  color.push(...c.toArray());
+ }
+ function contour(a,t,bottom=false){
+  const c=Math.cos(a),s=Math.sin(a),k=t*(1+.018*Math.sin(a*5+.7)+.010*Math.cos(a*11))*(bottom?.982:1);
+  const x=x0+rx*k*Math.sign(c)*Math.pow(Math.abs(c),.71),z=z0+(rz+(s<0?.050:0))*k*Math.sign(s)*Math.pow(Math.abs(s),.71);
+  add(x,bottom?-.020:floorY-.004-THREE.MathUtils.smoothstep(t,.85,1)*.006,z,t,bottom);
+ }
+ add(x0,floorY-.004,z0,0);
+ for(let k=1;k<=steps;k++)for(let i=0;i<n;i++)contour(i/n*2*Math.PI,k/steps);
+ for(let i=0;i<n;i++)idx.push(0,1+(i+1)%n,1+i);
+ for(let k=0;k<steps-1;k++)for(let i=0;i<n;i++){
+  const q=1+k*n+i,r=1+k*n+(i+1)%n,s=q+n,t=r+n;idx.push(q,r,s,r,t,s);
+ }
+ const base=verts.length/3,start=1+(steps-1)*n;
+ for(let i=0;i<n;i++)contour(i/n*2*Math.PI,1,true);
+ for(let i=0;i<n;i++){
+  const j=(i+1)%n;idx.push(start+i,base+j,base+i,start+i,start+j,base+j);
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geometry.setAttribute('color',new THREE.Float32BufferAttribute(color,3));
+ geometry.setIndex(idx);geometry.computeVertexNormals();
+ const earthMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.99,vertexColors:true,side:THREE.DoubleSide});
+ const o=put(kitchen,geometry,earthMat,0,0,0,'Nền đất nện chung');o.castShadow=false;
+}
+earthenPatch();
+
 const groundMat = new THREE.MeshStandardMaterial({color:'#b1a18a', roughness:.98});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
-floor.rotation.x = -Math.PI/2; floor.position.y = .012; floor.receiveShadow = true;
+floor.rotation.x = -Math.PI/2; floor.position.y = -.023; floor.receiveShadow = true;
 
 if(!basic)scene.add(floor);
 const softShadows=[];
@@ -287,8 +349,9 @@ if(basic){
    m.position.set(x,floorY-.002+i*.0002,z);scene.add(m);softShadows.push(material);
   }
  };
- mark(-.51,.185,.306,.303);mark(.055,.390,.153,.198);mark(.622,.337,.120,.110);
- for(const x of [-.295,.295])for(const z of [-.157,.157])mark(.48+1.07*x,-.325+1.07*z,.037,.040);
+ mark(stove.position.x,stove.position.z,.301,.298);
+ mark(logs.position.x,logs.position.z,.150,.194);mark(basket.position.x,basket.position.z,.119,.109);
+ for(const x of [-.295,.295])for(const z of [-.157,.157])mark(rack.position.x+1.07*x,rack.position.z+1.07*z,.037,.040);
 }
 const warm = new THREE.PointLight('#ffbc74', basic?1.1:3.2, 4, 2);
 warm.position.set(1.6,1.1,1.65); scene.add(warm);
@@ -312,7 +375,7 @@ kitchen.traverse(mesh=>{
 });
 const kitchenPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
 const views={
- all:{direction:[2.15,1.85,5.4],text:'Góc 3/4 · Bếp đất, nồi nhôm, bó củi, chạn và rổ tre'},
+ all:{direction:[1.64,1.92,5.4],text:'Góc 3/4 · Bếp đất, nồi nhôm, bó củi, chạn và rổ tre'},
  front:{direction:[0,.66,5],text:'Chính diện · Cửa lò và chạn tre hai tầng'},
  side:{direction:[-5,.89,2],text:'Nhìn ngang · Thân lò đất và mối ghép chạn'},
  top:{direction:[0,5,.55],text:'Nhìn từ trên · Bố cục gian bếp'}
