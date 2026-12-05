@@ -66,7 +66,9 @@ Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:15}
 sun.shadow.normalBias=.012;
 sun.shadow.bias=-.0002;
 sun.target.position.set(0,.55,0);
+const ambient = new THREE.AmbientLight();
 scene.add(sky, sun, sun.target, bounce);
+if(basic)scene.add(ambient);
 function bambooTexture(){
  const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d');
  let seed=2689;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
@@ -87,7 +89,7 @@ const jointMat=new THREE.MeshStandardMaterial({color:0x96703d,roughness:.9});
 const chair=new THREE.Group();scene.add(chair);
 function rod(a,b,r,mat=bamboo,radial=16){
  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),len=d.length();
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r,len,basic?Math.min(radial,8):radial,1,false),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;chair.add(m);return {mesh:m,A,B,r};
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r,len,basic?Math.min(radial,12):radial,1,false),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;chair.add(m);return {mesh:m,A,B,r};
 }
 const ringAxis=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);
 function nodeOnRod(info,t){
@@ -119,9 +121,17 @@ for(let i=0;i<12;i++){
  // đầu nan cắt tròn màu sáng
  for(const x of [-.286,.286]){const cap=new THREE.Mesh(new THREE.CircleGeometry(.017,16),cut);cap.position.set(x,.535,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap)}
 }
-// Thanh giằng dưới mặt ghế
-bambooRod([-.29,.34,0],[.29,.34,0],.027);
-bambooRod([0,.34,-.25],[0,.34,.25],.027);
+// Hai giằng dọc vào thân chân, một giằng ngang nối hai thanh dọc.
+function atHeight(a,b,height,offset=0){
+ const t=(height-a[1])/(b[1]-a[1]);
+ return [THREE.MathUtils.lerp(a[0],b[0],t),height,THREE.MathUtils.lerp(a[2],b[2],t)+offset];
+}
+const braceHeight=.32;
+const low=legs.map(([top,base])=>atHeight(base,top,braceHeight));
+const mid=(a,b)=>a.map((x,i)=>(x+b[i])/2);
+bambooRod(low[0],low[2],.026);
+bambooRod(low[1],low[3],.026);
+bambooRod(mid(low[0],low[2]),mid(low[1],low[3]),.025);
 // Tựa lưng: hai trụ sau vươn cao, hơi ngả
 const backL=bambooRod([-.30,.49,-.25],[-.34,1.18,-.31],.047);
 const backR=bambooRod([.30,.49,-.25],[.34,1.18,-.31],.047);
@@ -131,16 +141,19 @@ for(const yy of [.73,.91,1.09]){
  bambooRod([-.325,yy,z],[.325,yy,z],.035);
 }
 // thanh giằng sau dưới và hai thanh chéo gia cố
-bambooRod([-.31,.60,-.29],[.31,.60,-.29],.026);
-bambooRod([-.28,.30,-.19],[.28,.67,-.29],.022);
-bambooRod([.28,.30,-.19],[-.28,.67,-.29],.022);
+const at=(q,height,offset=0)=>atHeight(q.A.toArray(),q.B.toArray(),height,offset);
+bambooRod(at(backL,.60),at(backR,.60),.026);
+for(const [i,post,offset] of [[2,backR,.021],[3,backL,-.021]]){
+ const [top,base]=legs[i];
+ bambooRod(atHeight(base,top,.30,offset),at(post,.67,offset),.019);
+}
 // vòng đốt tre nhỏ trên các thanh tựa
 const groundMat = new THREE.MeshStandardMaterial({color:'#aaa893', roughness:.98});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
 floor.rotation.x = -Math.PI/2; floor.position.y = .012; floor.receiveShadow = true;
 chair.position.y = floor.position.y-.035;
 if(!basic)scene.add(floor);
-const warm = new THREE.PointLight('#ffbc74', 3.2, 4, 2);
+const warm = new THREE.PointLight('#ffbc74', basic?1.1:3.2, 4, 2);
 warm.position.set(1.6,1.1,1.65); scene.add(warm);
 const controls = new OrbitControls(cam,renderer.domElement);
 controls.enableDamping = true; controls.enablePan = false; controls.minZoom = .65; controls.maxZoom = 5;
@@ -162,8 +175,9 @@ function lighting() {
  scene.background = new THREE.Color(night?'#192336':'#e9eddf');
  groundMat.color.set(night?'#3e4a54':'#aaa893');
  sky.color.set(night?'#9ab0da':'#fff6e1'); sky.groundColor.set(night?'#414a57':'#888672'); sky.intensity = night?.64:1.13;
- sun.color.set(night?'#acc7ff':'#fff0dc'); sun.intensity = night?.89:2.64; sun.position.set(night?2.8:-3.2,4,night?-3.1:3.2);
+ sun.color.set(night?'#acc7ff':'#fff0dc'); sun.intensity = basic?(night?.62:1.28):(night?.89:2.64); sun.position.set(night?2.8:-3.2,4,night?-3.1:3.2);
  bounce.intensity = night?.24:.29; warm.visible = night;
+ if(basic)ambient.color.setRGB(night?.19:.43,night?.21:.40,night?.29:.35);
  if(!basic)renderer.toneMappingExposure = night?1.13:1.02;
  lightButton.textContent = night?'Ban ngày':'Ban đêm';
  lightButton.setAttribute('aria-pressed',String(night));
