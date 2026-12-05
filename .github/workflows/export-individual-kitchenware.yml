@@ -23,6 +23,11 @@ on:
       - 'do-bep-rieng-360/grinding.mjs'
       - 'do-bep-rieng-360/mortar.mjs'
       - 'do-bep-rieng-360/bicycle.mjs'
+      - 'do-bep-rieng-360/xe-may-so.mjs'
+      - 'do-bep-rieng-360/xe-ba-gac.mjs'
+      - 'do-bep-rieng-360/xe-bo-keo.mjs'
+      - 'do-bep-rieng-360/may-cay-tay.mjs'
+      - 'do-bep-rieng-360/ghe-duoi-tom.mjs'
       - 'do-bep-rieng-360/serving.mjs'
 permissions:
   contents: write
@@ -64,6 +69,11 @@ jobs:
                 do-bep-rieng-360/grinding.mjs) picked="$picked chay-go" ;;
                 do-bep-rieng-360/mortar.mjs) picked="$picked coi-da" ;;
                 do-bep-rieng-360/bicycle.mjs) picked="$picked xe-dap" ;;
+                do-bep-rieng-360/xe-may-so.mjs) picked="$picked xe-may-so" ;;
+                do-bep-rieng-360/xe-ba-gac.mjs) picked="$picked xe-ba-gac" ;;
+                do-bep-rieng-360/xe-bo-keo.mjs) picked="$picked xe-bo-keo" ;;
+                do-bep-rieng-360/may-cay-tay.mjs) picked="$picked may-cay-tay" ;;
+                do-bep-rieng-360/ghe-duoi-tom.mjs) picked="$picked ghe-duoi-tom" ;;
                 do-bep-rieng-360/serving.mjs) picked="$picked va-canh mam-nhom" ;;
               esac
             done < <(git diff --name-only HEAD^ HEAD)

@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=xe-dap-1';
+import {MODELS,makeModel} from './models.mjs?v=nam-xe-1';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
