@@ -267,6 +267,29 @@ for(let i=0;i<12;i++){
   cap.position.set(x,seatY,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap);
  }
 }
+// Riêng nẹp trước dùng vân của một dải tre chẻ: thớ mảnh chạy dọc
+// chiều dài, phần mắt tre mờ và không lặp trên cùng một dải.
+function splitBambooTexture(){
+ const c=document.createElement('canvas');c.width=160;c.height=512;
+ const ctx=c.getContext('2d');if(!ctx)return bamboo.map;
+ let seed=37629;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const body=ctx.createLinearGradient(0,0,c.width,0);
+ for(const [u,color] of [[0,'#a69575'],[.19,'#bca987'],[.36,'#b8a481'],[.58,'#aa9571'],[.81,'#ad9977'],[1,'#a69575']])body.addColorStop(u,color);
+ ctx.fillStyle=body;ctx.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<650;i++){
+  const u=rand()*c.width,y=rand()*c.height,len=18+rand()*173,fade=.045+rand()*.105;
+  ctx.strokeStyle=i%4===0?'rgba(245,228,191,'+fade+')':'rgba(97,76,48,'+fade+')';
+  ctx.lineWidth=.35+rand()*.75;
+  ctx.beginPath();ctx.moveTo(u,y);ctx.lineTo(u+(rand()-.5)*1.65,y+len);ctx.stroke();
+ }
+ // Một vùng mắt tre nhạt, không biến thành đường kẻ trang trí.
+ const node=ctx.createLinearGradient(0,119,0,132);
+ for(const [u,a] of [[0,0],[.36,.04],[.5,.14],[.64,.05],[1,0]])node.addColorStop(u,'rgba(113,91,61,'+a+')');
+ ctx.fillStyle=node;ctx.fillRect(0,119,c.width,13);
+ const texture=new THREE.CanvasTexture(c);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy()??1);
+ return texture;
+}
 // Nẹp tre chẻ dọc, hai đầu bo theo chân và có lòng mộng ở mặt dưới.
 function buildFrontLip(){
  const [px,py,pz]=posts[1].at(frontTop),r=posts[1].radius(frontTop);
@@ -276,14 +299,15 @@ function buildFrontLip(){
  // [cao độ, chiều sâu, độ theo lòng mộng]; đi vòng từ mặt sau lên mặt trên.
  const profile=[
   [.514,rearZ,1],[.539,rearZ,0],[.547,rearZ+.0015,0],[.551,rearZ+.004,0],
-  [.553,rearZ+.007,0],[.553,.278,0],[.551,.286,0],[.547,.294,0],
-  [.540,.300,0],[.532,edgeZ,0],[.524,.298,.15],[.514,.292,1],
+  [.553,rearZ+.007,0],[.553,.265,0],[.5526,.273,0],[.5515,.279,0],
+  [.5495,.285,0],[.5465,.290,0],[.5435,.295,0],[.5398,.299,0],
+  [.5358,.3013,0],[.532,edgeZ,0],[.528,.3008,.05],[.524,.298,.15],[.514,.292,1],
   [.514,.287,1],[.514,.282,1],[.514,.277,1],[.514,.272,1],[.514,.266,1],
   [.514,.260,1],[.514,.255,1],[.514,.251,1]
  ];
  const half=[.075,.155,.216,.226,.234,.241,.248,.256,.265,.274,.283,.293,.303,.313,.319,.323,width];
  const rows=[...half.slice().reverse().map(x=>-x),0,...half];
- const verts=[],uv=[],idx=[],groups=[],n=profile.length;
+ const verts=[],uv=[],idx=[],groups=[],colors=[],n=profile.length;
  const round=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
  function point(x,y,z,bed){
   const u=Math.abs(x),tip=round(u,.302,width),nose=round(z,rearZ,edgeZ);
@@ -296,8 +320,17 @@ function buildFrontLip(){
   const underside=(py-.0006-.514)*hollow-.0085*cheek;
   return [x,y-.004*tip*(1-bed)+underside*bed,zz];
  }
+ // Map U by actual distance around the curved edge, V along the fibers.
+ const arc=[0];
+ for(let j=1;j<=n;j++){
+  const p=point(0,...profile[j-1]),q=point(0,...profile[j%n]);
+  arc.push(arc[j-1]+Math.hypot(q[1]-p[1],q[2]-p[2]));
+ }
  for(const x of rows)for(let j=0;j<=n;j++){
-  verts.push(...point(x,...profile[j%n]));uv.push(j/n,(x+width)/(2*width));
+  const u=arc[j]/arc[n],v=(x+width)/(2*width);
+  verts.push(...point(x,...profile[j%n]));uv.push(u,v);
+  const t=.956+.023*Math.sin(67*u+1.4*v)+.018*Math.sin(123*u-.7*v);
+  colors.push(t,t,t);
  }
  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
   const a=i*(n+1)+j,b=a+n+1;
@@ -307,14 +340,25 @@ function buildFrontLip(){
  groups.push([0,idx.length,0]);
  for(const x of [-width,width]){
   const base=verts.length/3,begin=idx.length;
-  verts.push(x,.534,.268);uv.push(.5,.5);
-  profile.forEach(p=>{const [xx,y,z]=point(x,...p);verts.push(xx,y,z);uv.push((z-rearZ)/(edgeZ+frontReach-rearZ),(y-.506)/.047);});
+  verts.push(x,.534,.268);uv.push(.5,.5);colors.push(1,1,1);
+  profile.forEach(p=>{const [xx,y,z]=point(x,...p);verts.push(xx,y,z);uv.push((z-rearZ)/(edgeZ+frontReach-rearZ),(y-.506)/.047);colors.push(1,1,1);});
   for(let j=0;j<n;j++){
    const a=base+1+j,b=base+1+(j+1)%n;if(x>0)idx.push(base,a,b);else idx.push(base,b,a);
   }
   groups.push([begin,idx.length-begin,1]);
  }
- surfaceMesh('Nẹp bo mép trước của mặt ngồi',verts,uv,idx,[bamboo,cut],groups);
+ const skin=new THREE.MeshStandardMaterial({map:basic?null:splitBambooTexture(),
+  color:basic?0xb19d78:0xffffff,vertexColors:basic,roughness:.88,metalness:0});
+ const mesh=surfaceMesh('Nẹp bo mép trước của mặt ngồi',verts,uv,idx,[skin,cut],groups);
+ mesh.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+ // The UV seam is at the hidden underside. Weld only its normals.
+ const normals=mesh.geometry.attributes.normal;
+ for(let i=0;i<rows.length;i++){
+  const a=i*(n+1),b=a+n;
+  const normal=new THREE.Vector3().fromBufferAttribute(normals,a)
+   .add(new THREE.Vector3().fromBufferAttribute(normals,b)).normalize();
+  normals.setXYZ(a,normal.x,normal.y,normal.z);normals.setXYZ(b,normal.x,normal.y,normal.z);
+ }
 }
 buildFrontLip();
 
