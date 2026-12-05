@@ -56,10 +56,10 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 <header><div class="kicker">Nông Bách Chí · Nội thất 3D</div><h1>Ghế tre</h1><p id="state" role="status">Đang tải mô hình…</p></header>
 <footer><p>Kéo để xoay · Cuộn hoặc chụm hai ngón để phóng to</p>
 <nav aria-label="Điều khiển mô hình">
-<button type="button" data-k="all" disabled>Toàn ghế</button>
-<button type="button" data-k="seat" disabled>Mặt ghế</button>
-<button type="button" data-k="back" disabled>Tựa lưng</button>
-<button type="button" data-k="frame" disabled>Khung ghế</button>
+<button type="button" data-k="all" disabled>Góc 3/4</button>
+<button type="button" data-k="front" disabled>Chính diện</button>
+<button type="button" data-k="side" disabled>Nhìn ngang</button>
+<button type="button" data-k="top" disabled>Nhìn từ trên</button>
 <button type="button" data-k="porch" disabled>Hiên V6</button>
 <button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
 <button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
@@ -201,13 +201,40 @@ controls.enableDamping = true; controls.enablePan = false; controls.minZoom = .6
 controls.maxPolarAngle = Math.PI*.49; controls.autoRotateSpeed = 1.05;
 const buttons = [...document.querySelectorAll('[data-k]')];
 const lightButton = document.getElementById('lights'), spinButton = document.getElementById('spin');
+// Cache geometry in chair-local world space at the studio position. Mesh
+// transforms and the 46.6 cm seat scale are included in the fitted outline.
+chair.updateMatrixWorld(true);
+const chairBounds=new THREE.Box3().setFromObject(chair,true);
+const chairCenter=chairBounds.getCenter(new THREE.Vector3());
+const outline=new Set(), vertex=new THREE.Vector3();
+chair.traverse(mesh=>{
+ if(!mesh.isMesh)return;
+ const p=mesh.geometry.getAttribute('position');
+ for(let i=0;i<p.count;i++){
+  vertex.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(chairCenter);
+  outline.add([vertex.x,vertex.y,vertex.z].map(n=>n.toFixed(5)).join(','));
+ }
+});
+const chairPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
 const views = {
- all:   {aim:[0,.54,0],     direction:[2.3,1.27,3.3], size:1.38, width:1.38, text:'Tre màu trầm · Mặt ngồi cao 46,6 cm · Tựa lưng 3 thanh'},
- seat:  {aim:[0,.49,.02],   direction:[1.6,2.75,2.5], size:.84, width:1.06, text:'Mặt ghế · Cao 46,6 cm · 12 nan tre'},
- back:  {aim:[0,.75,-.28],  direction:[1.7,.83,-3.2], size:.84, width:.92, text:'Tựa lưng · Ba thanh ngang và hai trụ sau'},
- frame: {aim:[0,.27,0],     direction:[2.6,.60,-2.8], size:.77, width:1.04, text:'Khung ghế · Chân choãi và thanh giằng'},
+ all:   {direction:[3.0,1.95,4.1], text:'Góc 3/4 · Xem mặt ngồi, tựa lưng và toàn bộ chân ghế'},
+ front: {direction:[0,.22,5.0],    text:'Chính diện · So độ cân của hai chân và ba thanh tựa'},
+ side:  {direction:[5.0,.22,0],    text:'Nhìn ngang · Xem độ ngả lưng, độ cao mặt ngồi và chân choãi'},
+ top:   {direction:[0,5.0,1.3],    text:'Nhìn từ trên · 12 nan tre · Mặt ngồi cao 46,6 cm'},
  porch: {aim:[1.05,1.20,2.43], direction:[3.3,1.35,8.9], size:3.05, width:4.25, text:'Hiên tầng trệt V6 · Ghế bên phải cửa chính'}
 };
+const frameRight=new THREE.Vector3(),frameUp=new THREE.Vector3(),frameOut=new THREE.Vector3();
+function outlineForCamera(){
+ frameOut.copy(cam.position).sub(controls.target).normalize();
+ frameRight.crossVectors(cam.up,frameOut).normalize();
+ frameUp.crossVectors(frameOut,frameRight).normalize();
+ let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+ for(const p of chairPoints){
+  const x=frameRight.dot(p),y=frameUp.dot(p);
+  if(x<left)left=x;if(x>right)right=x;if(y<low)low=y;if(y>high)high=y;
+ }
+ return {width:right-left,height:high-low,x:(left+right)/2,y:(low+high)/2};
+}
 let current='all', night=false, dirty=true, houseShown=false, house=null, loadingHouse=false;
 const fit=document.getElementById('fit'), onHouse=document.getElementById('on-house'), fitNote=document.getElementById('fit-note');
 function status() {
@@ -263,22 +290,29 @@ function setSpin(spin) {
  dirty=true;
 }
 function frame(key, reset=true) {
- current=key; const view=views[key], w=stage.clientWidth, h=stage.clientHeight;
+ current=key;const view=views[key],w=stage.clientWidth,h=stage.clientHeight;
  if(!w||!h)return;
- const top=document.querySelector('header').getBoundingClientRect().bottom+12;
- const edge=document.querySelector('footer').getBoundingClientRect().top-12;
- const bottom=Math.max(top+Math.min(h*.24,140),edge);
- const usable=Math.max(h*.26,bottom-top);
- const scale=Math.max(view.size*h/usable,view.width*h/w);
- // An off-center frustum reserves space for the UI without moving the orbit pivot.
- const offset=((top+bottom)/2-h/2)*scale/h;
- cam.left=-scale*w/h/2; cam.right=-cam.left;
- cam.top=scale/2+offset; cam.bottom=-scale/2+offset;
- if(reset) {
-  setSpin(false); cam.zoom=1; controls.target.set(...view.aim);
+ const top=Math.min(h*.48,document.querySelector('header').getBoundingClientRect().bottom+18);
+ const edge=document.querySelector('footer').getBoundingClientRect().top-16;
+ const bottom=Math.min(h,Math.max(top+Math.min(h*.22,126),edge));
+ const usableHeight=Math.max(h*.22,bottom-top),usableWidth=w-Math.min(96,w*.14);
+ if(reset){
+  setSpin(false);cam.zoom=1;
+  if(view.aim)controls.target.set(...view.aim);else controls.target.copy(chairCenter);
   cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  // Discard OrbitControls damping left over from the previous view.
+  const damping=controls.enableDamping;controls.enableDamping=false;
+  controls.update();controls.enableDamping=damping;
+  cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  cam.lookAt(controls.target);
  }
- cam.updateProjectionMatrix(); controls.update(); dirty=true; status();
+ const box=key==='porch'?{width:view.width,height:view.size,x:0,y:0}:outlineForCamera();
+ const scale=Math.max(box.height*h/usableHeight,box.width*h/usableWidth)*(key==='porch'?1:1.13);
+ const cy=box.y+((top+bottom)/2-h/2)*scale/h,cx=box.x;
+ cam.left=cx-scale*w/h/2;cam.right=cx+scale*w/h/2;
+ cam.top=cy+scale/2;cam.bottom=cy-scale/2;
+ cam.updateProjectionMatrix();
+ controls.update();dirty=true;status();
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===key)));
 }
 function size(){
@@ -293,7 +327,9 @@ lightButton.onclick=()=>{night=!night;lighting();};
 spinButton.onclick=()=>setSpin(!controls.autoRotate);
 controls.addEventListener('change',()=>{dirty=true;});
 controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
-lighting(); choose(new URLSearchParams(location.search).get('goc')==='hien'?'porch':'all');
+lighting();
+const incomingView=new URLSearchParams(location.search).get('goc');
+choose(({hien:'porch',chinh:'front',ngang:'side',tren:'top'})[incomingView]||'all');
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
 function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
