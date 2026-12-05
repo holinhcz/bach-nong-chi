@@ -5,7 +5,7 @@ export const MODELS={
  "may-cay-tay":{"name":"Máy cày tay kéo rơ-moóc","note":"Máy hai bánh ruộng, ghế lái và thùng kéo một trục.","angle":[-3.8,3.4,7],"mod":"may-cay-tay","category":"phuong-tien","assetVersion":"nam-xe-1"},
  "ghe-duoi-tom":{"name":"Ghe máy đuôi tôm","note":"Ghe gỗ Nam Bộ, máy lộ ở lái và trục chân vịt.","angle":[-4,6.8,10],"mod":"ghe-duoi-tom","category":"phuong-tien","assetVersion":"nam-xe-1"},
 
- 'xe-dap':{name:'Xe đạp đi chợ',note:'Khung thép thấp, giỏ trước, baga sau và chân chống đang mở.',mod:'bicycle',category:'phuong-tien',assetVersion:'xe-dap-1',angle:[3.3,2.45,7.8]},
+ 'xe-dap':{name:'Xe đạp đi chợ',note:'Khung thép thấp, giỏ trước, baga sau và chân chống đang mở.',mod:'bicycle',category:'phuong-tien',assetVersion:'xe-dap-co-khi-2',angle:[3.3,2.45,7.8]},
  'chen-men':{name:'Chén men',note:'Men kem, viền lam, chân chén có vành kê.',mod:'tableware',angle:[3.4,4.7,5.9]},
  'dia-men':{name:'Dĩa men',note:'Dĩa lòng nông, men kem và viền lam đồng bộ với chén.',mod:'tableware',angle:[2.2,6.7,5.3]},
  'dua-tre':{name:'Đôi đũa tre',note:'Hai chiếc đũa tre, đầu gắp vuốt nhỏ.',mod:'tableware',angle:[2.1,5.9,6.1]},
@@ -26,6 +26,6 @@ export const MODELS={
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={"xe-may-so":()=>import('./xe-may-so.mjs?v=nam-xe-1'),"xe-ba-gac":()=>import('./xe-ba-gac.mjs?v=nam-xe-1'),"xe-bo-keo":()=>import('./xe-bo-keo.mjs?v=nam-xe-1'),"may-cay-tay":()=>import('./may-cay-tay.mjs?v=nam-xe-1'),"ghe-duoi-tom":()=>import('./ghe-duoi-tom.mjs?v=nam-xe-1'),bicycle:()=>import('./bicycle.mjs?v=xe-dap-1'),mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
+ const folder={"xe-may-so":()=>import('./xe-may-so.mjs?v=nam-xe-1'),"xe-ba-gac":()=>import('./xe-ba-gac.mjs?v=nam-xe-1'),"xe-bo-keo":()=>import('./xe-bo-keo.mjs?v=nam-xe-1'),"may-cay-tay":()=>import('./may-cay-tay.mjs?v=nam-xe-1'),"ghe-duoi-tom":()=>import('./ghe-duoi-tom.mjs?v=nam-xe-1'),bicycle:()=>import('./bicycle.mjs?v=xe-dap-co-khi-2'),mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
  return (await folder[m.mod]()).build(T,id,options);
 }

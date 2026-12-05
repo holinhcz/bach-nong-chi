@@ -57,6 +57,10 @@ export function build(T,id,{basic=false}={}){
  }
  const rear=-.565,front=.565,H=.333,R=.313,B=[-.072,.306,0],headL=[.398,.722,0],headU=[.329,.937,0];
  const seatLow=[-.224,.754,0],seatHigh=[-.266,.889,0];
+ // Coordinates shared by each arm, frame mount and brake cable.
+ const brake=(x,a)=>{const c=Math.cos(A(a)),u=Math.sin(A(a));return (r,z=0,d=0)=>[x+r*c-d*u,H+r*u+d*c,z];};
+ const frontBrake=brake(front,111),rearBrake=brake(rear,53);
+
  const f=make(root,'Khung thép thấp và mối nối');
  rod(f,'Ống yên',B,seatLow,.017,paint,.016,12);
  rod(f,'Ống cổ lái',headL,headU,.024,paint,.022,14);
@@ -89,8 +93,8 @@ export function build(T,id,{basic=false}={}){
   }
   pipe(fork,'Tay phanh',[[.306,1.082,.211*z],[.337,1.072,.223*z],[.298,1.062,.272*z]],.006,alloy,10);
  }
- pipe(fork,'Dây phanh trước',[[.307,1.08,.202],[.463,1.032,.136],[.484,.865,.090],[.409,.757,.041]],.0025,iron,24);
- pipe(fork,'Dây phanh sau',[[.306,1.08,-.209],[.472,.968,-.083],[.389,.815,-.038],[.104,.650,-.021],[-.183,.596,-.030],[-.408,.676,-.028],[-.517,.617,-.029]],.0028,iron,34);
+ pipe(fork,'Dây phanh trước',[[.307,1.08,.202],[.463,1.032,.136],[.484,.865,.090],[.438,.751,.041],frontBrake(.392,.009)],.0025,iron,27);
+ pipe(fork,'Dây phanh sau',[[.306,1.08,-.209],[.472,.968,-.083],[.389,.815,-.038],[.104,.650,-.021],[-.183,.596,-.030],[-.268,.684,-.033],rearBrake(.393,-.009)],.0028,iron,34);
  // Rims and crossed spokes are separate editable sections, centered on the actual axles.
  for(const x of [rear,front]){
   const w=make(root,x===rear?'Bánh sau 26 inch':'Bánh trước 26 inch');
@@ -138,11 +142,24 @@ export function build(T,id,{basic=false}={}){
  }
  mudguard(rear,59,198);mudguard(front,30,161);
  const brakes=make(root,'Má phanh và ngàm tại vành');
- for(const x of [rear,front]){
-  const a=A(x===rear?78:111),px=x+.286*Math.cos(a),py=H+.286*Math.sin(a);
+ for(const [pos,a,frontSide] of [[rearBrake,53,false],[frontBrake,111,true]]){
+  // Shoes are beside the steel rim; the arms stay outside both lateral tyre walls.
   for(const s of [-1,1]){
-   box(brakes,'Má phanh',[px,py,.019*s],[.030,.010,.011],rubber);
-   pipe(brakes,'Gọng phanh gắn khung',[[px,py,.027*s],[px+.004,py+.032,.029*s],[px+.005,py+.041,0]],.0042,alloy,8);
+   const shoe=new T.BoxGeometry(.029,.009,.009);
+   shoe.rotateZ(A(a+90));shoe.translate(...pos(.289,.0226*s));
+   record(brakes,'Má cao su ép vào vành',rubber,shoe);
+   rod(brakes,'Chốt giữ má phanh',pos(.289,.0238*s),pos(.291,.034*s),.0043,alloy,.0043,8);
+   pipe(brakes,'Gọng cua vòng qua lốp',[
+    pos(.291,.034*s),pos(.314,.044*s),pos(.349,.047*s),
+    pos(.373,.0415*s),pos(.380,.023*s)
+   ],.0044,alloy,20);
+  }
+  rod(brakes,'Cầu gọng phanh ngoài vè',pos(.380,-.023),pos(.380,.023),.0047,alloy,.0047,10);
+  rod(brakes,'Ốc chỉnh dây phanh',pos(.380,frontSide?.009:-.009),pos(.393,frontSide?.009:-.009),.0041,iron,.0041,8);
+  if(frontSide)rod(brakes,'Tai bắt gọng vào đỉnh phuộc',pos(.382),[.405,.700,0],.0055,alloy,.0061,10);
+  else {
+   rod(brakes,'Cầu bắt phanh qua càng sau',pos(.384,-.043),pos(.384,.043),.0054,paint,.0054,10);
+   rod(brakes,'Chốt bắt gọng vào cầu',pos(.371),pos(.395),.004,alloy,.004,8);
   }
  }
  const saddleGroup=make(root,'Yên da, ray và cọc yên');
@@ -195,7 +212,13 @@ export function build(T,id,{basic=false}={}){
   for(const z of [-.0032,.0032])rod(gears,'Mắt sên thép',[p[0],p[1],p[2]+z],[q[0],q[1],q[2]+z],.00195,iron,.002,5);
   if(!basic)rod(gears,'Chốt mắt sên',[p[0],p[1],zr-.0048],[p[0],p[1],zr+.0048],.0022,alloy,.0022,5);
  }
- pipe(gears,'Mép che nhánh sên trên',[[rear+.018,H+.051,.080],[-.420,.389,.081],[-.208,.406,.082],[-.072,.412,.084],[.008,.391,.086],[.033,.346,.088]],.0065,paintEdge,29);
+ const guard=[[-.547,.400,.080],[-.420,.404,.081],[-.208,.419,.082],[-.072,.427,.084],[.008,.409,.086],[.039,.356,.089]];
+ pipe(gears,'Nẹp che nhánh sên trên có khe hở',guard,.0065,paintEdge,31);
+ rod(gears,'Tai nẹp bắt càng sau',guard[0],[-.508,.400,.055],.0042,iron,.004,8);
+ rod(gears,'Tai nẹp bắt ống chéo',guard.at(-1),[.039,.374,.009],.0042,iron,.004,8);
+ // A full through spindle joins both cranks inside the bottom-bracket shell.
+ rod(gears,'Trục xuyên nối hai tay đùi',[B[0],B[1],-.086],[B[0],B[1],.087],.0092,alloy,.0092,14);
+ for(const s of [-1,1])rod(gears,'Vòng bạc trục giữa',[B[0],B[1],.047*s],[B[0],B[1],.057*s],.017,iron,.015,12);
  for(const s of [-1,1]){
   const ex=B[0]+s*.132,ey=B[1]+s*.035;
   rod(gears,'Tay đùi',[B[0],B[1],.079*s],[ex,ey,.085*s],.0097,alloy,.0076,9);
