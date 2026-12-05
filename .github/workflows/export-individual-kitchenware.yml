@@ -1,0 +1,49 @@
+name: Export individual kitchenware
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/export-individual-kitchenware.yml'
+      - 'tools/kitchen-assets/export.mjs'
+      - 'do-bep-rieng-360/models.mjs'
+      - 'do-bep-rieng-360/tableware.mjs'
+      - 'do-bep-rieng-360/washware.mjs'
+      - 'do-bep-rieng-360/cupboard.mjs'
+permissions:
+  contents: write
+concurrency:
+  group: export-individual-kitchenware
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install model conversion tools
+        run: |
+          npm ci --prefix tools/library-export
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
+      - name: Export and verify the six models
+        run: |
+          mkdir -p /tmp/kitchenware-exports
+          node tools/kitchen-assets/export.mjs /tmp/kitchenware-exports
+          blender -b -t 2 --python-exit-code 1 --python tools/library-export/export-blender.py -- /tmp/kitchenware-exports
+          blender -b -t 2 --python-exit-code 1 --python tools/library-export/export-blender.py -- /tmp/kitchenware-exports --verify
+          test "$(find /tmp/kitchenware-exports -name '*.glb' | wc -l)" = 6
+          test "$(find /tmp/kitchenware-exports -name '*.blend' | wc -l)" = 6
+      - name: Commit the verified download files
+        run: |
+          cp /tmp/kitchenware-exports/*.glb /tmp/kitchenware-exports/*.blend thu-vien-3d/tep/
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- thu-vien-3d/tep
+          if ! git diff --cached --quiet; then
+            git commit -m 'Export six individual kitchenware downloads'
+            git push origin HEAD:main
+          fi
