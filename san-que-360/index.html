@@ -108,12 +108,13 @@ function cord(g,pts,r,mat,seg=30,name='',closed=false){
 }
 function ring(g,r,t,mat,x,y,z){const o=put(g,new THREE.TorusGeometry(r,t,basic?4:8,basic?14:48),mat,x,y,z);o.rotation.x=-Math.PI/2;return o;}
 function block(g,w,h,d,m,x,y,z,name=''){return put(g,new THREE.BoxGeometry(w,h,d),m,x,y,z,name);}
-const sand=matte(0xb29160), raw=[0xa28350,0xb79b60,0xab904f,0x9a8853], bind=matte(0x775635), cap=matte(0xcab081);
+const sand=matte(0xb29160), raw=[0xa28350,0xb79b60,0xab904f,0x9a8853,0xbda573,0x928856,0x9f8058], bind=matte(0x775635), cap=matte(0xcab081);
 const twoSided=hex=>new THREE.MeshStandardMaterial({color:hex,roughness:1,side:THREE.DoubleSide});
 const local=(a,b,t)=>a.map((v,i)=>THREE.MathUtils.lerp(v,b[i],t));
-const timbers=raw.map(c=>{const m=matte(c);if(!basic)m.map=bambooTexture();return m;});
+const treGrain=basic?null:bambooTexture();
+const timbers=raw.map(c=>{const m=matte(c);m.map=treGrain;return m;});
 function culm(g,a,b,r,n=4,m=0,name='Ống tre'){
- const rod=pole(g,a,b,r,timbers[m%4],r,r*.85,name),d=V(...b).sub(V(...a)).normalize();
+ const rod=pole(g,a,b,r,timbers[m%timbers.length],r,r*.85,name),d=V(...b).sub(V(...a)).normalize();
  for(let i=0;i<n;i++){
   const p=local(a,b,(i+.55)/n),q=V(...p);
   const node=ring(g,r*(1-.15*(i+.55)/n),.0032,cap,...p);
@@ -167,8 +168,8 @@ for(const [a,b] of [[-3.10,-1.66],[-.44,3.07]]){
  }
  for(const v of [.28,.68])culm(fence,[a-.035,v-.013,fz+.073],[b+.030,v+.014,fz+.073],.041,Math.round((b-a)*3),1,'Đà ngang hàng rào');
  for(let i=1;i<=(b-a)/.143;i++){
-  const x=a+.135*i,y=.78+rand()*.088,lean=(rand()-.5)*.075;
-  culm(fence,[x+lean*.15,.065,fz+.111],[x+lean,y,fz+.116],.024+rand()*.005,2,i);
+  const x=a+.135*i,y=.806+.037*Math.sin(i*1.33)+rand()*.073-(i%7===5?.076:0),lean=(rand()-.5)*.088;
+  culm(fence,[x+lean*.15,.065,fz+.111],[x+lean,y,fz+.116],.024+rand()*.005,2,[1,5,6,2,4,0,3][(i*11+(a> -1?2:0))%7],'Nan rào so le');
   for(const level of [.28,.68]){
    const dx=lean*(level-.065)/(y-.065);
    const o=ring(fence,.029,.0032,bind,x+dx,level,fz+.113);o.scale.y=1.15;
@@ -200,7 +201,8 @@ function leaf(g,s,a,L,droop,k){ // g: đỉnh cuống, s: bề rộng/chiều d�
  const [x,y,z]=g,C=Math.cos(a),S=Math.sin(a),p=lv.length/3;
  const colors=[0x63813d,0x6a893f,0x475e2d,0x798c48,0x587037].map(x=>new THREE.Color(x));
  const shade=colors[k%colors.length];
- const pt=(u,v,dy)=>V(x+L*(u*C-v*S),y+dy-droop*u,z+L*(u*S+v*C));
+ const curl= Math.sin(k*2.17)*.048;
+ const pt=(u,v,dy)=>V(x+L*(u*C-v*S),y+dy-droop*u*u-.060*Math.abs(v)**1.25+curl*v,z+L*(u*S+v*C));
  const shape=[[0,0],[.01,-.32],[.10,-.56],[.28,-.67],[.39,-.64],[.49,-.49],[.59,-.50],[.73,-.42],[.74,-.27],[.91,-.14],[1,0],[.89,.15],[.72,.28],[.71,.43],[.58,.48],[.48,.47],[.38,.66],[.22,.66],[.08,.52],[0,.32]];
  lv.push(...pt(.39,0,.030).toArray());lc.push(...shade.clone().multiplyScalar(1.10).toArray());
  shape.forEach(([u,v],i)=>{lv.push(...pt(u,v*s,-.013*Math.abs(v)).toArray());lc.push(...shade.clone().multiplyScalar(.81+.14*Math.cos(i*1.3)).toArray());li.push(p,p+1+i,p+1+(i+1)%shape.length);});
@@ -220,9 +222,19 @@ for(let j=0;j<5;j++){
   branch.push(V(x,y,z));
   if(i===19 && j===4)cord(trellis,[V(tx,ty+.154,tz),V(1.27,ty+.126,.73),V(x,y,z)],.0068,vine,10,'Nhánh nối từ trụ');
   if(i===0 && j!==4)cord(trellis,[V(-tx,ty+.115,-tz),V(-1.25,ty+.103,(z-tz)*.5),V(x,y,z)],.0068,vine,10,'Nhánh nối từ trụ');
-  if((i+j)%3!==0){
-   const a=(i%2===0?-1:1)*1.26+(rand()-.5)*1.9;
-   leaf([x,y,z],.8+rand()*.22,a,.29+rand()*.18,.036+rand()*.076,i+j);
+  const tuft=.52+.27*Math.cos(i*.65+j*.83)+.21*Math.sin(i*.34-j*2.47);
+  if((i+2*j)%4!==1 && (tuft>.39||i%4===0)){
+   const a=(i%2===0?-1:1)*1.25+(rand()-.5)*1.7;
+   const rise=.02+.14*tuft,stem=[x+Math.cos(a)*.052,y+rise,z+Math.sin(a)*.052];
+   pole(trellis,[x,y,z],stem,.0038,vine);
+   leaf(stem,.87+rand()*.235,a,.24+rand()*.14+.079*tuft,.027+rand()*.083,i+17*j);
+   if(tuft>.63){
+    const a2=a+(i%2?1:-1)*1.9, sx=x+.084*Math.cos(a2), sz=z+.084*Math.sin(a2);
+    const overhang=((j===4&&Math.sin(a2)>.05)||(i<3&&Math.cos(a2)<0)||(i>17&&Math.cos(a2)>0));
+    const end=[sx,overhang?y-.056:y+.022,sz];
+    cord(trellis,[V(x,y,z),V((x+sx)*.5,y+.015,(z+sz)*.5),V(...end)],.0036,vine,6);
+    leaf(end,.92,a2,.24+rand()*.17,overhang?.22+rand()*.15:.066+rand()*.044,i+19*j+4);
+   }
   }
  }
  cord(trellis,branch,.0068,vine,32,'Dây bầu bò trên nan');
@@ -272,30 +284,41 @@ for(let i=0;i<=342;i++){
 }
 cord(nia,stitched,.0035,woven[3],basic?342:684,'Quấn cạp nia bằng mây',true);
 {
- const riceEdge=a=>.447+.022*Math.sin(a*3)+.009*Math.cos(a*17)-.15*Math.exp(-Math.pow((a-2.25)/.35,2));
- const bedP=[0,bowl_y(0)+.007,0], bedI=[],bedC=new THREE.Color(0xbca04c).toArray();
- for(let j=1;j<=4;j++)for(let i=0;i<84;i++){
-  const a=i/84*6.28318530718,r=j/4*riceEdge(a);
-  bedP.push(r*Math.cos(a),bowl_y(r)+.007+.00036*Math.sin(a*37+j*4),r*Math.sin(a));
-  const color=new THREE.Color(0xba953f).lerp(new THREE.Color(0xcbac59),.53+.08*Math.sin(i*12.22+j*4.5));
-  bedC.push(...color.toArray());
-  const cur=1+(j-1)*84+i,after=1+(j-1)*84+(i+1)%84;
-  if(j===1)bedI.push(0,after,cur);else bedI.push(cur-84,after,cur,cur-84,after-84,after);
+ const riceEdge=a=>.441+.019*Math.sin(a*3+.8)+.012*Math.cos(a*11)-.11*Math.exp(-((a-2.28)**2)/.10)+.018*Math.sin(a*6);
+ const phi=(x,z)=>((Math.atan2(z,x)+Math.PI*2)%(Math.PI*2));
+ const fill=(x,z)=>.40+.32*Math.sin(x*14.7+z*6.8)+.168*Math.sin(x*21.4-z*27.6)+.11*Math.cos(x*57+z*44);
+ const layer=(x,z,r)=>bowl_y(r)+.0048+.009*THREE.MathUtils.smoothstep(fill(x,z),.14,.87);
+ const bedP=[0,layer(0,0,0),0],bedI=[],bedC=new THREE.Color(0xbd954b).toArray();
+ for(let j=1;j<=13;j++)for(let i=0;i<88;i++){
+  const a=i/88*2*Math.PI,r=j/13*(riceEdge(a)-.006),x=r*Math.cos(a),z=r*Math.sin(a);
+  bedP.push(x,layer(x,z,r),z);
+  bedC.push(...new THREE.Color(0xab8038).lerp(new THREE.Color(0xc5a452),.44+.33*fill(x,z)).toArray());
+  const cur=1+(j-1)*88+i,after=1+(j-1)*88+(i+1)%88;
+  if(j===1)bedI.push(0,after,cur);else bedI.push(cur-88,after,cur,cur-88,after-88,after);
  }
- const grainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.92,side:THREE.DoubleSide});
+ const grainMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.91,side:THREE.DoubleSide});
  mesh(nia,'Lớp lúa rải mỏng',bedP,bedI,grainMat,bedC);
  const verts=[],inds=[],col=[];
- const shades=[0xba9141,0xc8a04f,0xd3ad59,0xa98337,0xc9a253,0xa79a51].map(x=>new THREE.Color(x));
- const amount=basic?780:2500;
- for(let i=0;i<amount;i++){
-  const a=rand()*Math.PI*2,r=.50*Math.sqrt(rand()),x=r*Math.cos(a),z=r*Math.sin(a);
-  if(r>riceEdge(a)+.014 || (Math.sin(x*55+z*19)>.8&&rand()<.21))continue;
-  const p=verts.length/3,y=bowl_y(r)+.008+rand()*.009,s=rand()*6.28,dx=Math.cos(s),dz=Math.sin(s),l=.006+rand()*.0022,w=.0022+rand()*.00065;
-  verts.push(x-l*dx,y,z-l*dz,x+w*dz,y,z-w*dx,x+l*dx,y,z+l*dz,x-w*dz,y,z+w*dx,x,y+.0036,z);
-  const base=shades[i%6];for(let k=0;k<5;k++)col.push(...base.clone().multiplyScalar(k===4?1.20:(k%2===0?.92:.84)).toArray());
-  inds.push(p,p+4,p+1,p+1,p+4,p+2,p+2,p+4,p+3,p+3,p+4,p);
+ const shades=[0xbc9041,0xb88a39,0xd3ad57,0xab7b33,0xc59a45,0xac9a53,0xd8b966,0xc39b53].map(x=>new THREE.Color(x));
+ const d=basic?.0174:.0112;
+ function kernel(x,y,z,size){
+  const i=verts.length/3,az=rand()*Math.PI*2,sin=Math.sin(az),cos=Math.cos(az),l=size*(.0052+.0027*rand()),w=size*(.00155+.0010*rand()),h=.0024+rand()*.00165;
+  const lift=(rand()-.50)*.0025,shade=shades[Math.floor(rand()*shades.length)];
+  const coords=[[-1,0,.05],[-.47,-.85,.39],[.32,-1,.42],[1,0,.07],[.47,.81,.30],[-.43,.78,.31],[-.34,.02,.96],[.39,.06,.79]];
+  for(let k=0;k<coords.length;k++){
+   const [U,W,H]=coords[k];verts.push(x+U*l*cos-W*w*sin,y+H*h+U*lift,z+U*l*sin+W*w*cos);
+   col.push(...shade.clone().multiplyScalar([.88,.90,.87,.94,.94,.96,1.13,1.10][k]).toArray());
+  }
+  inds.push(i,i+6,i+1,i+1,i+6,i+2,i+2,i+6,i+7,i+2,i+7,i+3,i+3,i+7,i+4,i+4,i+7,i+5,i+5,i+7,i+6,i+5,i+6,i);
  }
- mesh(nia,'Lúa nguyên vỏ đang phơi, chừa vành đan',verts,inds,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.95,side:THREE.DoubleSide}),col);
+ for(let j=0,z0=-.47;z0<.47;j++,z0+=d*.84)for(let x0=-.47+(j%2)*d*.5;x0<.47;x0+=d){
+  const x=x0+(rand()-.5)*d*.78,z=z0+(rand()-.5)*d*.79,r=Math.hypot(x,z);
+  if(r>riceEdge(phi(x,z))+.018*rand() || rand()<.16-.11*fill(x,z))continue;
+  const y=layer(x,z,r)+.0010;
+  kernel(x,y,z,basic?1.22:1);
+  if(fill(x,z)>.64&&rand()<.57)kernel(x+(rand()-.5)*.011,y+.0021,z+(rand()-.5)*.011,1);
+ }
+ mesh(nia,'Lúa nguyên vỏ đang phơi, chừa vành đan',verts,inds,grainMat,col);
 }
 if(basic){
  terrain.traverse(x=>{if(x.isMesh)x.renderOrder=-5;});
@@ -310,22 +333,27 @@ if(basic){
 const broom=group('Chổi đót',2.739,-.014,.94);
 const tip=[-.045,1.19,-.730],neck=[.017,.315,-.187];
 culm(broom,neck,tip,.017,3,0,'Cán chổi tre');
-const brown=[0xab863f,0xbf9b50,0xcbab61,0xb7954e,0xa9844a,0xb2a165,0xc9a366].map(c=>new THREE.Color(c));
-const v=[],ind=[],col=[];
-for(let i=0;i<(basic?180:440);i++){
- const u=(rand()-.5)*2,w=(rand()-.5)*2,b=.009+rand()*.017,o=v.length/3;
- const xf=.269*u+.027*Math.sin(i*1.91),zf=.035*w+.022*Math.sin(u*3);
- const root=[neck[0]+.025*u,neck[1]+rand()*.025,neck[2]+.026*w];
- const mid=[.11*u,.15+rand()*.06,-.085+.036*w];
- const fall=((.016+.019*Math.abs(u)**2)+rand()*.032)*(i%5===0?1.49:1);
- const c=brown[i%7];
- for(const [p,thick] of [[root,b*.22],[mid,b*.30],[[xf,fall,zf],b*.14]]){
-  v.push(p[0]-thick,p[1],p[2],p[0]+thick,p[1],p[2]);
-  col.push(...c.clone().multiplyScalar(.88).toArray(),...c.toArray());
+const brown=[0xa78042,0xb8924e,0xc9a867,0xa68145,0xad8e54,0xb09c63,0xcaa060,0xc1a76a,0xa78b54].map(c=>new THREE.Color(c));
+const v=[],ind=[],col=[],N=basic?540:1280;
+for(let i=0;i<N;i++){
+ const u=(i/(N-1))*2-1,w=(rand()-.5)*2,band=(rand()-.5)*.026,o=v.length/3;
+ const s=u+band*5,xf=.247*s+.008*Math.sin(i*1.23)+.006*Math.sin(22*s);
+ const root=[neck[0]+.025*u,neck[1]+rand()*.022,neck[2]+.021*w];
+ const fall=.019+.028*Math.abs(s)**2+rand()**1.64*.043+(i%19===0?.043:0);
+ const tipZ=.041*w+.019*Math.sin(s*3)+.012*Math.sin(i*.724);
+ const c=brown[Math.floor(rand()*brown.length)],thin=(basic?.00145:.00098)+rand()*.00072;
+ for(let j=0;j<5;j++){
+  const t=j/4, h=root[1]*(1-t)+fall*t,S=t**1.56;
+  const x=root[0]*(1-S)+xf*S+.010*Math.sin(Math.PI*t)*w;
+  const z=root[2]*(1-t)+tipZ*t+.014*Math.sin(Math.PI*t)*u;
+  const wid=thin*(j===4?.38:1.02);
+  const dx=wid*(.74+.26*Math.cos(w*3.14)),dz=wid*.76*w;
+  v.push(x-dx,h,z-dz,x+dx,h,z+dz);
+  col.push(...c.clone().multiplyScalar(.86+.09*t).toArray(),...c.clone().multiplyScalar(1+.10*t).toArray());
+  if(j){const m=o+j*2;ind.push(m-2,m-1,m,m-1,m+1,m);}
  }
- ind.push(o,o+1,o+2,o+2,o+1,o+3,o+2,o+3,o+4,o+4,o+3,o+5);
 }
-mesh(broom,'Từng sợi đót xòe, gốc gom ở cổ',v,ind,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide}),col);
+mesh(broom,'Từng sợi đót mảnh, gom ở cổ và tơi ở mép',v,ind,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,side:THREE.DoubleSide}),col);
 for(let i=0;i<6;i++){
  const t=i-2.5,rf=ring(broom,.036+t*.0017,.0029,i%2?woven[0]:bind,neck[0]-.0017*t,neck[1]-.007*t,neck[2]+.0033*t);rf.scale.y=1.14;rf.rotateX(.46);
 }
