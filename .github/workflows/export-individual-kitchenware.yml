@@ -23,6 +23,16 @@ on:
       - 'do-bep-rieng-360/grinding.mjs'
       - 'do-bep-rieng-360/mortar.mjs'
       - 'do-bep-rieng-360/bicycle.mjs'
+      - 'do-bep-rieng-360/xe-loi-may.mjs'
+      - 'do-bep-rieng-360/xe-lam.mjs'
+      - 'do-bep-rieng-360/xe-tai-mui-bat.mjs'
+      - 'do-bep-rieng-360/xe-buyt-huyen.mjs'
+      - 'do-bep-rieng-360/may-keo-bon-banh.mjs'
+      - 'do-bep-rieng-360/xe-keo-tay.mjs'
+      - 'do-bep-rieng-360/xuong-vo-lai.mjs'
+      - 'do-bep-rieng-360/ghe-chai.mjs'
+      - 'do-bep-rieng-360/do-ngang-co-mui.mjs'
+      - 'do-bep-rieng-360/be-tre.mjs'
       - 'do-bep-rieng-360/xe-may-so.mjs'
       - 'do-bep-rieng-360/xe-ba-gac.mjs'
       - 'do-bep-rieng-360/xe-bo-keo.mjs'
@@ -69,6 +79,16 @@ jobs:
                 do-bep-rieng-360/grinding.mjs) picked="$picked chay-go" ;;
                 do-bep-rieng-360/mortar.mjs) picked="$picked coi-da" ;;
                 do-bep-rieng-360/bicycle.mjs) picked="$picked xe-dap" ;;
+                do-bep-rieng-360/xe-loi-may.mjs) picked="$picked xe-loi-may" ;;
+                do-bep-rieng-360/xe-lam.mjs) picked="$picked xe-lam" ;;
+                do-bep-rieng-360/xe-tai-mui-bat.mjs) picked="$picked xe-tai-mui-bat" ;;
+                do-bep-rieng-360/xe-buyt-huyen.mjs) picked="$picked xe-buyt-huyen" ;;
+                do-bep-rieng-360/may-keo-bon-banh.mjs) picked="$picked may-keo-bon-banh" ;;
+                do-bep-rieng-360/xe-keo-tay.mjs) picked="$picked xe-keo-tay" ;;
+                do-bep-rieng-360/xuong-vo-lai.mjs) picked="$picked xuong-vo-lai" ;;
+                do-bep-rieng-360/ghe-chai.mjs) picked="$picked ghe-chai" ;;
+                do-bep-rieng-360/do-ngang-co-mui.mjs) picked="$picked do-ngang-co-mui" ;;
+                do-bep-rieng-360/be-tre.mjs) picked="$picked be-tre" ;;
                 do-bep-rieng-360/xe-may-so.mjs) picked="$picked xe-may-so" ;;
                 do-bep-rieng-360/xe-ba-gac.mjs) picked="$picked xe-ba-gac" ;;
                 do-bep-rieng-360/xe-bo-keo.mjs) picked="$picked xe-bo-keo" ;;
