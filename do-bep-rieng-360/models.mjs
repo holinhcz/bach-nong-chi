@@ -9,7 +9,7 @@ export const MODELS={
  'lu-nuoc':{name:'Lu nước',note:'Lu gốm miệng dày, lòng rỗng, thân phình.',mod:'waterware',angle:[2.8,3.7,6.1]},
  'gao-dua':{name:'Gáo dừa',note:'Gáo từ nửa gáo dừa, có cán tre và mối buộc.',mod:'waterware',angle:[2.0,5.4,6.5]},
  'ban-soan':{name:'Bàn soạn gỗ thấp',note:'Bàn bốn chân vuông, mặt ghép ván dày và giằng lùi sau.',mod:'prepTable',angle:[3.2,3.28,6.8]},
- 'coi-da':{name:'Cối đá',note:'Cối đá lòng sâu, miệng dày bo nhẹ.',mod:'grinding',angle:[2.8,4.9,6.2]},
+ 'coi-da':{name:'Cối đá',note:'Cối đá lòng sâu, miệng dày bo nhẹ.',mod:'mortar',angle:[2.8,4.9,6.2]},
  'chay-go':{name:'Chày gỗ',note:'Thân gỗ thuôn, tay nắm nhỏ, đầu giã bo tròn.',mod:'grinding',angle:[1.4,4.9,6.5]},
  'va-canh':{name:'Vá canh',note:'Lòng vá kim loại, cán dài để múc canh.',mod:'serving',angle:[1.9,5.5,6.25]},
  'mam-nhom':{name:'Mâm nhôm tròn',note:'Lòng mâm rộng, vành cuốn thấp.',mod:'serving',angle:[2.45,6.2,5.7]},
@@ -19,6 +19,6 @@ export const MODELS={
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
+ const folder={mortar:()=>import('./mortar.mjs?v=da-sac-1'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
  return (await folder[m.mod]()).build(T,id,options);
 }

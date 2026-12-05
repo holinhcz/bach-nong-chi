@@ -5,6 +5,14 @@ import {createRequire} from 'node:module';
 const repo=resolve(fileURLToPath(new URL('../../',import.meta.url)));
 const out=resolve(process.argv[2]||join(repo,'thu-vien-3d/tep'));
 const req=createRequire(join(repo,'tools','library-export','package.json'));
+const {createCanvas,ImageData}=req('@napi-rs/canvas');
+ globalThis.ImageData=ImageData;
+ globalThis.document={createElement(tag){
+  if(tag!=='canvas')throw Error('Unexpected export element '+tag);
+  const c=createCanvas(1,1);
+  c.toBlob=(cb,type='image/png')=>{const mime=type==='image/jpeg'?'image/jpeg':'image/png';cb(new Blob([c.toBuffer(mime)],{type:mime}));};
+  return c;
+ }};
 const T=await import(pathToFileURL(join(dirname(req.resolve('three')),'three.module.js')).href);
 const {GLTFExporter}=await import(pathToFileURL(req.resolve('three/addons/exporters/GLTFExporter.js')).href);
 const {MODELS,makeModel}=await import(pathToFileURL(join(repo,'do-bep-rieng-360','models.mjs')).href);
