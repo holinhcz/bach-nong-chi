@@ -23,7 +23,8 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 footer{display:block}footer p{margin-bottom:6px}
 footer nav{margin-top:5px}footer nav[aria-label="Chọn món"] button{font-weight:760}
 @media(max-width:570px){footer nav button{min-height:39px;padding:6px 9px}footer p{font-size:11px}}
-</style>
+:root[data-rieng="1"] nav[aria-label="Chọn món"]{display:none!important}
+</style><script>{const q=new URLSearchParams(location.search);if(q.get('rieng')==='1'&&(['bep','noi','cui','chan','ro'].includes(q.get('mon'))))document.documentElement.dataset.rieng='1';}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <main id="stage" aria-label="Mô hình bếp củi 3D có thể xoay"></main>
