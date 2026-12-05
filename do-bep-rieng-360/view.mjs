@@ -92,6 +92,18 @@ try{
    door.setAttribute('aria-pressed',String(doorOpen));choose('all');if(!basic)renderer.shadowMap.needsUpdate=true;
   };
  }
+ if(group.userData.lidName){
+  const lid=group.getObjectByName(group.userData.lidName);
+  if(lid){
+   door.hidden=false;door.textContent='Nhấc nắp';door.setAttribute('aria-pressed','false');
+   door.onclick=()=>{
+    const open=lid.visible;lid.visible=!open;
+    door.textContent=open?'Đậy nắp':'Nhấc nắp';
+    door.setAttribute('aria-pressed',String(open));
+    choose('all');if(!basic)renderer.shadowMap.needsUpdate=true;dirty=true;
+   };
+  }
+ }
  E('lights').disabled=false;E('lights').onclick=()=>{night=!night;lighting();};
  E('spin').disabled=false;E('spin').onclick=()=>spin(!con.autoRotate);
  con.addEventListener('change',()=>{dirty=true;});con.addEventListener('start',()=>{if(con.autoRotate)spin(false);});
