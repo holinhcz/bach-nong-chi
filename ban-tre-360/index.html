@@ -213,38 +213,69 @@ function centralRung(){
 centralRung();
 
 // Nan tre chẻ, mặt hơi cong, cạnh được vuốt tròn và hai đầu có mặt cắt.
-const slatTint=[0xfcf3df,0xefe4cf,0xf8f0dc,0xfff7e6,0xf3e7cf];
-const slatMat=slatTint.map(c=>{const m=bamboo.clone();m.color.multiply(new THREE.Color(c));return m;});
+function tabletopGrain(){
+ const c=document.createElement('canvas');c.width=160;c.height=640;
+ const ctx=c.getContext('2d');if(!ctx)return bamboo.map;
+ let seed=17921;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const base=ctx.createLinearGradient(0,0,c.width,0);
+ for(const [x,col] of [[0,'#bfa77c'],[.15,'#b8a17a'],[.37,'#a9946e'],[.61,'#a39472'],[.82,'#b39f7a'],[1,'#bfa77c']])base.addColorStop(x,col);
+ ctx.fillStyle=base;ctx.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<780;i++){
+  const x=rand()*c.width,y=rand()*c.height,length=17+rand()*197,fade=.04+rand()*.16;
+  ctx.strokeStyle=i%5===0?'rgba(250,231,184,'+fade+')':'rgba(96,74,46,'+fade+')';
+  ctx.lineWidth=.34+rand()*.86;
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rand()-.5)*1.25,y+length);ctx.stroke();
+ }
+ // Mắt tre nhạt, hơi loang, không kẻ thành vạch cứng.
+ const joint=ctx.createLinearGradient(0,288,0,307);
+ for(const [u,a] of [[0,0],[.32,.055],[.53,.145],[.72,.043],[1,0]])joint.addColorStop(u,'rgba(111,86,53,'+a+')');
+ ctx.fillStyle=joint;ctx.fillRect(0,288,c.width,19);
+ const tex=new THREE.CanvasTexture(c);
+ tex.colorSpace=THREE.SRGBColorSpace;tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=Math.min(4,renderer.capabilities?.getMaxAnisotropy()??1);
+ return tex;
+}
+const grain=basic?null:tabletopGrain();
+const slatBasic=[0xb19d78,0xbba681,0xa99773,0xb5a080,0xab9875,0xbda886,0xb19a76,0xb5a284,0xa89573,0xb8a17c,0xb09e7f];
+const slatTint=[0xf1eee1,0xfff7e8,0xeaece2,0xf4eee7,0xeee9d7,0xfff8eb,0xf2ead7,0xf6f4ee,0xeeeddf,0xfff1df,0xf7f5ea];
+const slatMat=slatTint.map((color,i)=>{
+ const map=grain?.clone()??null;
+ if(map){map.repeat.y=.82;map.offset.y=(.116*i+.07)%1;map.needsUpdate=true;}
+ return new THREE.MeshStandardMaterial({map,color:basic?slatBasic[i]:color,vertexColors:basic,roughness:.92,metalness:0});
+});
+const rimMat=bamboo.clone();rimMat.color.multiply(new THREE.Color(basic?0xf6f3e8:0xf4f1e3));rimMat.roughness=.91;
 function slat(z,i){
- const n=basic?12:20,verts=[],uv=[],ids=[],groups=[];
+ const n=basic?12:20,verts=[],uv=[],ids=[],groups=[],colors=[];
  const rows=[[-.347,.76],[-.345,.93],...Array.from({length:17},(_,i)=>[-.340+.680*i/16,1]),[.345,.93],[.347,.76]];
  const cy=topY-.0158;
  for(const [x,t] of rows)for(let j=0;j<=n;j++){
   const a=2*Math.PI*j/n;
   verts.push(x,cy+.0158*t*Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.72),z+.0178*t*Math.sin(a));
   uv.push(j/n,(x+.347)/.694);
+  const grainVal=.956+.023*Math.sin(1.7*j+i*.83+3*x)+.015*Math.cos(3.1*j-x*2.1);
+  colors.push(grainVal,grainVal,grainVal);
  }
  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
   const a=i*(n+1)+j,b=a+n+1;ids.push(a,a+1,b,a+1,b+1,b);
  }
  groups.push([0,ids.length,0]);
  for(const [x,t] of [rows[0],rows.at(-1)]){
-  const c=verts.length/3,begin=ids.length;verts.push(x,cy,z);uv.push(.5,.5);
+  const c=verts.length/3,begin=ids.length;verts.push(x,cy,z);uv.push(.5,.5);colors.push(1,1,1);
   for(let j=0;j<n;j++){
-   const a=2*Math.PI*j/n;verts.push(x,cy+.0158*t*Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.72),z+.0178*t*Math.sin(a));uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));
+   const a=2*Math.PI*j/n;verts.push(x,cy+.0158*t*Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),.72),z+.0178*t*Math.sin(a));uv.push(.5+.5*Math.cos(a),.5+.5*Math.sin(a));colors.push(1,1,1);
   }
   for(let j=0;j<n;j++){
    const a=c+1+j,b=c+1+(j+1)%n;if(x>0)ids.push(c,a,b);else ids.push(c,b,a);
   }
   groups.push([begin,ids.length-begin,1]);
  }
- surfaceMesh('Nan mặt bàn · '+(i+1),verts,uv,ids,[slatMat[i%slatMat.length],cut],groups);
+ const m=surfaceMesh('Nan mặt bàn · '+(i+1),verts,uv,ids,[slatMat[i],cut],groups);
+ m.geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
 }
 for(let i=0;i<11;i++)slat((i-5)*.0415,i);
 
 // Vành tre ép cong liền mép, tròn nhẹ ở cả bốn góc.
 function rolledRim(){
- const rx=.365,rz=.244,r=.028,band=.015,bead=.016,cy=topY-bead;
+ const rx=.365,rz=.244,r=.028,band=.015,bead=.0105,cy=topY-.002-bead;
  const path=[],n=basic?12:20,verts=[],uv=[],idx=[],arc=[0];
  for(let corner=0;corner<4;corner++){
   const s0=corner*Math.PI/2, middle=s0+Math.PI/4;
@@ -273,7 +304,7 @@ function rolledRim(){
  for(let i=0;i<path.length-1;i++)for(let j=0;j<n;j++){
   const a=i*(n+1)+j,b=a+n+1;idx.push(a,b,a+1,a+1,b,b+1);
  }
- const m=surfaceMesh('Vành bo tre chẻ · bốn góc',verts,uv,idx,bamboo);
+ const m=surfaceMesh('Vành bo tre chẻ · bốn góc',verts,uv,idx,rimMat);
  const normal=m.geometry.attributes.normal,v=new THREE.Vector3(),u=new THREE.Vector3();
  function blend(a,b){v.fromBufferAttribute(normal,a).add(u.fromBufferAttribute(normal,b)).normalize();normal.setXYZ(a,v.x,v.y,v.z);normal.setXYZ(b,v.x,v.y,v.z);}
  for(let i=0;i<path.length;i++)blend(i*(n+1),i*(n+1)+n);
@@ -287,6 +318,12 @@ for(const side of [-1,1]){
  const m=new THREE.Mesh(g,bamboo);m.name='Đệm đầu nan dưới vành';m.position.set(side*.333,.575,0);
  m.rotation.x=Math.PI/2;m.castShadow=true;m.receiveShadow=true;table.add(m);
 }
+
+ // Chốt nằm dưới vành mỏng, vẫn gặp đệm đầu nan và không nhô lên mặt.
+ for(const x of [-.346,.346])for(const z of [-.204,.204]){
+  const peg=new THREE.Mesh(new THREE.CylinderGeometry(.0098,.011,.032,basic?8:12),rimMat);
+  peg.position.set(x,.598,z);peg.name='Chốt tre chìm giữ vành';peg.castShadow=true;peg.receiveShadow=true;table.add(peg);
+ }
 
 const groundMat = new THREE.MeshStandardMaterial({color:'#aaa893', roughness:.98});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
