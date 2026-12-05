@@ -20,17 +20,28 @@
 @media(max-width:570px){.fit-card p{font-size:12px}.fit-card svg{max-height:32vh}}
 footer{padding-bottom:env(safe-area-inset-bottom)}
 @media(max-width:570px){h1{font-size:clamp(33px,10vw,48px)} footer{bottom:12px} nav>*{min-height:44px}}
+footer{display:block}footer p{margin-bottom:6px}
+footer nav{margin-top:5px}footer nav[aria-label="Chọn món"] button{font-weight:760}
+@media(max-width:570px){footer nav button{min-height:39px;padding:6px 9px}footer p{font-size:11px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <main id="stage" aria-label="Mô hình bếp củi 3D có thể xoay"></main>
 <header><div class="kicker">Nông Bách Chí · Gian bếp 3D</div><h1>Bếp củi</h1><p id="state" role="status">Đang tải mô hình…</p></header>
 <footer><p>Kéo để xoay · Cuộn hoặc chụm hai ngón để phóng to</p>
-<nav aria-label="Điều khiển mô hình">
+<nav aria-label="Chọn món">
+<button type="button" data-part="all" aria-pressed="true" disabled>Cả cụm bếp</button>
+<button type="button" data-part="bep" aria-pressed="false" disabled>Bếp đất</button>
+<button type="button" data-part="noi" aria-pressed="false" disabled>Nồi nhôm</button>
+<button type="button" data-part="cui" aria-pressed="false" disabled>Bó củi</button>
+<button type="button" data-part="chan" aria-pressed="false" disabled>Chạn tre</button>
+<button type="button" data-part="ro" aria-pressed="false" disabled>Rổ tre</button>
+</nav>
+<nav aria-label="Góc xem và ánh sáng">
 <button type="button" data-k="all" disabled>Góc 3/4</button>
 <button type="button" data-k="front" disabled>Chính diện</button>
-<button type="button" data-k="side" disabled>Nhìn ngang</button>
-<button type="button" data-k="top" disabled>Nhìn từ trên</button>
+<button type="button" data-k="side" disabled>Góc ngang</button>
+<button type="button" data-k="top" disabled>Từ trên</button>
 <button type="button" id="lift-pot" aria-pressed="false" disabled>Nhấc nồi</button>
 <button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
 <button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
@@ -338,7 +349,7 @@ const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
 floor.rotation.x = -Math.PI/2; floor.position.y = -.023; floor.receiveShadow = true;
 
 if(!basic)scene.add(floor);
-const softShadows=[];
+const softShadows=[],shadowMeshes=[];
 if(basic){
  // Contact shading for the lightweight viewer, where there are no shadow maps.
  const mark=(x,z,w,d)=>{
@@ -346,7 +357,7 @@ if(basic){
    const material=new THREE.MeshBasicMaterial({color:0x74634f,transparent:true,opacity:.058,depthWrite:false});
    const m=new THREE.Mesh(new THREE.CircleGeometry(1,30),material);
    m.scale.set(w*(1-i*.15),d*(1-i*.15),1);m.rotation.x=-Math.PI/2;
-   m.position.set(x,floorY-.002+i*.0002,z);scene.add(m);softShadows.push(material);
+   m.position.set(x,floorY-.002+i*.0002,z);scene.add(m);softShadows.push(material);shadowMeshes.push(m);
   }
  };
  mark(stove.position.x,stove.position.z,.301,.298);
@@ -360,20 +371,27 @@ controls.enableDamping = true; controls.enablePan = false; controls.minZoom = .6
 controls.maxPolarAngle = Math.PI*.49; controls.autoRotateSpeed = 1.05;
 const buttons = [...document.querySelectorAll('[data-k]')];
 const lightButton = document.getElementById('lights'), spinButton = document.getElementById('spin');
-// Giữ cả cụm bếp trong khung ở mọi preset, kể cả màn hình hẹp.
+const partButtons=[...document.querySelectorAll('[data-part]')];
+const groups={bep:stove,noi:pot,cui:logs,chan:rack,ro:basket};
+const partNames={all:'Bếp củi',bep:'Bếp đất ba chấu',noi:'Nồi nhôm ám khói',cui:'Bó củi chẻ',chan:'Chạn tre',ro:'Rổ tre đan'};
+const named={bep:'Thân lò đất, ba chấu kê nồi và cửa nhét củi.',noi:'Nồi nhôm có nắp, hai quai và đáy ám khói.',cui:'Củi chẻ xếp thấp, vân gỗ lộ ở đầu thớ.',chan:'Chạn tre hai tầng, nan tre, chén và đồ bếp.',ro:'Rổ tre đan có cạp buộc mây.'};
 kitchen.updateMatrixWorld(true);
-const kitchenBounds=new THREE.Box3().setFromObject(kitchen,true);
-const kitchenCenter=kitchenBounds.getCenter(new THREE.Vector3());
-const outline=new Set(), vertex=new THREE.Vector3();
-kitchen.traverse(mesh=>{
- if(!mesh.isMesh)return;
- const p=mesh.geometry.getAttribute('position');
- for(let i=0;i<p.count;i++){
-  vertex.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(kitchenCenter);
-  outline.add([vertex.x,vertex.y,vertex.z].map(n=>n.toFixed(5)).join(','));
+function study(objects){
+ const bounds=new THREE.Box3(),raw=[],v=new THREE.Vector3();
+ for(const group of objects){
+  bounds.expandByObject(group,true);
+  group.traverse(mesh=>{
+   if(!mesh.isMesh)return;
+   const p=mesh.geometry.getAttribute('position');
+   for(let i=0;i<p.count;i++)raw.push(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).clone());
+  });
  }
-});
-const kitchenPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
+ const center=bounds.getCenter(new THREE.Vector3());
+ return {center,points:raw.map(v=>v.sub(center))};
+}
+const parts={all:study(kitchen.children)};
+for(const [k,obj] of Object.entries(groups))parts[k]=study([obj]);
+let part='all';
 const views={
  all:{direction:[1.64,1.92,5.4],text:'Góc 3/4 · Bếp đất, nồi nhôm, bó củi, chạn và rổ tre'},
  front:{direction:[0,.66,5],text:'Chính diện · Cửa lò và chạn tre hai tầng'},
@@ -386,7 +404,7 @@ function outlineForCamera(){
  frameRight.crossVectors(cam.up,frameOut).normalize();
  frameUp.crossVectors(frameOut,frameRight).normalize();
  let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
- for(const p of kitchenPoints){
+ for(const p of parts[part].points){
   const x=frameRight.dot(p),y=frameUp.dot(p);
   if(x<left)left=x;if(x>right)right=x;if(y<low)low=y;if(y>high)high=y;
  }
@@ -394,8 +412,26 @@ function outlineForCamera(){
 }
 let current='all',night=false,dirty=true;
 let potLifted=false;
-function status(){state.textContent=views[current].text+(potLifted?' · Đang xem ba chấu bếp':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
+function status(){state.textContent=(part==='all'?views[current].text:named[part])+(part==='all'&&potLifted?' · Đang xem ba chấu bếp':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
 function choose(key){current=Object.hasOwn(views,key)?key:'all';frame(current);size();}
+const presetKey={all:'',front:'chinh',side:'ngang',top:'tren'};
+function saveView(){
+ const url=new URL(location.href);
+ if(part==='all')url.searchParams.delete('mon');else url.searchParams.set('mon',part);
+ if(current==='all')url.searchParams.delete('goc');else url.searchParams.set('goc',presetKey[current]);
+ history.replaceState(history.state,'',url);
+}
+function selectPart(key,angle='all'){
+ part=Object.hasOwn(parts,key)?key:'all';
+ for(const obj of kitchen.children)obj.visible=part==='all'?(obj!==pot||!potLifted):obj===groups[part];
+ floor.visible=part==='all';
+ for(const shadow of shadowMeshes)shadow.visible=part==='all';
+ document.querySelector('h1').textContent=partNames[part];
+ partButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===part)));
+ lift.hidden=part!=='all';
+ if(!basic)renderer.shadowMap.needsUpdate=true;
+ choose(angle);
+}
 function lighting() {
  document.documentElement.dataset.light = night?'dem':'ngay';
  scene.background = new THREE.Color(night?'#192336':'#ece7db');
@@ -424,12 +460,12 @@ function frame(key, reset=true) {
  const usableHeight=Math.max(h*.22,bottom-top),usableWidth=w-Math.min(96,w*.14);
  if(reset){
   setSpin(false);cam.zoom=1;
-  if(view.aim)controls.target.set(...view.aim);else controls.target.copy(kitchenCenter);
-  cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  controls.target.copy(parts[part].center);
+  cam.position.copy(controls.target).add(new THREE.Vector3(...(part!=='all'&&key==='all'?[1.65,part==='chan'?1.55:3.05,4.10]:view.direction)));
   // Discard OrbitControls damping left over from the previous view.
   const damping=controls.enableDamping;controls.enableDamping=false;
   controls.update();controls.enableDamping=damping;
-  cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  cam.position.copy(controls.target).add(new THREE.Vector3(...(part!=='all'&&key==='all'?[1.65,part==='chan'?1.55:3.05,4.10]:view.direction)));
   cam.lookAt(controls.target);
  }
  const box=outlineForCamera();
@@ -445,10 +481,12 @@ function size(){
  renderer.setSize(stage.clientWidth,stage.clientHeight,false);
  frame(current,false);
 }
-buttons.forEach(b=>{b.disabled=false;b.onclick=()=>choose(b.dataset.k);});
+buttons.forEach(b=>{b.disabled=false;b.onclick=()=>{choose(b.dataset.k);saveView();};});
+partButtons.forEach(b=>{b.disabled=false;b.onclick=()=>{selectPart(b.dataset.part);saveView();};});
 lightButton.disabled=spinButton.disabled=false;
 const lift=document.getElementById('lift-pot');lift.disabled=false;
 lift.onclick=()=>{
+ if(part!=='all')return;
  potLifted=!potLifted;pot.visible=!potLifted;
  lift.textContent=potLifted?'Đặt nồi lại':'Nhấc nồi';lift.setAttribute('aria-pressed',String(potLifted));
  if(!basic)renderer.shadowMap.needsUpdate=true;status();dirty=true;
@@ -458,8 +496,8 @@ spinButton.onclick=()=>setSpin(!controls.autoRotate);
 controls.addEventListener('change',()=>{dirty=true;});
 controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
 lighting();
-const incomingView=new URLSearchParams(location.search).get('goc');
-choose(({chinh:'front',ngang:'side',tren:'top'})[incomingView]||'all');
+const incoming=new URLSearchParams(location.search);
+selectPart(incoming.get('mon'),({chinh:'front',ngang:'side',tren:'top'})[incoming.get('goc')]||'all');
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
 function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
@@ -467,7 +505,6 @@ if(basic){
  const tick=()=>{requestAnimationFrame(tick);draw();};tick();
 }else{
  renderer.domElement.addEventListener('webglcontextlost',()=>{
-  if(document.hidden)return;
   const url=new URL(location.href);url.searchParams.set('che-do','nhe');location.replace(url);
  },{once:true});
  renderer.setAnimationLoop(draw);
