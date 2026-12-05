@@ -190,7 +190,9 @@ function openEmbed(m){
  activeModel=m.id;
  stopRendererWatcher();if(frame)frame.remove();
  read('itemName').textContent=m.name;
- read('raw').href=m.url;
+ const viewerURL=new URL(m.url,location.href);
+ if(viewerURL.pathname.includes('/do-bep-rieng-360/'))viewerURL.searchParams.set('ban-tai','tai-truc-tiep');
+ read('raw').href=viewerURL.href;
  const stem=m.id==='nha-v6'?'nha-tre-2-tang/nha-tre-hai-tang-v6':'thu-vien-3d/tep/'+m.id;
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  const version=m.assetVersion?'?v='+encodeURIComponent(m.assetVersion):'';
@@ -208,7 +210,7 @@ function openEmbed(m){
  read('downloadGLB').setAttribute('aria-label','Tải GLB: '+m.name);
  read('downloadBlend').setAttribute('aria-label','Tải tệp Blender: '+m.name);
  loader.hidden=false;
- const el=elt('iframe');el.title='Mô hình 3D: '+m.name;el.allow='fullscreen';el.src=m.url;
+ const el=elt('iframe');el.title='Mô hình 3D: '+m.name;el.allow='fullscreen';el.src=viewerURL.href;
  el.addEventListener('load',()=>{
   if(frame!==el)return;loader.hidden=true;
   try{
