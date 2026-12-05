@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       models:
-        description: 'Space-delimited model IDs; leave empty for the current prep and adapter batch'
+        description: 'Space-delimited model IDs; leave empty for the current prep and serving batch'
         required: false
         type: string
   push:
@@ -19,6 +19,9 @@ on:
       - 'do-bep-rieng-360/waterware.mjs'
       - 'do-bep-rieng-360/claypot.mjs'
       - 'do-bep-rieng-360/stand.mjs'
+      - 'do-bep-rieng-360/prep-table.mjs'
+      - 'do-bep-rieng-360/grinding.mjs'
+      - 'do-bep-rieng-360/serving.mjs'
 permissions:
   contents: write
 concurrency:
@@ -55,10 +58,13 @@ jobs:
                 do-bep-rieng-360/waterware.mjs) picked="$picked lu-nuoc gao-dua" ;;
                 do-bep-rieng-360/claypot.mjs) picked="$picked noi-dat" ;;
                 do-bep-rieng-360/stand.mjs) picked="$picked kieng-noi-dat" ;;
+                do-bep-rieng-360/prep-table.mjs) picked="$picked ban-soan" ;;
+                do-bep-rieng-360/grinding.mjs) picked="$picked coi-da chay-go" ;;
+                do-bep-rieng-360/serving.mjs) picked="$picked va-canh mam-nhom" ;;
               esac
             done < <(git diff --name-only HEAD^ HEAD)
           fi
-          read -r -a ids <<< "${MODEL_IDS:-${picked:-thot-go dao-bep kieng-noi-dat}}"
+          read -r -a ids <<< "${MODEL_IDS:-${picked:-ban-soan coi-da chay-go va-canh mam-nhom}}"
           test "${#ids[@]}" -gt 0
           mkdir -p /tmp/kitchenware-exports
           node tools/kitchen-assets/export.mjs /tmp/kitchenware-exports "${ids[@]}"
