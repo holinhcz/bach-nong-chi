@@ -56,7 +56,7 @@ function tray(T,basic){
     [.0690,.00325],[.0590,.00316],[.0520,.00322],[.0420,.00320],[.0320,.00318],
     [.0240,.00324],[.0120,.00320],[.0003,.00321]
   ];
-  const oxide=new T.Color(0x878d89),bare=new T.Color(0xbbc3bb),polish=new T.Color(0xaab2aa),edge=new T.Color(0xcbd0c4);
+  const oxide=new T.Color(0x788189),bare=new T.Color(0xaab4bf),polish=new T.Color(0x99a4b0),edge=new T.Color(0xb9c5cf);
   const aluminum=new T.MeshStandardMaterial({vertexColors:true,roughness:basic?.83:.57,metalness:basic?0:.58,side:T.FrontSide});
   turned(T,group,'Thân mâm liền đáy, mép cuộn',profile,basic?56:84,(r,y,a,i)=>{
     const upper=i>=22, lip=i>=14&&i<=24;
@@ -97,7 +97,7 @@ function handle(T,g,name,sections,n,choose,material,basic){
 
 function ladle(T,basic){
   const group=new T.Group();group.name='Vá canh cán gỗ';
-  const dark=new T.Color(0x858e86),polish=new T.Color(0xc9cec3),steel=new T.Color(0xa1aaa1);
+  const dark=new T.Color(0x697480),polish=new T.Color(0xa6b2be),steel=new T.Color(0x8a97a5);
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:basic?.76:.36,metalness:basic?0:.74,side:T.FrontSide});
   const body=[
     [.0003,0],[.012,0],[.018,.0016],[.024,.0042],[.029,.0082],[.033,.0127],
@@ -113,7 +113,7 @@ function ladle(T,basic){
     return [r*Math.cos(a)*1.055,y+lift,r*Math.sin(a)*.976,col];
   },mat,basic);
   const nak=[
-    [.0315,.0247,.0010,.0067],[.036,.0260,.00125,.0070],[.040,.0290,.00160,.0069],
+    [.0315,.0131,.0010,.0067],[.036,.0191,.00125,.0070],[.040,.0268,.00160,.0069],
     [.046,.0350,.0021,.0062],[.054,.0435,.0024,.0057],[.066,.0523,.0023,.0055],
     [.082,.0586,.0022,.0054],[.101,.0635,.00215,.0053],[.121,.0696,.0021,.0054],
     [.144,.0779,.0022,.0055],[.154,.0810,.0024,.0052],[.164,.083,.0023,.0046]
@@ -135,12 +135,12 @@ function ladle(T,basic){
     const grain=.35+.16*Math.sin(8*a+x*39)+.13*Math.sin(a*14.1-x*73)+.057*Math.cos(a*17+x*396);
     return wood.clone().lerp(vein,clamp(grain)).lerp(glow,.16+.11*Math.cos(a+.8));
   },woodMat,basic);
-  const rivetMat=new T.MeshStandardMaterial({color:0xa7aa9e,roughness:.64,metalness:basic?0:.47});
+  const rivetMat=new T.MeshStandardMaterial({color:0x929ea8,roughness:.64,metalness:basic?0:.47});
   for(const z of [-.0031,.0031]){
-    const dot=add(T,group,'Chốt tán trong bầu vá',new T.SphereGeometry(.0019,basic?6:9,5),rivetMat,[.0350,.0248,z]);
+    const dot=add(T,group,'Chốt tán trong bầu vá',new T.SphereGeometry(.0019,basic?6:9,5),rivetMat,[.0350,.0190,z]);
     dot.scale.set(1.10,.67,.91);
   }
-  const end=add(T,group,'Chốt đồng đầu cán',new T.CylinderGeometry(.00225,.00225,.0177,basic?7:11),new T.MeshStandardMaterial({color:0x9a7f57,roughness:.65,metalness:basic?0:.42}),[.253,.105,0]);end.rotation.x=Math.PI*.5;
+  const end=add(T,group,'Chốt đồng đầu cán',new T.CylinderGeometry(.00225,.00225,.0208,basic?7:11),new T.MeshStandardMaterial({color:0x9a7f57,roughness:.65,metalness:basic?0:.42}),[.253,.105,0]);end.rotation.x=Math.PI*.5;
   group.updateMatrixWorld(true);
   const bounds=new T.Box3().setFromObject(group,true),mid=bounds.getCenter(new T.Vector3());
   for(const o of group.children){o.position.x-=mid.x;o.position.z-=mid.z;o.position.y-=bounds.min.y;}
