@@ -19,6 +19,6 @@ export const MODELS={
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs'),grinding:()=>import('./grinding.mjs'),serving:()=>import('./serving.mjs')};
+ const folder={tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
  return (await folder[m.mod]()).build(T,id,options);
 }

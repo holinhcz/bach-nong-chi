@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs';
+import {MODELS,makeModel} from './models.mjs?v=be-mat-6';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):'chen-men', info=MODELS[id];
 const state=E('state'),stage=E('stage');
