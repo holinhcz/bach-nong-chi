@@ -6,7 +6,8 @@
 :root[data-light=dem] nav>*{color:#f0e7d4;background:#273348;border-color:#5a6573}
 :root[data-light=dem] nav>[aria-pressed=true]{background:#735438;border-color:#a68458;color:#fff2de}
 #lights{font-weight:750}
-</style></head><body>
+:root[data-rieng="1"] #version{display:none!important}
+</style><script>{const q=new URLSearchParams(location.search);if(q.get('rieng')==='1'&&(true))document.documentElement.dataset.rieng='1';}</script></head><body>
 <main id="stage" aria-label="Mô hình nhà tre tranh 2 tầng 3D có thể xoay"></main><header><div class="kicker">Nông Bách Chí · Kiến trúc 3D</div><h1>Nhà tre tranh 2 tầng</h1><p id="state" role="status">Đang tải mô hình…</p></header>
 <footer><p>Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tệp mô hình"><button data-k="all" disabled>Toàn nhà</button><button data-k="leaf" disabled>Vách trái</button><button data-k="node" disabled>Cầu thang</button><button data-k="door" disabled>Cửa</button><button id="roof" type="button" disabled aria-pressed="false">Ẩn mái</button><button id="lights" type="button" aria-pressed="false">Ban đêm</button><button id="version" type="button" disabled>So V5</button><a id="dl" href="./nha-tre-hai-tang-v6.glb" download>Tải GLB</a><a id="edit" href="./nha-tre-hai-tang-v6.blend" download>Tải Blender</a></nav></footer>
 <script type="module">
