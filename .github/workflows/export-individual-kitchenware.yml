@@ -22,6 +22,7 @@ on:
       - 'do-bep-rieng-360/prep-table.mjs'
       - 'do-bep-rieng-360/grinding.mjs'
       - 'do-bep-rieng-360/mortar.mjs'
+      - 'do-bep-rieng-360/bicycle.mjs'
       - 'do-bep-rieng-360/serving.mjs'
 permissions:
   contents: write
@@ -62,6 +63,7 @@ jobs:
                 do-bep-rieng-360/prep-table.mjs) picked="$picked ban-soan" ;;
                 do-bep-rieng-360/grinding.mjs) picked="$picked chay-go" ;;
                 do-bep-rieng-360/mortar.mjs) picked="$picked coi-da" ;;
+                do-bep-rieng-360/bicycle.mjs) picked="$picked xe-dap" ;;
                 do-bep-rieng-360/serving.mjs) picked="$picked va-canh mam-nhom" ;;
               esac
             done < <(git diff --name-only HEAD^ HEAD)

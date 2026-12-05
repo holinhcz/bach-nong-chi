@@ -1,4 +1,5 @@
 export const MODELS={
+ 'xe-dap':{name:'Xe đạp đi chợ',note:'Khung thép thấp, giỏ trước, baga sau và chân chống đang mở.',mod:'bicycle',category:'phuong-tien',assetVersion:'xe-dap-1',angle:[3.3,2.45,7.8]},
  'chen-men':{name:'Chén men',note:'Men kem, viền lam, chân chén có vành kê.',mod:'tableware',angle:[3.4,4.7,5.9]},
  'dia-men':{name:'Dĩa men',note:'Dĩa lòng nông, men kem và viền lam đồng bộ với chén.',mod:'tableware',angle:[2.2,6.7,5.3]},
  'dua-tre':{name:'Đôi đũa tre',note:'Hai chiếc đũa tre, đầu gắp vuốt nhỏ.',mod:'tableware',angle:[2.1,5.9,6.1]},
@@ -19,6 +20,6 @@ export const MODELS={
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
+ const folder={bicycle:()=>import('./bicycle.mjs?v=xe-dap-1'),mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
  return (await folder[m.mod]()).build(T,id,options);
 }

@@ -1,11 +1,11 @@
-import {MODELS,makeModel} from './models.mjs?v=da-mon-2';
+import {MODELS,makeModel} from './models.mjs?v=xe-dap-1';
 const E=id=>document.getElementById(id);
-const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):'chen-men', info=MODELS[id];
+const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
 E('item').textContent=info.name;document.title=info.name+' 3D · Nông Bách Chí';
 if(window.self===window.top){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
- const version=id==='coi-da'?'?v=da-mon-2':['ban-soan','chay-go','va-canh','mam-nhom'].includes(id)?'?v=be-mat-6':'';
+ const version=info.assetVersion?'?v='+encodeURIComponent(info.assetVersion):id==='coi-da'?'?v=da-mon-2':['ban-soan','chay-go','va-canh','mam-nhom'].includes(id)?'?v=be-mat-6':'';
  for(const ext of ['glb','blend']){
   const a=E(ext),name=id+'.'+ext;
   a.hidden=false;
