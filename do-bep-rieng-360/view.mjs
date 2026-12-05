@@ -33,6 +33,7 @@ try{
  const box=()=>new T.Box3().setFromObject(group,true);
  let bounds=box();
  const span=Math.max(...bounds.getSize(new T.Vector3()).toArray()),center=bounds.getCenter(new T.Vector3());
+ cam.far=Math.max(50,span*8);cam.updateProjectionMatrix();
  group.traverse(obj=>{
   if(!obj.isMesh)return;
   obj.castShadow=false;obj.receiveShadow=false;
