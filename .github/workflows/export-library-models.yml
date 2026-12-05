@@ -1,0 +1,43 @@
+name: Export library models
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/export-library-models.yml'
+      - 'tools/library-export/**'
+permissions:
+  contents: write
+concurrency:
+  group: export-library-models
+  cancel-in-progress: false
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install export tools
+        run: |
+          npm ci --prefix tools/library-export
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender
+      - name: Build and reopen native files
+        run: |
+          node tools/library-export/export.mjs . thu-vien-3d/tep
+          blender -b -t 2 --python-exit-code 1 --python tools/library-export/export-blender.py -- thu-vien-3d/tep
+          blender -b -t 2 --python-exit-code 1 --python tools/library-export/export-blender.py -- thu-vien-3d/tep --verify
+          test "$(find thu-vien-3d/tep -maxdepth 1 -type f -name '*.glb' | wc -l)" = 14
+          test "$(find thu-vien-3d/tep -maxdepth 1 -type f -name '*.blend' | wc -l)" = 14
+      - name: Add generated downloads
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add thu-vien-3d/tep/*.glb thu-vien-3d/tep/*.blend
+          if ! git diff --cached --quiet; then
+            git commit -m 'Export 14 individual GLB and Blender models'
+            git push origin HEAD:main
+          fi
