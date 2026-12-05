@@ -52,7 +52,7 @@ function dent(a,y,inner){
 function interpretr(r,y,k){
  return {inside:k>31,lip:sm(k,20,23)*(1-sm(k,29,32)),
   hand:sm(y,.014,.032)*sm(r,.038,.055)*(1-sm(k,38.9,42)),
-  wear:sm(k,22,25)*(1-sm(k,28.5,34))};
+  wear:Math.max(sm(k,21.8,24.1)*(1-sm(k,29,33.6)),sm(k,30.2,34.2)*(.25+.43*sm(k,35.8,41.3)))};
 }
 function surface(a,r,y,k,basic){
  const {inside,lip,hand}=interpretr(r,y,k);
@@ -71,14 +71,19 @@ function grain(x,y,z,wear,inside,p,rich){
  const m=noise(x*111+9,y*126+7,z*104+9);
  const mineral=rich?noise(x*475+8.1,y*421+3.6,z*519+2.9):.5;
  const sand=rich?noise(x*1150+5,y*1010+2,z*1180+7):.5;
- const fleck=sm(mineral,.59,.81),black=1-sm(mineral,.22,.43);
- const relief=(inside?.71:1)*(1-.60*wear)*(.75+.34*sm(t,.27,.75));
- const speck=rich?(sand-.5)*9*relief:0;
- const base=(inside?122:119)+9*(t-.5)+(rich?10:7)*(m-.5)+17*wear;
+ // Smoothed wear belongs to the work surfaces, never the outside profile.
+ // Mixed grain patches keep the surrounding cut stone from reading as an even-speckled laminate.
+ const patch=noise(x*57+31,y*49+6,z*53+17),buff=noise(x*31+16,y*39+13,z*33+11);
+ const worn=clamp(wear*(.88+.16*buff));
+ const fleck=sm(mineral,.61,.82),black=1-sm(mineral,.21,.41);
+ const relief=(inside?.79:1)*(1-.81*worn)*(.45+.63*sm(patch,.23,.80));
+ const speck=rich?(sand-.5)*8*relief:0;
+ const base=(inside?122:119)+11*(t-.5)+(rich?12:8)*(m-.5)*(1-.66*worn)+16*worn;
  const quartz=fleck*(rich?30:0)*relief,dark=black*(rich?26:0)*relief;
- const l=base+quartz-dark+speck-(rich?30:21)*p;
- return [l+.6+3*wear,l+1.4,l+2.2-3.1*wear,((m-.5)*.00011+
-    (quartz-1.08*dark)/57*.00028+(sand-.5)*.00009)*(1-.53*wear)-p*.00044];
+ const l=base+quartz-dark+speck-(rich?31:21)*p;
+ const h=((m-.5)*.00010+(sand-.5)*.000075)*(1-.76*worn)+
+  (quartz-1.08*dark)/57*.00024-p*.00044;
+ return [l+.6+3*worn,l+1.4,l+2.2-3.1*worn,h];
 }
 function pathAt(s){
  let left=0,right=profile.length-1;
@@ -102,7 +107,8 @@ function atlas(T){
     g=grain(xx,yy,zz,wear,inside,p,true);
    }else{
     const upper=x<W/2,cx=upper?250:754,xx=(x-cx)*xstep,zz=(y-CY)*xstep;
-    g=grain(xx,capY(Math.hypot(xx,zz),upper),zz,0,upper,0,true);
+    const r=Math.hypot(xx,zz);
+    g=grain(xx,capY(r,upper),zz,capWear(r,upper),upper,0,true);
    }
    const i=y*W+x;for(let c=0;c<3;c++)color[i*4+c]=clamp(Math.round(g[c]),0,255);
    color[i*4+3]=255;heights[i]=g[3];
@@ -127,6 +133,7 @@ function capY(r,top){
  if(!top)return .0058;
  return .0351+.0036*(clamp(r/.0374)**2.36);
 }
+function capWear(r,top){return top?.68+.16*(1-sm(r,.012,.0374)):0;}
 export function build(T,id,{basic=false}={}){
  if(id!=='coi-da')throw new Error('Unknown stone mortar');
  const out=new T.Group();out.name='Cối đá xám đục tay';out.userData.dimensions='Ø 20 × 11,3 cm; miệng lọt lòng Ø 13,8 cm';
@@ -160,7 +167,7 @@ export function build(T,id,{basic=false}={}){
     step=.00037,p=top?stages.length-1:0;
   const capV=(r,a)=>{
    const x=r*Math.sin(a),z=r*Math.cos(a),y=capY(r,top);
-   add(x,y,z,(cx+x/step+.5)/W,(CY+z/step+.5)/H,basic?grain(x,y,z,0,top,0,false):null);
+   add(x,y,z,(cx+x/step+.5)/W,(CY+z/step+.5)/H,basic?grain(x,y,z,capWear(r,top),top,0,false):null);
   };
   capV(0,0);
   const nR=basic?8:14;
@@ -185,7 +192,7 @@ export function build(T,id,{basic=false}={}){
  for(let i=0;i<stages.length;i++)weld(i*(n+1),i*(n+1)+n);
  for(const [a,b] of capPairs){weld(a,b);if(a%(n+1)===0)norms.setXYZ(a+n,norms.getX(a),norms.getY(a),norms.getZ(a));}
  const mat=new T.MeshStandardMaterial({color:0xffffff,vertexColors:basic,roughness:.88,metalness:0});
- mat.name='Đá mờ: thành đục, vành mòn';
+ mat.name='Đá mờ: thành đục sần, vành và lòng mòn';
  if(!basic){[mat.map,mat.normalMap]=atlas(T);mat.normalScale.set(.47,.47);}
  const mesh=new T.Mesh(geo,mat);mesh.name='Cối đá nguyên khối, lòng nhẵn và thành có vết đục';
  out.add(mesh);
