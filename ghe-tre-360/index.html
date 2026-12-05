@@ -265,32 +265,47 @@ for(let i=0;i<12;i++){
   cap.position.set(x,seatY,z);cap.rotation.y=x<0?-Math.PI/2:Math.PI/2;chair.add(cap);
  }
 }
-// Nẹp tre chẻ ôm mép trước mặt ngồi, tì lên hai đầu chân và thanh dọc.
+// Nẹp tre chẻ dọc, hai đầu bo theo chân và có lòng mộng ở mặt dưới.
 function buildFrontLip(){
- // [cao độ, chiều sâu], mặt trên bằng với đỉnh các nan (0,553 m).
+ const [px,py,pz]=posts[1].at(frontTop),r=posts[1].radius(frontTop);
+ const slatPitch=.041, lastSlatZ=-.225+11*slatPitch;
+ const rearZ=lastSlatZ+slatPitch-slatR; // khe 5 mm, bằng khe giữa các nan
+ const edgeZ=.302, width=.338;
+ // [cao độ, chiều sâu, độ theo lòng mộng]; đi vòng từ mặt sau lên mặt trên.
  const profile=[
-  [.516,.2435],[.540,.2435],[.548,.245],[.552,.249],[.553,.254],[.553,.280],
-  [.551,.289],[.547,.296],[.540,.301],[.532,.302],[.524,.298],
-  [.517,.291],[.514,.282],[.514,.253]
+  [.514,rearZ,1],[.539,rearZ,0],[.547,rearZ+.0015,0],[.551,rearZ+.004,0],
+  [.553,rearZ+.007,0],[.553,.278,0],[.551,.286,0],[.547,.294,0],
+  [.540,.300,0],[.532,edgeZ,0],[.524,.298,.15],[.514,.292,1],
+  [.514,.287,1],[.514,.282,1],[.514,.277,1],[.514,.272,1],[.514,.266,1],
+  [.514,.260,1],[.514,.255,1],[.514,.251,1]
  ];
- const rows=[[-.338,.85],[-.330,1],[.330,1],[.338,.85]];
+ const half=[.075,.155,.216,.237,.246,.252,.259,.269,.281,.292,.303,.314,.323,.330,.334,width];
+ const rows=[...half.slice().reverse().map(x=>-x),0,...half];
  const verts=[],uv=[],idx=[],groups=[],n=profile.length;
- const cy=.534,cz=.273;
- for(const [x,scale] of rows)for(let j=0;j<=n;j++){
-  const [y,z]=profile[j%n];
-  verts.push(x,cy+(y-cy)*scale,cz+(z-cz)*scale);
-  uv.push(j/n,(x+.338)/.676);
+ const round=(v,a,b)=>THREE.MathUtils.smoothstep(v,a,b);
+ function point(x,y,z,bed){
+  const u=Math.abs(x),tip=round(u,.302,width),nose=round(z,rearZ,edgeZ);
+  // Hai đầu lùi nhẹ theo đường tròn chân, không còn hai đầu vuông chìa ra.
+  const zz=z-.012*tip*nose;
+  const distance=Math.hypot(u-px,zz-pz);
+  const hollow=1-round(distance,r+.0009,r+.005);
+  const cheek=(1-round(distance,r+.010,r+.023))*(1-hollow);
+  const underside=(py-.0006-.514)*hollow-.0085*cheek;
+  return [x,y-.004*tip*(1-bed)+underside*bed,zz];
+ }
+ for(const x of rows)for(let j=0;j<=n;j++){
+  verts.push(...point(x,...profile[j%n]));uv.push(j/n,(x+width)/(2*width));
  }
  for(let i=0;i<rows.length-1;i++)for(let j=0;j<n;j++){
   const a=i*(n+1)+j,b=a+n+1;idx.push(a,a+1,b,a+1,b+1,b);
  }
  groups.push([0,idx.length,0]);
- for(const [index,right] of [[0,false],[rows.length-1,true]]){
-  const [x,s]=rows[index],center=verts.length/3,begin=idx.length;
-  verts.push(x,cy,cz);uv.push(.5,.5);
-  profile.forEach(([y,z])=>{verts.push(x,cy+(y-cy)*s,cz+(z-cz)*s);uv.push((z-.2435)/.0585,(y-.514)/.039);});
+ for(const x of [-width,width]){
+  const base=verts.length/3,begin=idx.length;
+  verts.push(x,.534,.268);uv.push(.5,.5);
+  profile.forEach(p=>{const [xx,y,z]=point(x,...p);verts.push(xx,y,z);uv.push((z-rearZ)/.035,(y-.506)/.047);});
   for(let j=0;j<n;j++){
-   const a=center+1+j,b=center+1+(j+1)%n;if(right)idx.push(center,a,b);else idx.push(center,b,a);
+   const a=base+1+j,b=base+1+(j+1)%n;if(x>0)idx.push(base,a,b);else idx.push(base,b,a);
   }
   groups.push([begin,idx.length-begin,1]);
  }
