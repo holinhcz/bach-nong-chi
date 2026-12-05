@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bếp củi 3D · Nông Bách Chí</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#253420;background:#e9ede0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,main>canvas,main>svg{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(16px,4vw,54px);right:clamp(16px,4vw,54px);pointer-events:none}header{top:clamp(14px,3vh,40px)}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-end;gap:8px}.kicker{font-size:10px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#465f3d}h1{font-family:Georgia,serif;font-size:clamp(37px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;margin:.15em 0}p{margin:0;font-size:13px;color:#50634a}footer p{padding-bottom:4px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:650 12px system-ui;color:#293e25;border:1px solid #b9c5ad;border-radius:18px;background:#f6f7ee;min-height:38px;padding:7px 12px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{color:white;background:#4a653c;border-color:#4a653c}button:disabled{opacity:.45}*:focus-visible{outline:2px solid #55763e;outline-offset:2px}@media(max-width:570px){header{top:16px}nav>*{min-height:39px;padding:7px 10px}p{font-size:12px}}
+
+:root[data-light=dem]{background:#192336;color:#ede4d2}
+:root[data-light=dem] .kicker,:root[data-light=dem] p{color:#d1c8b3}
+:root[data-light=dem] nav>*{color:#f0e7d4;background:#273348;border-color:#5a6573}
+:root[data-light=dem] nav>[aria-pressed=true]{background:#735438;border-color:#a68458;color:#fff2de}
+#lights{font-weight:750}
+
+#state{max-width:44ch} [hidden]{display:none!important}
+#fit{position:fixed;left:clamp(12px,5vw,70px);right:clamp(12px,5vw,70px);display:grid;place-items:center;overflow:auto;padding:8px;box-sizing:border-box}
+.fit-card{width:min(100%,850px);padding:clamp(12px,2.6vw,26px);background:#f7f4ea;border:1px solid #b9c5ad;border-radius:20px;color:#293e25}
+.fit-card h2{font:500 clamp(22px,4vw,36px) Georgia,serif;margin:0 0 6px}
+.fit-card svg{display:block;width:100%;max-height:38vh;margin:5px 0}
+.fit-card p{line-height:1.45}.fit-card nav{margin-top:8px}
+:root[data-light=dem] .fit-card{background:#222f3c;color:#ede4d2;border-color:#5a6573}
+@media(max-width:570px){.fit-card p{font-size:12px}.fit-card svg{max-height:32vh}}
+footer{padding-bottom:env(safe-area-inset-bottom)}
+@media(max-width:570px){h1{font-size:clamp(33px,10vw,48px)} footer{bottom:12px} nav>*{min-height:44px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<main id="stage" aria-label="Mô hình bếp củi 3D có thể xoay"></main>
+<header><div class="kicker">Nông Bách Chí · Gian bếp 3D</div><h1>Bếp củi</h1><p id="state" role="status">Đang tải mô hình…</p></header>
+<footer><p>Kéo để xoay · Cuộn hoặc chụm hai ngón để phóng to</p>
+<nav aria-label="Điều khiển mô hình">
+<button type="button" data-k="all" disabled>Góc 3/4</button>
+<button type="button" data-k="front" disabled>Chính diện</button>
+<button type="button" data-k="side" disabled>Nhìn ngang</button>
+<button type="button" data-k="top" disabled>Nhìn từ trên</button>
+<button type="button" id="lift-pot" aria-pressed="false" disabled>Nhấc nồi</button>
+<button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
+<button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
+<button type="button" id="retry" hidden>Tải lại</button>
+</nav></footer>
+<noscript>Cần bật JavaScript để xem mô hình ghế tre 3D.</noscript>
+<script type="module">
+const stage = document.querySelector('#stage'), state = document.querySelector('#state');
+document.querySelector('#retry').onclick = () => location.reload();
+try {
+const [THREE, {OrbitControls}] = await Promise.all([
+  import('three'), import('three/addons/controls/OrbitControls.js')
+]);
+const scene = new THREE.Scene();
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 50);
+let renderer, basic=false;
+if(new URLSearchParams(location.search).get('che-do')!=='nhe'){
+ try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+ catch(error){console.info('WebGL unavailable; using the lightweight viewer.');}
+}
+if(!renderer){
+ const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');
+ renderer=new SVGRenderer();renderer.setPrecision(1);basic=true;
+}else{
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+}
+stage.dataset.renderer=basic?'svg':'webgl';
+stage.append(renderer.domElement);
+const sky = new THREE.HemisphereLight('#fff6e1','#888672',1.13);
+const sun = new THREE.DirectionalLight('#fff0dc',2.64);
+const bounce = new THREE.DirectionalLight('#c7d8f0',.29);
+bounce.position.set(3,2,-4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(innerWidth < 650 ? 1024 : 2048, innerWidth < 650 ? 1024 : 2048);
+Object.assign(sun.shadow.camera,{left:-2,right:2,top:2,bottom:-2,near:.1,far:15});
+sun.shadow.normalBias=.012;
+sun.shadow.bias=-.0002;
+sun.target.position.set(0,.55,0);
+const ambient = new THREE.AmbientLight();
+scene.add(sky, sun, sun.target, bounce);
+if(basic)scene.add(ambient);
+function bambooTexture(){
+ const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d');
+ let seed=2689;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const g=x.createLinearGradient(0,0,c.width,0);
+ g.addColorStop(0,'#a28b68');g.addColorStop(.27,'#bca985');g.addColorStop(.62,'#ae9672');g.addColorStop(1,'#a28b68');
+ x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<250;i++){
+  const xx=rand()*c.width,yy=rand()*c.height;
+  x.strokeStyle=i%3?'rgba(88,63,34,.11)':'rgba(250,226,172,.15)';
+  x.lineWidth=.35+rand()*.95;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(rand()-.5)*.7,yy+13+rand()*62);x.stroke();
+ }
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);return t;
+}
+const bamboo=new THREE.MeshStandardMaterial({map:basic?null:bambooTexture(),color:basic?0xaf9973:0xffffff,roughness:.82,metalness:0});
+const cut=new THREE.MeshStandardMaterial({color:0xa38b65,roughness:.75});
+const dark=new THREE.MeshStandardMaterial({color:0x907956,roughness:.91});
+const jointMat=new THREE.MeshStandardMaterial({color:0x887151,roughness:.9});
+const kitchen=new THREE.Group();kitchen.name='Bếp sau Nam Bộ';scene.add(kitchen);
+const floorY=.012;
+function group(name,x=0,y=0,z=0,parent=kitchen){const g=new THREE.Group();g.name=name;g.position.set(x,y,z);parent.add(g);return g;}
+const matte=(color)=>new THREE.MeshStandardMaterial({color,roughness:.94});
+const clay=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.98,side:THREE.DoubleSide});
+const terracotta=matte(0x955438),fireInside=matte(0x392e26),ash=matte(0x696053);
+const brass=matte(0x655447),rattan=matte(0xb08850),rattanDark=matte(0x937049);
+const bark=matte(0x624734),wood=matte(0xaf895b),woodCut=matte(0xc6a175);
+const burn=matte(0x352b23),burnEnd=matte(0x4e3828);
+const stone=matte(0x86755e);
+function put(g,geom,mat,x=0,y=0,z=0,name=''){
+ const m=new THREE.Mesh(geom,mat);m.name=name;
+ m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;
+}
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function pole(g,a,b,r,material,bottom=r,top=r){
+ const aa=V(...a),bb=V(...b),axis=bb.clone().sub(aa),p=aa.clone().lerp(bb,.5);
+ const m=put(g,new THREE.CylinderGeometry(top,bottom,axis.length(),basic?9:16,Math.ceil(axis.length()/.10)),material,p.x,p.y,p.z);
+ m.quaternion.setFromUnitVectors(V(0,1,0),axis.normalize());return m;
+}
+function tube(g,pts,r,material,seg=24,closed=false){
+ return put(g,new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts,closed),seg,r,basic?5:8,closed),material);
+}
+function box(g,w,h,d,m,x,y,z){return put(g,new THREE.BoxGeometry(w,h,d),m,x,y,z);}
+function torus(g,r,t,m,x,y,z){const o=put(g,new THREE.TorusGeometry(r,t,basic?6:9,basic?28:52),m,x,y,z);o.rotation.x=-Math.PI/2;return o;}
+function lathe(g,outline,mat,x,y,z,paint){
+ const geom=new THREE.LatheGeometry(outline.map(([r,y])=>new THREE.Vector2(r,y)),basic?26:56);
+ if(paint){
+  const a=geom.attributes.position,col=[];
+  for(let i=0;i<a.count;i++)col.push(...paint(a.getX(i),a.getY(i),a.getZ(i)).toArray());
+  geom.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+ }
+ return put(g,geom,mat,x,y,z);
+}
+
+// Lò đất mở bụng thật: hai vách, thành miệng, lòng bếp và ba gối kê.
+const stove=group('Bếp đất ba chấu',-.51,floorY,.185);
+const potSupportY=.352;
+function clayBody(){
+ const rings=[[.008,.282],[.025,.291],[.049,.287],[.074,.271],[.123,.260],[.178,.251],[.217,.248],[.249,.247],[.279,.257],[.300,.258],[.309,.249]];
+ const n=48,v=[],normalIdx=[],colors=[];
+ const count=rings.length;
+ const brick=new THREE.Color(0xaa5e3f),edge=new THREE.Color(0xbd7950),smoke=new THREE.Color(0x43332a),inner=new THREE.Color(0x554036);
+ const door=(k,j)=>k>=2&&k<6&&j>=8&&j<16;
+ function id(layer,k,j){return layer*count*(n+1)+k*(n+1)+j;}
+ for(let innerLayer=0;innerLayer<2;innerLayer++)for(let k=0;k<count;k++)for(let j=0;j<=n;j++){
+  const a=j/n*2*Math.PI,[y,r0]=rings[k],wobble=.0027*Math.sin(a*5)+.0015*Math.sin(a*9+y*23);
+  const rr=r0+wobble-innerLayer*(k<2?.045:.033);
+  v.push(rr*Math.cos(a),y,rr*Math.sin(a));
+  const up=THREE.MathUtils.smoothstep(y,.17,.31),front=Math.max(0,Math.sin(a)),grain=.89+.115*Math.sin(a*13+y*61)*Math.sin(a*7-y*48);
+  const c=(innerLayer?inner.clone():brick.clone().lerp(edge,(1+Math.sin(a*3+y*27))*.21).lerp(smoke,up*(.22+.24*front)+.27*Math.pow(front,24))).multiplyScalar(grain);
+  colors.push(...c.toArray());
+ }
+ function q(a,b,c,d){normalIdx.push(a,b,c,a,c,d);}
+ for(let k=0;k<count-1;k++)for(let j=0;j<n;j++){
+  if(door(k,j))continue;
+  q(id(0,k,j),id(0,k+1,j),id(0,k+1,j+1),id(0,k,j+1));
+  q(id(1,k,j+1),id(1,k+1,j+1),id(1,k+1,j),id(1,k,j));
+ }
+ for(const k of [0,count-1])for(let j=0;j<n;j++)q(id(0,k,j),id(0,k,j+1),id(1,k,j+1),id(1,k,j));
+ for(const j of [8,16])for(let k=2;k<6;k++)q(id(0,k,j),id(1,k,j),id(1,k+1,j),id(0,k+1,j));
+ for(const k of [2,6])for(let j=8;j<16;j++)q(id(0,k,j),id(0,k,j+1),id(1,k,j+1),id(1,k,j));
+ const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geom.setIndex(normalIdx);geom.computeVertexNormals();
+ const m=put(stove,geom,clay,0,0,0,'Thân lò đất trổ cửa');m.userData.openMouth=true;
+}
+clayBody();
+put(stove,new THREE.CylinderGeometry(.216,.226,.022,30),fireInside,0,.034,0,'Đáy lòng bếp');
+put(stove,new THREE.CylinderGeometry(.188,.195,.013,25),ash,0,.047,-.03,'Tro nguội');
+const gshape=new THREE.Shape();
+gshape.moveTo(-.057,-.036);gshape.lineTo(.052,-.037);gshape.quadraticCurveTo(.066,-.031,.064,-.019);
+gshape.lineTo(.039,.035);gshape.quadraticCurveTo(.036,.044,.026,.046);gshape.lineTo(-.034,.044);
+gshape.quadraticCurveTo(-.048,.042,-.052,.029);gshape.closePath();
+for(const a of [Math.PI/2-.99,Math.PI/2+.99,Math.PI*1.50]){
+ const gg=new THREE.ExtrudeGeometry(gshape,{depth:.039,steps:1,bevelEnabled:true,bevelThickness:.005,bevelSize:.005,bevelSegments:2});
+ gg.rotateX(-Math.PI/2);gg.translate(0,.308,0);
+ const m=put(stove,gg,terracotta,.212*Math.cos(a),0,.212*Math.sin(a),'Chấu kê nồi');
+ m.rotation.y=-a+Math.PI/2;
+}
+let seed=401;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+for(let j=0;j<24;j++){
+ const a=rand()*2*Math.PI,r=.017+rand()*.145;
+ const stone=put(stove,new THREE.DodecahedronGeometry(.011+rand()*.012,0),j%6===0?terracotta:j%2?burn:ash,r*Math.cos(a),.051+rand()*.009,-.034+r*Math.sin(a));
+ stone.scale.y=.42;stone.rotation.y=a;
+}
+
+// Nồi nhôm lùn, đáy hun đen, nắp cong có núm và hai quai.
+const pot=group('Nồi nhôm ám khói',stove.position.x,floorY+potSupportY,stove.position.z);
+const aluminum=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:basic?0:.39,roughness:.67});
+const silver=matte(0x8d9291),knob=matte(0x48433b);
+const alumRGB=new THREE.Color(0xa4a5a0),coalRGB=new THREE.Color(0x403c37);
+const metalTint=(x,y,z)=>{
+ const lower=1-THREE.MathUtils.smoothstep(y,.025,.135);
+ return alumRGB.clone().lerp(coalRGB,lower*(.7+.17*Math.sin(22*Math.atan2(z,x)+121*y))).multiplyScalar(.91+.08*Math.sin(y*376+x*19)+.025*Math.sin(y*910));
+};
+lathe(pot,[[.002,0],[.132,0],[.185,.006],[.207,.021],[.228,.055],[.238,.112],[.239,.182],[.242,.211],[.244,.218],[.237,.229],[.229,.226],[.226,.21],[.225,.13],[.211,.056],[.187,.025],[.002,.025]],aluminum,0,0,0,metalTint);
+lathe(pot,[[.002,.268],[.044,.267],[.093,.261],[.148,.247],[.211,.229],[.241,.224],[.246,.223],[.246,.218],[.239,.216],[.199,.223],[.10,.246],[.002,.252]].reverse(),aluminum,0,0,0,metalTint);
+torus(pot,.235,.004,silver,0,.222,0);
+put(pot,new THREE.CylinderGeometry(.030,.019,.025,basic?12:20),knob,0,.279,0);
+for(const sign of [-1,1]){
+ tube(pot,[[.234,.177,-.055],[.280,.186,-.047],[.303,.199,-.030],[.305,.199,.031],[.275,.186,.052],[.234,.177,.055]].map(([x,y,z])=>V(sign*x,y,z)),.009,silver,basic?14:24);
+ for(const z of [-.049,.049])put(pot,new THREE.SphereGeometry(.012,10,6),silver,sign*.229,.176,z);
+}
+
+// Củi chẻ và vân gỗ ở đầu thớ; mảnh cháy nằm cả trong cửa lò.
+function splitLog(g,x,y,z,angle,len,r,charred=false){
+ const piece=group(charred?'Đầu củi đã cháy':'Củi chẻ',x,y,z,g);piece.rotation.y=angle;
+ const geom=new THREE.CylinderGeometry(r*.84,r,len,basic?6:8,3,false,0,Math.PI*2);
+ geom.rotateX(Math.PI/2);
+ put(piece,geom,charred?[burn,burnEnd,burnEnd]:[bark,woodCut,woodCut]);
+ box(piece,r*.90,.009,len*.95,charred?burn:wood,0,r*.73,0);
+ for(let i=0;i<2;i++){
+  const u=(i-.5)*r*.38;
+  tube(piece,[V(u,.009,len/2+.0005),V(u*.7,-.001,len/2+.0005),V(u*.85,-.011,len/2+.0005)],.0008,charred?burn:wood,6);
+ }
+ return piece;
+}
+const logs=group('Bó củi',.055,floorY,.39);
+for(let j=0;j<9;j++){
+ const row=j<4?0:j<7?1:2,idx=j-(row===0?0:row===1?4:7),count=4-row;
+ splitLog(logs,(idx-(count-1)*.5)*.055,.030+row*.043,(rand()-.5)*.05,.18+(rand()-.5)*.29,.30+rand()*.095,.026+rand()*.006);
+}
+splitLog(stove,-.043,.068,.164,-.24,.334,.023,true);
+splitLog(stove,.044,.064,.171,.17,.298,.018,true);
+
+// Chạn tre hai tầng, nan rời và chén men cũ.
+const rack=group('Chạn tre hai tầng',.48,floorY,-.325);
+for(const x of [-.295,.295])for(const z of [-.157,.157]){
+ pole(rack,[x*1.07,.006,z*1.07],[x,.935,z],.023,bamboo,.023,.020);
+ for(const y of [.098,.370,.680,.884]){
+  const t=(.935-y)/(.935-.006),s=1+.07*t;
+  torus(rack,THREE.MathUtils.lerp(.020,.023,t),.0023,rattan,x*s,y,z*s);
+ }
+}
+for(const h of [.282,.615,.914]){
+ for(const z of [-.151,.151])pole(rack,[-.30,h-.016,z],[.30,h-.016,z],.014,bamboo);
+ for(const x of [-.286,.286])pole(rack,[x,h-.024,-.159],[x,h-.024,.159],.012,bamboo);
+ for(let j=0;j<14;j++){
+  const x=-.278+j*.0427;
+  const m=box(rack,.037,.014,.307,j%3===0?rattan:bamboo,x,h,0);
+  m.name='Nan chạn';
+ }
+}
+for(const x of [-.23,-.14,-.05,.04,.13,.22])pole(rack,[x,.291,-.17],[x,.907,-.17],.007,rattan);
+for(const h of [.42,.56,.745,.87])pole(rack,[-.29,h,-.171],[.29,h,-.171],.007,rattan);
+for(const x of [-.288,.288])pole(rack,[x,.303,-.154],[x,.585,.154],.009,bamboo);
+const enamel=matte(0xe0d8bc),blue=matte(0x596d70),jarMat=matte(0x866044);
+function bowl(g,x,y,z,s=1){
+ const m=lathe(g,[[0,0],[.029,0],[.033,.008],[.043,.013],[.068,.036],[.078,.052],[.077,.056],[.073,.055],[.067,.043],[.045,.023],[.026,.014],[0,.014]],enamel,x,y,z);
+ m.scale.setScalar(s);torus(g,.076*s,.0027*s,blue,x,y+.054*s,z);
+}
+for(let j=0;j<3;j++)bowl(rack,-.125,.622+j*.018,.037,1);
+bowl(rack,.093,.623,.056,.84);
+lathe(rack,[[0,0],[.064,0],[.075,.016],[.086,.064],[.081,.112],[.061,.154],[.039,.163],[.039,.180],[.034,.180],[.034,.164],[0,.151]],jarMat,.178,.289,-.035);
+torus(rack,.036,.004,brass,.178,.472,-.035);
+const ladle=group('Vá múc tre',.295,.828,.148,rack);ladle.rotation.z=-.20;
+pole(ladle,[0,0,0],[0,-.264,.022],.010,wood,.009,.012);
+const scoop=lathe(ladle,[[0,0],[.039,0],[.059,.016],[.071,.038],[.068,.040],[.054,.026],[.036,.018],[0,.014]],woodCut,0,-.283,.024);
+scoop.scale.set(.54,.65,.87);scoop.rotation.x=.97;
+
+// Rổ tre thấp: nan dọc và nan ngang đan luân phiên, không phải mặt trơn.
+const basket=group('Rổ tre đan',.622,floorY,.337);basket.rotation.y=-.21;
+const stakeN=basic?22:32,bandCount=basic?8:12;
+function basketRadius(y){return .106+.084*Math.pow(THREE.MathUtils.clamp(y/.136,0,1),.78);}
+for(let j=0;j<stakeN;j++){
+ const a=j/stakeN*2*Math.PI;
+ const line=Array.from({length:5},(_,k)=>{const y=.009+k*.0318,r=basketRadius(y);return V(r*Math.cos(a),y,r*Math.sin(a));});
+ tube(basket,line,.0037,j%4===0?rattanDark:rattan,basic?6:10);
+}
+for(let k=0;k<bandCount;k++){
+ const y=.012+k*.117/(bandCount-1),rr=basketRadius(y),N=stakeN*2;
+ const line=Array.from({length:N},(_,i)=>{const a=i/N*2*Math.PI,r=rr+.0028*Math.cos(a*stakeN+Math.PI*k);return V(r*Math.cos(a),y,r*Math.sin(a));});
+ tube(basket,line,.0039,k%4===0?rattanDark:rattan,N,true);
+}
+put(basket,new THREE.CylinderGeometry(.104,.104,.011,basic?22:36),rattanDark,0,.008,0);
+for(let j=-6;j<=6;j++){const x=j*.015,L=Math.sqrt(.102*.102-x*x);pole(basket,[x,.016,-L],[x,.016,L],.0035,rattan);}
+torus(basket,.189,.009,rattan,.0,.136,.0);torus(basket,.184,.0045,rattanDark,.0,.124,.0);
+const groundMat = new THREE.MeshStandardMaterial({color:'#b1a18a', roughness:.98});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
+floor.rotation.x = -Math.PI/2; floor.position.y = .012; floor.receiveShadow = true;
+
+if(!basic)scene.add(floor);
+const softShadows=[];
+if(basic){
+ // Contact shading for the lightweight viewer, where there are no shadow maps.
+ const mark=(x,z,w,d)=>{
+  for(let i=0;i<3;i++){
+   const material=new THREE.MeshBasicMaterial({color:0x74634f,transparent:true,opacity:.058,depthWrite:false});
+   const m=new THREE.Mesh(new THREE.CircleGeometry(1,30),material);
+   m.scale.set(w*(1-i*.15),d*(1-i*.15),1);m.rotation.x=-Math.PI/2;
+   m.position.set(x,floorY-.002+i*.0002,z);scene.add(m);softShadows.push(material);
+  }
+ };
+ mark(-.51,.185,.306,.303);mark(.055,.390,.153,.198);mark(.622,.337,.120,.110);
+ for(const x of [-.295,.295])for(const z of [-.157,.157])mark(.48+1.07*x,-.325+1.07*z,.037,.040);
+}
+const warm = new THREE.PointLight('#ffbc74', basic?1.1:3.2, 4, 2);
+warm.position.set(1.6,1.1,1.65); scene.add(warm);
+const controls = new OrbitControls(cam,renderer.domElement);
+controls.enableDamping = true; controls.enablePan = false; controls.minZoom = .65; controls.maxZoom = 5;
+controls.maxPolarAngle = Math.PI*.49; controls.autoRotateSpeed = 1.05;
+const buttons = [...document.querySelectorAll('[data-k]')];
+const lightButton = document.getElementById('lights'), spinButton = document.getElementById('spin');
+// Giữ cả cụm bếp trong khung ở mọi preset, kể cả màn hình hẹp.
+kitchen.updateMatrixWorld(true);
+const kitchenBounds=new THREE.Box3().setFromObject(kitchen,true);
+const kitchenCenter=kitchenBounds.getCenter(new THREE.Vector3());
+const outline=new Set(), vertex=new THREE.Vector3();
+kitchen.traverse(mesh=>{
+ if(!mesh.isMesh)return;
+ const p=mesh.geometry.getAttribute('position');
+ for(let i=0;i<p.count;i++){
+  vertex.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld).sub(kitchenCenter);
+  outline.add([vertex.x,vertex.y,vertex.z].map(n=>n.toFixed(5)).join(','));
+ }
+});
+const kitchenPoints=Array.from(outline,s=>new THREE.Vector3(...s.split(',').map(Number)));
+const views={
+ all:{direction:[2.15,1.85,5.4],text:'Góc 3/4 · Bếp đất, nồi nhôm, bó củi, chạn và rổ tre'},
+ front:{direction:[0,.66,5],text:'Chính diện · Cửa lò và chạn tre hai tầng'},
+ side:{direction:[-5,.89,2],text:'Nhìn ngang · Thân lò đất và mối ghép chạn'},
+ top:{direction:[0,5,.55],text:'Nhìn từ trên · Bố cục gian bếp'}
+};
+const frameRight=new THREE.Vector3(),frameUp=new THREE.Vector3(),frameOut=new THREE.Vector3();
+function outlineForCamera(){
+ frameOut.copy(cam.position).sub(controls.target).normalize();
+ frameRight.crossVectors(cam.up,frameOut).normalize();
+ frameUp.crossVectors(frameOut,frameRight).normalize();
+ let left=Infinity,right=-Infinity,low=Infinity,high=-Infinity;
+ for(const p of kitchenPoints){
+  const x=frameRight.dot(p),y=frameUp.dot(p);
+  if(x<left)left=x;if(x>right)right=x;if(y<low)low=y;if(y>high)high=y;
+ }
+ return {width:right-left,height:high-low,x:(left+right)/2,y:(low+high)/2};
+}
+let current='all',night=false,dirty=true;
+let potLifted=false;
+function status(){state.textContent=views[current].text+(potLifted?' · Đang xem ba chấu bếp':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
+function choose(key){current=Object.hasOwn(views,key)?key:'all';frame(current);size();}
+function lighting() {
+ document.documentElement.dataset.light = night?'dem':'ngay';
+ scene.background = new THREE.Color(night?'#192336':'#ece7db');
+ groundMat.color.set(night?'#494353':'#b1a18a');
+ sky.color.set(night?'#9ab0da':'#fff6e1'); sky.groundColor.set(night?'#414a57':'#888672'); sky.intensity = night?.64:1.13;
+ sun.color.set(night?'#acc7ff':'#fff0dc'); sun.intensity = basic?(night?.62:1.28):(night?.89:2.64); sun.position.set(night?2.8:-3.2,4,night?-3.1:3.2);
+ bounce.intensity = night?.24:.29; warm.visible = night;
+ if(basic){ambient.color.setRGB(night?.19:.43,night?.21:.40,night?.29:.35);for(const m of softShadows)m.color.set(night?0x050b15:0x74634f);}
+ if(!basic)renderer.toneMappingExposure = night?1.13:1.02;
+ lightButton.textContent = night?'Ban ngày':'Ban đêm';
+ lightButton.setAttribute('aria-pressed',String(night));
+ status(); if(!basic)renderer.shadowMap.needsUpdate = true; dirty = true;
+}
+function setSpin(spin) {
+ controls.autoRotate=spin;
+ spinButton.setAttribute('aria-pressed',String(spin));
+ spinButton.textContent=spin?'Dừng xoay':'Tự xoay';
+ dirty=true;
+}
+function frame(key, reset=true) {
+ current=key;const view=views[key],w=stage.clientWidth,h=stage.clientHeight;
+ if(!w||!h)return;
+ const top=Math.min(h*.48,document.querySelector('header').getBoundingClientRect().bottom+18);
+ const edge=document.querySelector('footer').getBoundingClientRect().top-16;
+ const bottom=Math.min(h,Math.max(top+Math.min(h*.22,126),edge));
+ const usableHeight=Math.max(h*.22,bottom-top),usableWidth=w-Math.min(96,w*.14);
+ if(reset){
+  setSpin(false);cam.zoom=1;
+  if(view.aim)controls.target.set(...view.aim);else controls.target.copy(kitchenCenter);
+  cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  // Discard OrbitControls damping left over from the previous view.
+  const damping=controls.enableDamping;controls.enableDamping=false;
+  controls.update();controls.enableDamping=damping;
+  cam.position.copy(controls.target).add(new THREE.Vector3(...view.direction));
+  cam.lookAt(controls.target);
+ }
+ const box=outlineForCamera();
+ const scale=Math.max(box.height*h/usableHeight,box.width*h/usableWidth)*1.13;
+ const cy=box.y+((top+bottom)/2-h/2)*scale/h,cx=box.x;
+ cam.left=cx-scale*w/h/2;cam.right=cx+scale*w/h/2;
+ cam.top=cy+scale/2;cam.bottom=cy-scale/2;
+ cam.updateProjectionMatrix();
+ controls.update();dirty=true;status();
+ buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===key)));
+}
+function size(){
+ renderer.setSize(stage.clientWidth,stage.clientHeight,false);
+ frame(current,false);
+}
+buttons.forEach(b=>{b.disabled=false;b.onclick=()=>choose(b.dataset.k);});
+lightButton.disabled=spinButton.disabled=false;
+const lift=document.getElementById('lift-pot');lift.disabled=false;
+lift.onclick=()=>{
+ potLifted=!potLifted;pot.visible=!potLifted;
+ lift.textContent=potLifted?'Đặt nồi lại':'Nhấc nồi';lift.setAttribute('aria-pressed',String(potLifted));
+ if(!basic)renderer.shadowMap.needsUpdate=true;status();dirty=true;
+};
+lightButton.onclick=()=>{night=!night;lighting();};
+spinButton.onclick=()=>setSpin(!controls.autoRotate);
+controls.addEventListener('change',()=>{dirty=true;});
+controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
+lighting();
+const incomingView=new URLSearchParams(location.search).get('goc');
+choose(({chinh:'front',ngang:'side',tren:'top'})[incomingView]||'all');
+addEventListener('resize',size);
+if(document.fonts)document.fonts.ready.then(size);
+function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
+if(basic){
+ const tick=()=>{requestAnimationFrame(tick);draw();};tick();
+}else{
+ renderer.domElement.addEventListener('webglcontextlost',()=>{
+  if(document.hidden)return;
+  const url=new URL(location.href);url.searchParams.set('che-do','nhe');location.replace(url);
+ },{once:true});
+ renderer.setAnimationLoop(draw);
+}
+state.dataset.ready='true';
+} catch (error) {
+ console.error(error);
+ state.textContent='Không mở được mô hình 3D. Hãy kiểm tra kết nối hoặc mở bằng trình duyệt hỗ trợ WebGL.';
+ document.querySelector('#retry').hidden=false;
+}
+</script>
+</body></html>
