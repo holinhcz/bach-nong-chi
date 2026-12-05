@@ -8,11 +8,12 @@ export const MODELS={
  'dao-bep':{name:'Dao bếp cán gỗ',note:'Dao bếp kiểu gia dụng, cán gỗ có đinh tán.',mod:'prep',angle:[2.45,5.5,6.0]},
  'lu-nuoc':{name:'Lu nước',note:'Lu gốm miệng dày, lòng rỗng, thân phình.',mod:'waterware',angle:[2.8,3.7,6.1]},
  'gao-dua':{name:'Gáo dừa',note:'Gáo từ nửa gáo dừa, có cán tre và mối buộc.',mod:'waterware',angle:[2.0,5.4,6.5]},
+ 'kieng-noi-dat':{name:'Kiềng kê nồi đất',note:'Ba chân đặt lên chấu bếp, có vòng đỡ đáy nồi nhỏ.',mod:'stand',angle:[2.45,5.55,5.6]},
  'noi-dat':{name:'Nồi đất kho cá',note:'Thân gốm ám khói, hai tai đất và nắp rời.',mod:'claypot',angle:[3.1,3.8,6.2]},
  'tu-bep-go':{name:'Tủ bếp gỗ',note:'Bốn cánh có bản lề, hai cánh trên ghép nan thoáng.',mod:'cupboard',angle:[3.5,2.55,6.9]}
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs')};
+ const folder={tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs')};
  return (await folder[m.mod]()).build(T,id,options);
 }

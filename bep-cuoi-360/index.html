@@ -43,6 +43,7 @@ footer nav{margin-top:5px}footer nav[aria-label="Chọn món"] button{font-weigh
 <button type="button" data-k="front" disabled>Chính diện</button>
 <button type="button" data-k="side" disabled>Góc ngang</button>
 <button type="button" data-k="top" disabled>Từ trên</button>
+<button type="button" id="try-clay" aria-pressed="false" hidden>Thử nồi đất</button>
 <button type="button" id="lift-pot" aria-pressed="false" disabled>Nhấc nồi</button>
 <button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
 <button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
@@ -460,24 +461,25 @@ function outlineForCamera(){
  return {width:right-left,height:high-low,x:(left+right)/2,y:(low+high)/2};
 }
 let current='all',night=false,dirty=true;
-let potLifted=false;
-function status(){state.textContent=(part==='all'?views[current].text:named[part])+(part==='all'&&potLifted?' · Đang xem ba chấu bếp':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
+let potLifted=false,swapActive=false,clayLifted=false,swapGroup=null,clayPot=null,swapLoading=false;
+function status(){state.textContent=(part==='all'?(swapActive?(clayLifted?'Kiềng rời · Ba chân tì trên ba chấu':'Nồi đất · Vòng kiềng đỡ đúng vành chân nồi'):views[current].text):named[part])+(part==='all'&&!swapActive&&potLifted?' · Đang xem ba chấu bếp':'')+(night?' · Ánh đèn vàng':'')+(basic?' · Chế độ nhẹ':'');}
 function choose(key){current=Object.hasOwn(views,key)?key:'all';frame(current);size();}
 const presetKey={all:'',front:'chinh',side:'ngang',top:'tren'};
 function saveView(){
  const url=new URL(location.href);
  if(part==='all')url.searchParams.delete('mon');else url.searchParams.set('mon',part);
  if(current==='all')url.searchParams.delete('goc');else url.searchParams.set('goc',presetKey[current]);
+ if(part==='all'&&swapActive)url.searchParams.set('thu','noi-dat');else url.searchParams.delete('thu');
  history.replaceState(history.state,'',url);
 }
 function selectPart(key,angle='all'){
  part=Object.hasOwn(parts,key)?key:'all';
- for(const obj of kitchen.children)obj.visible=part==='all'?(obj!==pot||!potLifted):obj===groups[part];
+ for(const obj of kitchen.children)obj.visible=part==='all'?(obj===pot?(!potLifted&&!swapActive):obj===swapGroup?swapActive:true):obj===groups[part];
  floor.visible=part==='all';
  for(const shadow of shadowMeshes)shadow.visible=part==='all';
  document.querySelector('h1').textContent=partNames[part];
  partButtons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.part===part)));
- lift.hidden=part!=='all';
+ lift.hidden=part!=='all';switchClay.hidden=part!=='all';refreshLift();
  if(!basic)renderer.shadowMap.needsUpdate=true;
  choose(angle);
 }
@@ -533,11 +535,43 @@ function size(){
 buttons.forEach(b=>{b.disabled=false;b.onclick=()=>{choose(b.dataset.k);saveView();};});
 partButtons.forEach(b=>{b.disabled=false;b.onclick=()=>{selectPart(b.dataset.part);saveView();};});
 lightButton.disabled=spinButton.disabled=false;
-const lift=document.getElementById('lift-pot');lift.disabled=false;
+const lift=document.getElementById('lift-pot'),switchClay=document.getElementById('try-clay');lift.disabled=false;
+function refreshLift(){
+ const lifted=swapActive?clayLifted:potLifted;
+ lift.textContent=swapActive?(lifted?'Đặt nồi đất lại':'Nhấc nồi đất'):(lifted?'Đặt nồi lại':'Nhấc nồi');
+ lift.setAttribute('aria-pressed',String(lifted));
+ switchClay.textContent=swapActive?'Về nồi nhôm':'Thử nồi đất';
+ switchClay.setAttribute('aria-pressed',String(swapActive));
+}
+async function setClay(on){
+ if(swapLoading||part!=='all')return;
+ if(on&&!swapGroup){
+  swapLoading=true;switchClay.disabled=true;switchClay.textContent='Đang mở nồi đất…';
+  try{
+   const {makeModel}=await import('../do-bep-rieng-360/models.mjs');
+   const [stand,clay]=await Promise.all([makeModel(THREE,'kieng-noi-dat',{basic}),makeModel(THREE,'noi-dat',{basic})]);
+   const tmp=new THREE.Group();tmp.name='Thử nồi đất trên kiềng';
+   tmp.position.set(stove.position.x,stove.position.y+potSupportY+.008,stove.position.z);
+   stand.position.y=-new THREE.Box3().setFromObject(stand,true).min.y;
+   clay.position.y=stand.position.y+stand.userData.ringTop-new THREE.Box3().setFromObject(clay,true).min.y;
+   tmp.add(stand,clay);tmp.visible=false;kitchen.add(tmp);
+   swapGroup=tmp;clayPot=clay;
+  }catch(err){
+   console.error(err);state.textContent='Chưa mở được nồi đất. Bấm Thử nồi đất để thử lại.';return;
+  }finally{
+   swapLoading=false;switchClay.disabled=false;refreshLift();
+  }
+ }
+ if(part!=='all')return;
+ swapActive=on;clayLifted=false;if(clayPot)clayPot.visible=true;
+ selectPart('all',current);saveView();
+}
+switchClay.onclick=()=>setClay(!swapActive);
 lift.onclick=()=>{
  if(part!=='all')return;
- potLifted=!potLifted;pot.visible=!potLifted;
- lift.textContent=potLifted?'Đặt nồi lại':'Nhấc nồi';lift.setAttribute('aria-pressed',String(potLifted));
+ if(swapActive&&clayPot){clayLifted=!clayLifted;clayPot.visible=!clayLifted;}
+ else{potLifted=!potLifted;pot.visible=!potLifted;}
+ refreshLift();
  if(!basic)renderer.shadowMap.needsUpdate=true;status();dirty=true;
 };
 lightButton.onclick=()=>{night=!night;lighting();};
@@ -547,6 +581,7 @@ controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
 lighting();
 const incoming=new URLSearchParams(location.search);
 selectPart(incoming.get('mon'),({chinh:'front',ngang:'side',tren:'top'})[incoming.get('goc')]||'all');
+if(incoming.get('thu')==='noi-dat'&&part==='all')await setClay(true);
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
 function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}

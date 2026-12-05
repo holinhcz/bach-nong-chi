@@ -20,7 +20,7 @@ export function build(THREE,id,{basic=false}={}){
  if(id==='thot-go'){
   group.name='Thớt gỗ tròn nguyên tấm';
   group.userData.dimensions='Ø 33 × 4,8 cm';
-  const endLight=color(0xc79b62), endMid=color(0xa87543), stain=color(0x8e663f);
+  const endLight=color(0xc69e72), endMid=color(0xa4764e), stain=color(0x88613f), endPatina=color(0x815f45);
   const sideLight=color(0x9d6e40),sideDark=color(0x6d472c);
   const wood=material('Mặt gỗ thớ ngang và sườn nâu',{roughness:.79,vertexColors:true,color:0xffffff});
   const n=basic?48:80, r=.164;
@@ -31,9 +31,12 @@ export function build(THREE,id,{basic=false}={}){
    const ringPhase=455*rr+2.1*Math.sin(rr*51+dx*8)+.54*Math.cos(z*33+rr*43)+.47*Math.sin(dx*77+z*51);
    const early=.5+.5*Math.cos(ringPhase),late=Math.pow(early,4.3);
    const m=.29+.16*Math.sin(dx*46+rr*33)+.13*Math.cos(z*53+dx*22);
-   const used=Math.exp(-105*((x-.028)*(x-.028)+(z+.022)*(z+.022)));
+   const u=(x-.019)/.088,v=(z+.015)/.081;
+   const used=Math.exp(-1.16*(u*u+v*v+.16*u*v));
+   const patch=.83+.12*Math.sin(x*61+z*37)+.048*Math.cos(x*131-z*89);
    const c=endLight.clone().lerp(endMid,Math.min(.74,.09+.25*late+.36*m+.25*edge));
-   c.lerp(stain,.08*used+.075*Math.pow(Math.max(0,Math.cos(x*91-z*140)),3));
+   c.lerp(endPatina,.29*used*patch);
+   c.lerp(stain,.058*Math.pow(Math.max(0,Math.cos(x*91-z*140)),3));
    return c.multiplyScalar(.97+.043*Math.sin(rr*133+x*153)+.027*Math.cos(z*273+dx*97));
   };
   const bodyP=[],bodyC=[],bodyF=[];
@@ -105,10 +108,10 @@ export function build(THREE,id,{basic=false}={}){
    bevelSize:.00091,bevelThickness:.00062,curveSegments:basic?7:16});
   geo.rotateX(Math.PI/2);geo.translate(0,.0115,0);geo.deleteAttribute('uv');
   const bPos=geo.getAttribute('position'),bCol=[];
-  const bright=color(0xb7bfbc), shadow=color(0x88918f), polished=color(0xdce1dc);
+  const bright=color(basic?0xa3aaac:0xb2b9ba), shadow=color(basic?0x6e777c:0x7a8589), polished=color(0xcbd2d3);
   for(let i=0;i<bPos.count;i++){
    const x=bPos.getX(i),y=bPos.getY(i),z=bPos.getZ(i);
-   const marks=.485+.17*Math.sin(z*623+x*12)+.069*Math.sin(x*71+z*1729)+.09*Math.cos(z*321-x*89);
+   const marks=.485+.15*Math.sin(z*623+x*12)+.063*Math.sin(x*71+z*1729)+.09*Math.cos(z*321-x*89);
    const c=shadow.clone().lerp(bright,Math.min(1,Math.max(0,marks)));
    c.lerp(polished,.38*THREE.MathUtils.smoothstep(z,.017,.029)+.10*Math.pow(Math.max(0,Math.sin(x*66)),4));
    if(y<.010)c.multiplyScalar(.89);
