@@ -14,7 +14,9 @@
 #state{max-width:56ch;min-height:2.5em}
 footer{padding-bottom:env(safe-area-inset-bottom)}
 @media(max-width:570px){h1{font-size:clamp(34px,10vw,48px)}footer{bottom:12px;gap:6px} nav>*{min-height:40px}}
-</style>
+:root[data-rieng="1"] [data-k]{display:none!important}
+#reset-angle{display:none}:root[data-rieng="1"] #reset-angle{display:inline-flex}
+</style><script>{const q=new URLSearchParams(location.search);if(q.get('rieng')==='1'&&(['rao','bau','nia','choi'].includes(q.get('goc'))))document.documentElement.dataset.rieng='1';}</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
 <main id="stage" aria-label="Sân quê 3D có thể xoay"></main>
@@ -26,6 +28,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 <button type="button" data-k="bau" disabled>Giàn bầu</button>
 <button type="button" data-k="nia" disabled>Nia lúa</button>
 <button type="button" data-k="choi" disabled>Chổi đót</button>
+<button type="button" id="reset-angle" disabled>Góc ban đầu</button>
 <button type="button" id="lights" aria-pressed="false" disabled>Ban đêm</button>
 <button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
 <button type="button" id="retry" hidden>Tải lại</button>
@@ -467,6 +470,14 @@ controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
 lighting();
 const incomingView=new URLSearchParams(location.search).get('goc');
 choose(incomingView||'all'); size();
+const resetAngle=document.getElementById('reset-angle');
+if(document.documentElement.dataset.rieng==='1'){
+ const labels={rao:'Hàng rào tre',bau:'Giàn bầu',nia:'Nia phơi lúa',choi:'Chổi đót'};
+ document.querySelector('h1').textContent=labels[current];
+ document.title=labels[current]+' 3D · Nông Bách Chí';
+ resetAngle.disabled=false;resetAngle.onclick=()=>choose(current);
+}
+
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
 function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
