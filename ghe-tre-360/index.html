@@ -2,7 +2,7 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ghế tre 3D · Nông Bách Chí</title>
 <style>
-:root{font:16px system-ui,sans-serif;color:#253420;background:#e9ede0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(16px,4vw,54px);right:clamp(16px,4vw,54px);pointer-events:none}header{top:clamp(14px,3vh,40px)}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-end;gap:8px}.kicker{font-size:10px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#465f3d}h1{font-family:Georgia,serif;font-size:clamp(37px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;margin:.15em 0}p{margin:0;font-size:13px;color:#50634a}footer p{padding-bottom:4px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:650 12px system-ui;color:#293e25;border:1px solid #b9c5ad;border-radius:18px;background:#f6f7ee;min-height:38px;padding:7px 12px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{color:white;background:#4a653c;border-color:#4a653c}button:disabled{opacity:.45}*:focus-visible{outline:2px solid #55763e;outline-offset:2px}@media(max-width:570px){header{top:16px}nav>*{min-height:39px;padding:7px 10px}p{font-size:12px}}
+:root{font:16px system-ui,sans-serif;color:#253420;background:#e9ede0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,main>canvas,main>svg{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(16px,4vw,54px);right:clamp(16px,4vw,54px);pointer-events:none}header{top:clamp(14px,3vh,40px)}footer{bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;flex-wrap:wrap;align-items:flex-end;gap:8px}.kicker{font-size:10px;font-weight:800;letter-spacing:.20em;text-transform:uppercase;color:#465f3d}h1{font-family:Georgia,serif;font-size:clamp(37px,6vw,76px);font-weight:500;letter-spacing:-.06em;line-height:1.02;margin:.15em 0}p{margin:0;font-size:13px;color:#50634a}footer p{padding-bottom:4px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:650 12px system-ui;color:#293e25;border:1px solid #b9c5ad;border-radius:18px;background:#f6f7ee;min-height:38px;padding:7px 12px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{color:white;background:#4a653c;border-color:#4a653c}button:disabled{opacity:.45}*:focus-visible{outline:2px solid #55763e;outline-offset:2px}@media(max-width:570px){header{top:16px}nav>*{min-height:39px;padding:7px 10px}p{font-size:12px}}
 
 :root[data-light=dem]{background:#192336;color:#ede4d2}
 :root[data-light=dem] .kicker,:root[data-light=dem] p{color:#d1c8b3}
@@ -38,13 +38,23 @@ const [THREE, {OrbitControls}] = await Promise.all([
 ]);
 const scene = new THREE.Scene();
 const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 50);
-const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.shadowMap.autoUpdate = false;
+let renderer, basic=false;
+if(new URLSearchParams(location.search).get('che-do')!=='nhe'){
+ try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}
+ catch(error){console.info('WebGL unavailable; using the lightweight viewer.');}
+}
+if(!renderer){
+ const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');
+ renderer=new SVGRenderer();renderer.setPrecision(1);basic=true;
+}else{
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+ renderer.outputColorSpace=THREE.SRGBColorSpace;
+ renderer.toneMapping=THREE.ACESFilmicToneMapping;
+ renderer.shadowMap.enabled=true;
+ renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+}
+stage.dataset.renderer=basic?'svg':'webgl';
 stage.append(renderer.domElement);
 const sky = new THREE.HemisphereLight('#fff6e1','#888672',1.13);
 const sun = new THREE.DirectionalLight('#fff0dc',2.64);
@@ -58,24 +68,34 @@ sun.shadow.bias=-.0002;
 sun.target.position.set(0,.55,0);
 scene.add(sky, sun, sun.target, bounce);
 function bambooTexture(){
- const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');
- const g=x.createLinearGradient(0,0,0,128);g.addColorStop(0,'#d8b66e');g.addColorStop(.25,'#b98b43');g.addColorStop(.52,'#e3c783');g.addColorStop(.78,'#bc914d');g.addColorStop(1,'#8f6735');x.fillStyle=g;x.fillRect(0,0,512,128);
- for(let i=0;i<180;i++){const xx=Math.random()*512,yy=Math.random()*128;x.strokeStyle=i%3?'rgba(80,48,17,.12)':'rgba(255,239,180,.22)';x.lineWidth=Math.random()*1.5+.3;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(Math.random()*18+2),yy+(Math.random()*3-1.5));x.stroke()}
+ const c=document.createElement('canvas');c.width=128;c.height=512;const x=c.getContext('2d');
+ let seed=2689;const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+ const g=x.createLinearGradient(0,0,c.width,0);
+ g.addColorStop(0,'#b89259');g.addColorStop(.27,'#d3b37b');g.addColorStop(.62,'#c8a269');g.addColorStop(1,'#b89259');
+ x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+ for(let i=0;i<250;i++){
+  const xx=rand()*c.width,yy=rand()*c.height;
+  x.strokeStyle=i%3?'rgba(88,63,34,.11)':'rgba(250,226,172,.15)';
+  x.lineWidth=.35+rand()*.95;x.beginPath();x.moveTo(xx,yy);x.lineTo(xx+(rand()-.5)*.7,yy+13+rand()*62);x.stroke();
+ }
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,1);return t;
 }
-const tex=bambooTexture();
-const bamboo=new THREE.MeshStandardMaterial({map:tex,color:0xffffff,roughness:.48,metalness:0});
+const bamboo=new THREE.MeshStandardMaterial({map:basic?null:bambooTexture(),color:basic?0xc9a572:0xffffff,roughness:.72,metalness:0});
 const cut=new THREE.MeshStandardMaterial({color:0xb98a47,roughness:.75});
 const dark=new THREE.MeshStandardMaterial({color:0x76502a,roughness:.8});
 const jointMat=new THREE.MeshStandardMaterial({color:0x96703d,roughness:.9});
 const chair=new THREE.Group();scene.add(chair);
 function rod(a,b,r,mat=bamboo,radial=16){
  const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A),len=d.length();
- const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r,len,radial,1,false),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;chair.add(m);return {mesh:m,A,B,r};
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r*.94,r,len,basic?Math.min(radial,8):radial,1,false),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());m.castShadow=true;m.receiveShadow=true;chair.add(m);return {mesh:m,A,B,r};
 }
-function nodeOnRod(info,t,rScale=1.08){
- const p=info.A.clone().lerp(info.B,t);const tor=new THREE.Mesh(new THREE.TorusGeometry(info.r*rScale,.009,6,18),jointMat);
- tor.position.copy(p);tor.quaternion.copy(info.mesh.quaternion);tor.castShadow=true;chair.add(tor);
+const ringAxis=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-Math.PI/2);
+function nodeOnRod(info,t){
+ const p=info.A.clone().lerp(info.B,t);
+ const radius=info.r*(1-.06*t)+.001;
+ const tor=new THREE.Mesh(new THREE.TorusGeometry(radius,.004,basic?4:6,basic?8:16),jointMat);
+ tor.position.copy(p);tor.quaternion.copy(info.mesh.quaternion).multiply(ringAxis);
+ tor.castShadow=true;chair.add(tor);
 }
 function bambooRod(a,b,r,withNodes=true){
  const q=rod(a,b,r);if(withNodes){nodeOnRod(q,.16);nodeOnRod(q,.84)}return q;
@@ -117,7 +137,9 @@ bambooRod([.28,.30,-.19],[-.28,.67,-.29],.022);
 // vòng đốt tre nhỏ trên các thanh tựa
 const groundMat = new THREE.MeshStandardMaterial({color:'#aaa893', roughness:.98});
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(160,160), groundMat);
-floor.rotation.x = -Math.PI/2; floor.position.y = .012; floor.receiveShadow = true; scene.add(floor);
+floor.rotation.x = -Math.PI/2; floor.position.y = .012; floor.receiveShadow = true;
+chair.position.y = floor.position.y-.035;
+if(!basic)scene.add(floor);
 const warm = new THREE.PointLight('#ffbc74', 3.2, 4, 2);
 warm.position.set(1.6,1.1,1.65); scene.add(warm);
 const controls = new OrbitControls(cam,renderer.domElement);
@@ -133,7 +155,7 @@ const views = {
 };
 let current='all', night=false, dirty=true;
 function status() {
- state.textContent = views[current].text + (night ? ' · Ánh đèn vàng' : '');
+ state.textContent = views[current].text + (night ? ' · Ánh đèn vàng' : '') + (basic ? ' · Chế độ nhẹ' : '');
 }
 function lighting() {
  document.documentElement.dataset.light = night?'dem':'ngay';
@@ -142,10 +164,10 @@ function lighting() {
  sky.color.set(night?'#9ab0da':'#fff6e1'); sky.groundColor.set(night?'#414a57':'#888672'); sky.intensity = night?.64:1.13;
  sun.color.set(night?'#acc7ff':'#fff0dc'); sun.intensity = night?.89:2.64; sun.position.set(night?2.8:-3.2,4,night?-3.1:3.2);
  bounce.intensity = night?.24:.29; warm.visible = night;
- renderer.toneMappingExposure = night?1.13:1.02;
+ if(!basic)renderer.toneMappingExposure = night?1.13:1.02;
  lightButton.textContent = night?'Ban ngày':'Ban đêm';
  lightButton.setAttribute('aria-pressed',String(night));
- status(); renderer.shadowMap.needsUpdate = true; dirty = true;
+ status(); if(!basic)renderer.shadowMap.needsUpdate = true; dirty = true;
 }
 function setSpin(spin) {
  controls.autoRotate=spin;
@@ -182,11 +204,16 @@ controls.addEventListener('start',()=>{if(controls.autoRotate)setSpin(false);});
 lighting(); frame('all'); size();
 addEventListener('resize',size);
 if(document.fonts)document.fonts.ready.then(size);
-renderer.domElement.addEventListener('webglcontextlost',()=>{
- state.textContent='Chế độ 3D bị ngắt. Bạn có thể tải lại trang.';
- document.querySelector('#retry').hidden=false;
-});
-renderer.setAnimationLoop(()=>{controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}});
+function draw(){controls.update();if(dirty){renderer.render(scene,cam);dirty=false;}}
+if(basic){
+ const tick=()=>{requestAnimationFrame(tick);draw();};tick();
+}else{
+ renderer.domElement.addEventListener('webglcontextlost',()=>{
+  if(document.hidden)return;
+  const url=new URL(location.href);url.searchParams.set('che-do','nhe');location.replace(url);
+ },{once:true});
+ renderer.setAnimationLoop(draw);
+}
 state.dataset.ready='true';
 } catch (error) {
  console.error(error);
