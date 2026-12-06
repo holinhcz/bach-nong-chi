@@ -1,14 +1,14 @@
-// Máy tuốt lúa đạp chân. Metres, Y up; operator and collection tray face +Z.
+// Máy tuốt lúa đạp chân. Metres, Y up; operator and hold-on opening faces +Z; grain falls through the open frame.
 export function build(T,id,{basic=false}={}) {
   const root=new T.Group();root.name=id||'may-tuot-lua-dap-chan';root.userData.applyRiceFinish=true;
   const mats={};
   const palette={
-    enamel:[0x51716a,.81,.08,'paint'], edge:[0x3e5450,.75,.13,'paint'], wear:[0x7b8175,.78,.13,'metal'],
-    steel:[0x727772,.67,.31,'metal'], bright:[0xb0aba0,.55,.40,'metal'],
+    enamel:[0x547b77,.63,.12,'paint'], edge:[0x405b57,.72,.15,'paint'], wear:[0x7b8175,.78,.13,'metal'],
+    steel:[0x81817a,.62,.35,'metal'], bright:[0xc1bdb0,.46,.35,'metal'],
     cast:[0x494c47,.67,.30,'metal'], grease:[0x3c4038,.68,.16,'metal'],
-    blue:[0x5d7972,.80,.09,'paint'], under:[0x7c8475,.86,.10,'metal'],
-    blackOxide:[0x6b6253,.87,.11,'metal'], liveEdge:[0x7d8b7d,.82,.12,'metal'], woodA:[0xa78357,.88,0,'wood'], woodB:[0x9d7851,.89,0,'wood'], woodC:[0xb28e65,.87,0,'wood'],
-    woodDark:[0x87684c,.91,0,'wood'], rubber:[0x4d4640,.89,0,'rubber'], grain:[0xc5a96b,.95,0,'straw']
+    blue:[0x628782,.56,.13,'paint'], under:[0x8c8a81,.61,.25,'metal'],
+    blackOxide:[0x6b6253,.87,.11,'metal'], liveEdge:[0x7d8b7d,.82,.12,'metal'], woodA:[0x866a4e,.84,0,'wood'], woodB:[0x816649,.90,0,'wood'], woodC:[0x907253,.86,0,'wood'],
+    woodDark:[0x686052,.89,0,'wood'], rubber:[0x4d4640,.89,0,'rubber'], grain:[0xc5a96b,.95,0,'straw']
   };
   // Mild material texture, browser/GLB-friendly pixels; use U along long timber grain.
   const maps={};
@@ -246,47 +246,47 @@ export function build(T,id,{basic=false}={}) {
   }
   bar('Tay quay lệch tâm cố định',[.651,.474,-.065],[.650,.557,.013],.030,.032,'cast');
   rod('Chốt lệch tâm đẩy thanh truyền',[.626,.557,.013],[.692,.557,.013],.016,'steel',16);
-  // Fixed belt cover outside the pulley planes, with a short service slot.
-  const gdY=high[1]-low[1],gdZ=high[2]-low[2],gdL=Math.hypot(gdY,gdZ),bR=.211,bS=.101;
-  const guardA=Math.acos((bR-bS)/gdL),guardP=[];
-  const closeGuard=new T.Shape();
-  for(const [pt,rr,a,b] of [[low,bR,guardA,2*PI-guardA],[high,bS,-guardA,guardA]])for(let j=0;j<=23;j++){
-    const t=a+(b-a)*j/23,c=Math.cos(t),n=Math.sin(t);
-    const y=pt[1]+(gdY*c-gdZ*n)*rr/gdL,z=pt[2]+(gdZ*c+gdY*n)*rr/gdL;
-    if(guardP.length)closeGuard.lineTo(-z,y);else closeGuard.moveTo(-z,y);
-    guardP.push([.592,y,z]);
+  // One removable sheet casing over both pulley and flywheel. The open lower lip
+  // is behind the visible lower linkage; nothing crosses the swept drive plane.
+  const profile=[[-.263,.242],[-.312,.283],[-.329,.435],[-.317,.596],[-.235,.792],
+    [-.177,.869],[-.100,.909],[.016,.902],[.066,.852],[.144,.614],[.182,.498],
+    [.170,.345],[.125,.255],[.087,.242]];
+  const driveFace=new T.Shape();
+  for(let i=0;i<profile.length;i++){
+    const [z,y]=profile[i];
+    if(i===0)driveFace.moveTo(-z,y);else driveFace.lineTo(-z,y);
   }
-  closeGuard.closePath();
-  const slot=new T.Path();
-  slot.moveTo(.064,.662);slot.quadraticCurveTo(.112,.726,.109,.754);
-  slot.quadraticCurveTo(.103,.770,.085,.755);slot.lineTo(.050,.698);
-  slot.quadraticCurveTo(.034,.672,.064,.662);slot.closePath();
-  closeGuard.holes.push(slot);
-  const shroud=mesh('Nắp vành cong che dây, khe quan sát',new T.ExtrudeGeometry(closeGuard,{depth:.008,bevelEnabled:false,curveSegments:6}),'blue',[.581,0,0]);
-  shroud.rotation.y=PI/2;
-  guardP.push(guardP[0]);
-  tubeBatch('Gờ cuốn quanh nắp bảo vệ',[guardP],.0058,'enamel',6);
-  for(const [y,z,bY,bZ] of [[.827,-.157,.780,-.185],[.458,-.258,.462,-.201],[.454,.130,.474,.077]]){
-    bar('Tai gập bắt nắp vào xà',[.480,bY,bZ],[.48,y,z],.026,.031,'edge');
-    rod('Trụ ren cách nắp với curoa',[.476,y,z],[.596,y,z],.010,'steel',10);
-    bolt('Bu lông tán nắp bảo trì',[.589,y,z],[.605,y,z],.012,'bright');
+  driveFace.closePath();
+  const plate=mesh('Tấm ốp tháo lắp che dây và bánh đà',new T.ExtrudeGeometry(driveFace,{depth:.005,bevelEnabled:false}),'blue',[.744,0,0]);
+  plate.rotation.y=PI/2;
+  const rim=[];
+  for(let i=0;i<profile.length;i++){
+    const [z,y]=profile[i];rim.push([.750,y,z]);
+    if(i===profile.length-1)continue;
+    const [z2,y2]=profile[i+1];
+    sheet('Thành tôn gấp của ốp truyền động',[[.748,y,z],[.748,y2,z2],[.48,y2,z2],[.48,y,z]],'enamel',false,.003,[0,0,1]);
   }
-  // Stand-off rounded rail in the +Z access area of the wheel. Fasteners sit outside the moving radius.
-  const flyA=-.13,flyB=3.22,guardR=.234,aRail=[];
-  const qfly=(x,a)=>[x,.474+guardR*Math.cos(a),-.065+guardR*Math.sin(a)];
-  for(let j=0;j<=23;j++)aRail.push(qfly(.720,flyA+(flyB-flyA)*j/23));
-  tubeBatch('Gông cong chắn bánh đà',[aRail],.012,'edge',8);
-  for(const a of [flyA,flyB]) {
-    const t=qfly(.718,a);
-    const y=t[1],z=t[2];
-    const at=a<1.45?[.466,y,-.255]:[.466,y,-.275];
-    const dzz=a<1.45?.023:.039;
-    bar('Giằng chân ngoài vành bánh đà',at,[.701,y,z+dzz],.021,.024,'enamel');
-    rod('Ốc ghép vành chắn vào giằng',[.701,y,z+dzz],t,.013,'cast',10);
+  rim.push(rim[0]);tubeBatch('Mép cuốn tấm ốp truyền động',[rim],.003,'edge',7);
+  for(const [y,z,sy,sz] of [[.785,-.195,.785,-.244],[.674,.102,.68,.208],[.330,-.257,.335,-.296]]){
+    bar('Tai ốp bắt vào khung',[.466,sy,sz],[.481,y,z],.027,.023,'edge');
+    rod('Thanh cữ giữ ốp',[.479,y,z],[.745,y,z],.008,'edge',10);
+    bolt('Đầu vít tháo tấm ốp',[.746,y,z],[.755,y,z],.009,'steel');
   }
-  for(const z of [-.012,.070]){
-    const y=Math.sqrt(guardR*guardR-(z+.065)*(z+.065));
-    bar('Song chắn nghiêng ngoài bánh đà',[.719,.473-y,z],[.719,.473+y,z],.010,.014,'enamel');
+  // Folded service plate and pressed ribs read at close range without exposing moving parts.
+  const access=[[.756,.303,-.214],[.756,.303,.043],[.756,.331,.083],
+    [.756,.538,.111],[.756,.599,.074],[.756,.607,-.176],[.756,.556,-.252],[.756,.352,-.252]];
+  sheet('Cửa kiểm tra mặt hông, tôn gấp',access,'enamel',true,.003,[-1,0,0]);
+  const seal=access.map(v=>[v[0]-.001,v[1],v[2]]);seal.push(seal[0]);
+  tubeBatch('Chỉ gấp quanh cửa kiểm tra',[seal],.002,'edge',7);
+  for(const [y,z] of [[.336,-.217],[.336,.048],[.565,-.210],[.557,.072]]){
+    bolt('Vít giữ cửa kiểm tra',[.755,y,z],[.762,y,z],.0055,'bright');
+  }
+  for(const [y,z0,z1] of [[.391,-.211,.050],[.424,-.217,.055]]){
+    const path=[[.756,y,z0],[.761,y,z0+.022],[.761,y,z1-.022],[.756,y,z1]];
+    tubeBatch('Gân dập cạn trên cửa',[path],.0034,'enamel',7);
+  }
+  for(const [a,b] of [[[-.247,.287],[-.231,.282]],[[-.223,.280],[-.222,.278]],[[.110,.280],[.124,.304]]]){
+    rod('Vết mòn sát mép ốp',[.750,a[1],a[0]],[.750,b[1],b[0]],.00075,'bright',6);
   }
 
   subgroup('04 Trống tuốt lúa và ổ đỡ');
@@ -306,7 +306,7 @@ export function build(T,id,{basic=false}={}) {
   }
   for(let row=0;row<12;row++){
     const a=row*PI/6;
-    const slat=box('Nan dọc trên trống '+(row+1),cp(0,.179,a),[.756,.028,.091],['woodA','woodB','woodC'][row%3]);
+    const slat=box('Nan dọc trên trống '+(row+1),cp(0,.179,a),[.756,.026,.072],['woodA','woodB','woodA','woodC'][row%4]);
     slat.rotation.x=a;
     const lp=[];
     for(let j=0;j<8;j++){
@@ -315,68 +315,63 @@ export function build(T,id,{basic=false}={}) {
       for(const [xx,rr,da] of [[-.024,.191,-.005],[-.021,.227,0],[-.011,.246,.016],[0,.252,.028],[.011,.247,.036],[.022,.226,.029],[.023,.191,.022]])u.push(cp(x+xx,rr,a+da));
       lp.push(u);
     }
-    tubeBatch('Hàng răng dây thép '+(row+1),lp,.0028,row%3?'steel':'bright',6);
+    tubeBatch('Hàng răng dây thép '+(row+1),lp,.0036,row%4===0?'steel':'bright',8);
   }
 
-  subgroup('05 Mui, cửa nạp và máng hứng');
-  const min=-2.70,max=-.29;
-  arcShell('Tôn cong bảo vệ nửa sau trống',-.418,.418,.277,min,max,'blue');
-  for(const x of [-.376,-.360,.362,.378]){
-    const a=(x<0?-1.183:-.94),P=cp(x,.278,a),Q=cp(x,.289,a);
-    rod('Đinh tán đường ráp vỏ tôn',P,Q,.005,'blackOxide',8);
-  }
-  for(const [x,a,dx] of [[-.371,-1.191,.021],[.365,-.623,.030],[-.416,-2.383,.026],[.414,-.403,-.027]]){
-    const q=cp(x,.280,a),e=cp(x+dx,.280,a+.016);
-    rod('Mé sơn xước cục bộ trên nắp',q,e,.0011,'liveEdge',6);
-  }
-  for(const x of [-.425,.425]){
-    const arc=[];for(let i=0;i<=28;i++)arc.push(cp(x,.278,min+(max-min)*i/28));
-    tubeBatch('Gân mép cong chắn rơm',[arc],.012,'edge',8);
-    bar('Tai đứng đỡ mui',[x,.784,-.252],cp(x,.278,-1.57),.030,.022,'enamel');
-    bar('Táo liên kết miệng mui',[x,.850,.148],cp(x,.277,max),.030,.020,'enamel');
-  }
-  for(const a of [min+.05,-1.69,-.97,max-.02]){
-    const aa=cp(-.43,.278,a),bb=cp(.43,.278,a);
-    rod('Gân gấp mặt tôn',aa,bb,.009,'blue',10);
-  }
-  const ls=.422;
-  sheet('Mặt dẫn bó lúa',[[ -ls,.830,.207],[-ls,.877,.444],[ls,.877,.444],[ls,.830,.207]],'woodC',false,.026);
-  bar('Mép xoa nhẵn cửa nạp',[-.429,.867,.442],[.429,.867,.442],.026,.032,'woodA');
-  for(const x of [-.408,.408]){
-    bar('Nẹp giữ má cửa nạp',[x,.846,.219],[x,.883,.438],.026,.022,'enamel');
-    bar('Giằng đỡ mép cửa nạp',[x,.818,.266],[x,.841,.408],.033,.032,'enamel');
-  }
-  // The wide back of the chute catches the falling grain; the narrower open lip leaves room to tread.
-  const ty=z=>.538-.149*(z+.248)/.616;
-  const tr=[[-.415,ty(-.248),-.248],[-.400,ty(.125),.125],[-.235,ty(.368),.368],[.235,ty(.368),.368],[.400,ty(.125),.125],[.415,ty(-.248),-.248]];
-  sheet('Lòng máng nghiêng hứng thóc',tr,'under',false,.014);
-  for(const x of [-1,1]){
-    sheet('Thành máng sau',[[x*.416,ty(-.248),-.248],[x*.400,ty(.125),.125],[x*.400,ty(.125)+.056,.125],[x*.416,ty(-.248)+.056,-.248]],'blue',x>0,.009,[x,0,0]);
-    sheet('Thành máng vuốt về cửa thoát',[[x*.399,ty(.125),.125],[x*.235,ty(.368),.368],[x*.235,ty(.368)+.056,.368],[x*.399,ty(.125)+.056,.125]],'blue',x>0,.009,[x,0,0]);
-    rod('Mép thành chống chảy thóc',[x*.416,ty(-.248)+.056,-.248],[x*.399,ty(.125)+.056,.125],.0046,'enamel',8);
-    rod('Mép trên mũi máng',[x*.399,ty(.125)+.056,.125],[x*.235,ty(.368)+.056,.368],.0046,'enamel',8);
-    bar('Góc treo máng vào chân khung',[x*.454,.570,.264],[x*.300,ty(.278)+.022,.278],.024,.020,'enamel');
-  }
-  bar('Mép cuộn cửa thoát thóc',[-.237,ty(.369),.369],[.237,ty(.369),.369],.017,.020,'enamel');
-  // A small demonstration scattering belongs to the inclined tray, not glued over mechanics.
-  const cluster=[];
-  for(let j=0;j<46;j++){
-    const z=.192+.150*hash(j*7+5), x=(hash(j*7+2)-.5)*(.308-.18*(z-.192));
-    const a=hash(j*7+1)*PI, heft=.0034+.0012*hash(j*7+9),w=.0014+.0003*hash(j*7+17);
-    const ctr=[x,ty(z)+.00155,z], hp=[Math.cos(a)*heft,-Math.sin(a)*heft*.149/.616,Math.sin(a)*heft];
-    const uu=[-Math.sin(a)*w,-Math.cos(a)*w*.149/.616,Math.cos(a)*w];
-    const ax=t=>ctr.map((v,i)=>v+hp[i]*t), ringN=5, faces=cluster;
-    const F=faces.length/3;faces.push(...ax(-1),...ax(1));
-    for(let k=0;k<ringN;k++){
-      const b=k*PI*2/ringN;
-      faces.push(ctr[0]+uu[0]*Math.cos(b),ctr[1]+uu[1]*Math.cos(b)+w*.82*Math.sin(b),ctr[2]+uu[2]*Math.cos(b));
+  subgroup('05 Mui cong, cửa giữ bó, đường rơi thông xuống đất');
+  const min=-2.78,max=.60,rad=.286;
+  arcShell('Mui tôn ôm trống từ trên ra sau',-.424,.424,rad,min,max,'blue');
+  for(const x of [-.426,.426]){
+    const edge=[];for(let i=0;i<=32;i++)edge.push(cp(x,rad,min+(max-min)*i/32));
+    tubeBatch('Mép tôn bẻ gân quanh mui',[edge],.004,'edge',8);
+    const sign=Math.sign(x);
+    const panel=new T.Shape();
+    panel.moveTo(rad*Math.sin(min),rad*Math.cos(min));
+    for(let j=1;j<=46;j++){
+      const a=min+(2.84-min)*j/46;
+      panel.lineTo(rad*Math.sin(a),rad*Math.cos(a));
+    }
+    for(let j=46;j>=0;j--){
+      const a=min+(2.84-min)*j/46;
+      const inn=.058+(.171*Math.min(1,Math.max(0,(a-.48)/.59)));
+      panel.lineTo(inn*Math.sin(a),inn*Math.cos(a));
+    }
+    panel.closePath();
+    const side=mesh('Má tôn dập một mảnh hai đầu trống',new T.ExtrudeGeometry(panel,{depth:.004,bevelEnabled:false}),'enamel',[x-.002,CY,CZ]);
+    side.rotation.y=-PI/2;
+    bar('Tai giữ má trước',[x,.833,.231],[x,.704,.169],.019,.024,'edge');
+    bar('Tai giữ mui sau',[x,.785,-.279],[x,.850,-.352],.024,.024,'edge');
+    for(const a of [-2.13,-1.47,-.76,-.05,.48]){
+      rod('Đinh tán sát mí tôn',cp(x-sign*.020,rad,a),cp(x-sign*.020,rad+.004,a),.0035,'steel',8);
     }
   }
-  const ix=[];
-  for(let k=0;k<cluster.length/21;k++)for(let q=0;q<5;q++){
-    const i=k*7,j=i+2+q,next=i+2+(q+1)%5;
-    ix.push(i,j,next,i+1,next,j);
+  for(const a of [min+.035,-1.47,max-.018]){
+    rod('Gân dập trên mui',cp(-.427,rad+.001,a),cp(.427,rad+.001,a),.0045,'enamel',10);
   }
-  mesh('Hạt lúa sót trong máng — chi tiết rời',geom(cluster,ix),'grain');
+  const fr=cp(0,rad,max);
+  rod('Mép cuốn cửa giữ bó',[-.427,fr[1],fr[2]],[.427,fr[1],fr[2]],.006,'edge',12);
+  for(const [x,a,dx] of [[-.389,.589,.019],[.268,.595,.015],[.407,-.625,.008],[-.410,-2.71,.015]]){
+    rod('Sơn mòn ở mí do cọ',cp(x,rad+.002,a),cp(x+dx,rad+.002,a+.015),.0009,'bright',6);
+  }
+  const ls=.413;
+  sheet('Tựa bó lúa bằng tôn gập',[[ -ls,.801,.199],[-ls,.813,.310],[ls,.813,.310],[ls,.801,.199]],'under',false,.005);
+  bar('Gờ cuốn tựa bó lúa',[-.417,.815,.310],[.417,.815,.310],.014,.016,'enamel');
+  for(const x of [-.380,.380]){
+    bar('Tai tam giác bắt tựa vào xà',[x,.766,.220],[x,.811,.290],.025,.026,'edge');
+    bolt('Tán tựa bó lúa',[x,.811,.286],[x,.821,.286],.006,'steel');
+  }
+  sheet('Yếm ngắn dưới cửa, ngả vào trong',[
+    [-.414,.793,.233],[.414,.793,.233],[.414,.688,.193],[-.414,.688,.193]
+  ],'enamel',true,.004,[0,0,1]);
+  bar('Mép gấp yếm cửa',[-.415,.688,.193],[.415,.688,.193],.009,.014,'edge');
+  // Short rear apron, pitched toward the interior, leaves the whole floor open.
+  // Use a separate ground sheet when placing this prop in the field.
+  sheet('Yếm chặn thóc phía sau, đáy để hở',[
+    [-.415,.639,-.298],[.415,.639,-.298],[.413,.403,-.244],[-.413,.403,-.244]
+  ],'blue',true,.005,[0,0,-1]);
+  bar('Mép gấp chân yếm sau',[-.416,.403,-.244],[.416,.403,-.244],.014,.016,'enamel');
+  for(const x of [-.399,.399]){
+    bar('Tai hàn lắp yếm sau',[x,.411,-.245],[x<0?-.465:.465,.360,-.316],.023,.024,'edge');
+  }
   return root;
 }
