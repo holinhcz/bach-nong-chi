@@ -4,6 +4,103 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const sat=x=>clamp(x,0,1);
 const smooth=(a,b,x)=>{const t=sat((x-a)/(b-a));return t*t*(3-2*t);};
 
+// Deterministic material atlas: quarter sawn, cathedral flatsawn, and crosscut squares.
+// All fields are CPU baked, then carried by ordinary glTF textures (no browser shader dependency).
+const cache=new WeakMap();
+const fract=x=>x-Math.floor(x);
+const hash=(x,y,k)=>{
+ let z=Math.imul(x,2246822519)^Math.imul(y,3266489917)^Math.imul(k+29,668265263);
+ z=Math.imul(z^(z>>>15),0x2c1b3c6d);z=Math.imul(z^(z>>>12),0x297a2d39);
+ return ((z^(z>>>15))>>>0)/4294967295;
+};
+function noise(x,y,k){
+ const a=Math.floor(x),b=Math.floor(y),i=x-a,j=y-b;
+ const sx=i*i*(3-2*i),sy=j*j*(3-2*j);
+ return mix(mix(hash(a,b,k),hash(a+1,b,k),sx),mix(hash(a,b+1,k),hash(a+1,b+1,k),sx),sy);
+}
+function grain(u,v,k){
+ const shift=.013*(noise(u*4+4,v*2,k+18)-.5)+.006*Math.sin(v*8.8+k*3.19);
+ const xx=u+shift;
+ const flat=k<6, end=k>=10;
+ const delta=k%3-.9;
+ let grow;
+ if(end){
+   const x=(u-.39-.06*delta)*1.05,y=(v+.18+.12*delta)*1.43;
+   const r=Math.hypot(x,y);
+   grow=30*r+.85*noise(u*8,v*7,k+21);
+ }else if(k===3){
+   // Rift cut through the outside of the log, deliberately without a centered cathedral.
+   const lean=.038*v+.018*Math.sin(v*3.5+1.1);
+   const rr=Math.hypot((xx+.40+lean)*1.27,(v-1.14)*.39);
+   grow=22*rr+1.39*noise(xx*5.8,v*2.1,k+80)+.22*Math.sin(v*6.3+xx*6);
+ }else if(flat){
+   const cx=k===4?.57:.34+.07*delta, pos=k%2?v+.19:1.15-v;
+   const sweep=(.36+.044*k)*(1+.16*Math.sin(v*3.6+xx*6.4+k));
+   const rr=Math.hypot((xx-cx)*1.33,pos*sweep);
+   grow=(23+2*(k%3))*rr+1.10*noise(xx*6.5,v*2.1,k+80);
+ }else{
+   const skew=.014*delta*(1.3*v+.29*v*v)+.009*Math.sin(v*4.8+k);
+   grow=33*(xx+skew)+.72*noise(xx*7,v*1.8,k+80);
+ }
+ const phase=fract(grow);
+ const late=Math.exp(-Math.pow((phase-.69)/.117,2));
+ const sweep=.42*noise(xx*(end?25:54),v*(end?24:4.6),k+29)
+       +.36*noise(xx*(end?52:126),v*(end?53:9.2),k+17)
+       +.22*noise(xx*(end?91:198),v*(end?82:27),k+87);
+ const ray=noise(xx*(end?97:150),v*(end?95:54),k+42);
+ const pore=smooth(.73,.96,ray)*(.32+.68*smooth(.43,.95,sweep));
+ const early=(1-late)*(1-late);
+ const clouds=noise(u*4.5,v*3.9,k+15)-.5;
+ const cutStrength=end?.38:flat?.68:.31;
+ const age=noise(u*9.1,v*2.9,k+97)-.5;
+ const poreTone=end?.64:flat?1:.72;
+ const light=.58+.232*poreTone*(sweep-.5)+.202*clouds+.082*age+
+       cutStrength*(.055*(early-.50)-.105*late)-.085*pore;
+ return [light,late*.39*cutStrength+.34*poreTone*(1-sweep)+pore*.20];
+}
+function materialAtlas(T,half){
+ let item=cache.get(T);
+ if(!item){item={};cache.set(T,item);}
+ const name=half?'half':'full';
+ if(item[name])return item[name];
+ const z=half?144:256,cols=4,rows=3,w=cols*z,h=rows*z;
+ const rgba=new Uint8Array(w*h*4), nrm=half?null:new Uint8Array(w*h*4);
+ const relief=half?null:new Float32Array(z*z);
+ for(let k=0;k<cols*rows;k++){
+   const col=k%cols,row=Math.floor(k/cols);
+   for(let y=0;y<z;y++)for(let x=0;x<z;x++){
+     const u=(x+.5)/z,v=(y+.5)/z;
+     const [v0,r]=grain(u,v,k),s=(v0-.55);
+     const t=(hash(k,1,32)-.5)*8;
+     const ash=(noise(u*14,v*6,k+91)-.50)*2;
+     const h=k>=10?1:0,off=((row*z+y)*w+col*z+x)*4;
+     rgba[off]=Math.round(clamp(158+s*168+t+h*5+ash,0,255));
+     rgba[off+1]=Math.round(clamp(112+s*148+t*.81+h*6+ash*.90,0,255));
+     rgba[off+2]=Math.round(clamp(76+s*122+t*.53+h*4+ash*.81,0,255));
+     rgba[off+3]=255;
+     if(relief)relief[y*z+x]=r;
+   }
+   if(relief)for(let y=0;y<z;y++)for(let x=0;x<z;x++){
+     const off=((row*z+y)*w+col*z+x)*4;
+     const dx=relief[y*z+Math.max(0,x-1)]-relief[y*z+Math.min(z-1,x+1)];
+     const dy=relief[Math.max(0,y-1)*z+x]-relief[Math.min(z-1,y+1)*z+x];
+     const nx=dx*.24,ny=dy*.25,l=Math.hypot(nx,ny,1);
+     nrm[off]=Math.round(127.5+127.5*nx/l);nrm[off+1]=Math.round(127.5+127.5*ny/l);
+     nrm[off+2]=Math.round(127.5+127.5/l);nrm[off+3]=255;
+   }
+ }
+ function tex(bytes,space,label){
+   const t=new T.DataTexture(bytes,w,h,T.RGBAFormat,T.UnsignedByteType);
+   t.name=label;t.colorSpace=space;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;
+   t.magFilter=T.LinearFilter;t.anisotropy=4;t.needsUpdate=true;return t;
+ }
+ return item[name]={
+   map:tex(rgba,T.SRGBColorSpace,'Vân dọc, vân bổ và đầu gỗ'),
+   normal:nrm?tex(nrm,T.NoColorSpace,'Thớ nổi rất nhẹ'):null,
+   cols,rows,z
+ };
+}
+
 export function build(T,id,{basic=false,light=false}={}){
  if(id!=='tu-quan-ao')throw RangeError('Mẫu không tồn tại: '+id);
  const airy=basic||light;
@@ -11,10 +108,14 @@ export function build(T,id,{basic=false,light=false}={}){
  root.userData.dimensions='Cao 1,80 m × rộng 1,14 m × sâu 0,57 m';
  const frame=new T.Group();frame.name='Thùng và khung tủ';root.add(frame);
  const inside=new T.Group();inside.name='Kệ và suốt treo bên trong';root.add(inside);
- const wood=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:basic?.91:.76});
- wood.name='Gỗ nâu mật dầu mờ';
- const woodDark=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:basic?.94:.84});
- woodDark.name='Gỗ vai và hậu tủ tối';
+ const atlas=basic?null:materialAtlas(T,light);
+ const wood=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:basic?.91:.67,
+    map:atlas?.map||null,normalMap:atlas?.normal||null});
+ wood.normalScale.set(.35,.35);wood.name='Gỗ dầu mờ, thớ xẻ dọc và vân mặt';
+ const woodDark=new T.MeshStandardMaterial({vertexColors:true,color:0xffffff,roughness:basic?.94:.83,
+    map:atlas?.map||null,normalMap:atlas?.normal||null});
+ woodDark.normalScale.set(.30,.30);woodDark.name='Gỗ vai và hậu tủ tối';
+
  const bronze=new T.MeshStandardMaterial({color:0x70583d,roughness:.69,metalness:basic?0:.49});
  bronze.name='Đồng cũ sẫm';
  const worn=new T.MeshStandardMaterial({color:0xa88752,roughness:.7,metalness:basic?0:.42});
@@ -23,7 +124,7 @@ export function build(T,id,{basic=false,light=false}={}){
  black.name='Lòng vít và khe kim loại';
  const iron=new T.MeshStandardMaterial({color:0x646159,roughness:.78,metalness:basic?0:.52});
  iron.name='Suốt thép tròn đã cũ';
- const base=new T.Color(0x8e5933),crest=new T.Color(0xb27a47),vein=new T.Color(0x613a23),toe=new T.Color(0x815131);
+ const base=new T.Color(0x97643f),crest=new T.Color(0xb18154),vein=new T.Color(0x704c34);
  let next=2;
  function add(group,name,g,m,x=0,y=0,z=0){
    const o=new T.Mesh(g,m);o.name=name;o.position.set(x,y,z);
@@ -34,8 +135,8 @@ export function build(T,id,{basic=false,light=false}={}){
    const h=dims.map(x=>x*.5);
    const bR=Math.min(b,...h.map(x=>x*.43));
    const c=h.map(x=>x-bR);
-   const pos=[],norm=[],color=[],ind=[];
-   const seed=next++*.87629;
+   const pos=[],norm=[],color=[],uv=[],ind=[];
+   const boardId=next++,seed=boardId*.87629;
    function samples(d){
      const out=airy?[-h[d],-c[d]]:[-h[d],-h[d]+bR*.49,-c[d]];
      const cuts=Math.max(1,Math.ceil(c[d]*2/(d===axis?(airy?.22:.118):(airy?.073:.046))));
@@ -52,19 +153,36 @@ export function build(T,id,{basic=false,light=false}={}){
         const dir=point.map((x,k)=>x-trim[k]);
         const ln=Math.hypot(...dir);for(let k=0;k<3;k++)dir[k]/=ln;
         const p=trim.map((x,k)=>x+bR*dir[k]);pos.push(...p);norm.push(...dir);
-        const along=p[axis];
-        const fa=(axis+1)%3,fb=(axis+2)%3;
-        const cross=p[fa]+.69*p[fb];
-        const thread=cross*94+seed*.68+.61*Math.sin(along*6.1+seed)+.28*Math.cos(cross*31-along*4.4+seed);
-        const grain=.35+.14*Math.sin(thread)+.067*Math.sin(thread*2.3+.83)+.057*Math.cos(cross*16+seed);
-        const silk=.046*Math.cos(along*10.9+cross*23+seed)+.033*Math.sin(along*21.1+seed*.51);
-        const late=Math.pow(.5+.5*Math.sin(thread*1.21+1.3),4);
-        const bevel=1-Math.abs(dir[d]);
-        const shade=base.clone().lerp(crest,sat(grain+silk+tint*.54+(basic?.13:0)));
-        shade.lerp(vein,sat(.063+.11*late+(back?.12:0)));
-        shade.lerp(toe,(1-smooth(-h[axis],-h[axis]+.09,along))*.088);
-        shade.multiplyScalar((1+tint)*(.99+.12*bevel));
-        color.push(shade.r,shade.g,shade.b);
+        const along=p[axis], bevel=1-Math.abs(dir[d]);
+        const end=d===axis;
+        const cross=end?u:3-axis-d;
+        const width=dims[cross],length=end?dims[v]:dims[axis];
+        const long=end?p[v]:along;
+        const broad=!end&&axis===1&&width>.24&&length>.47&&!back;
+        const tile=end?10+(boardId%2):broad?(boardId+(sign<0?3:0))%6:6+(boardId+d+(sign<0?2:0))%4;
+        // Map texture units along meters of stock; narrow frames read as straight pieces.
+        const us=end?clamp(width/.14,.28,.935):broad?.936:clamp(width/.39,.14,.935);
+        const vs=end?clamp(length/.14,.28,.935):clamp(length/1.06,.16,.935);
+        const ox=.032+(1-us-.064)*hash(boardId,d,11),oy=.032+(1-vs-.064)*hash(boardId,d,17);
+        const f=(p[cross]/width+.5)*us+ox;
+        const a=(long/length+.5)*vs+oy;
+        const b=(boardId%3===0&&!end)?1-a:a;
+        const facewood=broad?(tile===3?-.057:tile===4?.026:0):0;
+        if(atlas)uv.push(((tile%atlas.cols)+f)/atlas.cols,(Math.floor(tile/atlas.cols)+b)/atlas.rows);
+        if(basic){
+          const [n0]=grain(f,b,tile);
+          const streak=noise(f*31+7,b*3,boardId+14);
+          const tone=sat(.47+(n0-.55)*1.56+.15*(streak-.5)+tint*.39+facewood);
+          const shade=base.clone().lerp(crest,tone);
+          shade.lerp(vein,.08+(back?.14:0));
+          shade.multiplyScalar((1+tint)*(.98+.08*bevel));
+          color.push(shade.r,shade.g,shade.b);
+        }else{
+          const materialTone=1+tint*.96+facewood-(back?.092:0);
+          const edge=smooth(.66,1,Math.abs(along/h[axis]));
+          const diffuse=sat((.940+.045*noise(f*3,b*3,boardId)+.032*bevel-.031*edge)*materialTone);
+          color.push(diffuse,sat(diffuse*(.985+.018*noise(f,b,boardId))),sat(diffuse*.982));
+        }
       }
       for(let j=0;j<vv.length-1;j++)for(let i=0;i<uu.length-1;i++){
        const a=off+j*uu.length+i,b=a+1,c=a+uu.length,d=c+1;
@@ -74,6 +192,7 @@ export function build(T,id,{basic=false,light=false}={}){
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
    geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
+   if(atlas)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
    if(airy)geo.setAttribute('color',new T.Float32BufferAttribute(color,3));
    else{
      const packed=new Uint8Array(color.length/3*4);

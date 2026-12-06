@@ -1,7 +1,8 @@
-import {MODELS,makeModel} from './models.mjs?v=noi-that-go-1';
+import {MODELS,makeModel} from './models.mjs?v=noi-that-go-2';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
+const refinedWood=info.assetVersion==='noi-that-go-2';
 E('item').textContent=info.name;document.title=info.name+' 3D · Nông Bách Chí';
 if(window.self===window.top){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
@@ -27,7 +28,7 @@ try{
   else{const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');renderer=new SVGRenderer();renderer.setPrecision(2);}
   basic=true;
  }else{
-  renderer.setPixelRatio(light?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,1.7));
+  renderer.setPixelRatio(light?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,refinedWood?2:1.7));
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled=false;
  }
@@ -45,7 +46,13 @@ try{
   obj.castShadow=false;obj.receiveShadow=false;
   const display=m=>{
    if(!m?.isMeshStandardMaterial)return m;
-   const clone=m.clone();clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(.54,clone.roughness);return clone;
+   const clone=m.clone();
+   if(refinedWood&&!fallback){
+    const aniso=Math.min(renderer.capabilities.getMaxAnisotropy(),light?4:8);
+    for(const tex of [clone.map,clone.normalMap,clone.roughnessMap])
+     if(tex&&tex.anisotropy<aniso){tex.anisotropy=aniso;tex.needsUpdate=true;}
+   }
+   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(.54,clone.roughness);return clone;
   };
   obj.material=Array.isArray(obj.material)?obj.material.map(display):display(obj.material);
  });

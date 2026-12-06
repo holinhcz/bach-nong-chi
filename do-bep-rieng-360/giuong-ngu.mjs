@@ -3,41 +3,70 @@ export function build(T,id,{basic=false,light=false}={}) {
   const root=new T.Group();root.name=id||'giuong-ngu';
   const PI=Math.PI;
   const cfg={
-    oak:[0xa4693a,.79,'wood'], honey:[0xba7f4c,.81,'wood'], dark:[0x815331,.86,'wood'],
-    edge:[0xc09058,.84,'wood'], inset:[0x9d6a45,.82,'wood'], repair:[0x674f38,.87,'wood'],
-    cotton:[0xdbceae,.96,'cloth'], mattress:[0xc4b8a3,.96,'cloth'], seam:[0xb1a286,.93,'cloth'],
-    indigo:[0x55766f,.96,'cloth'], stripe:[0xa7b2a0,.97,'cloth'], fold:[0x4b665f,.97,'cloth'], brass:[0x7a6e5b,.79,'metal']
+    oak:[0xa67449,.72,'wood'], honey:[0xb58251,.68,'wood'], dark:[0x845d41,.77,'wood'],
+    edge:[0xba8857,.71,'wood'], inset:[0xa27653,.75,'wood'], repair:[0x705239,.80,'wood'],
+    cotton:[0xd9cbae,.96,'linen'], mattress:[0xc6b8a3,.91,'tick'], seam:[0xa89678,.87,'linen'],
+    indigo:[0x5c7a73,.96,'linen'], stripe:[0xa7b2a0,.96,'linen'], fold:[0x4f6962,.98,'linen'], brass:[0x7a6e5b,.79,'metal']
   };
   const materials={},textures={};
+  const mix=(a,b,x)=>a+(b-a)*x,clip=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=x=>x*x*(3-2*x);
   function hash(n){n=Math.imul((n+911)^((n+61)>>>13),0x45d9f3b);return ((n^(n>>>15))>>>0)/4294967295;}
-  function textile(type){
-    if(textures[type])return textures[type];
-    const N=128,raw=new Uint8Array(4*N*N),wood=type==='wood';
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
-      const u=x/N,v=y/N, vv=v+.024*Math.sin(u*2*PI+.65)+.008*Math.cos(2*PI*(2*u+v*.6));
-      let h;
-      if(wood){
-        const strata=Math.sin(2*PI*(vv*22.0))*.46+Math.sin(2*PI*(vv*43.0+u*.42))*.23+Math.sin(vv*17)*.34;
-        const darkline=Math.pow(Math.max(0,Math.sin(2*PI*(vv*31+.23*Math.sin(u*4*PI)))),9);
-        h=.901+.075*strata-.047*darkline+.036*(hash(y*N+x)-.5);
-      }else h=.942+.045*(hash(y*N+x)-.5)+.013*Math.cos(x*2*PI/4)+.012*Math.cos(y*2*PI/4);
-      const c=Math.round(Math.max(0.5,Math.min(1,h))*255),i=(x+y*N)*4;raw[i]=raw[i+1]=raw[i+2]=c;raw[i+3]=255;
-    }
-    const tex=new T.DataTexture(raw,N,N,T.RGBAFormat,T.UnsignedByteType);
-    tex.name=wood?'Thớ gỗ xẻ dọc':'Vải sợi dệt mịn';tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true;
-    return textures[type]=tex;
+  function noise(u,v,nu,nv,seed){
+    const x=Math.floor(u*nu),y=Math.floor(v*nv),dx=smooth(u*nu-x),dy=smooth(v*nv-y);
+    const cell=(i,j)=>hash(((i%nu+nu)%nu)+nu*((j%nv+nv)%nv)+seed);
+    return mix(mix(cell(x,y),cell(x+1,y),dx),mix(cell(x,y+1),cell(x+1,y+1),dx),dy);
   }
-  function mat(key){
-    if(materials[key])return materials[key];
-    const [color,roughness,type]=cfg[key], map=type==='metal'?null:textile(type);
-    const m=basic?new T.MeshBasicMaterial({color,map}):new T.MeshStandardMaterial({color,map,roughness,metalness:type==='metal'?.3:0});
-    m.name=key;m.userData.finishRole=type;m.userData.finishKeepUV=true;
-    return materials[key]=m;
+  function field(type,u,v){
+    if(type==='wood'){
+      const knot=.023*Math.sin(2*PI*u)+.008*Math.sin(2*PI*(2*u+.11));
+      const q=v+knot+.042*(noise(u,v,3,5,347)-.5),sap=noise(u,q,4,16,9281),broad=noise(u,q,2,6,6270);
+      const fine=noise(u,q,7,79,5344),pores=Math.pow(Math.max(0,noise(u,q,54,126,4117)-.46),3)*6.4;
+      const strata=.52*broad+.31*sap+.18*fine-.085*pores;
+      return [.70+.26*strata,.24*(sap-.5)+.17*(fine-.50)-.24*pores,.86-.16*strata];
+    }
+    if(type==='end'){
+      const x=u-.53,y=v-.46;
+      const r=Math.hypot(x+.10*Math.sin(y*5),y*.82)+.012*Math.sin(4*PI*(x+y));
+      const growth=Math.sin((34*r+2.1*noise(u,v,6,8,415))*2*PI)*.50+Math.sin(2*PI*(26*r))*0.22;
+      const radial=Math.atan2(y,x),checks=Math.pow(Math.max(0,Math.cos(radial*9+.85*r)),30)*clip((r-.18)*4)*.16;
+      return [.84+.068*growth-checks+.035*(noise(u,v,43,49,380)-.5),.35*growth-checks,.82];
+    }
+    const N=type==='tick'?32:36,X=u*N,Y=v*N,ux=X-Math.floor(X), vy=Y-Math.floor(Y);
+    const a=Math.pow(Math.max(0,Math.cos(2*PI*ux)),.46),b=Math.pow(Math.max(0,Math.cos(2*PI*vy)),.46);
+    const w=((Math.floor(X)+Math.floor(Y))%2+2)%2, f=.54*(w?a*.62+b:a+b*.62), fleck=noise(u,v,86,87,6249);
+    const low=(noise(u,v,8,8,414)-.5),woven=.901+.067*f+.014*low+.022*(fleck-.5);
+    return [woven,.089*f+.018*low+.033*fleck,.94-.045*f+.012*low];
+  }
+  function texOf(type){
+    if(textures[type])return textures[type];
+    const N=type==='wood'?256:128,col=new Uint8Array(N*N*4),nor=new Uint8Array(N*N*4),rug=new Uint8Array(N*N*4);
+    const p=1/N,g=type==='wood'?.70:type==='end'?.62:.79;
+    const as=u=>Math.round(clip(u)*255);
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const u=i/N,v=j/N,Q=(j*N+i)*4,[c,h,r]=field(type,u,v);
+      const dx=(field(type,u+p,v)[1]-field(type,u-p,v)[1])*g,dy=(field(type,u,v+p)[1]-field(type,u,v-p)[1])*g,n=Math.hypot(dx,dy,1);
+      col[Q]=as(c*(1+(type==='wood'?.032:0)));col[Q+1]=as(c);col[Q+2]=as(c*(type==='wood'?.965:1));col[Q+3]=255;
+      nor[Q]=as(.5-dx/2/n);nor[Q+1]=as(.5-dy/2/n);nor[Q+2]=as(.5+.5/n);nor[Q+3]=255;
+      rug[Q]=255;rug[Q+1]=as(r);rug[Q+2]=0;rug[Q+3]=255;
+    }
+    const tex=(array,name,color=false)=>{
+      const t=new T.DataTexture(array,N,N,T.RGBAFormat,T.UnsignedByteType);if(color)t.colorSpace=T.SRGBColorSpace;
+      t.name=name;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=4;t.needsUpdate=true;return t;
+    };
+    return textures[type]=[tex(col,type+' albedo',true),tex(nor,type+' tangent normal'),tex(rug,type+' roughness')];
+  }
+  function mat(key,end=false){
+    const kn=key+(end?'_end':'');
+    if(materials[kn])return materials[kn];
+    const [color,roughness,type]=cfg[key];const k=end?'end':type,[map,normalMap,roughnessMap]=type==='metal'?[null,null,null]:texOf(k);
+    const m=basic?new T.MeshBasicMaterial({color,map}):new T.MeshStandardMaterial({color,map,normalMap,normalScale:new T.Vector2(type==='wood'?.49:.27,type==='wood'?.49:.27),roughnessMap,metalnessMap:roughnessMap,roughness:type==='metal'?roughness:Math.min(1,roughness+.14),metalness:type==='metal'?.27:0});
+    m.name=kn;m.userData.finishRole=type==='wood'?'wood':type==='metal'?'metal':'cloth';m.userData.finishKeepUV=true;
+    return materials[kn]=m;
   }
   let group=root;
   function use(n){group=new T.Group();group.name=n;root.add(group);return group;}
   function mesh(n,g,p,key){
-    const o=new T.Mesh(g,mat(key));o.name=n;o.position.set(...p);o.userData.finishRole=cfg[key][2];o.userData.finishKeepUV=true;group.add(o);return o;
+    const o=new T.Mesh(g,mat(key));o.name=n;o.position.set(...p);o.userData.finishRole=mat(key).userData.finishRole;o.userData.finishKeepUV=true;group.add(o);return o;
   }
   function geometry(p,i,uv){
     const g=new T.BufferGeometry();
@@ -51,10 +80,51 @@ export function build(T,id,{basic=false,light=false}={}) {
     }
     return p;
   }
+  // Preserve vertices across the broad face and split only the material seam at true end faces.
+  function woodUV(base,axis,ctr,key,n){
+    const src=base.attributes.position, ids=base.index.array, position=[],uv=[],indices=[],by=new Map(),buckets=[[],[]];
+    const A=new T.Vector3(),B=new T.Vector3(),C=new T.Vector3();
+    const d0=(axis+1)%3,d1=(axis+2)%3;
+    const seed=(n.split('').reduce((a,c)=>(Math.imul(a,33)^c.charCodeAt(0))|0,6187)+Math.floor(ctr[0]*7343+ctr[1]*2930+ctr[2]*4127))|0;
+    const u0=hash(seed),v0=hash(seed^15937);
+    for(let t=0;t<ids.length;t+=3){
+      A.fromBufferAttribute(src,ids[t]);B.fromBufferAttribute(src,ids[t+1]);C.fromBufferAttribute(src,ids[t+2]);
+      B.sub(A).cross(C.sub(A)).normalize();
+      const q=B.toArray().map(Math.abs),dominant=q[0]>q[1]?(q[0]>q[2]?0:2):(q[1]>q[2]?1:2),cap=dominant===axis?1:0;
+      for(let i=0;i<3;i++){
+        const old=ids[t+i],serial=old*3+dominant;
+        if(!by.has(serial)){
+          by.set(serial,position.length/3);A.fromBufferAttribute(src,old);const p=A.toArray();position.push(...p);
+          if(cap)uv.push(.52+p[d0]/.235+.105*(u0-.5),.47+p[d1]/.235+.097*(v0-.5));
+          else uv.push(p[axis]/.83+u0,p[3-dominant-axis]/.20+v0);
+        }
+        buckets[cap].push(by.get(serial));
+      }
+    }
+    const g=geometry(position,buckets.flat(),uv);
+    g.addGroup(0,buckets[0].length,0);g.addGroup(buckets[0].length,buckets[1].length,1);
+    base.dispose();
+    return g;
+  }
   function block(n,ctr,size,key,r=.006,axis=2,soft=0){
     const [w,h,d]=size,be=Math.min(r,h*.36,w*.24,d*.24),seg=light?3:5,corner=Math.max(be,soft>0?r:be);
     const pp=[],ii=[],uv=[],caps=soft>0?6:0;
-    const add=(x,y,z)=>{pp.push(x,y,z);if(axis===0)uv.push(.47+x/.18,.38+z/.095+y/.094);else if(axis===1)uv.push(.39+y/.18,.47+x/.095+z/.091);else uv.push(.47+z/.19,.39+x/.095+y/.094);};
+    const pillow=n.startsWith('Gối bông');
+    const sheet=n.startsWith('Tấm drap');
+    const add=(x,y,z)=>{
+      if(pillow){
+        const xx=x/(w/2),zz=z/(d/2),a=Math.abs(xx),b=Math.abs(zz);
+        const wave=.006*(Math.sin(4.3*xx+3.9*zz)+.34*Math.sin(10.6*xx-12*zz));
+        x+=.004*(.3+.7*b)*Math.sin(4*zz+1.45)*xx;z+=.006*Math.sin(5*xx+1.1)*zz;
+        y+=wave*(.26+.56*Math.pow(Math.max(a,b),3));
+        if(y>.004)y-=.010*Math.max(0,1-Math.hypot(xx*.94,zz*.73))*Math.exp(-Math.pow((xx+.15)/.46,2)-Math.pow((zz+.28)/.64,2));
+      }
+      if(sheet){
+        const flank=Math.pow(clip(Math.abs(x)/(.5*w)),9),foot=Math.pow(clip(Math.abs(z)/(.5*d)),10);
+        const softWave=.0038*(Math.cos(z*7+x*4)+.32*Math.sin(x*23+z*22))*flank+.0025*Math.cos(x*23+z*11)*foot;
+        y+=softWave-(.0036*flank+.0031*foot);
+      }
+      pp.push(x,y,z);if(cfg[key][2]!=='wood')uv.push(x/.039+z*.07,z/.042+y/.039);else if(axis===0)uv.push(.47+x/.18,.38+z/.095+y/.094);else if(axis===1)uv.push(.39+y/.18,.47+x/.095+z/.091);else uv.push(.47+z/.19,.39+x/.095+y/.094);};
     const levels=soft>0?
       [[-h/2,be*.82],[-h/2+be*.24,be*.42],[-h/2+be*.76,be*.13],[0,0],[h/2-be*.70,be*.09],[h/2-be*.22,be*.31],[h/2,be*.74]]:
       [[-h/2,be*.80],[-h/2+be*.24,be*.44],[-h/2+be*.69,be*.13],[-h/2+be*.93,0],[h/2-be*.92,0],[h/2-be*.65,be*.13],[h/2-be*.23,be*.45],[h/2,be*.81]];
@@ -81,7 +151,10 @@ export function build(T,id,{basic=false,light=false}={}) {
     }
     const tip=pp.length/3;add(0,h/2+soft,0);
     for(let j=0;j<L;j++)ii.push(prior+j,tip,prior+(j+1)%L);
-    return mesh(n,geometry(pp,ii,uv),ctr,key);
+    const raw=geometry(pp,ii,uv);
+    if(cfg[key][2]!=='wood')return mesh(n,raw,ctr,key);
+    const o=mesh(n,woodUV(raw,axis,ctr,key,n),ctr,key);o.material=[mat(key),mat(key,true)];
+    return o;
   }
   function pin(n,x,y,z,key,axis='x',q=.009,dep=.013){
     const g=new T.CylinderGeometry(q,q,dep,10);const o=mesh(n,g,[x,y,z],key);
@@ -157,46 +230,50 @@ export function build(T,id,{basic=false,light=false}={}) {
   block('Đệm bông bọc nệm may rời',[0,.453,-.001],[1.430,.157,1.923],'mattress',.052,2,.009);
   welt('Viền may dưới của đệm',[0,0,-.001],1.411,1.907,.045,.389,'seam',.0028);
   welt('Viền may trên của đệm',[0,0,-.001],1.413,1.906,.045,.519,'cotton',.0029);
-  block('Tấm drap màu ngà ôm mép đệm',[0,.527,-.007],[1.421,.022,1.912],'cotton',.058,2,.008);
-  for(const [x,z,rot,dx] of [[-.349,-.713,.059,.579],[.347,-.727,-.041,.577]]){
-    const pillow=block('Gối bông mềm '+(x<0?'trái':'phải'),[x,.580,z],[dx,.089,.377],'cotton',.074,0,.031);
+  block('Tấm drap màu ngà ôm mép đệm',[0,.527,-.007],[1.425,.023,1.912],'cotton',.059,2,.006);
+  for(const [x,z,rot,dx] of [[-.349,-.698,.046,.579],[.347,-.730,-.069,.568]]){
+    const pillow=block('Gối bông mềm '+(x<0?'trái':'phải'),[x,.580,z],[dx,.077,.389],'cotton',.077,0,.049);
     pillow.rotation.y=rot;
-    const stitch=welt('Đường chỉ chạy quanh áo gối',[0,0,0],dx-.012,.364,.069,0,'seam',.0021,.001);
+    const row=rim(dx-.005,.380,.073,6).map(([px,pz])=>{
+      const xx=px/(dx/2),zz=pz/.1945;return [px+.004*(.3+.7*Math.abs(zz))*Math.sin(4*zz+1.45)*xx,.0024*(Math.sin(4.3*xx+3.9*zz)+.34*Math.sin(10.6*xx-12*zz)),pz+.006*Math.sin(5*xx+1.1)*zz];
+    });
+    const stitch=cord('Đường gân khâu ép quanh áo gối',row,'seam',.00135);
     stitch.position.set(x,.577,z);stitch.rotation.y=rot;
   }
-  use('04 Mền cotton gấp phía chân giường');
-  // Double-layer profile creates a soft fold, kept away from the footboard and below-side rails.
-  const qX=.719,zA=.344,zB=.923,NX=light?28:44,NZ=light?21:34,P=[],I=[],UV=[];
+  // The turned-edge cover is held by the mattress across the middle; only its two loose sides drop.
+  use('04 Mền cotton chần mỏng ở chân giường');
+  const qX=.741,zA=.335,zB=.927,NX=light?30:48,NZ=light?25:40,P=[],I=[],UV=[],CLR=[];
   const relief=(x,z)=>{
-    const e=Math.max(0,(Math.abs(x)-.676)/.045), s=(z-zA)/(zB-zA);
-    const crease=(.009*Math.exp(-Math.pow((z-.433+.02*Math.sin(x*8))/.059,2))-.004*Math.exp(-Math.pow((z-.475+.02*Math.sin(x*8))/.018,2)));
-    const little=Math.sin(x*17+z*11)*.0026+Math.sin(x*41+z*19)*.00115;
-    return .557+crease+little-.033*Math.pow(e,.89)-.011*Math.pow(s,12);
+    const e=clip((Math.abs(x)-.705)/.036), s=(z-zA)/(zB-zA),taut=1-e*.48;
+    const fold=.0080*Math.exp(-Math.pow((z-.403+.025*Math.sin(x*7))/.071,2))-.0048*Math.exp(-Math.pow((z-.484+.022*Math.sin(x*8))/.026,2));
+    const gathered=.0045*Math.sin(11.5*z+2.2*x)+.0021*Math.sin(x*17+z*26);
+    return .552+fold*taut+gathered*(.38+.62*Math.pow(e,.5))-.062*Math.pow(e,1.29)-.006*Math.pow(s,12);
   };
-  for(let k=0;k<2;k++)for(let j=0;j<=NZ;j++)for(let i=0;i<=NX;i++){
-    const x=(i/NX*2-1)*qX,z=zA+(zB-zA)*j/NZ+.007*Math.sin(x*5)*(1-j/NZ);
-    P.push(x,relief(x,z)-k*.012,z);UV.push(x*2.4,z*2.4);
+  function zx(i){const v=i/NX*2-1;return qX*Math.sign(v)*(1-Math.pow(1-Math.abs(v),1.52));}
+  const band=[[.827,.833],[.851,.856]],zl=[...new Set([...Array.from({length:NZ+1},(_,j)=>zA+(zB-zA)*j/NZ),...band.flatMap(([a,b])=>[a-.0016,a,b,b+.0016])])].sort((a,b)=>a-b);
+  const nZ=zl.length-1, base=new T.Color(cfg.indigo[0]),line=new T.Color(cfg.stripe[0]);
+  const quiltTint=(t,key)=>{
+    const c=(band.some(([a,b])=>t>=a&&t<=b)?line:base).clone();
+    c.multiplyScalar(key===1?.90:1);CLR.push(c.r,c.g,c.b);
+  };
+  for(let k=0;k<2;k++)for(let j=0;j<=nZ;j++)for(let i=0;i<=NX;i++){
+    const x=zx(i),z0=zl[j],z=z0+.011*Math.sin(x*5)*clip((.70-z0)/.365);
+    const thick=.0087+.0022*Math.max(0,Math.cos(x*12+z*8));
+    P.push(x,relief(x,z)-k*thick,z);UV.push(x/.074,z/.079);quiltTint(z0,k);
   }
-  const L=(NX+1)*(NZ+1),kk=(u,v)=>v*(NX+1)+u;
-  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){
+  const L=(NX+1)*(nZ+1),kk=(u,v)=>v*(NX+1)+u;
+  for(let j=0;j<nZ;j++)for(let i=0;i<NX;i++){
     const a=kk(i,j),b=kk(i+1,j),c=kk(i,j+1),d=kk(i+1,j+1);
     I.push(a,c,b,b,c,d,L+a,L+b,L+c,L+b,L+d,L+c);
   }
   const hem=[];
-  for(let i=0;i<=NX;i++)hem.push(kk(i,0));for(let j=1;j<=NZ;j++)hem.push(kk(NX,j));
-  for(let i=NX-1;i>=0;i--)hem.push(kk(i,NZ));for(let j=NZ-1;j>0;j--)hem.push(kk(0,j));
+  for(let i=0;i<=NX;i++)hem.push(kk(i,0));for(let j=1;j<=nZ;j++)hem.push(kk(NX,j));
+  for(let i=NX-1;i>=0;i--)hem.push(kk(i,nZ));for(let j=nZ-1;j>0;j--)hem.push(kk(0,j));
   for(let n=0;n<hem.length;n++){const a=hem[n],b=hem[(n+1)%hem.length];I.push(a,b,a+L,b,b+L,a+L);}
-  mesh('Tấm mền chần gấp vải xanh',geometry(P,I,UV),[0,0,0],'indigo');
-  const smoothHem=hem.filter((q,j)=>j%2===0).map(q=>[P[q*3],P[q*3+1]-.001,P[q*3+2]]);
-  cord('Viền chỉ quanh mền',smoothHem,'fold',.0034);
-  for(const [z,w] of [[.800,.010],[.823,.008],[.847,.0034]]){
-    const p=[],ix=[],uv=[];
-    for(let i=0;i<=34;i++){
-      const x=(i/34*2-1)*.714;
-      for(const s of [-1,1]){const zz=z+s*w/2;p.push(x,relief(x,zz)+.0016,zz);uv.push(x*2.4,zz*2.4);}
-      if(i){let a=i*2-2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}
-    }
-    mesh('Sọc vải dệt trên mền',geometry(p,ix,uv),[0,0,0],'stripe');
-  }
+  const gg=geometry(P,I,UV);gg.setAttribute('color',new T.Float32BufferAttribute(CLR,3));
+  const quilt=mesh('Mền chần có sọc dệt trực tiếp trên vải',gg,[0,0,0],'indigo');
+  quilt.material=quilt.material.clone();quilt.material.name='Vải mền sợi thô có sọc nhuộm';quilt.material.color.setHex(0xffffff);quilt.material.vertexColors=true;
+  const smoothHem=hem.filter((q,j)=>j%3===0).map(q=>[P[q*3],P[q*3+1]-.003,P[q*3+2]]);
+  cord('Nẹp mép mềm gập quanh mền',smoothHem,'fold',.0022);
   return root;
 }
