@@ -10,8 +10,8 @@ const manifest=[{"id": "cay-dua", "name": "Dừa", "note": "Thân cong có sẹo
 const oldVersion="cay-nam-bo-2", woodVersion="cay-vo-lien-3", rq=new URLSearchParams(location.search);
 const cur=Math.max(0,manifest.findIndex(m=>m.id===rq.get('mon')));
 const m=manifest[cur], woody=["cay-xoai", "cay-mit", "cay-me", "cay-da", "cay-phuong", "cay-tram", "cay-ban"].includes(m.id);
-const mango=m.id==="cay-xoai", mangoVersion="xoai-phien-la-4";const ver=mango?mangoVersion:woody?woodVersion:oldVersion;
-if(mango)m.note="Phiến lá cong, gân giữa và gân xiên. Bấm để xem hai mặt của cùng một lá.";
+const mango=m.id==="cay-xoai", mangoVersion="xoai-vuon-5";const ver=mango?mangoVersion:woody?woodVersion:oldVersion;
+if(mango)m.note="Xoài vườn thấp, ba cành khung chính. Bấm để xem hai mặt của cùng một lá.";
 if(woody)m.img=m.img.replace(oldVersion,ver);
 document.documentElement.classList.toggle('embedded',top!==self);
 document.title=m.name+' 360° | Nông Bách Chí';
@@ -96,7 +96,7 @@ function filterWood(enabled,reframe=true){
  button.setAttribute('aria-pressed',String(enabled));
  button.textContent=enabled?'Hiện lá lại':'Chỉ xem cành';
  if(enabled&&reframe&&box&&current){
-  const branchZ={'cay-xoai':2.83,'cay-mit':3.7,'cay-me':3.43,'cay-da':3.38,'cay-phuong':2.8,'cay-tram':2.62,'cay-ban':2.65};
+  const branchZ={'cay-xoai':1.14,'cay-mit':3.7,'cay-me':3.43,'cay-da':3.38,'cay-phuong':2.8,'cay-tram':2.62,'cay-ban':2.65};
   const aim=new T.Vector3(.1,branchZ[m.id]??box.getCenter(new T.Vector3()).y,0);
   const f=(2.05/(Math.max(.57,Math.min(1,cam.aspect))))/(2*Math.tan(T.MathUtils.degToRad(cam.fov/2)));
   ctl.target.copy(aim);
@@ -108,7 +108,7 @@ function filterWood(enabled,reframe=true){
 $('wood').onclick=()=>filterWood(!simplified);
 
 if(mango){
-const spot={"t": [-1.414822, 4.372346, 3.690322], "n": [[0.298973, 0.790232, 0.534929], [-0.298973, -0.790232, -0.534929]], "length": 0.24075612425804138, "name": "L\u00e1 xo\u00e0i 2763"};
+const spot={"t": [1.200679, 2.389025, 1.664089], "n": [[0.275208, 0.780459, 0.561377], [-0.275208, -0.780459, -0.561377]], "length": 0.24954082071781158, "name": "Lá xoài 0294"};
 function leafFacing(side){
  if(!current||!box)return;
  if(simplified)filterWood(false,false);
