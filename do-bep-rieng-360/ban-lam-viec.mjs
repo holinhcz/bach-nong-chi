@@ -1,5 +1,31 @@
-// Bàn làm việc gỗ đặc Nam Bộ; usably-sized in metres. Y up, sitting side +Z.
-const rel=(a,b,t)=>a+(b-a)*t, tau=2*Math.PI;
+// Bàn gỗ Nam Bộ; form giữ nguyên. Gỗ dùng đúng công thức và tông của ghế làm việc.
+const P=Math.PI;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t*t*(3-2*t);
+const frac=t=>t-Math.floor(t);
+const cache=new WeakMap();
+function wood(T,type){
+ let o=cache.get(T);if(!o){o={};cache.set(T,o);}if(o[type])return o[type];
+ const W=256,H=512,d=new Uint8Array(W*H*4);
+ const seed=type==='end'?2.1:type==='seat'?4.7:8.5;
+ const hash=(x,y)=>frac(Math.sin(x*17.143+y*116.19+seed)*43918.341);
+ function n(x,y){const i=Math.floor(x),j=Math.floor(y),f=ease(frac(x)),g=ease(frac(y));return mix(mix(hash(i,j),hash(i+1,j),f),mix(hash(i,j+1),hash(i+1,j+1),f),g)-.5;}
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const u=i/W,v=j/H,du=u-(type==='seat'?.43:.70),dv=(v-.64)*.155;
+  const kernel=Math.exp(-680*(du*du+dv*dv));
+  const U=u+.0082*Math.sin(3.65*v+seed)+.0053*Math.sin(12*v+4*u+seed)+.003*n(u*5,v*8)
+    +.021*kernel*Math.sin(38*Math.hypot(du,dv)+v*2.5);
+  let k=11*n(U*15,v*4)+10*n(U*48,v*6)+6.5*n(U*126,v*9)+4*n(U*209,v*20)
+   +1.75*Math.sin((U*166+v*.8)*P*2)+2.5*n(u*303,v*320)-8*kernel;
+  if(type==='end'){const x=u-.56,y=(v-.45)*1.08;const a=Math.hypot(x*1.18,y);k=10*Math.sin(a*107+2.2*n(u*9,v*9))+4*n(u*35,v*38);}
+  const r=(i+j*W)*4;d[r]=clamp(161+k,0,255);d[r+1]=clamp(112+k*.88,0,255);d[r+2]=clamp(73+k*.68,0,255);d[r+3]=255;
+ }
+ const a=new T.DataTexture(d,W,H,T.RGBAFormat);
+ a.colorSpace=T.SRGBColorSpace;a.magFilter=T.LinearFilter;a.minFilter=T.LinearMipmapLinearFilter;a.generateMipmaps=true;
+ a.name={long:'Gỗ dầu màu nâu ấm – vân dọc',end:'Vân đầu gỗ cắt ngang',seat:'Vân dọc tấm mặt ghế'}[type];
+ a.needsUpdate=true;o[type]=a;return a;
+}
 const SC={
   size:[1.24,.752,.62], front:.310, topUnder:.717,
   leg:[.531,.239], legTop:.059, legFoot:.041,
@@ -7,144 +33,29 @@ const SC={
   drawer:{center:.425,width:.148,top:.679,front:.271,travel:.198}
 };
 export const dimensions=Object.freeze(SC);
-const micro=new WeakMap();
-function authoredWood(T){
-  if(micro.has(T))return micro.get(T);
-  const N=384, body=new Uint8Array(N*N*4), end=new Uint8Array(N*N*4);
-  const wrap=(x,n)=>(x%n+n)%n;
-  function H(x,y){let n=Math.imul(x+91,197651227)^Math.imul(y+493,723491297);n=Math.imul(n^(n>>>15),0x45d9f3b);return ((n^(n>>>16))>>>0)/4294967295;}
-  const ease=t=>t*t*(3-2*t);
-  function cell(u,v,nu,nv,seed){
-    const U=u*nu,V=v*nv,i=Math.floor(U),j=Math.floor(V);
-    const q=(a,b)=>H(wrap(a,nu)+seed*13,wrap(b,nv)+seed*7);
-    const a=ease(U-i),b=ease(V-j);
-    return rel(rel(q(i,j),q(i+1,j),a),rel(q(i,j+1),q(i+1,j+1),a),b)-.5;
-  }
-  const sat=v=>Math.max(0,Math.min(255,Math.round(v)));
-  for(let j=0;j<N;j++)for(let i=0;i<N;i++){
-    const u=i/N,v=j/N,p=(j*N+i)*4;
-    const warp=v+.035*Math.cos(tau*u+.3)+.064*cell(u,v,2,5,1)+.026*cell(u,v,4,13,9);
-    const wide=cell(u,warp,3,18,3), long=cell(u,warp,5,67,13), fine=cell(u,warp,16,126,7);
-    const fib=Math.pow(.5+.5*Math.cos(tau*(warp*43+.91*cell(u,v,6,17,19))),10);
-    const rays=Math.max(0,cell(u,v,112,63,31)-.34)*3.2;
-    const density=219+20*wide+22*long+15*fine-8.4*fib-7*rays+12*cell(u,v,3,6,63);
-    body[p]=sat(density+11);body[p+1]=sat(density+3);body[p+2]=sat(density-3);body[p+3]=255;
-    const radius=Math.hypot(u-.51,1.53*(v-.53));
-    const ring=Math.pow(.5+.5*Math.sin(tau*(radius*19+cell(u,v,7,9,20)*.45)),5);
-    const grain=204-17*ring+cell(u,v,84,86,32)*25+cell(u,v,8,7,29)*22;
-    end[p]=sat(grain+10);end[p+1]=sat(grain+3);end[p+2]=sat(grain-5);end[p+3]=255;
-  }
-  function to(arr,tag){
-    const t=new T.DataTexture(arr,N,N,T.RGBAFormat);t.name=tag;t.colorSpace=T.SRGBColorSpace;
-    t.wrapS=t.wrapT=T.RepeatWrapping;t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter;
-    t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;return t;
-  }
-  const out=[to(body,'Gỗ dầu · sớ dọc'),to(end,'Gỗ dầu · sớ đầu')];micro.set(T,out);return out;
-}
-// Board-length atlases: four distinct sawn faces and the cross-grain breathers.
-// Each plank samples its own whole span; no repeating strips across seams.
-function plankFinish(T){
-  if(plankFinishCache.has(T))return plankFinishCache.get(T);
-  const W=1024,B=112,G=6,H=4*(B+2*G), P=W*H*4;
-  const base=new Uint8Array(P), rough=new Uint8Array(P), normal=new Uint8Array(P);
-  const relief=new Float32Array(W*H);
-  const pal=[
-    {p:[180,126,78],offset:.38,height:.053,bow:.103,crown:.21,lean:.054,type:0,k:[[.34,.666,.030,.052,.63]]},
-    {p:[186,135,90],offset:-.66,height:.155,bow:.032,crown:.74,lean:-.054,type:1,k:[]},
-    {p:[171,115,72],offset:.73,height:.076,bow:.109,crown:.91,lean:.051,type:0,k:[[.73,.310,.023,.033,.53]]},
-    {p:[183,130,84],offset:1.38,height:.092,bow:.026,crown:.31,lean:-.04,type:1,k:[]}
-  ];
-  function hash(i,j,s){
-    let n=Math.imul(i+33+s,198491317)^Math.imul(j+17-s*13,6542989);
-    n=Math.imul(n^(n>>>13),0x45d9f3b);n=Math.imul(n^(n>>>11),0x45d9f3b);
-    return ((n^(n>>>16))>>>0)/4294967295;
-  }
-  function F(u,v,A,B,s){
-    const U=u*A,V=v*B,i=Math.floor(U),j=Math.floor(V);
-    let a=U-i,b=V-j;a*=a*(3-2*a);b*=b*(3-2*b);
-    return rel(rel(hash(i,j,s),hash(i+1,j,s),a),rel(hash(i,j+1,s),hash(i+1,j+1,s),a),b)-.5;
-  }
-  const sat=v=>Math.max(0,Math.min(255,Math.round(v)));
-  for(let J=0;J<H;J++){
-    const board=Math.min(3,Math.floor(J/(B+2*G)));
-    const row=Math.max(0,Math.min(B-1,J%(B+2*G)-G)),v=row/(B-1);
-    const b=pal[board],seed=100+board*19;
-    for(let i=0;i<W;i++){
-      const u=i/(W-1),p=(J*W+i)*4;
-      const c=v-b.offset-b.lean*u;
-      const run=.017*F(u,v,2,3,seed)+.012*F(u,v,6,9,seed+7);
-      // Ring cross-section through a gently tapering trunk. Tangential cuts
-      // show broad cathedral arcs, while rift faces remain gently oblique.
-      let off=.143*(c+run)+.0025*Math.sin(tau*(.78*u+v*.4+board*.173));
-      const h=b.height+b.bow*(u-b.crown)**2+.015*u+.005*F(u,v,3,7,seed+4);
-      let figure=0,knots=0;
-      for(const [ku,kv,du,dv,w] of b.k){
-        const U=(u-ku)/du,V=(v-kv)/dv,r=Math.hypot(U,V);
-        const ed=Math.exp(-.72*r*r);
-        off+=Math.sign(V)*(.0028+Math.abs(V)*.0042)*ed;
-        const lr=Math.sin((r+.39*F(u,v,25,21,seed+1))*9)*ed;
-        figure+=lr*w;
-        knots+=Math.exp(-2.8*(U*U+V*V))*w;
-      }
-      const rad=Math.hypot(off,h);
-      const layer=rad*118+1.79*F(rad,.22,52,1,seed+13)+.18*F(u,v,8,23,seed+14);
-      const ch=Math.pow(.5+.5*Math.cos(tau*layer),8);
-      const border=Math.sin(tau*layer);
-      const streak=F(u,layer*.17,8,29,seed+2),flame=F(u,layer*.15,3,12,seed+3);
-      const fine=F(u,v,101,121,seed+7);
-      // Isolated elongated vessel pores in broken clusters. Their position
-      // varies by board; contrast is low enough to never read as scratches.
-      const pore=Math.max(0,F(u,v,168,136,seed+8)-.29)*3.9*(.58+.42*Math.abs(border));
-      const ribbon=F(u,v,14,52,seed+9);
-      const dark=F(u,v,4,5,seed+6);
-      const tone=(b.type===0?8.6:7.8)*flame+12.7*streak+9.2*ribbon+9.5*dark+3.1*fine-8.9*ch-7.6*pore-17.9*knots+4.2*figure;
-      for(let t=0;t<3;t++)base[p+t]=sat(b.p[t]+tone*[1.05,1.12,.90][t]+dark*[0.0,3.7,3.9][t]);
-      base[p+3]=255;
-      const rv=sat(163+18*dark+11*ch+23*pore+10.7*ribbon);
-      rough[p]=255;rough[p+1]=rv;rough[p+2]=255;rough[p+3]=255;
-      relief[J*W+i]=-.032*pore-.018*ch-.015*knots+.028*ribbon+.015*fine;
-    }
-  }
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const p=(y*W+x)*4;
-    const lo=relief[y*W+Math.max(0,x-1)],hi=relief[y*W+Math.min(W-1,x+1)];
-    const low=relief[Math.max(0,y-1)*W+x],high=relief[Math.min(H-1,y+1)*W+x];
-    const dx=(lo-hi)*1.45,dy=(low-high)*2.15,len=Math.hypot(dx,dy,1);
-    normal[p]=sat(127.5+127.5*dx/len);normal[p+1]=sat(127.5+127.5*dy/len);
-    normal[p+2]=sat(127.5+127.5/len);normal[p+3]=255;
-  }
-  function to(arr,name,color=false){
-    const tex=new T.DataTexture(arr,W,H,T.RGBAFormat);
-    tex.name=name;tex.colorSpace=color?T.SRGBColorSpace:T.NoColorSpace;
-    tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping;
-    tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;
-    tex.generateMipmaps=true;tex.anisotropy=6;tex.needsUpdate=true;return tex;
-  }
-  const out={map:to(base,'Gỗ dầu · 4 ván mặt riêng',true),
-             roughnessMap:to(rough,'Gỗ dầu · độ nhám mạch gỗ'),
-             normalMap:to(normal,'Gỗ dầu · lỗ mạch rất nhẹ'),
-             atlas:[W,B,G,H]};
-  plankFinishCache.set(T,out);return out;
-}
-const plankFinishCache=new WeakMap();
 export function build(T,id,{basic=false,light=false}={}){
   const root=new T.Group();root.name=id||'ban-lam-viec';
-  const [grain,end]=basic?[null,null]:authoredWood(T);
-  const finish=basic?null:plankFinish(T);
-  const makeMat=(label,color,{map,roughness=.73,metalness=0}={})=>{
-    const cfg={color, ...(map?{map}:null)};
-    const m=basic?new T.MeshBasicMaterial(cfg):new T.MeshStandardMaterial({...cfg,roughness,metalness});
-    m.name=label; return m;
+  const makeMat=(label,color,{roughness=.73,metalness=0}={})=>{
+    const m=basic?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness,metalness});
+    m.name=label;return m;
   };
-  const palette=[0xb27c50,0xb68155,0xaf784d,0xad7650,0xa9754d,0x9e6945,0x9c6741,0x9c724e,0xaa7951,0xb5885e].map((c,i)=>[
-    makeMat('Gỗ dầu; mặt dọc '+(i+1),c,{map:grain,roughness:light?.77:.68}),
-    makeMat('Gỗ dầu; đầu mộng '+(i+1),c,{map:end,roughness:.83})
+  // Same chair RGB transfer and wood finish. Light WebGL still gets the same
+  // three small emissive-free albedo textures; CPU fallback uses warm vertex colors.
+  const woodMat=(label,color,kind,r)=>{
+    const m=makeMat(label,color,{roughness:r});m.vertexColors=true;
+    if(!basic){
+      m.map=wood(T,kind);
+      const C=new T.Color(color);m.color.setRGB(.95+.05*C.r,.91+.07*C.g,.86+.11*C.b);
+    }
+    return m;
+  };
+  const stock=[0xae7c50,0xa87349,0xb17b50,0xaa784c,0xac784e,0xa76f47,0x9f6b44,0x98653c,0xa06e49,0xae7c50];
+  const tone=[.94,.90,.97,.93,.95,.93,.91,.91,.88,.94];
+  const palette=stock.map((c,i)=>[
+    woodMat('Gỗ cùng tông ghế · '+(i+1),c,'long',[.59,.62,.58,.61,.57,.65,.62,.62,.64,.61][i]),
+    woodMat('Đầu gỗ xẻ ngang · '+(i+1),i===5?0x835634:0x875635,'end',.72)
   ]);
-  const sawn=finish?new T.MeshStandardMaterial({
-    color:0xffffff,map:finish.map,roughnessMap:finish.roughnessMap,metalnessMap:finish.roughnessMap,normalMap:light?null:finish.normalMap,
-    normalScale:new T.Vector2(.64,.64),roughness:.88,metalness:.0
-  }):null;
-  if(sawn)sawn.name='Mặt ván gỗ dầu · sớ xẻ riêng và mạch gỗ';
+  const sawn=stock.slice(0,4).map((c,i)=>woodMat('Mặt bàn ghép ván '+(i+1)+' · sớ ghế',c,'seat',.56+i*.017));
   const shadow=makeMat('Khe gỗ trong bóng',0x443023,{roughness:.94});
   const brass=makeMat('Thau xỉn đánh cạnh',0x937b46,{roughness:.49,metalness:.46});
   const brassDark=makeMat('Thau xỉn mặt âm',0x6c5430,{roughness:.63,metalness:.39});
@@ -160,7 +71,7 @@ export function build(T,id,{basic=false,light=false}={}){
     const orig=geometry.index?geometry.toNonIndexed():geometry;
     if(orig!==geometry)geometry.dispose();
     const P=orig.getAttribute('position'),normal=orig.getAttribute('normal');
-    const n=P.count, maps=new Float32Array(2*n);
+    const n=P.count, maps=new Float32Array(2*n), colors=new Float32Array(3*n);
     const spans=[Math.max(.016,scale[0]),Math.max(.016,scale[1]),Math.max(.016,scale[2])];
     const V=[0,1,2].filter(i=>i!==grainAxis);
     const cuts=[[],[]];
@@ -175,26 +86,37 @@ export function build(T,id,{basic=false,light=false}={}){
       const b=Math.abs(da[V[0]])>Math.abs(da[V[1]])?V[1]:V[0];
       for(let a=tri;a<tri+3;a++){
         const q=[P.getX(a),P.getY(a),P.getZ(a)];
+        const longitudinal=clamp(q[grainAxis]/spans[grainAxis]+.5);
+        const transverse=clamp(q[b]/spans[b]+.5);
+        let shade;
         if(endCut){
-          maps[2*a]=q[V[0]]/spans[V[0]]*.59+.5;
-          maps[2*a+1]=q[V[1]]/spans[V[1]]*.61+.5;
-        }else if(board!==null&&sawn){
-          const [w,l,pad,h]=finish.atlas;
-          const a0=q[0]/scale[0]+.5;
-          const radial=b===2?q[2]/scale[2]+.5:(q[1]/scale[1]+.5)*.042+(da[2]>0?.954:.004);
-          maps[2*a]=(a0*(w-1)+.5)/w;
-          maps[2*a+1]=(board*(l+2*pad)+pad+radial*(l-1)+.5)/h;
+          maps[2*a]=clamp(.5+q[V[0]]/spans[V[0]]*.88);
+          maps[2*a+1]=clamp(.5+q[V[1]]/spans[V[1]]*.88);
+          shade=.91+.016*Math.sin(seed);
+        }else if(board!==null){
+          // Same chaired-seat mapping: separate narrow windows across the same
+          // grain and real board boundaries. Long axis is V, not U.
+          const u0=.044+board*.231;
+          const tN=b===2?transverse:(da[2]>0?.97:.03)+.031*(transverse-.5);
+          maps[2*a]=u0+.210*tN;
+          maps[2*a+1]=board%2?.95-.90*longitudinal:.05+.90*longitudinal;
+          const isUp=da[1]>1.35;
+          shade=(isUp?tone[board]:.83)+.014*Math.sin(longitudinal*Math.PI+board)+.015*transverse;
         }else{
-          maps[2*a]=q[grainAxis]/.84+.113*seed;
-          maps[2*a+1]=q[b]/.236+.037*seed;
+          const q0=.038+(seed%11)*.031;
+          maps[2*a]=q0+(.49+.08*Math.cos(seed))*transverse;
+          maps[2*a+1]=seed%2?.976-.952*longitudinal:.024+.952*longitudinal;
+          shade=tone[k]+.039*Math.sin(seed*.19+longitudinal*Math.PI)*(.55+.45*Math.cos(transverse*Math.PI)**2);
         }
+        colors[3*a]=clamp(shade);colors[3*a+1]=clamp(shade*.985+.015);colors[3*a+2]=clamp(shade*.96+.04);
       }
     }
     orig.setAttribute('uv',new T.BufferAttribute(maps,2));
+    orig.setAttribute('color',new T.BufferAttribute(colors,3));
     orig.setIndex(cuts[0].concat(cuts[1]));
     if(cuts[0].length)orig.addGroup(0,cuts[0].length,0);
     if(cuts[1].length)orig.addGroup(cuts[0].length,cuts[1].length,1);
-    const mesh=new T.Mesh(orig,board!==null&&sawn?[sawn,palette[k][1]]:palette[k]);mesh.name=name;mesh.position.set(...center);target.add(mesh);return mesh;
+    const mesh=new T.Mesh(orig,board!==null?[sawn[board],palette[k][1]]:palette[k]);mesh.name=name;mesh.position.set(...center);target.add(mesh);return mesh;
   }
   function boxGeom(w,h,d,r=.002){
     r=Math.min(r,w*.24,h*.24,d*.24);
