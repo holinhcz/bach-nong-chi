@@ -3,11 +3,11 @@
 
 body{background:#f7f8ef}main{padding:0;max-width:1400px}.hero{border:0;border-radius:0}#stage{height:calc(100dvh - 98px);min-height:240px}#poster[hidden]{display:none}.toolbar{padding:9px 11px}.toolbar h2{font-size:1.25rem}.toolbar a,.toolbar button{font-size:.76rem;padding:7px 9px}.toolbar a[hidden],.toolbar button[hidden]{display:none}#status{padding:7px 11px}.catalog{color:#274d32}html.embedded .modelTitle, html.embedded .save,html.embedded .catalog{display:none}html.embedded #stage{height:calc(100dvh - 71px);min-height:190px}@media(max-width:480px){.modelTitle{flex-basis:100%}#stage{height:calc(100dvh - 153px)}html.embedded #stage{height:calc(100dvh - 83px)}}
 </style><main><section class="hero" aria-label="Mô hình cây 3D">
-<div class="toolbar"><h2 id="name" class="modelTitle"></h2><button id="home">Góc đầu</button><button id="top">Nhìn trên</button><button id="under">Nhìn dưới</button><a class="save" id="glb">Tải GLB</a><a class="save" id="blend">Tải Blender</a><a class="catalog" href="../thu-vien-3d/?nhom=cay-xanh">Tất cả cây</a></div>
+<div class="toolbar"><h2 id="name" class="modelTitle"></h2><button id="home">Góc đầu</button><button id="top">Nhìn trên</button><button id="under">Nhìn dưới</button><button id="crown">Chi tiết lá</button><button id="root">Chi tiết gốc</button><a class="save" id="glb">Tải GLB</a><a class="save" id="blend">Tải Blender</a><a class="catalog" href="../thu-vien-3d/?nhom=cay-xanh">Tất cả cây</a></div>
 <div id="stage"><img id="poster" alt=""></div><p id="status" aria-live="polite">Đang mở mô hình…</p>
-</section></main><script type="importmap">{"imports": {"three": "./three.module.min.js?v=cay-nam-bo-1", "controls": "./OrbitControls.js?v=cay-nam-bo-1", "loader": "./GLTFLoader.js?v=cay-nam-bo-1", "bgu": "./BufferGeometryUtils.js?v=cay-nam-bo-1"}}</script><script>
-const manifest=[{"id": "cay-dua", "name": "Dừa", "note": "Thân cong có sẹo vòng, tàu lá lông chim và buồng dừa xanh.", "img": "../thu-vien-3d/anh/cay-dua.webp?v=cay-nam-bo-1"}, {"id": "cay-chuoi", "name": "Chuối", "note": "Lá bản lớn có vết xẻ, bẹ ôm thân, buồng chuối và bắp tím.", "img": "../thu-vien-3d/anh/cay-chuoi.webp?v=cay-nam-bo-1"}, {"id": "cay-tre", "name": "Bụi tre", "note": "Bụi nhiều thân, mắt tre nổi, lá hẹp và măng ở gốc.", "img": "../thu-vien-3d/anh/cay-tre.webp?v=cay-nam-bo-1"}, {"id": "cay-xoai", "name": "Xoài", "note": "Tán xòe bóng mát, lá dài rủ và trái treo ở cành.", "img": "../thu-vien-3d/anh/cay-xoai.webp?v=cay-nam-bo-1"}, {"id": "cay-mit", "name": "Mít", "note": "Tán dựng, lá dày và trái gai mọc từ thân, cành lớn.", "img": "../thu-vien-3d/anh/cay-mit.webp?v=cay-nam-bo-1"}, {"id": "cay-me", "name": "Me", "note": "Cành ngang, lá kép nhỏ và quả thắt khúc.", "img": "../thu-vien-3d/anh/cay-me.webp?v=cay-nam-bo-1"}, {"id": "cay-da", "name": "Đa", "note": "Gốc bè và rễ khí sinh: có rễ treo, có rễ đã cắm đất.", "img": "../thu-vien-3d/anh/cay-da.webp?v=cay-nam-bo-1"}, {"id": "cay-phuong", "name": "Phượng vĩ", "note": "Tán xòe dạng ô, lá kép nhỏ và chùm hoa đỏ.", "img": "../thu-vien-3d/anh/cay-phuong.webp?v=cay-nam-bo-1"}, {"id": "cay-tram", "name": "Tràm", "note": "Thân sáng, vỏ bong mỏng, lá hẹp và chùm hoa kem.", "img": "../thu-vien-3d/anh/cay-tram.webp?v=cay-nam-bo-1"}, {"id": "cay-ban", "name": "Bần", "note": "Lá mọc đối, trái dẹt và rễ thở nhô khỏi mặt đất.", "img": "../thu-vien-3d/anh/cay-ban.webp?v=cay-nam-bo-1"}], $=id=>document.getElementById(id);
-const ver="cay-nam-bo-1", rq=new URLSearchParams(location.search);
+</section></main><script type="importmap">{"imports": {"three": "./three.module.min.js?v=cay-nam-bo-2", "controls": "./OrbitControls.js?v=cay-nam-bo-2", "loader": "./GLTFLoader.js?v=cay-nam-bo-2", "bgu": "./BufferGeometryUtils.js?v=cay-nam-bo-2"}}</script><script>
+const manifest=[{"id": "cay-dua", "name": "Dừa", "note": "Thân cong có sẹo vòng, tàu lá lông chim và buồng dừa xanh.", "img": "../thu-vien-3d/anh/cay-dua.webp?v=cay-nam-bo-2"}, {"id": "cay-chuoi", "name": "Chuối", "note": "Lá bản lớn có vết xẻ, bẹ ôm thân, buồng chuối và bắp tím.", "img": "../thu-vien-3d/anh/cay-chuoi.webp?v=cay-nam-bo-2"}, {"id": "cay-tre", "name": "Bụi tre", "note": "Bụi nhiều thân, mắt tre nổi, lá hẹp và măng ở gốc.", "img": "../thu-vien-3d/anh/cay-tre.webp?v=cay-nam-bo-2"}, {"id": "cay-xoai", "name": "Xoài", "note": "Tán xòe bóng mát, lá dài rủ và trái treo ở cành.", "img": "../thu-vien-3d/anh/cay-xoai.webp?v=cay-nam-bo-2"}, {"id": "cay-mit", "name": "Mít", "note": "Tán dựng, lá dày và trái gai mọc từ thân, cành lớn.", "img": "../thu-vien-3d/anh/cay-mit.webp?v=cay-nam-bo-2"}, {"id": "cay-me", "name": "Me", "note": "Cành ngang, lá kép nhỏ và quả thắt khúc.", "img": "../thu-vien-3d/anh/cay-me.webp?v=cay-nam-bo-2"}, {"id": "cay-da", "name": "Đa", "note": "Gốc bè và rễ khí sinh: có rễ treo, có rễ đã cắm đất.", "img": "../thu-vien-3d/anh/cay-da.webp?v=cay-nam-bo-2"}, {"id": "cay-phuong", "name": "Phượng vĩ", "note": "Tán xòe dạng ô, lá kép nhỏ và chùm hoa đỏ.", "img": "../thu-vien-3d/anh/cay-phuong.webp?v=cay-nam-bo-2"}, {"id": "cay-tram", "name": "Tràm", "note": "Thân sáng, vỏ bong mỏng, lá hẹp và chùm hoa kem.", "img": "../thu-vien-3d/anh/cay-tram.webp?v=cay-nam-bo-2"}, {"id": "cay-ban", "name": "Bần", "note": "Lá mọc đối, trái dẹt và rễ thở nhô khỏi mặt đất.", "img": "../thu-vien-3d/anh/cay-ban.webp?v=cay-nam-bo-2"}], $=id=>document.getElementById(id);
+const ver="cay-nam-bo-2", rq=new URLSearchParams(location.search);
 const cur=Math.max(0,manifest.findIndex(m=>m.id===rq.get('mon')));
 const m=manifest[cur];document.documentElement.classList.toggle('embedded',top!==self);
 document.title=m.name+' 360° | Nông Bách Chí';
@@ -27,11 +27,11 @@ const bytes=async() => {
 import * as T from 'three';import {OrbitControls} from 'controls';import {GLTFLoader} from 'loader';
 try{
 const el=$('stage'),scene=new T.Scene(),r=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});
-r.setPixelRatio(Math.min(devicePixelRatio,1.6));r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NeutralToneMapping;
+r.setPixelRatio(Math.min(devicePixelRatio,2.25));r.setClearColor(0,0);r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.NeutralToneMapping;
 const cam=new T.PerspectiveCamera(34,1,.05,180),ctl=new OrbitControls(cam,r.domElement);
 r.domElement.setAttribute('aria-label','Kéo để xoay mô hình');r.domElement.style.visibility='hidden';el.append(r.domElement);
 ctl.enableDamping=false;ctl.enablePan=false;ctl.rotateSpeed=.68;ctl.zoomSpeed=.82;
-const a=new T.HemisphereLight(0xf4f9ff,0xc7d1b7,2.10),b=new T.DirectionalLight(0xfff3df,1.34),c=new T.DirectionalLight(0xe8f2ff,.48);
+const a=new T.HemisphereLight(0xf4f9ff,0xc2cab6,1.97),b=new T.DirectionalLight(0xfff8ed,1.35),c=new T.DirectionalLight(0xe8f2ff,.50);
 b.position.set(-3,6,5);c.position.set(2,-4,-3);scene.add(a,b,c);
 let current, box, token=0, frame=0;
 function render(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;r.render(scene,cam)})}
@@ -42,11 +42,29 @@ function view(dir){
  if(!current||!box)return;
  const sphere=box.getBoundingSphere(new T.Sphere()),half=Math.atan(Math.tan(T.MathUtils.degToRad(cam.fov/2))*Math.min(1,cam.aspect));
  const distance=sphere.radius/Math.sin(half)*1.00;
- ctl.minDistance=sphere.radius*.17;ctl.maxDistance=distance*3;
+ ctl.minDistance=sphere.radius*.034;ctl.maxDistance=distance*3;
  ctl.target.copy(sphere.center);cam.position.copy(sphere.center).addScaledVector(dir,distance);
  cam.far=Math.max(100,distance*5);cam.updateProjectionMatrix();ctl.update();render();
 }
 $('top').onclick=()=>view(top);$('under').onclick=()=>view(bottom);$('home').onclick=()=>view(home);
+function detail(kind){
+ if(!current||!box)return;
+ const size=box.getSize(new T.Vector3()),center=box.getCenter(new T.Vector3()),h=size.y;
+ const lower=kind==='root';
+ const crownHeight={dua:.87,chuoi:.80,tre:.71,xoai:.77,mit:.78,me:.79,da:.78,phuong:.76,tram:.82,ban:.75};
+ const id=m.id.slice(4),zTarget=lower?box.min.y+h*.12:box.min.y+h*(crownHeight[id]??.79);
+ let x=lower?0:center.x+size.x*.045;
+ let z=lower?0:center.z-size.z*.035;
+ ctl.target.set(x,zTarget,z);
+ const narrow=Math.min(cam.aspect,1);
+ const f=Math.max(h*.30,Math.min(size.x,size.z)*.23)/(Math.max(.54,narrow));
+ ctl.minDistance=h*.027;ctl.maxDistance=Math.max(h*8,f*6);
+ cam.position.copy(ctl.target).addScaledVector(home,f);
+ cam.near=.012;cam.updateProjectionMatrix();ctl.update();render();
+}
+$('crown').onclick=()=>detail('crown');
+$('root').onclick=()=>detail('root');
+
 function free(obj){obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())})}
 window.orbit=async i=>{
  const gen=++token,p=manifest[i];r.domElement.style.visibility='hidden';
@@ -55,6 +73,9 @@ window.orbit=async i=>{
  const asset=await new GLTFLoader().parseAsync(buffer,'');
  if(gen!==token){free(asset.scene);return;}
  current=asset.scene;scene.add(current);box=new T.Box3().setFromObject(current);
+ current.traverse(o=>{if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>{
+ for(const t of [m.map,m.normalMap]) if(t) t.anisotropy=Math.min(10,r.capabilities.getMaxAnisotropy());
+ });});
  view(home);r.domElement.style.visibility='visible';$('poster').hidden=true;document.documentElement.dataset.viewer='webgl';
  $('status').textContent=p.note+' • Kéo để xoay, chụm hoặc cuộn để zoom.';
  }catch(e){if(gen===token)$('status').textContent=p.note+' • Không mở được chế độ 3D, đang hiển thị ảnh.'; document.documentElement.dataset.viewer='poster'; console.error(e);}
