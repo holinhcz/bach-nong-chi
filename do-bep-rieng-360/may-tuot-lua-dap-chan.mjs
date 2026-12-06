@@ -1,4 +1,5 @@
 // Máy tuốt lúa đạp chân. Metres, Y up; operator and hold-on opening faces +Z; grain falls through the open frame.
+// Catalog version: tuot-lua-2.
 export function build(T,id,{basic=false}={}) {
   const root=new T.Group();root.name=id||'may-tuot-lua-dap-chan';root.userData.applyRiceFinish=true;
   const mats={};
