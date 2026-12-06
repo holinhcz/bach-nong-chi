@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=tuot-lua-2';
+import {MODELS,makeModel} from './models.mjs?v=noi-that-go-1';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
@@ -16,7 +16,7 @@ if(window.self===window.top){
 E('retry').onclick=()=>location.reload();
 try{
  const [T,{OrbitControls}]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);
- const vehicle=['phuong-tien','nong-cu'].includes(info.category),light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
+ const vehicle=['phuong-tien','nong-cu','noi-that'].includes(info.category),light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
  let renderer,basic=false,fallback=false;
  if(!gpuDisabled&&(!light||vehicle))try{
   renderer=new T.WebGLRenderer({antialias:!light,powerPreference:light?'low-power':'high-performance'});
@@ -97,15 +97,34 @@ try{
  function choose(k){current=k;fit(true);buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));}
  buttons.forEach(b=>{b.disabled=false;b.onclick=()=>choose(b.dataset.k);});
  const door=E('door');
+ function refreshMovingPart(){
+  group.updateMatrixWorld(true);bounds=box();
+  if(fallback&&vehicle)renderer.scene=null;
+  choose('all');dirty=true;
+ }
  if(group.userData.doorNames?.length){
-  door.hidden=false;door.setAttribute('aria-pressed','false');
-  door.onclick=()=>{
-   doorOpen=!doorOpen;for(const name of group.userData.doorNames){
-    const h=group.getObjectByName(name);h.rotation.y=doorOpen?h.userData.hingeSide*1.08:0;
-   }
-   group.updateMatrixWorld(true);bounds=box();door.textContent=doorOpen?'Đóng cánh tủ':'Mở cánh tủ';
-   door.setAttribute('aria-pressed',String(doorOpen));choose('all');
-  };
+  const hinges=group.userData.doorNames.map(name=>group.getObjectByName(name)).filter(Boolean).map(h=>({h,rest:h.rotation.y}));
+  if(hinges.length){
+   door.hidden=false;door.textContent='Mở cánh tủ';door.setAttribute('aria-pressed','false');
+   door.onclick=()=>{
+    doorOpen=!doorOpen;
+    for(const {h,rest} of hinges)h.rotation.y=rest+(doorOpen?h.userData.hingeSide*(h.userData.openAngle||1.08):0);
+    door.textContent=doorOpen?'Đóng cánh tủ':'Mở cánh tủ';
+    door.setAttribute('aria-pressed',String(doorOpen));refreshMovingPart();
+   };
+  }
+ }
+ if(group.userData.drawerName){
+  const drawer=group.getObjectByName(group.userData.drawerName);
+  if(drawer&&Number.isFinite(drawer.userData.drawerTravel)&&drawer.userData.drawerTravel>0){
+   const rest=drawer.position.z;
+   door.hidden=false;door.textContent='Kéo hộc bàn';door.setAttribute('aria-pressed','false');
+   door.onclick=()=>{
+    doorOpen=!doorOpen;drawer.position.z=rest+(doorOpen?drawer.userData.drawerTravel:0);
+    door.textContent=doorOpen?'Đóng hộc bàn':'Kéo hộc bàn';
+    door.setAttribute('aria-pressed',String(doorOpen));refreshMovingPart();
+   };
+  }
  }
  if(group.userData.lidName){
   const lid=group.getObjectByName(group.userData.lidName);
