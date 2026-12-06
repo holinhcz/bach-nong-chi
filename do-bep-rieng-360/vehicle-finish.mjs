@@ -10,9 +10,10 @@ const sat=x=>Math.max(0,Math.min(1,x));
 const kinds={
  wood:[.83,.79],bamboo:[.74,.72],cloth:[.92,.91],paint:[.51,.66],rubber:[.85,.9],iron:[.54,.73],leather:[.72,.76]
 };
-function maps(T,kind){
+function maps(T,kind,strength){
  let cache=cached.get(T);if(!cache)cached.set(T,cache=new Map());
- if(cache.has(kind))return cache.get(kind);
+ const key=kind+":"+strength;
+ if(cache.has(key))return cache.get(key);
  const N=kind==='wood'||kind==='bamboo'||kind==='cloth'?384:192;
  const pixels=new Uint8Array(N*N*4),rm=new Uint8Array(N*N*4);
  const [r0,r1]=kinds[kind],tau=Math.PI*2;
@@ -21,26 +22,29 @@ function maps(T,kind){
   const stain=noise(u*6+3,v*7+1)-.5, medium=noise(u*23+11,v*22+4)-.5;
   let value=0,r=r0;
   if(kind==='wood'||kind==='bamboo'){
-   const slope=(noise(u*3+4,v*7+7)-.5)*.075+Math.sin(tau*u*1.4)*.009;
-   const x=v+slope;
-   const grain=noise(u*(kind==='bamboo'?5:8),x*105)-.5;
-   const streak=noise(u*4+17,x*52+.8)-.5;
-   const stripe=Math.pow(.5+.5*Math.sin(tau*(x*(kind==='bamboo'?73:44)+noise(u*7,x*36)*.75)),5);
-   value=(kind==='bamboo'?.17:.29)*streak+.18*grain-.09*stripe+.14*stain+.042*n;
-   r=r0+r1*.17*(grain-stain);
+   // Faint cut fibres, with slow curvature along the longitudinal axis. No repeating fat
+   // stripes or knots independently stamped onto all beams.
+   const drift=(noise(u*1.8+4,v*3+7)-.5)*.049+.011*Math.sin(tau*u*.85+.6);
+   const y=v+drift,fibre=noise(u*5.5+11,y*146)-.5;
+   const early=noise(u*4.3+12,y*73)-.5,late=noise(u*5.7+3,y*101)-.5;
+   const split=Math.pow(sat(.38+.83*early+.54*late),4);
+   value=.054*fibre+.105*early-.068*split+.023*stain+.025*n;
+   if(kind==='bamboo')value*=.68;
+   r=r0+.08*(fibre-late);
   }else if(kind==='cloth'){
-   const warp=Math.cos(tau*u*87),weft=Math.cos(tau*v*87),weave=(warp*weft+.38*(warp+weft))*.028;
-   value=weave+.23*stain+.10*medium+.047*n;r=r0+.12*stain;
+   const warp=Math.sin(tau*u*127),weft=Math.sin(tau*v*127),weave=(warp*weft+.44*(warp+weft))*.012;
+   value=weave+.029*stain+.016*medium+.019*n;r=r0+.04*medium;
   }else if(kind==='leather'){
-   value=.1*stain+.085*medium+.072*n-.045*Math.max(0,hash(i>>1,j>>1)-.72)*3;r=r0+.18*medium;
+   value=.028*stain+.053*medium+.053*n-.019*Math.max(0,hash(i>>1,j>>1)-.72)*3;r=r0+.1*medium;
   }else if(kind==='rubber'){
-   value=.17*stain+.065*medium+.085*n;r=r0+.17*medium;
+   value=.039*stain+.028*medium+.055*n;r=r0+.073*medium;
   }else if(kind==='iron'){
-   value=.23*stain+.15*medium+.086*n+.055*(noise(u*7,v*89)-.5);r=r0+.27*medium+.13*stain;
+   value=.056*stain+.055*medium+.054*n+.035*(noise(u*7,v*89)-.5);r=r0+.14*medium;
   }else{
-   value=.13*stain+.066*medium+.035*n;r=r0+.3*medium+.16*stain;
+   // Paint is a coating, not a second grain or dust layer.
+   value=.025*stain+.023*medium+.023*n;r=r0+.064*medium;
   }
-  const tonal=Math.round(254*sat(.905+value)),rough=Math.round(255*sat(r));
+  const tonal=Math.round(254*sat(.952+value*strength)),rough=Math.round(255*sat(r0+(r-r0)*strength));
   pixels[p]=tonal;pixels[p+1]=tonal;pixels[p+2]=tonal;pixels[p+3]=255;
   rm[p]=255;rm[p+1]=rough;rm[p+2]=255;rm[p+3]=255;
  }
@@ -51,12 +55,15 @@ function maps(T,kind){
   t.wrapS=t.wrapT=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
   t.anisotropy=4;t.generateMipmaps=true;t.needsUpdate=true;return t;
  };
- const result=[tex(pixels,true),tex(rm,false)];cache.set(kind,result);return result;
+ const result=[tex(pixels,true),tex(rm,false)];cache.set(key,result);return result;
 }
 const norm=s=>s.toLowerCase().replace(/[đ]/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 function kindFor(id,name,multi,mat){
  if(mat.transparent||mat.opacity<.98||mat.emissiveIntensity>0&&mat.emissive?.getHex()>0)return;
- const s=norm(name+' '+mat.name),co=mat.color;
+ const role=mat.userData?.finishRole??mat.userData?.role;
+ if(role==='none')return;
+ if(Object.hasOwn(kinds,role))return role;
+ const s=norm(name+' '+mat.name+' '+(role||'')),co=mat.color;
  if(/kinh|glass|glaz|lens|optic|den pha|canh quat|reflect|chrome|inox|lamp|ceramic|mat dong ho|emblem|cao quang/.test(s))return;
  if(/vai|canvas|woven|tarpaulin|tarps?|tam bat|mai bat|bat mui|roll.*bat|tam mui|luoi dan|woven mat|lat dan/.test(s))return 'cloth';
  if(/lop |tire|tyre|pneu|cao su|gai lop|rubber/.test(s)&&!multi)return 'rubber';
@@ -88,6 +95,46 @@ function project(T,o,kind,geometry,objectIndex){
  }
  g.setAttribute('uv',new T.BufferAttribute(uv,2));
 }
+// Only mark where each material is exposed to work, not all over the part.
+// Keep this as vertex tint so it is baked into the download, not a viewer effect.
+function contactWear(T,id,o,geometry,kind,name){
+ const tag=norm(name), a=geometry.getAttribute('position'), col=geometry.getAttribute('color');
+ if(!a||Array.isArray(o.material))return;
+ const woodFloor=kind==='wood'&&/van san|lat san|van man tren|cargo board|floor wood|deck plank/.test(tag);
+ const grip=kind==='wood'&&/cang go|tay nam|handle|shaft.*grip/.test(tag)&&o.userData.finishKeepUV;
+ const rubber=kind==='rubber'&&/lop|pneu|tire|tyre|cao su/.test(tag);
+ const hull=kind==='paint'&&id==='xuong-vo-lai'&&/than vo|vo ngoai|vo composite|day vo|hull shell/.test(tag);
+ if(!woodFloor&&!grip&&!hull&&!rubber)return;
+ const mat=o.material;if(!mat?.isMeshStandardMaterial||mat.transparent)return;
+ const b=new T.Box3(), p=new T.Vector3(), dims=new T.Vector3();
+ for(let i=0;i<a.count;i++)b.expandByPoint(p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld));
+ dims.copy(b.max).sub(b.min);
+ const addr=new Float32Array(a.count*3),uv=geometry.getAttribute('uv');
+ for(let i=0;i<a.count;i++){
+  p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
+  const y=(p.y-b.min.y)/Math.max(.00001,dims.y);
+  let w=0;
+  if(woodFloor){
+   // The bevel that receives contact is light; underside keeps its author's tone.
+   w=.05*smooth(sat((y-.35)/.65))-.014;
+  }else if(grip&&uv){
+   const u=uv.getX(i);
+   w=.065*smooth(sat((u-.79)*5));
+  }else if(hull){
+   w=-.10*(1-smooth(sat(y*2.4)));
+  }else if(rubber){
+   // Tread and outer sidewalls remain distinct without random pale spots.
+   const edge=Math.min(1,Math.abs(y-.5)*2);
+   w=.034*edge-.016;
+  }
+  const j=i*3;
+  addr[j]=sat((col?col.getX(i):1)*(1+w)/1.07);
+  addr[j+1]=sat((col?col.getY(i):1)*(1+w*(hull?.93:.91))/1.07);
+  addr[j+2]=sat((col?col.getZ(i):1)*(1+w*(hull?.65:.71))/1.07);
+ }
+ geometry.setAttribute('color',new T.BufferAttribute(addr,3));
+ mat.vertexColors=true;mat.color.multiplyScalar(1.07);
+}
 export function finishVehicle(T,id,group,{basic=false,light=false}={}){
  if(basic)return group;
  group.updateMatrixWorld(true);
@@ -99,14 +146,18 @@ export function finishVehicle(T,id,group,{basic=false,light=false}={}){
   let firstKind=null;
   const attach=m=>{
    if(!m?.isMeshStandardMaterial||m.map)return m;
-   const k=kindFor(id,names,multi,m);
+   const explicit=m.userData?.finishRole??o.userData.finishRole;
+   const k=explicit==='none'?undefined:Object.hasOwn(kinds,explicit)?explicit:kindFor(id,names,multi,m);
    if(!k)return m;
    firstKind??=k;
-   const clone=m.clone(),[map,rough]=maps(T,k);
+   const v=Number(m.userData?.finishStrength??o.userData.finishStrength??1);
+   const strength=Number.isFinite(v)?Math.max(.25,Math.min(1,Math.round(v*4)/4)):1;
+   const clone=m.clone(),[map,rough]=maps(T,k,strength);
    clone.map=map;if(!light){clone.roughnessMap=rough;clone.metalnessMap=rough;}
    clone.name=m.name||('Bề mặt '+k);
-   const v=hash(count,9)-.5;
-   clone.color.multiplyScalar(1.19+(k==='wood'||k==='bamboo'?.13:.045)*v);
+   const jitter=hash(count,9)-.5;
+   const variation=(k==='wood'||k==='bamboo')&& !multi ?.065:.01;
+   clone.color.multiplyScalar(1.095+variation*jitter);
    clone.roughness=1;
    return clone;
   };
@@ -115,7 +166,9 @@ export function finishVehicle(T,id,group,{basic=false,light=false}={}){
    const newGeometry=o.geometry.clone();
    // Preserve author UVs whenever any authored map already uses them.
    const customMaterial=(multi?o.material:[o.material]).some(m=>m.map&&!m.map.name.startsWith('Vật liệu '));
-   if(!customMaterial||!newGeometry.getAttribute('uv'))project(T,o,firstKind,newGeometry,count);
+   const keepUV=customMaterial||o.userData.finishKeepUV||(multi?o.material:[o.material]).some(m=>m?.userData?.finishKeepUV);
+   if(!keepUV||!newGeometry.getAttribute('uv'))project(T,o,firstKind,newGeometry,count);
+   contactWear(T,id,o,newGeometry,firstKind,names);
    o.geometry=newGeometry;
   }
  });

@@ -3,7 +3,7 @@ export function build(T,id,{basic=false}={}) {
   const cart = new T.Group();
   cart.name = id || 'xe-bo-keo';
   const wood = [0x9f6b43,0xac794e,0x8d603d,0xb48756,0x9e714b];
-  const iron = 0x4b4840, rope = 0xb28b53, tar=0x503722, burnished=0x806247, pinWood=0x815937, edge=0x92643c;
+  const iron = 0x4b4840, ironWorn=0x6a695d, ironOxide=0x554338, rope = 0xb28b53, tar=0x503722, burnished=0x806247, pinWood=0x815937, edge=0x92643c;
   const materials = new Map();
   const v = a => new T.Vector3(...a);
   let part = cart;
@@ -71,17 +71,34 @@ export function build(T,id,{basic=false}={}) {
       shape.absarc(0,0,outer,a,b,false);
       shape.lineTo(inner*Math.cos(b),inner*Math.sin(b));
       shape.absarc(0,0,inner,b,a,true); shape.closePath();
-      mesh(name,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:segments}),color,[cx,cy,z-depth/2]);
+      return mesh(name,new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false,curveSegments:segments}),color,[cx,cy,z-depth/2]);
     }
-    for(let i=0;i<8;i++) sector('Đoạn vành gỗ',.551,.647,i*Math.PI/4+.002,(i+1)*Math.PI/4-.002,.09,wood[i%5],6);
-    sector('Vành sắt',.645,.66,0,Math.PI*2,.099,iron,basic?24:40);
+    for(let i=0;i<8;i++) sector('Đoạn vành gỗ',.551,.647,i*Math.PI/4+.002,(i+1)*Math.PI/4-.002,.09,wood[(i+s+5)%5],8);
+    // Hot-shrunk iron tire, with a close-fitted forge seam and narrow pressed edge.
+    const seam=s>0?Math.PI*.18:Math.PI*.31;
+    sector('Đai sắt ôm vành gỗ',.643,.660,seam+.0017,seam+Math.PI*2-.0017,.103,iron,basic?27:48);
+    sector('Mối hàn vát khép đai',.644,.6603,seam-.009,seam+.009,.101,ironOxide,3);
+    for(const [t,span] of [[-.13,.060],[1.88,.080],[3.34,.056],[4.43,.050]]){
+      const dir=(t+seam+Math.PI*2)%(2*Math.PI);
+      const a=sector('Mép đai sắt mòn nhẹ',.6545,.6608,dir,dir+span,.0023,ironWorn,5);
+      a.position.z=z+s*.0515;
+    }
     for(let i=0;i<12;i++){
-      const a=i*Math.PI/6;
+      const a=(i+.22)*Math.PI/6;
       const pt=r=>[cx+r*Math.cos(a),cy+r*Math.sin(a),z];
-      bar('Nan hoa '+(i+1),pt(.09),pt(.568),.031,0,wood[(i+1)%5],true,.023);
+      // One tapered mortise shoulder sweeps through each spoke; no stacked cylinders.
+      const inset=(r,offset,w,h)=>{const p=pt(r);p[2]+=s*offset;return [...p,w,h];};
+      const spoke=formedBeam('Nan hoa gỗ liền mộng '+(i+1),[
+        inset(.097,0,.025,.024),inset(.124,.002,.032,.028),inset(.164,.003,.033,.028),
+        inset(.278,.002,.028,.024),inset(.433,-.002,.023,.021),inset(.533,-.002,.022,.020),
+        inset(.548,0,.023,.021),inset(.555,0,.015,.016),inset(.606,0,.014,.015)
+      ],wood[(i+1)%5]);
+      spoke.userData.finishRole='wood';
     }
     const axial=(name,a,b,r,c,end=r)=>bar(name,[cx,cy,z+s*a],[cx,cy,z+s*b],r,0,c,true,end);
-    axial('Bầu gỗ',-.106,.127,.128,wood[2],.105);
+    axial('Lõi gỗ bầu bánh',-.106,.127,.128,wood[2],.105);
+    axial('Ống lót bầu',-.110,-.097,.081,iron,.079);
+    axial('Vòng chặn bạc lót',.114,.140,.074,iron,.069);
     for(const t of [-.082,.086])axial('Đai bầu',t,t+.021,t<0?.13:.114,iron);
     axial('Chụp trục',.127,.157,.062,iron,.05);
     const zz=z+s*.170;

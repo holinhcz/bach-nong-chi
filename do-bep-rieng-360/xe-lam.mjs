@@ -5,7 +5,7 @@ function model(T,id,basic,palette){
  for(const [key,[hex,roughness=.8,metalness=0,opacity=1]] of Object.entries(palette)){
   const opts={color:hex,side:T.DoubleSide,transparent:!basic&&opacity<1,opacity:basic&&opacity<1?.38:opacity,depthWrite:opacity===1};
   const m=basic?new T.MeshBasicMaterial({...opts,transparent:opacity<1}):new T.MeshStandardMaterial({...opts,roughness,metalness});
-  m.name=key;m.userData={role:key}; mats[key]=m;
+  m.name=key;m.userData={role:key};if(opacity<1)m.forceSinglePass=true; mats[key]=m;
  }
  let assembly='Khung';
  const v3=p=>new T.Vector3(...p);
@@ -149,10 +149,40 @@ function model(T,id,basic,palette){
  }
  return {root,set,box,rod,path,poly,quilt,sphere,rect,surf,strips,ringX,arc,wheel,spring,text,built};
 }
+
+// Authored local finish maps replace the generic project finish only for the
+// named surfaces. The repeats are intentionally low contrast, not blotches.
+function authored(T,root,basic,assign){
+ if(basic)return root;
+ const maps={};
+ function texture(kind){
+  if(maps[kind])return maps[kind];
+  const n=64, data=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n,b=2*Math.PI*j/n, k=(j*n+i)*4;
+   const h=(((i+19)*5591^(j+71)*2837)*1821121>>>0)/4294967296-.5;
+   const warp=Math.cos(24*a),weft=Math.cos(24*b);
+   const tint=kind==='canvas'?249+1.4*(warp+weft)+2*warp*weft+2*h:
+              kind==='badge'?253+h:251+1.8*h+1.3*Math.cos(a*2+b)*Math.cos(b*2-a);
+   data[k]=data[k+1]=data[k+2]=Math.round(tint);data[k+3]=255;
+  }
+  let m=new T.DataTexture(data,n,n,T.RGBAFormat);m.name='Bề mặt riêng · '+kind;
+  m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;
+  m.minFilter=T.LinearMipmapLinearFilter;m.magFilter=T.LinearFilter;
+  m.generateMipmaps=true;m.anisotropy=4;m.needsUpdate=true;maps[kind]=m;
+  return m;
+ }
+ root.traverse(o=>{
+  if(!o.isMesh||!o.material||o.material.transparent)return;
+  const kind=assign(o.material.userData.role,o.name);if(!kind)return;
+  const mat=o.material.clone();mat.map=texture(kind);o.material=mat;
+ });
+ return root;
+}
 const PA={
- 'Xanh thân':[0x2b7565,.54,.14], 'Xanh chân':[0x225245,.67,.11], 'Xanh vá':[0x276653,.66,.12], 'Kem mui':[0xc4b18c,.64,.11], 'Gờ kem':[0xd9c3a0,.58,.15], 'Kính':[0x8ab5b8,.18,.06,.20],
+ 'Xanh thân':[0x2b7565,.54,.14], 'Xanh chân':[0x225245,.67,.11], 'Xanh vá':[0x276653,.66,.12], 'Kem mui':[0xcbb998,.55,.10], 'Gờ kem':[0xd7c3a1,.49,.13], 'Sơn gờ kính':[0xcbb698,.47,.13], 'Kính':[0x8ab5b8,.18,.06,.20],
  'Nhôm':[0x9faaa0,.39,.52], 'Thép đen':[0x373f39,.8,.20], 'Khe':[0x202a25,.9], 'Cao su':[0x262a28,.92], 'Cao su non':[0x30342e,.9], 'Rãnh lốp':[0x181b19,.99], 'Sơn mâm':[0xbcb093,.58,.22],
- 'Đèn':[0xd8caa8,.3,.15], 'Cam':[0xbd7540,.39,.03], 'Đỏ':[0x9b4130,.38,.03], 'Da':[0x654431,.71], 'Đệm nâu':[0x7f5035,.68], 'Sơn biển':[0xd2bc94,.65],
+ 'Đèn':[0xd8caa8,.3,.15], 'Cam':[0xbd7540,.39,.03], 'Đỏ':[0x9b4130,.38,.03], 'Da':[0x654635,.73], 'Đệm nâu':[0x805637,.73], 'Chỉ ghế':[0x9f7350,.80], 'Sơn biển':[0xd2bc94,.65],
 };
 export function build(T,id,{basic=false}={}){
  const {set,box,rod,path,poly,quilt,sphere,rect,surf,strips,ringX,arc,wheel,spring,text,built}=model(T,id||'xe-lam',basic,PA);
@@ -243,7 +273,8 @@ export function build(T,id,{basic=false}={}){
   },26);
   strips('Lòng vè sau','Xanh chân',v);
   for(const z of [z1,-.628,-1.367]){
-   rod('Trụ mui chịu lực','Xanh thân',[s*.68,1.125,z],[s*.634,z< -1.20?1.898:1.902,z],.026,12);
+   rod('Trụ mui chịu lực','Xanh thân',[s*.68,1.125,z],[s*.623,z< -1.20?1.879:1.886,z],.025,12);
+   box('Đế bắt mui phía trong','Kem mui',[s*.631,z< -1.20?1.881:1.886,z],[.106,.025,.083],.010);
    box('Chân tán trụ','Xanh vá',[s*.686,1.162,z],[.042,.111,.084],.016);
   }
   rod('Thanh chống ngã','Nhôm',[s*.665,1.414,-1.360],[s*.666,1.414,z1],.019);
@@ -252,7 +283,10 @@ export function build(T,id,{basic=false}={}){
   }
   box('Đệm ghế khách','Đệm nâu',[s*.478,.934,-.65],[.352,.133,1.432],.050);
   box('Tựa ghế khách','Da',[s*.627,1.108,-.65],[.097,.265,1.393],.042);
-  path('Đường may tựa','Đệm nâu',[[s*.572,1.216,-1.305],[s*.572,1.216,.005]],.008);
+  // Thin upholstery piping wraps the ends, with the seam below the sitting surface.
+  path('Mí ghế khách','Chỉ ghế',[[s*.637,.962,-1.32],[s*.615,.974,-1.367],[s*.345,.974,-1.367],[s*.306,.966,-1.33],[s*.306,.966,.025],[s*.344,.974,.059],[s*.608,.974,.059],[s*.635,.964,.016]],.0065);
+  path('Đường may tựa','Chỉ ghế',[[s*.573,1.153,-1.331],[s*.573,1.211,-1.286],[s*.573,1.211,-.013],[s*.573,1.159,.037]],.0065);
+  for(const z of [-1.23,-.132])box('Tấm đỡ dưới đệm','Sơn gờ kính',[s*.466,.866,z],[.211,.036,.115],.012);
   path('Tay vịn cửa đuôi','Nhôm',[[s*.541,.804,-1.423],[s*.553,.870,-1.545],[s*.553,1.391,-1.543],[s*.541,1.516,-1.423]],.023);
   box('Đèn hậu','Xanh chân',[s*.592,.956,-1.467],[.141,.174,.048],.024);
   box('Mặt đèn hậu','Đỏ',[s*.592,.978,-1.495],[.105,.084,.031],.018);
@@ -282,7 +316,17 @@ export function build(T,id,{basic=false}={}){
  }
  const win=[[-.542,1.187,1.282],[.542,1.187,1.282],[.479,1.852,1.077],[-.479,1.852,1.077]];
  quilt('Kính trước khung ép','Cao su',win,null,.021);
- for(const s of [-1,1])path('Khung ép kính','Gờ kem',[[s*.57,1.181,1.28],[s*.507,1.875,1.071],[s*.53,1.908,1.067]],.024,11);
+ for(const s of [-1,1]){
+  // Painted structural posts sit outboard of the inset rubber; the silver
+  // edge is only a narrow separate bead, not a fat tube drawn over the glass.
+  const A=[s*.570,1.182,1.276], B=[s*.509,1.876,1.073];
+  path('Trụ chịu lực kính','Sơn gờ kính',[A,B,[s*.535,1.907,1.061]],.0225,11);
+  path('Gân sáng mép kính','Nhôm',[[s*.572,1.192,1.293],[s*.511,1.867,1.090]],.006,7);
+  const ab=[s*.574,1.188,1.295];
+  rod('Chốt giữ chân trụ','Nhôm',[ab[0],ab[1],ab[2]-.008],ab,.008,8);
+ }
+ path('Ron đỡ dưới kính','Cao su',[[-.507,1.181,1.291],[0,1.177,1.324],[.507,1.181,1.291]],.0095);
+ path('Nẹp chân liền máng','Sơn gờ kính',arc(t=>[(t-.5)*1.109,1.163+.022*Math.abs(2*t-1),1.324-.051*Math.abs(2*t-1)**2],20),.014,8);
  path('Gạt nước','Thép đen',[[-.269,1.245,1.291],[-.106,1.499,1.219],[.179,1.572,1.196]],.0095);
  set('Mui tôn riêng và gân ép');
  const can=arc(t=>{
@@ -302,5 +346,5 @@ export function build(T,id,{basic=false}={}){
   const y=1.882+.116*Math.cos(x/.698*Math.PI/2);
   path('Gân dập mui','Gờ kem',[[x,y,.975],[x,y+.006,.747],[x,y+.006,-1.221],[x,y,-1.380]],.0085);
  }
- return built();
+ return authored(T,built(),basic,key=>/Kem mui|Sơn gờ kính|Gờ kem|Xanh thân|Xanh vá|^Da$|Đệm nâu|Chỉ ghế/.test(key)?'enamel':null);
 }

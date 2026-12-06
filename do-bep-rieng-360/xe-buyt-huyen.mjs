@@ -5,7 +5,7 @@ function model(T,id,basic,palette){
  for(const [key,[hex,roughness=.8,metalness=0,opacity=1]] of Object.entries(palette)){
   const opts={color:hex,side:T.DoubleSide,transparent:!basic&&opacity<1,opacity:basic&&opacity<1?.38:opacity,depthWrite:opacity===1};
   const m=basic?new T.MeshBasicMaterial({...opts,transparent:opacity<1}):new T.MeshStandardMaterial({...opts,roughness,metalness});
-  m.name=key;m.userData={role:key}; mats[key]=m;
+  m.name=key;m.userData={role:key};if(opacity<1)m.forceSinglePass=true; mats[key]=m;
  }
  let assembly='Khung';
  const v3=p=>new T.Vector3(...p);
@@ -149,11 +149,41 @@ function model(T,id,basic,palette){
  }
  return {root,set,box,rod,path,poly,quilt,sphere,rect,surf,strips,ringX,arc,wheel,spring,text,built};
 }
+
+// Authored local finish maps replace the generic project finish only for the
+// named surfaces. The repeats are intentionally low contrast, not blotches.
+function authored(T,root,basic,assign){
+ if(basic)return root;
+ const maps={};
+ function texture(kind){
+  if(maps[kind])return maps[kind];
+  const n=64, data=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n,b=2*Math.PI*j/n, k=(j*n+i)*4;
+   const h=(((i+19)*5591^(j+71)*2837)*1821121>>>0)/4294967296-.5;
+   const warp=Math.cos(24*a),weft=Math.cos(24*b);
+   const tint=kind==='canvas'?249+1.4*(warp+weft)+2*warp*weft+2*h:
+              kind==='badge'?253+h:251+1.8*h+1.3*Math.cos(a*2+b)*Math.cos(b*2-a);
+   data[k]=data[k+1]=data[k+2]=Math.round(tint);data[k+3]=255;
+  }
+  let m=new T.DataTexture(data,n,n,T.RGBAFormat);m.name='Bề mặt riêng · '+kind;
+  m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;
+  m.minFilter=T.LinearMipmapLinearFilter;m.magFilter=T.LinearFilter;
+  m.generateMipmaps=true;m.anisotropy=4;m.needsUpdate=true;maps[kind]=m;
+  return m;
+ }
+ root.traverse(o=>{
+  if(!o.isMesh||!o.material||o.material.transparent)return;
+  const kind=assign(o.material.userData.role,o.name);if(!kind)return;
+  const mat=o.material.clone();mat.map=texture(kind);o.material=mat;
+ });
+ return root;
+}
 const PA={
  'Kem':[0xc0ab7d,.55,.18], 'Kem mái':[0xcbb789,.62,.13], 'Kem viền':[0xe0c497,.44,.2], 'Xanh':[0x537e71,.56,.15], 'Xanh đậm':[0x2e5049,.64,.12], 'Xanh bóng':[0x628477,.53,.15],
  'Nhôm':[0x9f9f8e,.43,.48], 'Thép đen':[0x393d38,.8,.19], 'Khe':[0x242a26,.94], 'Cao su':[0x282b29,.92], 'Cao su non':[0x32332e,.9], 'Rãnh lốp':[0x171a17,.98], 'Sơn mâm':[0x6d7663,.62,.25],
- 'Kính':[0x7dacaf,.16,.1,.24], 'Kính mặt':[0x9ac1b4,.13,.1,.22], 'Đèn':[0xd9c595,.32,.1], 'Gương':[0xa6b9b0,.25,.38], 'Cam':[0xbf743a,.36,.04], 'Đỏ':[0x923e2e,.34,.04],
- 'Da':[0x6f4733,.68], 'Da nhạt':[0x8f6649,.7], 'Ván sàn':[0x716a4f,.91], 'Bạc sáng':[0xe4d8a5,.48,.12], 'Đen biển':[0x252f29,.65],
+ 'Kính':[0xa8c6bd,.16,.03,.105], 'Kính mặt':[0xb4c9bc,.14,.03,.125], 'Kính trượt':[0xa7c7bf,.15,.03,.145], 'Rãnh cửa':[0x37453e,.75,.12], 'Đèn':[0xd9c595,.32,.1], 'Gương':[0xa6b9b0,.25,.38], 'Cam':[0xbf743a,.36,.04], 'Đỏ':[0x923e2e,.34,.04],
+ 'Da':[0x896248,.71], 'Da nhạt':[0xa47858,.73], 'Lưng ghế':[0x74604d,.79], 'Chỉ nệm':[0xb08763,.84], 'Chụp đầu ghế':[0x856851,.77], 'Ván sàn':[0x716a4f,.91], 'Bạc sáng':[0xe4d8a5,.48,.12], 'Đen biển':[0x252f29,.65],
 };
 export function build(T,id,{basic=false}={}){
  const M=model(T,id||'xe-buyt-huyen',basic,PA);
@@ -203,9 +233,17 @@ export function build(T,id,{basic=false}={}){
   for(let i=1;i<yz.length;i++){
    const lo=yz[i-1],hi=yz[i],cx=s*1.091;
    if(s===1&&i===yz.length-1)continue;
-   const p=[[cx,1.605,lo+.027],[cx,1.605,hi-.028],[s*1.078,2.464,hi-.028],[s*1.078,2.464,lo+.027]];
-   quilt('Kính khung trượt','Cao su',p,null,.016);
-   rod('Sash trượt','Nhôm',[s*1.096,2.258,lo+.043],[s*1.096,2.258,hi-.045],.014,7);
+   const p=[[cx,1.605,lo+.032],[cx,1.605,hi-.032],[s*1.078,2.464,hi-.032],[s*1.078,2.464,lo+.032]];
+   path('Gioăng khung ngoài', 'Cao su',[...p,p[0]],.013,8);
+   const middle=(lo+hi)*.5, X=y=>s*(1.091-(y-1.605)*.013/.859);
+   const pane=(a,b,y0,y1,offset,key)=>poly('Kính rời khỏi khung',key,[[X(y0)+s*offset,y0,a],[X(y0)+s*offset,y0,b],[X(y1)+s*offset,y1,b],[X(y1)+s*offset,y1,a]]);
+   pane(lo+.044,hi-.043,1.618,2.244,-.004,'Kính');
+   pane(lo+.046,middle+.009,2.264,2.451,.001,'Kính trượt');
+   pane(middle+.005,hi-.046,2.264,2.451,-.010,'Kính');
+   rod('Ray trượt nhôm','Nhôm',[X(2.250)+s*.008,2.250,lo+.043],[X(2.250)+s*.008,2.250,hi-.044],.014,8);
+   rod('Ron khe trượt','Rãnh cửa',[X(2.270)+s*.011,2.270,lo+.044],[X(2.270)+s*.011,2.270,hi-.045],.005,6);
+   rod('Tay khóa kính','Rãnh cửa',[X(2.286)+s*.014,2.286,middle],[X(2.415)+s*.014,2.415,middle],.008,7);
+   rod('Nẹp trong chân kính','Nhôm',[s*1.078,1.621,lo+.047],[s*1.078,1.621,hi-.047],.010,8);
    if(i>1)box('Trụ phụ','Kem',[s*1.086,2.05,lo],[.069,.959,.072],.018);
   }
   box('Nẹp cửa trên','Kem',[s*1.085,2.494,(rear+front)*.5],[.108,.086,6.445],.021);
@@ -321,15 +359,21 @@ export function build(T,id,{basic=false}={}){
   for(const k of [-1,1])rod('Chân băng ghế','Thép đen',[x+k*.225,1.077,z-.036],[x+k*.212,1.429,z-.14],.025);
   box('Đệm ghế','Da',[x,1.463,z],[.688,.119,.453],.044);
   box('Viền đệm','Da nhạt',[x,1.498,z+.020],[.66,.045,.397],.016);
-  let a=box('Lưng ghế','Da',[x,1.702,z-.225],[.681,.435,.094],.041);
-  path('Nẹp trên ghế','Da nhạt',[[x-.315,1.893,z-.188],[x+.315,1.893,z-.188]],.010);
+  box('Lưng ghế','Lưng ghế',[x,1.708,z-.231],[.669,.438,.097],.042);
+  box('Đệm tựa','Da',[x,1.690,z-.184],[.603,.373,.065],.037);
+  path('Viền chỉ nệm','Chỉ nệm',[[x-.278,1.540,z-.152],[x-.287,1.551,z-.152],[x-.287,1.808,z-.152],[x-.258,1.858,z-.152],[x+.258,1.858,z-.152],[x+.287,1.817,z-.152],[x+.287,1.545,z-.152],[x+.272,1.534,z-.152]],.0058);
+  box('Chụp đỉnh ghế','Chụp đầu ghế',[x,1.926,z-.215],[.551,.048,.100],.023);
+  if(s===1||i===0)path('Quai qua ghế','Nhôm',[[x-.110,1.810,z-.290],[x-.100,1.847,z-.310],[x+.100,1.847,z-.310],[x+.110,1.810,z-.290]],.010,7);
  }
  box('Băng cuối','Da',[0,1.537,-2.974],[1.96,.14,.484],.058);
  box('Tựa băng cuối','Da',[0,1.782,-3.164],[1.96,.45,.126],.045);
  box('Ghế lái','Da nhạt',[-.63,1.45,2.32],[.56,.17,.46],.055);
  box('Lưng lái','Da',[-.63,1.77,2.10],[.51,.56,.13],.064);
  for(const s of [-1,1]){
-  rod('Tay vịn cao','Nhôm',[s*.35,2.385,-2.98],[s*.35,2.385,2.17],.022);
+  for(const z of [-2.12,-.401,1.318]){
+    box('Nẹp trong dưới dãy kính','Xanh bóng',[s*1.019,1.565,z],[.093,.104,1.567],.013);
+ }
+ rod('Tay vịn cao','Nhôm',[s*.35,2.385,-2.98],[s*.35,2.385,2.17],.022);
   for(const z of [-2,-.88,.54,1.84])rod('Gối tay vịn','Nhôm',[s*.35,2.385,z],[s*.35,2.618,z],.019);
  }
  set('Khung gầm và ống xả');
@@ -351,5 +395,5 @@ export function build(T,id,{basic=false}={}){
   set((z===fz?'Bánh trước':'Bánh đôi sau')+(s===1?' phải':' trái'));
   wheel({x:s*.959,z,r:tyre,w:z===fz?.252:.228,doubled:z===bz});
  }
- return built();
+ return authored(T,built(),basic,key=>/Kem|^Xanh$|Da|Lưng ghế|Chỉ nệm|Chụp đầu ghế|Xanh đậm/.test(key)?'enamel':null);
 }

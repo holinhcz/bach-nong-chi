@@ -5,7 +5,7 @@ function model(T,id,basic,palette){
  for(const [key,[hex,roughness=.8,metalness=0,opacity=1]] of Object.entries(palette)){
   const opts={color:hex,side:T.DoubleSide,transparent:!basic&&opacity<1,opacity:basic&&opacity<1?.38:opacity,depthWrite:opacity===1};
   const m=basic?new T.MeshBasicMaterial({...opts,transparent:opacity<1}):new T.MeshStandardMaterial({...opts,roughness,metalness});
-  m.name=key;m.userData={role:key}; mats[key]=m;
+  m.name=key;m.userData={role:key};if(opacity<1)m.forceSinglePass=true; mats[key]=m;
  }
  let assembly='Khung';
  const v3=p=>new T.Vector3(...p);
@@ -149,11 +149,41 @@ function model(T,id,basic,palette){
  }
  return {root,set,box,rod,path,poly,quilt,sphere,rect,surf,strips,ringX,arc,wheel,spring,text,built};
 }
+
+// Authored local finish maps replace the generic project finish only for the
+// named surfaces. The repeats are intentionally low contrast, not blotches.
+function authored(T,root,basic,assign){
+ if(basic)return root;
+ const maps={};
+ function texture(kind){
+  if(maps[kind])return maps[kind];
+  const n=64, data=new Uint8Array(n*n*4);
+  for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+   const a=2*Math.PI*i/n,b=2*Math.PI*j/n, k=(j*n+i)*4;
+   const h=(((i+19)*5591^(j+71)*2837)*1821121>>>0)/4294967296-.5;
+   const warp=Math.cos(24*a),weft=Math.cos(24*b);
+   const tint=kind==='canvas'?249+1.4*(warp+weft)+2*warp*weft+2*h:
+              kind==='badge'?253+h:251+1.8*h+1.3*Math.cos(a*2+b)*Math.cos(b*2-a);
+   data[k]=data[k+1]=data[k+2]=Math.round(tint);data[k+3]=255;
+  }
+  let m=new T.DataTexture(data,n,n,T.RGBAFormat);m.name='Bề mặt riêng · '+kind;
+  m.colorSpace=T.SRGBColorSpace;m.wrapS=m.wrapT=T.RepeatWrapping;
+  m.minFilter=T.LinearMipmapLinearFilter;m.magFilter=T.LinearFilter;
+  m.generateMipmaps=true;m.anisotropy=4;m.needsUpdate=true;maps[kind]=m;
+  return m;
+ }
+ root.traverse(o=>{
+  if(!o.isMesh||!o.material||o.material.transparent)return;
+  const kind=assign(o.material.userData.role,o.name);if(!kind)return;
+  const mat=o.material.clone();mat.map=texture(kind);o.material=mat;
+ });
+ return root;
+}
 const PA={
  'Sơn cabin':[0x426f66,.53,.17], 'Sơn mí':[0x375c55,.64,.13], 'Sơn ván':[0x476451,.75,.08], 'Sơn ván sáng':[0x546b53,.84,.07], 'Sơn gờ':[0x6e8875,.58,.14],
  'Kính':[0x789dab,.15,.1,.36], 'Kính đèn':[0xd5c9ac,.30,.15], 'Gương':[0xa9bdb8,.24,.35], 'Cam':[0xc27735,.35,.05], 'Đỏ':[0x9b4931,.36,.04],
  'Nhôm':[0xa1a697,.46,.46], 'Thép đen':[0x373e37,.84,.18], 'Khe':[0x222925,.94], 'Cao su':[0x262a27,.95], 'Cao su non':[0x32372e,.9], 'Rãnh lốp':[0x171b16,.98], 'Sơn mâm':[0x827b69,.59,.2],
- 'Bạt canvas':[0x8c845b,.95], 'Vải viền':[0x746c48,.99], 'Dây gai':[0xbaa67c,.99], 'Sàn gỗ':[0x816745,.87], 'Sàn gỗ nhạt':[0x96764d,.86], 'Da nâu':[0x5e4a37,.77],
+ 'Bạt canvas':[0x92886a,.96], 'Canvas nếp':[0x8d825f,.97], 'Vải vá viền':[0x817755,.96], 'Vải viền':[0x746c48,.99], 'Dây gai':[0xbaa67c,.99], 'Sàn gỗ':[0x816745,.87], 'Sàn gỗ nhạt':[0x96764d,.86], 'Da nâu':[0x5e4a37,.77],
  'Biển số':[0xdac898,.48], 'Chữ tối':[0x2a382d,.6]
 };
 export function build(T,id,{basic=false}={}){
@@ -316,15 +346,44 @@ export function build(T,id,{basic=false}={}){
  }
  set('Bạt canvas, dây và khoen');
  function cover(v,z){
-  const b=Math.max(0,Math.min(B.length-2,B.findIndex((x,i)=>i<B.length-1&&z<=B[i+1]+.0001)));
-  const t=Math.max(0,Math.min(1,(z-B[b])/(B[b+1]-B[b]))),g=Math.sin(t*Math.PI);
-  const [x,y]=cross(v),edge=Math.pow(Math.abs(2*v-1),5);
-  return [x*(1.036+(.004+(b%2)*.006)*Math.sin(z*32+v*9)*edge)+Math.sign(x)*.024*g*edge,
-   y+.026-(.052-.017*edge)*g*g+(.010+(.020*(.5+Math.sin(b*4)*.45))*g)*Math.cos(38*z+v*15)*edge,
-   z];
+  const i=Math.max(0,Math.min(B.length-2,B.findIndex((x,j)=>j<B.length-1&&z<=B[j+1]+.0001)));
+  const t=Math.max(0,Math.min(1,(z-B[i])/(B[i+1]-B[i]))),g=Math.sin(t*Math.PI);
+  const [x,y]=cross(v),edge=Math.pow(Math.abs(2*v-1),7);
+  const bay=.038+.004*Math.sin(i*5);
+  // Only the tied lower hem is gathered. On each bow the zero-drop
+  // condition keeps canvas seated directly against the underlying tube.
+  const bow=B.reduce((a,b)=>Math.abs(z-a)<Math.abs(z-b)?a:b),d=z-bow;
+  const tie=Math.exp(-Math.pow(d/.104,2))*edge;
+  const fold=Math.sin(105*d)*tie*.009;
+  const pulled=.026*tie;
+  // Keep radial clearance above the solid bow, including the vertical legs.
+  // The tire-like silhouette of the canvas is lit by its curvature alone.
+  const a=Math.PI*Math.max(0,Math.min(1,(v-.20)/.60));
+  const nX=-Math.cos(a)*.367,nY=Math.sin(a)*.862,n=Math.hypot(nX,nY);
+  const offset=.031+edge*.010;
+  return [x+offset*nX/n+Math.sign(x)*(.021*g*g*edge+fold-pulled*.28),
+          y+offset*nY/n-(bay*(1-edge)+.009*edge)*g*g+fold*.69-pulled,
+          z];
  }
- const Z=arc(t=>B[0]+(B.at(-1)-B[0])*t,80);
- strips('Mặt bạt căng và chùng','Bạt canvas',Z.map(z=>arc(v=>cover(v,z),40)));
+ const Z=arc(t=>B[0]+(B.at(-1)-B[0])*t,96);
+ strips('Mặt bạt căng và chùng','Bạt canvas',Z.map(z=>arc(v=>cover(v,z),48)));
+ // Small sewn reinforcements cap the lower side of each tie instead of 
+ // carrying a stripe or repeated wrinkle all the way up the roof.
+ for(const side of [-1,1])for(const z of B){
+  const v=side===1?1:0, into=(value)=>side===1?1-value:value;
+  const low=Math.max(B[0],z-.063),high=Math.min(B.at(-1),z+.063);
+  const patch=[
+   cover(v,low),cover(v,high),cover(into(.038),Math.min(B.at(-1),z+.033)),cover(into(.038),Math.max(B[0],z-.033))
+  ].map(p=>[p[0]+side*.0055,p[1],p[2]]);
+  poly('Miếng vá đục lỗ mép bạt','Vải vá viền',patch);
+  const dirt=patch.map(p=>[p[0]+side*.0014,p[1],p[2]]);
+  path('Mí may miếng gia cố','Vải viền',[dirt[0],dirt[3],dirt[2],dirt[1]],.0039,7);
+ }
+ for(const side of [-1,1])for(const z of B.slice(1,-1)){
+  // Reinforced over-bow seam is nearly the same cloth colour.
+  const P=arc(v=>{const p=cover(v,z);return [p[0]+Math.sign(p[0])*.0048,p[1]+.0036,p[2]];},32);
+  path('Mí kép qua vòm','Canvas nếp',P,.0043,7);
+ }
  for(const v of [0,1])path('Gấu vải','Vải viền',Z.map(z=>cover(v,z)),.017);
  for(const z of [B[0],B.at(-1)]){
   path('Mép may đầu mui','Vải viền',arc(v=>{const a=cover(v,z);a[2]+=(z<0?-.005:.005);return a;},30),.018,7);
@@ -346,7 +405,7 @@ export function build(T,id,{basic=false}={}){
   rod('Đai cuộn','Dây gai',[x-.019,2.071,-2.281],[x+.019,2.071,-2.281],.085,22);
   path('Vòng dây lên sườn','Dây gai',[[x,2.149,-2.280],[x,2.206,-2.269],cover((x+.90)/1.80,-2.26)],.008);
  }
- const R=built();R.rotateY(-Math.PI/2);R.updateMatrixWorld(true);
+ const R=authored(T,built(),basic,(key,name)=>/Bạt canvas|Canvas nếp|Vải viền|Vải vá viền/.test(key)?'canvas':/Sơn cabin|Sơn mí|Sơn ván|Sơn gờ/.test(key)?'enamel':null);R.rotateY(-Math.PI/2);R.updateMatrixWorld(true);
  // Bake heading to preserve inherited placement and support the historical GLB exporter.
  for(const m of R.children)m.geometry.rotateY(-Math.PI/2);
  R.rotation.set(0,0,0);R.updateMatrixWorld(true);return R;

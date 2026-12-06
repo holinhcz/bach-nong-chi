@@ -27,7 +27,7 @@ function repairKit(T, root, basic){
  return {v,x,y,z,group,mat,mesh,box,rod,tube,tor,sph,batch,cut,rgb,clamp,P};
 }
 
-export function build(T,id,{basic=false}={}){
+function previousBuild(T,id,{basic=false}={}){
  const root=originalBuild(T,id,{basic}); const {v,x,y,z,group,mat,box,rod,tube,tor,sph,batch,cut,rgb,P}=repairKit(T,root,basic);
  cut(/^(Timon|Renfort|Entretoise|Attache|Carter)(\.|$)/);
  const frame=mat('Thép kéo sơn xanh sờn','#395e55',.63,.15), frameDark=mat('Thép đen đỡ móc kéo','#4a5047',.67,.3), joint=mat('Thép cầu nối mạ','#9caa9e',.43,.58), chroma=mat('Thép mạ cũ','#acb5ad',.41,.61), bronze=mat('Chốt an toàn xanh vàng','#a78951',.52,.49), cable=mat('Cao su vỏ cáp','#272c29',.85), alu=mat('Nhôm đúc động cơ','#79817a',.64,.46), hub=mat('Thép moay-ơ','#576863',.61,.34);
@@ -112,5 +112,119 @@ export function build(T,id,{basic=false}={}){
    for(let j=0;j<48;j++){const a=(j+.24*s)/48*2*P,r=Y-.0047;treads.push(box(wheels,'Khía mặt chạy',[X+r*Math.cos(a),Y+r*Math.sin(a),Z+s*.011],[.0035,.015,.019],road,[s*.45,0,a]));}
   }
  }batch(wheels,'Đường chỉ hông và mặt cao su',treads);
+ return root;
+}
+
+function fitKit(T,K){
+ const {v,mesh,x,y,z,box}=K;
+ const rr=(a,b,r)=>{
+  const sh=new T.Shape(), ax=a/2,by=b/2;
+  sh.moveTo(-ax+r,-by);sh.lineTo(ax-r,-by);sh.absarc(ax-r,-by+r,r,-Math.PI/2,0,false);sh.lineTo(ax,by-r);sh.absarc(ax-r,by-r,r,0,Math.PI/2,false);
+  sh.lineTo(-ax+r,by);sh.absarc(-ax+r,by-r,r,Math.PI/2,Math.PI,false);sh.lineTo(-ax,-by+r);sh.absarc(-ax+r,-by+r,r,Math.PI,Math.PI*1.5,false);sh.closePath();return sh;
+ };
+ function rounded(g,n,p,d,corner,m,bend=.0018){
+  const R=Math.min(corner,d[1]*.493,d[2]*.493),B=Math.min(bend,R*.50,d[0]/4);
+  const geo=new T.ExtrudeGeometry(rr(d[2]-B*2,d[1]-B*2,R-B),{curveSegments:5,steps:1,depth:d[0]-B*2,bevelEnabled:true,bevelSize:B,bevelThickness:B,bevelSegments:2});
+  geo.translate(0,0,-(d[0]-B*2)/2);geo.rotateY(Math.PI/2);return mesh(g,n,geo,m,p);
+ }
+ function sheet(g,n,p,points,depth,m,bevel=.002){
+  const s=new T.Shape();s.moveTo(...points[0]);for(const c of points.slice(1))s.lineTo(...c);s.closePath();const geo=new T.ExtrudeGeometry(s,{steps:1,depth:depth-2*bevel,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:2});geo.translate(0,0,-(depth-2*bevel)/2);
+  return mesh(g,n,geo,m,p);
+ }
+ function patch(g,n,p,vertices,ids,uv,m){
+  const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));q.setAttribute('uv',new T.Float32BufferAttribute(uv.flat(),2));q.setIndex(ids);q.computeVertexNormals();return mesh(g,n,q,m,p);
+ }
+ function ribbon(g,n,p,rows,th,m){
+   const xyz=[],ij=[],uv=[];const N=rows.length,B=rows[0].length;
+   for(const [j,row] of rows.entries())for(const [i,q] of row.entries()){xyz.push(q);uv.push([j/(N-1),i/(B-1)]);}
+   for(const [j,row] of rows.entries())for(const [i,q] of row.entries()){xyz.push([q[0],q[1]-th,q[2]]);uv.push([j/(N-1),i/(B-1)]);}
+   const tri=(a,b,c,d)=>ij.push(a,b,c,a,c,d);
+   for(let j=0;j<N-1;j++)for(let i=0;i<B-1;i++){
+    const a=j*B+i,b=a+B,offset=N*B;tri(a,a+1,b+1,b);tri(a+offset,b+offset,b+1+offset,a+1+offset);
+   }
+   const cap=(a,b)=>tri(a,b,b+N*B,a+N*B);
+   for(let j=0;j<N-1;j++){cap(j*B,(j+1)*B);cap((j+1)*B+B-1,j*B+B-1);}
+   for(let i=0;i<B-1;i++){cap(i+1,i);cap((N-1)*B+i,(N-1)*B+i+1);}
+   return patch(g,n,p,xyz,ij,uv,m);
+ }
+ return {rounded,sheet,patch,ribbon};
+}
+
+export function build(T,id,{basic=false}={}){
+ const root=previousBuild(T,id,{basic}),K=repairKit(T,root,basic),F=fitKit(T,K);
+ const {v,z,y,x,group,mat,box,rod,tube,tor,sph,batch,cut}=K;
+ cut(/^(Cần gài an toàn|Bản kẹp trục|Ê-cu kẹp trục|Gối treo bên trong trục)$/);
+ root.updateMatrixWorld(true);
+ // Move the original footboards away from the rear tyre before adding the new forged plates.
+ root.traverse(o=>{if(o.isMesh&&/^Marche(pied)?(?:\.|$)/.test(o.name)){const q=o.getWorldPosition(v([0,0,0]));q.x+=.049;o.position.copy(o.parent.worldToLocal(q));}});
+ const le=group('Treo thùng: bộ nhíp lá, cùm ôm trục và tai nhíp');
+ const hitch=group('Khớp tháo rời: tay gài, khe chốt và bệ lưỡi kéo');
+ const trans=group('Động cơ: bầu sên ra đùm bánh chủ động');
+ const steps=group('Bậc lên có ma sát và gá chữ L');
+ const oldGreen=mat('Thép sơn xanh tái khi dùng','#32594d',.65,.19), iron=mat('Thép nhíp đen xám','#444a44',.66,.33), leaf=mat('Thép lá trên cạnh mòn','#535d51',.65,.40), zinc=mat('Thép mạ kẽm bắt ốc','#a2a79b',.45,.50), olive=mat('Mạ vàng ngả màu khóa','#98804e',.54,.45), rubber=mat('Cao su bậc chân','#383c34',.82), cast=mat('Vỏ nhôm bầu sên','#7e857a',.63,.41), dark=mat('Gioăng vỏ truyền động','#44504a',.74,.22);
+ for(const s of [-1,1]){
+  const Z=s*.495, ra=Z, x0=-1.19,i=s;
+  for(let k=0;k<4;k++){
+   const half=.305-.046*k, Y=.310-.0095*k;
+   const rows=[];
+   for(let j=0;j<=12;j++){
+    const u=j/6-1,X=x0+u*half,H=Y+.042*(u*u)+.004*u;
+    rows.push([[X,H,Z-.024],[X,H+.0009,Z],[X,H,Z+.024]]);
+   }
+   F.ribbon(le,'Lá nhíp '+(k+1)+' phía '+s,[0,0,0],rows,.006,k===0?leaf:iron);
+  }
+  for(const k of [-1,1]){
+   const X=x0+k*.303;
+   tor(le,'Mắt nhíp có ống lót',[X,.347,Z],.015,.0058,iron,z,28);
+   rod(le,'Bạc mắt nhíp',[X,.347,Z-.024],[X,.347,Z+.024],.013,zinc,19);
+   // One eye is static, one uses a free two-pin rear shackle. Top pin is carried by the deck tube.
+   const XP=k===-1?X-.044:X, YP=k===-1?.359:.347;
+   box(le,'Mã nhíp hàn gầm',[XP,.360,Z],[.055,.020,.077],oldGreen);
+   if(k===-1)rod(le,'Chốt treo trên song nhíp',[XP,YP,Z-.037],[XP,YP,Z+.037],.0115,zinc,16);
+   for(const a of [-1,1]){
+    const side=Z+a*.0325;
+    if(k===1)
+     F.sheet(le,'Tai nhíp hai má cố định',[X,.351,side],[[-.027,.023],[.026,.023],[.020,-.012],[.009,-.022],[-.010,-.022],[-.024,-.009]],.008,iron,.0011);
+    else{
+     const q=F.sheet(le,'Thanh treo song nhíp sau có hai đầu tròn',[(XP+X)/2,(YP+.347)/2,side],[[-.027,-.010],[.025,-.010],[.033,0],[.025,.010],[-.027,.010],[-.033,0]],.009,leaf,.0019);
+     q.rotateZ(Math.atan2(.347-YP,X-XP));
+     rod(le,'Ê-cu chốt treo trên',[XP,YP,side-a*.006],[XP,YP,side+a*.008],.008,zinc,6);
+    }
+    rod(le,'Bu-lông mắt nhíp xuyên bích',[X,.347,side-a*.005],[X,.347,side+a*.007],.008,zinc,6);
+   }
+  }
+  box(le,'Đệm kê cầu lên lá nhíp',[x0,.316,Z],[.108,.017,.060],iron);
+  box(le,'Bản xiết đáy chồng lá',[x0,.283,Z],[.130,.016,.072],iron);
+  for(const dz of [-.024,.024]){
+   const Y=.355;
+   const a=[x0-.053,Y-.075,Z+dz], b=[x0-.053,Y-.016,Z+dz], c=[x0-.043,Y+.025,Z+dz], d=[x0-.020,Y+.046,Z+dz], e=[x0+.020,Y+.046,Z+dz], f=[x0+.043,Y+.025,Z+dz], g=[x0+.053,Y-.019,Z+dz], h=[x0+.053,Y-.075,Z+dz];
+   tube(le,'Cùm U ôm thân cầu',[a,b,c,d,e,f,g,h],.0042,zinc,26,8);
+   for(const X of [x0-.053,x0+.053])rod(le,'Ê-cu cùm xiết lá nhíp',[X,.270,Z+dz],[X,.281,Z+dz],.009,zinc,6);
+  }
+  const zs=s*.621;
+  const plate=F.rounded(steps,'Bản bậc lên dập có mép',[ -.675,.300,zs],[.307,.013,.110],.006,iron,.0016); 
+  const zs0=s*.529;
+  for(const X of [-.787,-.559]){
+   box(steps,'Tai chữ L chịu bậc',[X,.286,(zs0+zs)/2],[.033,.017,Math.abs(zs-zs0)+.012],iron);
+   box(steps,'Bát bắt bậc vào giằng sàn',[X,.312,zs0],[.034,.071,.017],oldGreen);
+  }
+  box(steps,'Rãnh cao su chống trượt',[-.675,.310,zs],[.280,.011,.090],rubber);
+  for(let j=0;j<9;j++)rod(steps,'Gân chống trượt',[-.795+j*.030,.315,zs-.036],[-.795+j*.030,.315,zs+.036],.0023,iron,7);
+  for(const X of [-.794,-.553])rod(steps,'Vít bậc lên',[X,.303,zs],[X,.319,zs],.0067,zinc,9,.0044);
+ }
+ steps.position.x=.049;
+ const clampPlate=F.rounded(hitch,'Bệ tay gài ôm đầu chụp bi',[-.164,.718,0],[.075,.017,.056],.006,iron,.0018);clampPlate.rotateZ(.095);
+ rod(hitch,'Trục ngang lẫy qua hai má',[-.173,.728,-.031],[-.173,.728,.031],.0089,zinc,14);
+ tube(hitch,'Cần gài rút chốt',[[-.154,.734,-.022],[-.188,.748,-.026],[-.215,.744,-.023],[-.246,.732,-.018]],.0078,olive,17,9);
+ tor(hitch,'Vòng kéo chốt lẫy',[-.247,.732,-.018],.014,.0027,olive,y,24);
+ F.sheet(hitch,'Gờ giữ ống lưỡi kéo',[-.211,.663,0],[[-.035,-.012],[.035,-.015],[.040,.005],[.019,.021],[-.024,.015]],.009,oldGreen,.0015);
+ for(const dx of [-.019,.019])rod(hitch,'Bu-lông lưỡi kéo vào chụp bi',[-.214+dx,.668,0],[-.214+dx,.692,0],.0076,zinc,6);
+ const poly=[[-.280,.019],[-.282,-.012],[-.260,-.034],[-.207,-.039],[.155,-.044],[.227,-.030],[.257,-.009],[.264,.023],[.240,.044],[.197,.048],[-.241,.048]];
+ F.sheet(trans,'Gioăng đường chia ốp sên',[.587,.343,.104],poly,.016,dark,.0019).rotateZ(.08);
+ F.sheet(trans,'Ốp hộp sên mỏng bo gân',[.587,.343,.120],poly.map(p=>[p[0]*.987,p[1]*.938]),.026,cast,.0040).rotateZ(.08);
+ for(const [X,Y] of [[.341,.313],[.437,.370],[.748,.396],[.814,.361]]){
+  rod(trans,'Vít ghép ốp sên',[X,Y,.131],[X,Y,.141],.0061,zinc,10,.0047);
+ }
+ rod(trans,'Ống kê bầu sên vào trục sau',[.345,.312,.067],[.345,.312,.110],.031,iron,17);
  return root;
 }

@@ -40,7 +40,7 @@ function repairKit(T, root, basic){
  return {v,x,y,z,group,mat,mesh,box,rod,tube,tor,sph,batch,cut,rgb,clamp,P};
 }
 
-export function build(T,id,{basic=false}={}){
+function previousBuild(T,id,{basic=false}={}){
  const root=originalBuild(T,id,{basic});const {v,x,y,z,group,mat,mesh,box,rod,tube,tor,sph,batch,cut,rgb,P}=repairKit(T,root,basic);
  cut(/^(Than duoi yen|Op hong|Day yen|Loc may|Nap loc|Dau quy lat|Canh tan nhiet|Lo ong xa|Ong xa|Ao phuoc sau)(\.|$)/);
  const enamel=mat('Men xanh ngọc cũ','#779d90',.55,.16), enamelSoft=mat('Viền men xanh xỉn','#557266',.60,.18), finish=mat('Yếm sơn màu ngà cũ','#dbd0b3',.60,.08), trim=mat('Gioăng ghép tối','#38443d',.88), steel=mat('Thép mạ xước','#a2aaa4',.43,.63), cast=mat('Nhôm đúc lốc máy','#77807c',.65,.42), dust=mat('Nhôm ôxy hóa','#575e57',.78,.32), alloy=mat('Mặt ốc mạ kẽm','#c0bfb0',.44,.52), bolts=mat('Thép đầu ốc','#5d645e',.54,.53), wire=mat('Cao su chụp và vỏ cáp','#292d2b',.88), thread=mat('Chỉ yên nâu mòn','#ad8665',.85), pipe=mat('Thép ống xả ngả vàng','#8b8e7d',.50,.53);
@@ -148,5 +148,125 @@ export function build(T,id,{basic=false}={}){
  for(let i=-6;i<=6;i++){const Z=i*.0096,H=.061-.07*Math.abs(Z);optic.push(rod(head,'Gân kính pha',[.491,.845-H/2,Z],[.491,.845+H/2,Z],.00135,lamp,6));}
  for(const s of [-1,1])for(let j=0;j<4;j++)optic.push(rod(head,'Gân kính xi-nhan',[.4402,.824+j*.006,s*.094],[.4402,.824+j*.006,s*.126],.0014,amber,5));
  batch(head,'Gân kính pha và xi nhan',optic);
+ return root;
+}
+
+function fitKit(T,K){
+ const {v,mesh,x,y,z,box}=K;
+ const rr=(a,b,r)=>{
+  const sh=new T.Shape(), ax=a/2,by=b/2;
+  sh.moveTo(-ax+r,-by);sh.lineTo(ax-r,-by);sh.absarc(ax-r,-by+r,r,-Math.PI/2,0,false);sh.lineTo(ax,by-r);sh.absarc(ax-r,by-r,r,0,Math.PI/2,false);
+  sh.lineTo(-ax+r,by);sh.absarc(-ax+r,by-r,r,Math.PI/2,Math.PI,false);sh.lineTo(-ax,-by+r);sh.absarc(-ax+r,-by+r,r,Math.PI,Math.PI*1.5,false);sh.closePath();return sh;
+ };
+ function rounded(g,n,p,d,corner,m,bend=.0018){
+  const R=Math.min(corner,d[1]*.493,d[2]*.493),B=Math.min(bend,R*.50,d[0]/4);
+  const geo=new T.ExtrudeGeometry(rr(d[2]-B*2,d[1]-B*2,R-B),{curveSegments:5,steps:1,depth:d[0]-B*2,bevelEnabled:true,bevelSize:B,bevelThickness:B,bevelSegments:2});
+  geo.translate(0,0,-(d[0]-B*2)/2);geo.rotateY(Math.PI/2);return mesh(g,n,geo,m,p);
+ }
+ function sheet(g,n,p,points,depth,m,bevel=.002){
+  const s=new T.Shape();s.moveTo(...points[0]);for(const c of points.slice(1))s.lineTo(...c);s.closePath();const geo=new T.ExtrudeGeometry(s,{steps:1,depth:depth-2*bevel,bevelEnabled:true,bevelSize:bevel,bevelThickness:bevel,bevelSegments:2,curveSegments:2});geo.translate(0,0,-(depth-2*bevel)/2);
+  return mesh(g,n,geo,m,p);
+ }
+ function patch(g,n,p,vertices,ids,uv,m){
+  const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(vertices.flat(),3));q.setAttribute('uv',new T.Float32BufferAttribute(uv.flat(),2));q.setIndex(ids);q.computeVertexNormals();return mesh(g,n,q,m,p);
+ }
+ function ribbon(g,n,p,rows,th,m){
+   const xyz=[],ij=[],uv=[];const N=rows.length,B=rows[0].length;
+   for(const [j,row] of rows.entries())for(const [i,q] of row.entries()){xyz.push(q);uv.push([j/(N-1),i/(B-1)]);}
+   for(const [j,row] of rows.entries())for(const [i,q] of row.entries()){xyz.push([q[0],q[1]-th,q[2]]);uv.push([j/(N-1),i/(B-1)]);}
+   const tri=(a,b,c,d)=>ij.push(a,b,c,a,c,d);
+   for(let j=0;j<N-1;j++)for(let i=0;i<B-1;i++){
+    const a=j*B+i,b=a+B,offset=N*B;tri(a,a+1,b+1,b);tri(a+offset,b+offset,b+1+offset,a+1+offset);
+   }
+   const cap=(a,b)=>tri(a,b,b+N*B,a+N*B);
+   for(let j=0;j<N-1;j++){cap(j*B,(j+1)*B);cap((j+1)*B+B-1,j*B+B-1);}
+   for(let i=0;i<B-1;i++){cap(i+1,i);cap((N-1)*B+i,(N-1)*B+i+1);}
+   return patch(g,n,p,xyz,ij,uv,m);
+ }
+ return {rounded,sheet,patch,ribbon};
+}
+
+export function build(T,id,{basic=false}={}){
+ const root=previousBuild(T,id,{basic}),K=repairKit(T,root,basic),F=fitKit(T,K);
+ const {v,x,y,z,group,mat,box,rod,tube,tor,sph,batch,cut}=K;
+ cut(/^(Vo dau den|Vien choa|Mat den|Den bao re|Gân kính pha và xi nhan|Suon vong|Yem chan gio|Nẹp gập kín mép yếm|Bu-lông yếm|Dây cao áp bugi)(\.|$)/);
+ // The legacy upper shocks had ghosted through the removable cream panel on both sides.
+ root.updateMatrixWorld(true);
+ root.traverse(o=>{
+  if(!o.isMesh||!/^(Phuoc sau|Ống phuộc sau|Ty giảm xóc sau|Chén tựa lò xo|Lò xo giảm xóc sau)(?:\.|$)/.test(o.name))return;
+  const g=o.geometry.clone(),p=g.getAttribute('position'), inv=o.matrixWorld.clone().invert(), q=new T.Vector3();
+  for(let i=0;i<p.count;i++){
+   q.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+   q.z-=Math.sign(q.z)*.037*Math.max(0,Math.min(1,(q.y-.29)/.314));
+   q.applyMatrix4(inv);p.setXYZ(i,q.x,q.y,q.z);
+  }
+  p.needsUpdate=true;g.computeVertexNormals();o.geometry=g;
+ });
+ const head=group('Đầu đèn xe số: vỏ hai mảnh, kính, công tắc');
+ const front=group('Yếm cong dập và gá bắt lên cổ lái');
+ const paint=mat('Men ngọc già trên vỏ đèn','#769f91',.53,.15), lower=mat('Men ngọc gờ ráp vỏ','#607d75',.62,.14), ivory=mat('Yếm sơn ngà mờ','#d9d1bb',.61,.08), seam=mat('Gioăng chân đèn cao su','#363c36',.82), wire=mat('Cao su và nhựa cứng đen','#292c29',.85), zinc=mat('Thép mạ phớt ống','#acb4ac',.45,.54), alloy=mat('Thép đúc gá cổ','#71807b',.62,.42), lens=mat('Kính pha ố ngà trong','#e0d2a3',.37,.13), lensLine=mat('Vân lăng kính pha','#c8b888',.43,.10), amber=mat('Kính xi-nhan hổ phách','#b7752c',.43,.13), amberBright=mat('Vân kính xi-nhan nổi','#c68430',.41,.09);
+ const hood=F.rounded(head,'Chụp đèn vỏ trên dập',[.402,.853,0],[.147,.083,.192],.027,paint,.005); hood.rotateZ(-.073);
+ const low=F.rounded(head,'Nắp dưới vỏ đèn bắt vít',[.406,.817,0],[.120,.054,.170],.021,lower,.0042);low.rotateZ(-.075);
+ const join=F.rounded(head,'Đường gioăng giữa hai nắp',[.397,.833,0],[.138,.0125,.178],.006,seam,.0016);join.rotateZ(-.071);
+ const seal=F.rounded(head,'Gioăng mặt đèn lún vào vỏ',[.474,.846,0],[.015,.073,.158],.0135,seam,.0012);seal.rotateZ(-.048);
+ const bezel=F.rounded(head,'Vành dập giữ kính pha',[.481,.846,0],[.014,.069,.152],.012,zinc,.0013);bezel.rotateZ(-.048);
+ const stack=F.rounded(head,'Kính đèn dạng lăng kính bo góc',[.489,.846,0],[.013,.056,.136],.010,lens,.002);stack.rotateZ(-.048);
+ const bands=[];
+ for(let i=-7;i<=7;i++){const Z=i*.0081,L=.047-Math.max(0,Math.abs(Z)-.046)*1.30;
+  bands.push(rod(head,'Gân lăng kính',[.494,.846-L/2,Z],[.497,.846+L/2,Z],.00085,lensLine,6));
+ }
+ for(const s of [-1,1]){
+  const za=s*.102;
+  F.rounded(head,'Đế xi-nhan cánh rời',[.414,.831,za],[.046,.036,.032],.014,wire,.0023);
+  F.rounded(head,'Kính xi-nhan gài ở đế',[.435,.831,za],[.024,.029,.029],.014,amber,.0016);
+  for(let z0=-2;z0<=2;z0++)bands.push(rod(head,'Gân xi-nhan',[.447,.821,za+z0*.0035],[.448,.839,za+z0*.0035],.00095,amberBright,6));
+  const ra=s*.174;
+  const ctr=F.rounded(head,'Vỏ cụm công tắc tay lái',[.357,.860,ra],[.042,.035,.035],.009,wire,.0026);ctr.rotateX(.14*s);
+  box(head,'Nút gạt cụm công tắc',[.335,.861,ra],[.01,.014,.018],alloy,[0,0,.10]);
+  rod(head,'Đai xiết cụm công tắc',[.356,.86,s*.151],[.346,.864,s*.159],.0165,alloy,14);
+  rod(head,'Vít bắt đáy vỏ đèn',[.397,.797,s*.064],[.397,.805,s*.064],.0062,zinc,9);
+  const bracket=[[-.030,.026],[-.027,-.021],[.018,-.019],[.037,.017],[.012,.029]];
+  F.sheet(front,'Tai đỡ dưới cổ giữ hai ống phuộc',[.447,.673,s*.064],bracket,.015,alloy,.002).rotateY(-.10*s);
+  rod(front,'Khớp ống phuộc và tai gá',[.473,.614,s*.065],[.444,.680,s*.065],.025,zinc,18,.0255);
+  rod(front,'Ốc giữ tai phuộc',[.462,.669,s*.055],[.462,.669,s*.078],.0085,alloy,6);
+ }
+ batch(head,'Gân lăng kính pha và xi-nhan',bands);
+ const wiring=group('Dây điện và bugi đi dưới yếm');
+ tube(wiring,'Dây cao áp đi gọn phía dưới',[[.188,.372,.032],[.181,.397,.037],[.153,.389,.046],[.116,.359,.060],[.072,.344,.066]],.0055,wire,25,8);
+ rod(wiring,'Chụp đầu dây cắm bugi',[.188,.372,.032],[.182,.388,.035],.009,wire,12);
+ rod(wiring,'Đầu kẹp dây dọc sườn',[.094,.349,.053],[.094,.349,.071],.0085,alloy,10);
+ rod(front,'Trục cổ lái chính',[.458,.629,0],[.386,.794,0],.023,alloy,23);
+ rod(front,'Bạc côn dưới cổ lái',[.448,.659,0],[.428,.704,0],.033,seam,21,.038);
+ tor(front,'Chén côn cổ lái',[.423,.717,0],.036,.0045,zinc,new T.Vector3(-.4,.9,0),33);
+ // Second pass: a curved backbone sits down behind the shield, instead of the old solid frame loft clipping through it.
+ const B=[[-.248,.469,0],[-.169,.390,0],[-.079,.335,0],[.055,.345,0],[.122,.366,0],[.182,.435,0],[.235,.533,0],[.283,.618,0],[.328,.678,0],[.392,.740,0]];
+ const backbone=tube(front,'Xương thép ép chạy dưới lòng yếm',B,.025,lower,59,14);
+ backbone.scale.z=1.28;
+ for(const s of [-1,1]){
+  tube(front,'Gân tăng cứng khung dưới yếm',[[-.223,.442,s*.034],[-.170,.377,s*.033],[-.084,.316,s*.028],[.056,.327,s*.027],[.119,.356,s*.029],[.178,.436,s*.023],[.219,.501,s*.020]],.0091,alloy,34,8);
+  rod(front,'Tai giữ yếm trên xương ép',[.231,.541,s*.023],[.226,.556,s*.111],.0060,alloy,9);
+ }
+ const tint=mat('Gờ gập mép nhựa ngà','#c1b499',.73,.07);
+ const line=new T.CatmullRomCurve3([
+  [-.098,.377,.107],[-.031,.382,.133],[.066,.406,.149],[.132,.438,.153],[.184,.509,.160],[.232,.617,.159],[.286,.701,.129],[.324,.744,.095],[.352,.755,.048]
+ ].map(v),false,'centripetal');
+ const rows=[], S=26, lateral=[-1,-.94,-.82,-.47,0,.47,.82,.94,1];
+ const rim={minus:[],plus:[]};
+ for(let i=0;i<=S;i++){
+  const t=i/S,p=line.getPoint(t), w=p.z;
+  const rise=.0075*Math.sin(Math.PI*t)*(.55+.45*t);
+  const row=lateral.map((q,j)=>[p.x+.0105*(1-q*q)*Math.sin(2.75*t), p.y+rise*(1-q*q)-.003*Math.pow(Math.abs(q),12),w*q]);
+  rows.push(row);rim.minus.push(row[0].map((x,k)=>k===1?x-.0035:x));rim.plus.push(row.at(-1).map((x,k)=>k===1?x-.0035:x));
+ }
+ F.ribbon(front,'Yếm uốn mỏng liền tấm',[0,0,0],rows,.0095,ivory);
+ for(const path of Object.values(rim))tube(front,'Gân gập đúc ở mép yếm',path,.0028,tint,44,7);
+ for(const s of [-1,1]){
+  for(const t of [.174,.53,.82]){
+   const row=rows[Math.round(t*S)], [X,Y,Z]=row[s===1?7:1];
+   rod(front,'Vòng đệm mũ vít yếm',[X,Y-.003,Z],[X,Y+.002,Z],.0064,seam,10);
+   rod(front,'Mũ vít ốp yếm',[X,Y+.001,Z],[X,Y+.0047,Z],.0048,alloy,8,.0042);
+  }
+  tube(front,'Gá chân yếm thép',[[.13,.419,s*.128],[.123,.403,s*.097],[.101,.381,s*.052]],.006,alloy,12,8);
+ }
  return root;
 }
