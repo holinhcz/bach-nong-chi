@@ -174,14 +174,16 @@ export function build(T,id,{basic=false}={}) {
     rod('Tai ống hàn vào tay bàn đạp',[x-.035,.139,-.307],[x+.035,.139,-.307],.021,'steel');
   }
   bar('Xà trước bàn đạp',[ -.257,.168,.400],[.257,.168,.400],.038,.026,'edge');
-  bar('Xà sau bàn đạp',[ -.257,.156,-.177],[.257,.156,-.177],.035,.027,'edge');
-  for(let j=0;j<5;j++){
-    const z=-.127+j*.132;
+  // Only the outer part is a footboard. Leave the fall zone under the
+  // throat unobstructed instead of filling the two treadle arms with wood.
+  bar('Xà dưới gót bàn đạp',[ -.257,.162,.279],[.257,.162,.279],.034,.026,'edge');
+  for(let j=0;j<2;j++){
+    const z=.299+j*.132;
     const m=box('Ván bàn đạp '+(j+1),[0,.180+.031*z,z],[.499,.028,.125],['woodA','woodC','woodB'][j%3]);
     m.rotation.x=-.031;
     for(const x of [-.218,.218])bolt('Vít dẹt bàn đạp',[x,.191+.031*z,z],[x,.199+.031*z,z],.007,'steel');
   }
-  // A worn toe strip is on the moving treadle, not on the stationary catch trough.
+  // A worn toe strip is on the moving treadle, above the open floor, separate from the short deflectors.
   box('Nẹp sắt đầu bàn đạp',[0,.193,.465],[.514,.027,.083],'cast');
   for(const x of [-.191,-.097,0,.095,.189])
     rod('Mấu tì giày',[x,.205,.425],[x+.005,.205,.495],.0048,'steel',8);
