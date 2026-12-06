@@ -12,6 +12,11 @@ on:
       - '.github/workflows/export-individual-kitchenware.yml'
       - 'tools/kitchen-assets/export.mjs'
       - 'do-bep-rieng-360/models.mjs'
+      - 'do-bep-rieng-360/may-tuot-lua-dap-chan.mjs'
+      - 'do-bep-rieng-360/cao-phoi-lua.mjs'
+      - 'do-bep-rieng-360/thung-dong-lua.mjs'
+      - 'do-bep-rieng-360/bo-lua.mjs'
+      - 'do-bep-rieng-360/quang-ganh.mjs'
       - 'do-bep-rieng-360/tableware.mjs'
       - 'do-bep-rieng-360/washware.mjs'
       - 'do-bep-rieng-360/cupboard.mjs'
@@ -68,6 +73,11 @@ jobs:
           if [ -z "$MODEL_IDS" ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             while IFS= read -r file; do
               case "$file" in
+                do-bep-rieng-360/may-tuot-lua-dap-chan.mjs) picked="$picked may-tuot-lua-dap-chan" ;;
+                do-bep-rieng-360/cao-phoi-lua.mjs) picked="$picked cao-phoi-lua" ;;
+                do-bep-rieng-360/thung-dong-lua.mjs) picked="$picked thung-dong-lua" ;;
+                do-bep-rieng-360/bo-lua.mjs) picked="$picked bo-lua" ;;
+                do-bep-rieng-360/quang-ganh.mjs) picked="$picked quang-ganh" ;;
                 do-bep-rieng-360/tableware.mjs) picked="$picked chen-men dia-men dua-tre" ;;
                 do-bep-rieng-360/washware.mjs) picked="$picked thau-nhom ro-tre-kin" ;;
                 do-bep-rieng-360/cupboard.mjs) picked="$picked tu-bep-go" ;;

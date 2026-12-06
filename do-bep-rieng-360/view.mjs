@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=co-khi-4';
+import {MODELS,makeModel} from './models.mjs?v=mua-lua-1';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
@@ -16,7 +16,7 @@ if(window.self===window.top){
 E('retry').onclick=()=>location.reload();
 try{
  const [T,{OrbitControls}]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);
- const vehicle=info.category==='phuong-tien',light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
+ const vehicle=['phuong-tien','nong-cu'].includes(info.category),light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
  let renderer,basic=false,fallback=false;
  if(!gpuDisabled&&(!light||vehicle))try{
   renderer=new T.WebGLRenderer({antialias:!light,powerPreference:light?'low-power':'high-performance'});
@@ -69,7 +69,7 @@ try{
  con.minPolarAngle=.002;con.maxPolarAngle=Math.PI-.002;
  let current='all',dirty=true,doorOpen=false;
  const buttons=[...document.querySelectorAll('[data-k]')];
- const views={all:info.angle,front:[0,.025,6],top:[0,6,.043],bottom:[0,-6,.043]};
+ const views={all:info.angle,front:info.sideAngle||[0,.025,6],top:[0,6,.043],bottom:[0,-6,.043]};
  state.textContent=info.note+(light||basic?(fallback&&vehicle?' · Chế độ 2D dự phòng':' · Chế độ nhẹ'):'');
  function spin(on){con.autoRotate=on;E('spin').textContent=on?'Dừng xoay':'Tự xoay';E('spin').setAttribute('aria-pressed',String(on));dirty=true;}
  const X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3();
@@ -113,6 +113,7 @@ try{
    door.hidden=false;door.textContent='Nhấc nắp';door.setAttribute('aria-pressed','false');
    door.onclick=()=>{
     const open=lid.visible;lid.visible=!open;
+    if(fallback&&vehicle)renderer.scene=null;
     door.textContent=open?'Đậy nắp':'Nhấc nắp';
     door.setAttribute('aria-pressed',String(open));
     choose('all');dirty=true;
