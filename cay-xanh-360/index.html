@@ -1,17 +1,18 @@
-<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cây xanh 360°</title><style>#wood[aria-pressed="true"]{color:#fff;background:#335440}.toolbar #wood[hidden]{display:none}
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cây xanh 360°</title><style>.toolbar #leaf-under[hidden]{display:none}#wood[aria-pressed="true"]{color:#fff;background:#335440}.toolbar #wood[hidden]{display:none}
 *{box-sizing:border-box}body{margin:0;background:#e8ece1;color:#203425;font:16px system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:clamp(14px,4vw,42px)}.label{font-size:.75rem;font-weight:800;letter-spacing:.19em;color:#526949}h1{font-family:Georgia,serif;font-size:clamp(2.4rem,7vw,5.2rem);line-height:.96;margin:14px 0 16px;font-weight:600}p{margin:0;line-height:1.5}.intro{color:#4a5d4d;margin-bottom:23px}.hero{background:#f7f8ef;border:1px solid #cbd4c1;border-radius:20px;overflow:hidden}.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:14px 15px;background:#f7f8ef;border-bottom:1px solid #d8dfd0}.toolbar h2{margin:0 auto 0 0;font:600 1.65rem Georgia,serif}.toolbar button,.toolbar a{font:600 .82rem system-ui;color:#30482e;background:#edf1e5;border:1px solid #cdd9c5;padding:8px 11px;border-radius:8px;text-decoration:none;cursor:pointer}.toolbar .save{background:#2f5438;border-color:#2f5438;color:#fff}.toolbar button:disabled{opacity:.55}#stage{height:clamp(300px,57vh,560px);position:relative;background:radial-gradient(ellipse at 51% 40%,#f8faf2,#e1e9d9);display:grid;place-items:center}#stage canvas,#poster{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#poster{object-fit:contain;padding:5px}#status{padding:11px 15px;font-size:.85rem;color:#50624e;border-top:1px solid #d8dfd0}#cards{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:10px}.card{color:inherit;text-align:left;border:1px solid #cad5c3;background:#f7f8ef;border-radius:12px;padding:10px;cursor:pointer}.card[aria-pressed=true]{outline:2px solid #4e734a;outline-offset:-2px;background:#f1f4e7}.card img{display:block;width:100%;aspect-ratio:1;object-fit:contain}.card small{font-size:.68rem;color:#546a50;display:block;margin-bottom:3px}.card strong{display:block;font-size:1.02rem}.foot{font-size:.82rem;color:#50624e;margin:18px 0}.skip{position:absolute;left:-999px}
 
 body{background:#f7f8ef}main{padding:0;max-width:1400px}.hero{border:0;border-radius:0}#stage{height:calc(100dvh - 98px);min-height:240px}#poster[hidden]{display:none}.toolbar{padding:9px 11px}.toolbar h2{font-size:1.25rem}.toolbar a,.toolbar button{font-size:.76rem;padding:7px 9px}.toolbar a[hidden],.toolbar button[hidden]{display:none}#status{padding:7px 11px}.catalog{color:#274d32}html.embedded .modelTitle, html.embedded .save,html.embedded .catalog{display:none}html.embedded #stage{height:calc(100dvh - 71px);min-height:190px}@media(max-width:480px){.modelTitle{flex-basis:100%}#stage{height:calc(100dvh - 153px)}html.embedded #stage{height:calc(100dvh - 115px)}}
 </style><main><section class="hero" aria-label="Mô hình cây 3D">
-<div class="toolbar"><h2 id="name" class="modelTitle"></h2><button id="home">Góc đầu</button><button id="top">Nhìn trên</button><button id="under">Nhìn dưới</button><button id="crown">Chi tiết lá</button><button id="root">Chi tiết gốc</button><button id="wood" hidden aria-pressed="false">Chỉ xem cành</button><a class="save" id="glb">Tải GLB</a><a class="save" id="blend">Tải Blender</a><a class="catalog" href="../thu-vien-3d/?nhom=cay-xanh">Tất cả cây</a></div>
+<div class="toolbar"><h2 id="name" class="modelTitle"></h2><button id="home">Góc đầu</button><button id="top">Nhìn trên</button><button id="under">Nhìn dưới</button><button id="crown">Chi tiết lá</button><button id="leaf-under" hidden>Mặt dưới lá</button><button id="root">Chi tiết gốc</button><button id="wood" hidden aria-pressed="false">Chỉ xem cành</button><a class="save" id="glb">Tải GLB</a><a class="save" id="blend">Tải Blender</a><a class="catalog" href="../thu-vien-3d/?nhom=cay-xanh">Tất cả cây</a></div>
 <div id="stage"><img id="poster" alt=""></div><p id="status" aria-live="polite">Đang mở mô hình…</p>
 </section></main><script type="importmap">{"imports": {"three": "./three.module.min.js?v=cay-nam-bo-2", "controls": "./OrbitControls.js?v=cay-nam-bo-2", "loader": "./GLTFLoader.js?v=cay-nam-bo-2", "bgu": "./BufferGeometryUtils.js?v=cay-nam-bo-2"}}</script><script>
 const manifest=[{"id": "cay-dua", "name": "Dừa", "note": "Thân cong có sẹo vòng, tàu lá lông chim và buồng dừa xanh.", "img": "../thu-vien-3d/anh/cay-dua.webp?v=cay-nam-bo-2"}, {"id": "cay-chuoi", "name": "Chuối", "note": "Lá bản lớn có vết xẻ, bẹ ôm thân, buồng chuối và bắp tím.", "img": "../thu-vien-3d/anh/cay-chuoi.webp?v=cay-nam-bo-2"}, {"id": "cay-tre", "name": "Bụi tre", "note": "Bụi nhiều thân, mắt tre nổi, lá hẹp và măng ở gốc.", "img": "../thu-vien-3d/anh/cay-tre.webp?v=cay-nam-bo-2"}, {"id": "cay-xoai", "name": "Xoài", "note": "Tán xòe bóng mát, lá dài rủ và trái treo ở cành.", "img": "../thu-vien-3d/anh/cay-xoai.webp?v=cay-nam-bo-2"}, {"id": "cay-mit", "name": "Mít", "note": "Tán dựng, lá dày và trái gai mọc từ thân, cành lớn.", "img": "../thu-vien-3d/anh/cay-mit.webp?v=cay-nam-bo-2"}, {"id": "cay-me", "name": "Me", "note": "Cành ngang, lá kép nhỏ và quả thắt khúc.", "img": "../thu-vien-3d/anh/cay-me.webp?v=cay-nam-bo-2"}, {"id": "cay-da", "name": "Đa", "note": "Gốc bè và rễ khí sinh: có rễ treo, có rễ đã cắm đất.", "img": "../thu-vien-3d/anh/cay-da.webp?v=cay-nam-bo-2"}, {"id": "cay-phuong", "name": "Phượng vĩ", "note": "Tán xòe dạng ô, lá kép nhỏ và chùm hoa đỏ.", "img": "../thu-vien-3d/anh/cay-phuong.webp?v=cay-nam-bo-2"}, {"id": "cay-tram", "name": "Tràm", "note": "Thân sáng, vỏ bong mỏng, lá hẹp và chùm hoa kem.", "img": "../thu-vien-3d/anh/cay-tram.webp?v=cay-nam-bo-2"}, {"id": "cay-ban", "name": "Bần", "note": "Lá mọc đối, trái dẹt và rễ thở nhô khỏi mặt đất.", "img": "../thu-vien-3d/anh/cay-ban.webp?v=cay-nam-bo-2"}], $=id=>document.getElementById(id);
 const oldVersion="cay-nam-bo-2", woodVersion="cay-vo-lien-3", rq=new URLSearchParams(location.search);
 const cur=Math.max(0,manifest.findIndex(m=>m.id===rq.get('mon')));
 const m=manifest[cur], woody=["cay-xoai", "cay-mit", "cay-me", "cay-da", "cay-phuong", "cay-tram", "cay-ban"].includes(m.id);
-const ver=woody?woodVersion:oldVersion;
-if(woody)m.img=m.img.replace(oldVersion,woodVersion);
+const mango=m.id==="cay-xoai", mangoVersion="xoai-phien-la-4";const ver=mango?mangoVersion:woody?woodVersion:oldVersion;
+if(mango)m.note="Phiến lá cong, gân giữa và gân xiên. Bấm để xem hai mặt của cùng một lá.";
+if(woody)m.img=m.img.replace(oldVersion,ver);
 document.documentElement.classList.toggle('embedded',top!==self);
 document.title=m.name+' 360° | Nông Bách Chí';
 $('name').textContent=m.name;$('poster').src=m.img;$('poster').alt='Ảnh mô hình '+m.name;
@@ -105,6 +106,23 @@ function filterWood(enabled,reframe=true){
  render();
 }
 $('wood').onclick=()=>filterWood(!simplified);
+
+if(mango){
+const spot={"t": [-1.414822, 4.372346, 3.690322], "n": [[0.298973, 0.790232, 0.534929], [-0.298973, -0.790232, -0.534929]], "length": 0.24075612425804138, "name": "L\u00e1 xo\u00e0i 2763"};
+function leafFacing(side){
+ if(!current||!box)return;
+ if(simplified)filterWood(false,false);
+ const f=new T.Vector3(...spot.t), v=new T.Vector3(...spot.n[side]).normalize();
+ ctl.target.copy(f);
+ ctl.minDistance=.075;cam.near=.008;cam.updateProjectionMatrix();
+ cam.position.copy(f).addScaledVector(v,.57);ctl.update();render();
+ $('status').textContent=(side===0?'Mặt trên':'Mặt dưới')+' của cùng một lá xoài • Kéo xoay để xem gân và độ cong.';
+}
+$('crown').textContent='Mặt trên lá';
+$('leaf-under').hidden=false;
+$('crown').onclick=()=>leafFacing(0);
+$('leaf-under').onclick=()=>leafFacing(1);
+}
 window.orbit(cur);
 }catch(e){console.warn(e);$('status').textContent=manifest[cur].note+' • Thiết bị không bật được WebGL; vẫn tải được tệp mô hình.';}
 </script></html>
