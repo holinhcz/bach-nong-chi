@@ -56,6 +56,10 @@ export function build(T,id,{basic=false,light=false}={}){
     woodMat('Đầu gỗ xẻ ngang · '+(i+1),i===5?0x835634:0x875635,'end',.72)
   ]);
   const sawn=stock.slice(0,4).map((c,i)=>woodMat('Mặt bàn ghép ván '+(i+1)+' · sớ ghế',c,'seat',.56+i*.017));
+  // These tiny pin caps are primitive cylinders, not the vertex-tinted stock;
+  // use the chair's end-grain tint without asking for an absent color attribute.
+  const peg=woodMat('Chốt mộng gỗ sẫm nhẹ như ghế',0x835634,'end',.68);peg.vertexColors=false;
+
   const shadow=makeMat('Khe gỗ trong bóng',0x443023,{roughness:.94});
   const brass=makeMat('Thau xỉn đánh cạnh',0x937b46,{roughness:.49,metalness:.46});
   const brassDark=makeMat('Thau xỉn mặt âm',0x6c5430,{roughness:.63,metalness:.39});
@@ -138,7 +142,7 @@ export function build(T,id,{basic=false,light=false}={}){
     W(top,s<0?'Nẹp ngang đầu trái':'Nẹp ngang đầu phải',4,[s*.59325,.7345,0],[.0535,.035,.620],2,.00325,44+s*3);
     for(const z of [-.219,0,.219]){
       const capG=new T.CylinderGeometry(.0035,.0035,.0008,14);
-      const p=new T.Mesh(capG,palette[5][1]);p.name='Chốt đầu nẹp';p.position.set(s*.584,.75202,z);top.add(p);
+      const p=new T.Mesh(capG,peg);p.name='Chốt đầu nẹp';p.position.set(s*.584,.75202,z);top.add(p);
     }
   }
   function makeLeg(s,t,i){
@@ -177,7 +181,7 @@ export function build(T,id,{basic=false,light=false}={}){
     W(wings,'Giằng hông '+(s>0?'phải':'trái'),6,[s*.534,.267,0],[.029,.032,.424],2,.0024,64+s);
     for(const z of [-1,1]){
       for(const y of [.665,.695,.267]){
-        const ob=new T.Mesh(new T.CylinderGeometry(y<.4?.0047:.0042,y<.4?.0047:.0042,.0009,14),palette[y<.4?4:3][1]);
+        const ob=new T.Mesh(new T.CylinderGeometry(y<.4?.0047:.0042,y<.4?.0047:.0042,.0009,14),peg);
         ob.name='Đầu chốt mộng mặt hông';ob.rotation.z=Math.PI/2;ob.position.set(s*.5606,y,z*.238);rack.add(ob);
       }
     }

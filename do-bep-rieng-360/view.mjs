@@ -1,8 +1,8 @@
-import {MODELS,makeModel} from './models.mjs?v=ban-go-ghe-1';
+import {MODELS,makeModel} from './models.mjs?v=ban-go-ghe-2';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
-const refinedWood=['noi-that-go-2','ban-go-ghe-1'].includes(info.assetVersion);
+const refinedWood=['noi-that-go-2','ban-go-ghe-2'].includes(info.assetVersion);
 E('item').textContent=info.name;document.title=info.name+' 3D · Nông Bách Chí';
 if(window.self===window.top){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
