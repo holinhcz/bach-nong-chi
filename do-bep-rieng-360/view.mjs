@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=muoi-xe-1';
+import {MODELS,makeModel} from './models.mjs?v=co-khi-3';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
@@ -16,18 +16,24 @@ if(window.self===window.top){
 E('retry').onclick=()=>location.reload();
 try{
  const [T,{OrbitControls}]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);
- let renderer,basic=false;
- if(q.get('che-do')!=='nhe')try{renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});}catch{}
+ const vehicle=info.category==='phuong-tien',light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
+ let renderer,basic=false,fallback=false;
+ if(!gpuDisabled&&(!light||vehicle))try{
+  renderer=new T.WebGLRenderer({antialias:!light,powerPreference:light?'low-power':'high-performance'});
+ }catch{}
  if(!renderer){
-  const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');
-  renderer=new SVGRenderer();renderer.setPrecision(2);basic=true;
+  fallback=true;
+  if(vehicle){const {VehicleRaster}=await import('./vehicle-raster.mjs?v=1');renderer=new VehicleRaster(T);}
+  else{const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');renderer=new SVGRenderer();renderer.setPrecision(2);}
+  basic=true;
  }else{
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
+  renderer.setPixelRatio(light?Math.min(devicePixelRatio,1):Math.min(devicePixelRatio,1.7));
+  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;
   renderer.shadowMap.enabled=false;
  }
  stage.append(renderer.domElement);
- stage.dataset.renderer=basic?'svg':'webgl';
- const group=await makeModel(T,id,{basic});
+ stage.dataset.renderer=fallback?(vehicle?'raster':'svg'):(light?'webgl-light':'webgl');
+ const group=await makeModel(T,id,{basic,light});
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.001,50);
  scene.add(group);
  const box=()=>new T.Box3().setFromObject(group,true);
@@ -52,10 +58,10 @@ try{
  scene.add(sky,key,key.target,rim,below,neutral);
  const mode=E('render-mode');
  mode.hidden=false;
- mode.textContent=basic?'Chế độ chuẩn':'Chế độ nhẹ';
+ mode.textContent=(light||basic)?'Chế độ chuẩn':'Chế độ nhẹ';
  mode.onclick=()=>{
-  const url=new URL(location.href);if(basic)url.searchParams.delete('che-do');else url.searchParams.set('che-do','nhe');
-  location.assign(url);
+  const url=new URL(location.href);if(light||basic){url.searchParams.delete('che-do');url.searchParams.delete('he');}else url.searchParams.set('che-do','nhe');
+  if(vehicle)location.replace(url);else location.assign(url);
  };
  const con=new OrbitControls(cam,renderer.domElement);
  con.minZoom=.62;con.maxZoom=6;con.enablePan=false;con.enableDamping=true;con.autoRotateSpeed=1.3;
@@ -64,7 +70,7 @@ try{
  let current='all',dirty=true,doorOpen=false;
  const buttons=[...document.querySelectorAll('[data-k]')];
  const views={all:info.angle,front:[0,.025,6],top:[0,6,.043],bottom:[0,-6,.043]};
- state.textContent=info.note+(basic?' · Chế độ nhẹ':'');
+ state.textContent=info.note+(light||basic?(fallback&&vehicle?' · Chế độ 2D dự phòng':' · Chế độ nhẹ'):'');
  function spin(on){con.autoRotate=on;E('spin').textContent=on?'Dừng xoay':'Tự xoay';E('spin').setAttribute('aria-pressed',String(on));dirty=true;}
  const X=new T.Vector3(),Y=new T.Vector3(),Z=new T.Vector3();
  function fit(reset,forDraw=false){
@@ -124,7 +130,7 @@ try{
  if(basic){const tick=()=>{requestAnimationFrame(tick);draw();};tick();}
  else{
   renderer.domElement.addEventListener('webglcontextlost',()=>{
-   const u=new URL(location.href);u.searchParams.set('che-do','nhe');location.replace(u);
+   const u=new URL(location.href);u.searchParams.set('che-do','nhe');if(vehicle&&light)u.searchParams.set('he','2d');location.replace(u);
   },{once:true});
   renderer.setAnimationLoop(draw);draw();
  }

@@ -2,8 +2,8 @@
 export function build(T,id,{basic=false}={}) {
   const cart = new T.Group();
   cart.name = id || 'xe-bo-keo';
-  const wood = [0xa96c3e,0xb9804e,0x97603a,0xc18b55,0xb07847];
-  const iron = 0x44403a, rope = 0xd4ad73;
+  const wood = [0x9f6b43,0xac794e,0x8d603d,0xb48756,0x9e714b];
+  const iron = 0x4b4840, rope = 0xb28b53, tar=0x503722, burnished=0x806247, pinWood=0x815937, edge=0x92643c;
   const materials = new Map();
   const v = a => new T.Vector3(...a);
   let part = cart;
@@ -25,6 +25,26 @@ export function build(T,id,{basic=false}={}) {
     obj.quaternion.setFromUnitVectors(v([0,1,0]),d.normalize()); return obj;
   }
   function box(name,pos,size,col) {return mesh(name,new T.BoxGeometry(...size),col,pos);}
+  function cord(name,points,r,col,radial=7){
+    const path=new T.CatmullRomCurve3(points.map(v));
+    return mesh(name,new T.TubeGeometry(path,Math.max(8,points.length*3),r,radial,false),col,[0,0,0]);
+  }
+  function formedBeam(name,points,col){
+    const pp=points.map(p=>new T.Vector3(...p.slice(0,3))), n=basic?8:12;
+    const coords=[],idx=[];
+    for(let k=0;k<pp.length;k++){
+      const t=pp[Math.min(k+1,pp.length-1)].clone().sub(pp[Math.max(k-1,0)]).normalize();
+      const w=t.clone().cross(v([0,1,0])).normalize(), h=w.clone().cross(t).normalize();
+      for(let j=0;j<n;j++){
+        const a=j*2*Math.PI/n,p=pp[k].clone().addScaledVector(w,points[k][3]*Math.cos(a)).addScaledVector(h,points[k][4]*Math.sin(a));
+        coords.push(...p.toArray());
+        if(k>0){const b=k*n+j,c=k*n+(j+1)%n;idx.push(b-n,b,c-n,c-n,b,c);}
+      }
+    }
+    for(let j=1;j<n-1;j++){let k=(pp.length-1)*n;idx.push(0,j,j+1,k,k+j+1,k+j);}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(coords,3));g.setIndex(idx);g.computeVertexNormals();
+    return mesh(name,g,col,[0,0,0]);
+  }
   group('Sàn ván');
   for(let i=0;i<9;i++){
     const z=(i-4)*.135;
@@ -64,21 +84,51 @@ export function build(T,id,{basic=false}={}) {
     axial('Bầu gỗ',-.106,.127,.128,wood[2],.105);
     for(const t of [-.082,.086])axial('Đai bầu',t,t+.021,t<0?.13:.114,iron);
     axial('Chụp trục',.127,.157,.062,iron,.05);
-  }
-  group('Càng kéo và thanh nối');
-  for(const s of [-1,1]){
-    const p=[-.82,.827,s*.47], q=[2.07,1.03,s*.35];
-    bar('Càng gỗ',p,q,.061,0,wood[1],true,.041);
-    for(const t of [.21,.24,.965,.975,.985]){
-      const at=u=>v(p).lerp(v(q),u).toArray();
-      const radius=.065-.02*t;
-      bar('Vòng buộc',at(t),at(t+.007),radius,0,t>.9?rope:iron,true);
+    const zz=z+s*.170;
+    bar('Chốt chẻ chống tuột trục',[cx-.029,cy-.032,zz],[cx+.033,cy+.051,zz],.008,0,burnished,true,.008);
+    for(let j=0;j<8;j++){
+      const a=j*Math.PI/4+.036, xx=cx+.612*Math.cos(a), yy=cy+.612*Math.sin(a);
+      bar('Đinh tán ghép vành',[xx,yy,z+s*.043],[xx,yy,z+s*.049],.011,0,burnished,true,.010);
     }
   }
-  bar('Thanh ngang đầu càng',[2,1.083,-.57],[2,1.083,.57],.045,0,wood[2],true);
-  for(const s of [-1,1]) for(let i=-1;i<=1;i++){
-    const tie=mesh('Lạt siết thanh nối',new T.TorusGeometry(.071,.009,6,16),rope,[2,1.058,s*.35+i*.018]);
-    tie.rotation.z=s*.45;
+  group('Càng kéo và ách thắng bò');
+  for(const s of [-1,1]){
+    formedBeam('Càng gỗ liền từ gầm lên ách',[
+      [-1.36,.803,s*.476,.062,.057],[-.93,.813,s*.483,.070,.062],
+      [-.50,.839,s*.490,.064,.058],[.02,.855,s*.469,.062,.052],
+      [.61,.894,s*.426,.058,.047],[1.16,.953,s*.389,.054,.041],
+      [1.69,1.016,s*.357,.049,.038],[2.06,1.101,s*.344,.045,.034],
+      [2.17,1.119,s*.343,.027,.026]
+    ],wood[1]);
+    // Overlapping bottom draw shaft and three underbody iron saddle fasteners.
+    for(const [x,y,z] of [[-1.11,.818,.480],[-.72,.827,.486],[-.28,.847,.481]]){
+      box('Bản mã dưới chân càng',[x,y-.067,s*z],[.097,.016,.198],iron);
+      box('Bản nẹp gỗ chân càng',[x,y+.071,s*z],[.089,.027,.185],wood[2]);
+      for(const dz of [-.079,.079]){
+        bar('Bu lông xuyên dầm',[x,y-.076,s*z+dz],[x,y+.089,s*z+dz],.008,0,iron,true);
+        bar('Ê-cu dẹt dưới càng',[x,y-.091,s*z+dz],[x,y-.080,s*z+dz],.019,0,iron,true);
+      }
+    }
+    // Lashing rides over wood saddle and wraps under the shaft on each tip.
+    box('Gối đầu càng chạm ách',[2.041,1.155,s*.345],[.132,.075,.123],pinWood);
+    for(let j=0;j<4;j++){
+      const zz=s*.345+(j-1.5)*.014;
+      cord('Vòng dây da giữ ách',[[1.98,1.218,zz],[1.958,1.180,zz+.007],[1.993,1.081,zz+.010],[2.047,1.044,zz+.012],[2.102,1.077,zz],[2.129,1.183,zz-.009],[2.092,1.217,zz-.011],[1.98,1.218,zz]],.009,j%2?rope:burnished);
+    }
+    cord('Nút gút và đuôi dây',[ [2.057,1.212,s*.319],[2.034,1.243,s*.296],[2.068,1.252,s*.268],[2.094,1.223,s*.281],[2.032,1.215,s*.291],[1.994,1.154,s*.300],[1.964,1.127,s*.277] ],.010,rope);
+  }
+  formedBeam('Ách gỗ khoét ôm cổ bò',[
+    [2.044,1.168,-.58,.028,.026],[2.044,1.175,-.46,.056,.040],[2.043,1.175,-.365,.065,.045],
+    [2.042,1.196,-.284,.060,.043],[2.041,1.258,-.200,.056,.042],[2.04,1.310,-.100,.065,.045],
+    [2.04,1.326,0,.068,.047],[2.04,1.31,.100,.065,.045],[2.041,1.258,.200,.056,.042],
+    [2.042,1.196,.284,.060,.043],[2.043,1.175,.365,.065,.045],[2.044,1.175,.46,.056,.040],[2.044,1.168,.58,.028,.026]
+  ],wood[2]);
+  for(const s of [-1,1]){
+    formedBeam('Cọc cổ giữ ách',[
+      [2.044,1.288,s*.202,.024,.022],[2.040,1.231,s*.204,.030,.028],
+      [2.044,1.122,s*.208,.023,.022],[2.054,1.027,s*.229,.022,.023],[2.067,.975,s*.250,.014,.016]
+    ],pinWood);
+    bar('Nêm chốt cọc cổ',[1.997,1.286,s*.205],[2.079,1.286,s*.205],.013,0,edge,true,.009);
   }
   group('Thành chắn thấp');
   for(const s of [-1,1]){
@@ -90,5 +140,13 @@ export function build(T,id,{basic=false}={}) {
     for(const y of [1.19,1.37]) box('Nẹp thành',[-1.03,y,z-s*.036],[2.02,.072,.033],wood[1]);
   }
   for(const y of [1.19,1.37]) box('Nẹp đuôi',[-1.97,y,0],[.038,.072,1.20],wood[0]);
+  for(const k of [-1,1]){
+    for(const x of [-1.90,-1.10,-.146]){
+      for(const y of [1.19,1.37]){
+        bar('Chốt gỗ xuyên mộng vách',[x,y,k*.626],[x,y,k*.636],.011,0,pinWood,true,.008);
+      }
+    }
+    bar('Giằng thùng dưới sàn',[-1.97,.916,k*.52],[-1.47,.903,k*.286],.046,.044,wood[2]);
+  }
   return cart;
 }

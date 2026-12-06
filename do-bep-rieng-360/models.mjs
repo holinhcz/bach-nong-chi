@@ -1,20 +1,20 @@
 export const MODELS={
- "xe-loi-may":{"name":"Xe lôi máy","note":"Đầu xe máy, càng kéo và ghế đôi phía sau.","mod":"xe-loi-may","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[3,2.45,5]},
- "xe-lam":{"name":"Xe lam","note":"Ba bánh, ghế dọc, tay vịn và bậc lên từ phía sau.","mod":"xe-lam","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[4,2.1,5]},
- "xe-tai-mui-bat":{"name":"Xe tải nhẹ mui bạt","note":"Cabin ngắn, thùng trống và rèm bạt sau cuộn lên.","mod":"xe-tai-mui-bat","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[-5,2.8,6]},
- "xe-buyt-huyen":{"name":"Xe buýt đường huyện","note":"Thân ngắn sơn kem, cửa gấp và dãy ghế trong xe.","mod":"xe-buyt-huyen","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[7,3.23,8]},
- "may-keo-bon-banh":{"name":"Máy kéo bốn bánh","note":"Bánh sau gai lớn và bộ treo ba điểm, không kèm rơ-moóc.","mod":"may-keo-bon-banh","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[3.6,2.3,4.5]},
- "xe-keo-tay":{"name":"Xe kéo tay","note":"Sàn ván thấp, hai bánh, tay nắm và chân chống.","mod":"xe-keo-tay","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[3,1.65,2]},
- "xuong-vo-lai":{"name":"Xuồng máy vỏ lãi","note":"Thân thuôn, hai ghế ngang và máy ngoài ở đuôi.","mod":"xuong-vo-lai","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[3.8,4.6,7]},
- "ghe-chai":{"name":"Ghe chài chở lúa","note":"Thân bụng sâu, khoang hàng có mui thấp và boong lái riêng.","mod":"ghe-chai","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[0.64,0.49,1]},
- "do-ngang-co-mui":{"name":"Đò ngang có mui","note":"Mui bạt, hai dãy ghế dọc và lối đi giữa.","mod":"do-ngang-co-mui","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[8,4.4,12]},
- "be-tre":{"name":"Bè tre chở hàng","note":"Thân tre buộc dây, sàn đan và một cây sào gài bên mạn.","mod":"be-tre","category":"phuong-tien","assetVersion":"muoi-xe-1","angle":[4.7,4.34,5.7]},
+ "xe-loi-may":{"name":"Xe lôi máy","note":"Đầu xe máy, càng kéo và ghế đôi phía sau.","mod":"xe-loi-may","category":"phuong-tien","assetVersion":"co-khi-3","angle":[3,2.45,5]},
+ "xe-lam":{"name":"Xe lam","note":"Ba bánh, ghế dọc, tay vịn và bậc lên từ phía sau.","mod":"xe-lam","category":"phuong-tien","assetVersion":"co-khi-3","angle":[4,2.1,5]},
+ "xe-tai-mui-bat":{"name":"Xe tải nhẹ mui bạt","note":"Cabin ngắn, thùng trống và rèm bạt sau cuộn lên.","mod":"xe-tai-mui-bat","category":"phuong-tien","assetVersion":"co-khi-3","angle":[-5,2.8,6]},
+ "xe-buyt-huyen":{"name":"Xe buýt đường huyện","note":"Thân ngắn sơn kem, cửa gấp và dãy ghế trong xe.","mod":"xe-buyt-huyen","category":"phuong-tien","assetVersion":"co-khi-3","angle":[7,3.23,8]},
+ "may-keo-bon-banh":{"name":"Máy kéo bốn bánh","note":"Bánh sau gai lớn và bộ treo ba điểm, không kèm rơ-moóc.","mod":"may-keo-bon-banh","category":"phuong-tien","assetVersion":"co-khi-3","angle":[3.6,2.3,4.5]},
+ "xe-keo-tay":{"name":"Xe kéo tay","note":"Sàn ván thấp, hai bánh, tay nắm và chân chống.","mod":"xe-keo-tay","category":"phuong-tien","assetVersion":"co-khi-3","angle":[3,1.65,2]},
+ "xuong-vo-lai":{"name":"Xuồng máy vỏ lãi","note":"Thân thuôn, hai ghế ngang và máy ngoài ở đuôi.","mod":"xuong-vo-lai","category":"phuong-tien","assetVersion":"co-khi-3","angle":[3.8,4.6,7]},
+ "ghe-chai":{"name":"Ghe chài chở lúa","note":"Thân bụng sâu, khoang hàng có mui thấp và boong lái riêng.","mod":"ghe-chai","category":"phuong-tien","assetVersion":"co-khi-3","angle":[0.64,0.49,1]},
+ "do-ngang-co-mui":{"name":"Đò ngang có mui","note":"Mui bạt, hai dãy ghế dọc và lối đi giữa.","mod":"do-ngang-co-mui","category":"phuong-tien","assetVersion":"co-khi-3","angle":[8,4.4,12]},
+ "be-tre":{"name":"Bè tre chở hàng","note":"Thân tre buộc dây, sàn đan và một cây sào gài bên mạn.","mod":"be-tre","category":"phuong-tien","assetVersion":"co-khi-3","angle":[4.7,4.34,5.7]},
 
- "xe-may-so":{"name":"Xe máy số cũ","note":"Yếm kem, yên nâu, gác chân và baga kiểu xe đi làng.","angle":[1.9,1.32,3.6],"mod":"xe-may-so","category":"phuong-tien","assetVersion":"nam-xe-1"},
- "xe-ba-gac":{"name":"Xe ba gác đạp","note":"Một bánh trước, hai bánh sau, thùng ván thấp và sên truyền lực.","angle":[-3,2,4],"mod":"xe-ba-gac","category":"phuong-tien","assetVersion":"nam-xe-1"},
- "xe-bo-keo":{"name":"Xe bò kéo","note":"Hai bánh nan gỗ, sàn chở nông sản và càng kéo dài.","angle":[3.8,3.5,7.4],"mod":"xe-bo-keo","category":"phuong-tien","assetVersion":"nam-xe-1"},
- "may-cay-tay":{"name":"Máy cày tay kéo rơ-moóc","note":"Máy hai bánh ruộng, ghế lái và thùng kéo một trục.","angle":[-3.8,3.4,7],"mod":"may-cay-tay","category":"phuong-tien","assetVersion":"nam-xe-1"},
- "ghe-duoi-tom":{"name":"Ghe máy đuôi tôm","note":"Ghe gỗ Nam Bộ, máy lộ ở lái và trục chân vịt.","angle":[-4,6.8,10],"mod":"ghe-duoi-tom","category":"phuong-tien","assetVersion":"nam-xe-1"},
+ "xe-may-so":{"name":"Xe máy số cũ","note":"Yếm kem, yên nâu, gác chân và baga kiểu xe đi làng.","angle":[1.9,1.32,3.6],"mod":"xe-may-so","category":"phuong-tien","assetVersion":"co-khi-3"},
+ "xe-ba-gac":{"name":"Xe ba gác đạp","note":"Một bánh trước, hai bánh sau, thùng ván thấp và sên truyền lực.","angle":[-3,2,4],"mod":"xe-ba-gac","category":"phuong-tien","assetVersion":"co-khi-3"},
+ "xe-bo-keo":{"name":"Xe bò kéo","note":"Hai bánh nan gỗ, sàn chở nông sản và càng kéo dài.","angle":[3.8,3.5,7.4],"mod":"xe-bo-keo","category":"phuong-tien","assetVersion":"co-khi-3"},
+ "may-cay-tay":{"name":"Máy cày tay kéo rơ-moóc","note":"Máy hai bánh ruộng, ghế lái và thùng kéo một trục.","angle":[-3.8,3.4,7],"mod":"may-cay-tay","category":"phuong-tien","assetVersion":"co-khi-3"},
+ "ghe-duoi-tom":{"name":"Ghe máy đuôi tôm","note":"Ghe gỗ Nam Bộ, máy lộ ở lái và trục chân vịt.","angle":[-4,6.8,10],"mod":"ghe-duoi-tom","category":"phuong-tien","assetVersion":"co-khi-3"},
 
  'xe-dap':{name:'Xe đạp đi chợ',note:'Khung thép thấp, giỏ trước, baga sau và chân chống đang mở.',mod:'bicycle',category:'phuong-tien',assetVersion:'xe-dap-co-khi-2',angle:[3.3,2.45,7.8]},
  'chen-men':{name:'Chén men',note:'Men kem, viền lam, chân chén có vành kê.',mod:'tableware',angle:[3.4,4.7,5.9]},
@@ -37,6 +37,11 @@ export const MODELS={
 };
 export async function makeModel(T,id,options){
  const m=MODELS[id];if(!m)throw new RangeError('Mẫu 3D không tồn tại: '+id);
- const folder={"xe-loi-may":()=>import('./xe-loi-may.mjs?v=muoi-xe-1'),"xe-lam":()=>import('./xe-lam.mjs?v=muoi-xe-1'),"xe-tai-mui-bat":()=>import('./xe-tai-mui-bat.mjs?v=muoi-xe-1'),"xe-buyt-huyen":()=>import('./xe-buyt-huyen.mjs?v=muoi-xe-1'),"may-keo-bon-banh":()=>import('./may-keo-bon-banh.mjs?v=muoi-xe-1'),"xe-keo-tay":()=>import('./xe-keo-tay.mjs?v=muoi-xe-1'),"xuong-vo-lai":()=>import('./xuong-vo-lai.mjs?v=muoi-xe-1'),"ghe-chai":()=>import('./ghe-chai.mjs?v=muoi-xe-1'),"do-ngang-co-mui":()=>import('./do-ngang-co-mui.mjs?v=muoi-xe-1'),"be-tre":()=>import('./be-tre.mjs?v=muoi-xe-1'),"xe-may-so":()=>import('./xe-may-so.mjs?v=nam-xe-1'),"xe-ba-gac":()=>import('./xe-ba-gac.mjs?v=nam-xe-1'),"xe-bo-keo":()=>import('./xe-bo-keo.mjs?v=nam-xe-1'),"may-cay-tay":()=>import('./may-cay-tay.mjs?v=nam-xe-1'),"ghe-duoi-tom":()=>import('./ghe-duoi-tom.mjs?v=nam-xe-1'),bicycle:()=>import('./bicycle.mjs?v=xe-dap-co-khi-2'),mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
- return (await folder[m.mod]()).build(T,id,options);
+ const folder={"xe-loi-may":()=>import('./xe-loi-may.mjs?v=co-khi-3'),"xe-lam":()=>import('./xe-lam.mjs?v=co-khi-3'),"xe-tai-mui-bat":()=>import('./xe-tai-mui-bat.mjs?v=co-khi-3'),"xe-buyt-huyen":()=>import('./xe-buyt-huyen.mjs?v=co-khi-3'),"may-keo-bon-banh":()=>import('./may-keo-bon-banh.mjs?v=co-khi-3'),"xe-keo-tay":()=>import('./xe-keo-tay.mjs?v=co-khi-3'),"xuong-vo-lai":()=>import('./xuong-vo-lai.mjs?v=co-khi-3'),"ghe-chai":()=>import('./ghe-chai.mjs?v=co-khi-3'),"do-ngang-co-mui":()=>import('./do-ngang-co-mui.mjs?v=co-khi-3'),"be-tre":()=>import('./be-tre.mjs?v=co-khi-3'),"xe-may-so":()=>import('./xe-may-so.mjs?v=co-khi-3'),"xe-ba-gac":()=>import('./xe-ba-gac.mjs?v=co-khi-3'),"xe-bo-keo":()=>import('./xe-bo-keo.mjs?v=co-khi-3'),"may-cay-tay":()=>import('./may-cay-tay.mjs?v=co-khi-3'),"ghe-duoi-tom":()=>import('./ghe-duoi-tom.mjs?v=co-khi-3'),bicycle:()=>import('./bicycle.mjs?v=xe-dap-co-khi-2'),mortar:()=>import('./mortar.mjs?v=da-mon-2'),tableware:()=>import('./tableware.mjs'),washware:()=>import('./washware.mjs'),cupboard:()=>import('./cupboard.mjs'),prep:()=>import('./prep.mjs'),waterware:()=>import('./waterware.mjs'),claypot:()=>import('./claypot.mjs'),stand:()=>import('./stand.mjs'),prepTable:()=>import('./prep-table.mjs?v=be-mat-6'),grinding:()=>import('./grinding.mjs?v=be-mat-6'),serving:()=>import('./serving.mjs?v=be-mat-6')};
+ const group=await (await folder[m.mod]()).build(T,id,options);
+ if(m.assetVersion==='co-khi-3'){
+  const {finishVehicle}=await import('./vehicle-finish.mjs?v=co-khi-3');
+  return finishVehicle(T,id,group,options);
+ }
+ return group;
 }
