@@ -6,11 +6,20 @@ const root=new T.Group();root.name=id||'mercedes-amg-g63';
 root.userData.wheelCenters=[];
 const mats={};
 const M=(name,c,r=.68,m=0,p={})=>{const a=basic?new T.MeshBasicMaterial({color:c}):new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,...p});a.name=name;return mats[name]=a};
-const body=M('Sơn đen than kim loại',0x34383e,.55,.29), hood=M('Sơn nắp ca-pô',0x3c4148,.57,.27), flank=M('Vòm và mặt cửa graphite',0x32383e,.61,.20);
+// Black metallic color remains on the editable asset. The dedicated public
+// viewer provides a reflection rig only, never a shadowed floor.
+function paint(n,c,r=.32,m=.48){
+ const a=basic?new T.MeshBasicMaterial({color:c}):new T.MeshPhysicalMaterial({
+  color:c,roughness:r,metalness:m,clearcoat:.76,clearcoatRoughness:.22,envMapIntensity:.69
+ });
+ a.name=n;a.userData.g63Finish='paint';return a;
+}
+const body=paint('G 63 · sơn kim loại đen than',0x30343a),hood=paint('G 63 · sơn ca-pô',0x343940,.34),flank=paint('G 63 · sơn cua lốp và cản',0x33373d,.35,.42);
 const black=M('Nhựa đen mờ',0x15191d,.85), rubber=M('Cao su hông lốp',0x202227,.92), tread=M('Cao su gai lốp',0x15181b,.96), gap=M('Khe ghép gầm và cửa',0x080b0e,.96);
 const gun=M('Hợp kim mâm xám tối',0x454b52,.62,.51), alloy=M('Mép tiện kim loại',0x91999e,.54,.53), chrome=M('Nẹp hợp kim sáng',0xb2b6ba,.54,.49), disc=M('Thép đĩa phanh',0x777771,.70,.42);
-const wind=M('Kính chắn gió ám khói',0x3b4b53,.54,.03,{transparent:true,opacity:.60,depthWrite:false,side:T.DoubleSide});
-const sideglass=M('Kính cửa sẫm',0x35444c,.54,.02,{transparent:true,opacity:.66,depthWrite:false,side:T.DoubleSide});
+const wind=M('Kính chắn gió ám khói',0x34434a,.24,.16,{transparent:true,opacity:.73,depthWrite:false,side:T.DoubleSide,envMapIntensity:.48});
+const sideglass=M('Kính cửa sẫm',0x27343c,.23,.16,{transparent:true,opacity:.79,depthWrite:false,side:T.DoubleSide,envMapIntensity:.43});
+wind.userData.g63Finish=sideglass.userData.g63Finish='glass';
 const masked=M('Mặt kính phản nhẹ',0x445761,.66,.08), seat=M('Da ghế nâu sẫm',0x4a3731,.87), seam=M('Chỉ bọc ghế',0x795649,.82);
 const lightSilver=M('Thấu kính bạc',0x697983,.62,.22), led=M('Vòng dẫn sáng trắng',0xf0f4ee,.48,.07);
 const red=M('Đèn hậu đỏ',0xa31b20,.58,.03), red2=M('Đường sáng đèn hậu',0xed4141,.55,.06), darkRed=M('Nền cụm đèn đỏ tối',0x44151b,.62), amber=M('Xi nhan góc mui',0xdb963e,.64), caliper=M('Heo phanh đỏ AMG',0xb02626,.66,.16);
@@ -62,8 +71,37 @@ function chamfer(n,sections,m){
 }
 bevel('Sàn lõi giữa hai hốc bánh',[1.24,.31,4.35],[0,.65,.016],body,.052);
 chamfer('Đai thân liền dưới cửa kính',[[.76,.843,-2.183,2.238,.109],[.832,.888,-2.20,2.254,.073],[1.192,.883,-2.190,2.239,.052],[1.247,.854,-2.177,2.218,.066]],body);
-chamfer('Ca-pô dập nổi và mép vát',[[1.236,.842,.715,2.222,.069],[1.325,.829,.705,2.218,.074],[1.386,.682,.716,2.154,.097]],hood);
-chamfer('Múi giữa nắp ca-pô',[[1.373,.532,.769,2.103,.10],[1.400,.490,.808,2.035,.12]],hood);
+// Formed bonnet: crown, softened shoulders and rolled nose, not stacked flat lids.
+{
+ const pp=[],ii=[],N=lo?15:31,K=lo?10:22;
+ for(let j=0;j<=K;j++){
+  const v=j/K, xx=.824+.009*Math.sin(pi*v)-.028*v**6;
+  for(let i=0;i<=N;i++){
+   const u=i/N*2-1,a=Math.abs(u);
+   const z=.708+(1.517-.066*a**4)*v;
+   const y=1.275+.112*(1-a**5)+.015*(1-a**2)*Math.sin(pi*v)-.067*v**9*(1-.32*a);
+   pp.push(xx*u,y,z);
+   if(i&&j){const f=j*(N+1)+i;ii.push(f-N-2,f-1,f,f-N-2,f,f-N-1);}
+  }
+ }
+ for(const side of [0,N]){
+  for(let j=0;j<K;j++){
+   const A=j*(N+1)+side,B=(j+1)*(N+1)+side,D=pp.length/3;
+   pp.push(pp[A*3],1.228,pp[A*3+2],pp[B*3],1.228,pp[B*3+2]);
+   if(side===N)ii.push(A,D,B,B,D,D+1);else ii.push(A,B,D,B,D+1,D);
+  }
+ }
+ for(let i=0;i<N;i++){
+  const A=K*(N+1)+i,B=A+1,C=pp.length/3;
+  pp.push(pp[A*3],1.225,pp[A*3+2]-.021,pp[B*3],1.225,pp[B*3+2]-.021);
+  ii.push(A,C,B,B,C,C+1);
+ }
+ const m=new T.BufferGeometry();m.setAttribute('position',new T.Float32BufferAttribute(pp,3));m.setIndex(ii);m.computeVertexNormals();mesh('Ca-pô gân dập và mép bo liền',m,hood);
+ for(const side of [-1,1]){
+  const seam=[];for(let j=0;j<=12;j++){const v=j/12;seam.push([side*(.829-.03*v**6),1.274-.037*v**9,.710+1.451*v]);}
+  tube('Đường ghép ca-pô hai cạnh',seam,.0028,gap,lo?8:20);
+ }
+}
 chamfer('Tấm mui cong nhẹ trên máng nước',[[1.896,.825,-2.126,.530,.075],[1.940,.833,-2.130,.527,.067],[1.968,.794,-2.101,.488,.078]],body);
 bevel('Mắt gió mép mui trước',[1.62,.035,.086],[0,1.916,.555],flank,.010);
 const w0=.855,w1=.791,Y0=1.244,Y1=1.906, rear=-2.108,front=.849;
@@ -107,8 +145,8 @@ for(const s of [-1,1]){
   const p=[],i=[],S=lo?18:37,fmin=.175,flen=pi-2*fmin;
   for(let j=0;j<=S;j++){
    const a=fmin+flen*j/S;const si=Math.sin(a),co=Math.cos(a);
-   for(const [r,x] of [[.426,.989],[.452,.994],[.532,.938],[.540,.890]])p.push(s*x,.412+r*si,C+r*co);
-   if(j)for(let k=0;k<3;k++){const A=(j-1)*4+k,B=A+1,C=j*4+k,D=C+1;if(s>0)i.push(A,C,D,A,D,B);else i.push(A,D,C,A,B,D);}
+   for(const [r,x] of [[.426,.990],[.441,.996],[.465,.993],[.495,.975],[.525,.938],[.545,.888]])p.push(s*x,.412+r*si,C+r*co);
+   if(j)for(let k=0;k<5;k++){const A=(j-1)*6+k,B=A+1,C=j*6+k,D=C+1;if(s>0)i.push(A,C,D,A,D,B);else i.push(A,D,C,A,B,D);}
   }
   const z=new T.BufferGeometry();z.setAttribute('position',new T.Float32BufferAttribute(p,3));z.setIndex(i);z.computeVertexNormals();mesh('Vòm bánh hộp loe '+s+' '+C,z,flank).material=flank;
   // The curved inner lip is a sheet across the well rather than a loose rail.
@@ -121,7 +159,7 @@ for(const s of [-1,1]){
   const liner=new T.BufferGeometry();liner.setAttribute('position',new T.Float32BufferAttribute(lining,3));liner.setIndex(ix);
   liner.computeVertexNormals();mesh('Gối lót hốc bánh tối luôn nối về sườn',liner,inner);
   const lip=[];for(let j=0;j<=S;j++){const a=fmin+flen*j/S;lip.push([s*.993,.412+.428*Math.sin(a),C+.428*Math.cos(a)]);}
-  tube('Gờ hốc bánh'+s,lip,.011,black,lo?12:34);
+  tube('Mép gập ở miệng cua lốp'+s,lip,.005,flank,lo?12:34);
  }
  for(const [z,l] of [[-2.102,.306],[0,1.842],[2.080,.299]])
   bevel('Mảnh ốp sườn nối sát gờ hốc',[.122,.215,l],[s*.886,.655,z],flank,.028);
@@ -152,8 +190,9 @@ const steer=torus('Vô lăng da',.142,.019,[-.479,1.190,.388],black);
 rod('Trục lái',[-.479,1.164,.558],[-.479,1.187,.375],.028,black);
 for(const x of [-.475,.475]){
  bevel('Đệm ghế trước',[.451,.145,.465],[x,.968,-.019],seat,.055);
- const back=bevel('Tựa lưng ghế',[.453,.528,.142],[x,1.236,-.270],seat,.047);back.rotation.x=-.15;
- bevel('Gối tựa đầu trước',[.240,.169,.128],[x,1.584,-.309],seat,.035);
+ const back=bevel('Tựa lưng ghế có đệm vai',[.446,.511,.150],[x,1.229,-.271],seat,.058);back.rotation.x=-.16;
+ bevel('Tấm da giữa tựa ghế',[.285,.367,.038],[x,1.231,-.176],seat,.017);
+ bevel('Gối tựa đầu trước bo tròn',[.225,.164,.143],[x,1.554,-.307],seat,.041);
  for(const q of [-.157,.157])bar('Đường chỉ tựa ghế',[x+q,1.055,-.209],[x+q,1.449,-.255],.006,.009,seam);
 }
 bevel('Băng ghế sau',[1.379,.147,.474],[0,.968,-1.262],seat,.048);
@@ -195,14 +234,61 @@ for(const s of [-1,1]){
  bevel('Chụp xi nhan hổ phách',[.120,.050,.161],[s*.763,1.347,1.991],amber,.014);
  for(const z of [1.943,2.002,2.052])box('Vạch lăng kính xi nhan',[.107,.004,.003],[s*.763,1.373,z],chrome);
 }
-bevel('Cản trước vuông thể thao',[1.930,.299,.211],[0,.664,2.266],flank,.055);
-bevel('Họng gió thấp ở giữa',[.905,.167,.030],[0,.663,2.360],gap,.023);
-for(const s of [-1,1]){
- bevel('Hốc gió cạnh cản',[.331,.170,.023],[s*.686,.684,2.352],gap,.028);
- for(const y of [.643,.686,.727])bevel('Vây ngang hốc gió cạnh',[.262,.017,.033],[s*.688,y,2.368],gun,.005);
+// True bumper shell with three OPEN rounded pockets. The outer cells hold
+// the model-year-specific three vertical louvers ahead of their inner backs.
+const cavities=[
+ {x:-.666,y:.675,w:.410,h:.173,r:.050,kind:'side'},
+ {x:0,y:.651,w:.758,h:.143,r:.035,kind:'center'},
+ {x:.666,y:.675,w:.410,h:.173,r:.050,kind:'side'}
+];
+function rounded(cx,cy,w,h,r){
+ const q=[],count=lo?3:7;
+ for(let j=0;j<4;j++){
+  const sx=j===0||j===3?1:-1,sy=j<2?1:-1;
+  const a=(j===0?0:j*pi*.5);
+  for(let k=0;k<=count;k++){
+   const t=a+pi*.5*k/count;q.push([cx+sx*(w*.5-r)+Math.cos(t)*r,cy+sy*(h*.5-r)+Math.sin(t)*r]);
+  }
+ }return q;
 }
-for(const y of [.619,.661,.703])box('Lưới ngang thấp',[.842,.010,.025],[0,y,2.370],black);
-bevel('Tấm trượt dưới cản trước',[.964,.058,.142],[0,.521,2.318],gun,.009);
+function polygon(shape,pts){shape.moveTo(...pts[0]);for(const p of pts.slice(1))shape.lineTo(...p);shape.closePath();}
+function fasciaZ(x){return 2.363-.075*(Math.abs(x)/.965)**4;}
+{
+ const shell=new T.Shape();polygon(shell,rounded(0,.672,1.942,.333,.071));
+ for(const c of cavities){const hole=new T.Path();polygon(hole,rounded(c.x,c.y,c.w,c.h,c.r).reverse());shell.holes.push(hole);}
+ const geo=new T.ExtrudeGeometry(shell,{depth:.176,bevelEnabled:true,bevelSize:.009,bevelThickness:.009,bevelSegments:lo?1:3,curveSegments:1});
+ const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+fasciaZ(p.getX(i))-.178);
+ geo.computeVertexNormals();mesh('Cản AMG bầu ba hốc xuyên thật',geo,flank);
+}
+for(const c of cavities){
+ const backZ=2.187-(Math.abs(c.x)/.963)**4*.039;
+ bevel('Nền liền hốc gió đặt sâu',[c.w-.024,c.h-.019,.021],[c.x,c.y,backZ],gap,.008);
+ const row=rounded(c.x,c.y,c.w-.025,c.h-.024,c.r*.78);
+ const a=[],ii=[];
+ for(let j=0;j<row.length;j++){
+  const [x,y]=row[j], k=j*2,n=(j+1)%row.length*2;
+  a.push(x,y,fasciaZ(x)-.013,c.x+(x-c.x)*.921,c.y+(y-c.y)*.84,backZ+.012);
+  ii.push(k,k+1,n,n,k+1,n+1);
+ }
+ const meshgeo=new T.BufferGeometry();meshgeo.setAttribute('position',new T.Float32BufferAttribute(a,3));
+ meshgeo.setIndex(ii);meshgeo.computeVertexNormals();
+ const wall=black.clone();wall.side=T.DoubleSide;mesh('Lòng dẫn gió sâu có thành xòe',meshgeo,wall);
+ if(c.kind==='side'){
+  for(let j=-1;j<=1;j++){
+   const x=c.x+j*.084,z=fasciaZ(x)-.046;
+   const o=bevel('Nan đứng hốc gió AMG 2025',[.022,c.h-.033,.068],[x,c.y,z],black,.007);
+   o.rotation.y=Math.sign(c.x)*.12;
+  }
+  for(const dy of [-.042,.041])bevel('Đáy lưới tản nhiệt hốc gió',[c.w-.081,.006,.006],[c.x,c.y+dy,backZ+.012],gun,.001);
+ }else{
+  for(const h of [-.039,-.016,.008,.032])
+   bevel('Nan mảnh lưới tản nhiệt giữa',[c.w-.082,.006,.008],[0,c.y+h,backZ+.024],gun,.002);
+  for(let j=-3;j<=3;j++)box('Gân lưới trung tâm',[.006,c.h-.037,.008],[j*.086,c.y,backZ+.022],gun);
+ }
+}
+bevel('Tấm bảo vệ dưới cản',[.862,.039,.135],[0,.502,2.277],gun,.012);
+for(const side of [-1,1])bevel('Miếng góc bo nối cản và cua lốp',[.191,.139,.206],[side*.862,.583,2.176],flank,.031);
 
 // Upright tail with horizontal segmented optics, external hinges and spare.
 g=group('04 Mặt sau và bánh dự phòng');

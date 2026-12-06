@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './registry.mjs?v=g63-2025-1';
+import {MODELS,makeModel} from './registry.mjs?v=g63-2025-2';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
@@ -36,6 +36,26 @@ try{
  stage.dataset.renderer=fallback?(vehicle?'raster':'svg'):(light?'webgl-light':'webgl');
  const group=await makeModel(T,id,{basic,light});
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.001,50);
+ // Standalone car rig. These offscreen softboxes create a clearcoat/glass
+ // reflection only; the inspection scene stays plain with no floor or shadows.
+ if(!fallback){
+  try{
+   const studio=new T.Scene();studio.background=new T.Color(.19,.21,.24);
+   const cards=[
+    [[-3.6,2.5,3.5],5.2,1.3,[2.05,2.03,1.97]],
+    [[0,5.4,-1.2],6.8,2.4,[2.40,2.44,2.49]],
+    [[4.3,1.6,-1.9],4.7,1.1,[1.24,1.36,1.49]],
+    [[.0,.80,-4.6],3.4,1.6,[.56,.63,.72]]
+   ];
+   for(const [pos,w,h,col] of cards){
+    const mesh=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(...col),side:T.DoubleSide}));
+    mesh.position.set(...pos);mesh.lookAt(0,0,0);studio.add(mesh);
+   }
+   const pmrem=new T.PMREMGenerator(renderer);
+   scene.environment=pmrem.fromScene(studio,light?.09:.035,.1,60).texture;
+   pmrem.dispose();studio.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});
+  }catch(e){console.debug('G 63 reflections not available',e);}
+ }
  scene.add(group);
  const box=()=>new T.Box3().setFromObject(group,true);
  let bounds=box();
@@ -52,7 +72,13 @@ try{
     for(const tex of [clone.map,clone.normalMap,clone.roughnessMap])
      if(tex&&tex.anisotropy<aniso){tex.anisotropy=aniso;tex.needsUpdate=true;}
    }
-   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(.54,clone.roughness);return clone;
+   if(scene.environment){
+    if(m.userData.g63Finish==='paint')clone.envMapIntensity=light?.66:.79;
+    if(m.userData.g63Finish==='glass')clone.envMapIntensity=light?.38:.55;
+   }else if(m.userData.g63Finish==='paint'){
+    clone.metalness=Math.min(.27,clone.metalness);clone.roughness=Math.max(.36,clone.roughness);
+   }
+   return clone;
   };
   obj.material=Array.isArray(obj.material)?obj.material.map(display):display(obj.material);
  });
