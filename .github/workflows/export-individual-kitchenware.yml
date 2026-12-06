@@ -12,6 +12,9 @@ on:
       - '.github/workflows/export-individual-kitchenware.yml'
       - 'tools/kitchen-assets/export.mjs'
       - 'do-bep-rieng-360/models.mjs'
+      - 'do-bep-rieng-360/kho-lua-mai-la.mjs'
+      - 'do-bep-rieng-360/chuong-trau-mai-la.mjs'
+      - 'do-bep-rieng-360/choi-canh-ruong.mjs'
       - 'do-bep-rieng-360/giuong-ngu.mjs'
       - 'do-bep-rieng-360/tu-quan-ao.mjs'
       - 'do-bep-rieng-360/ban-lam-viec.mjs'
@@ -77,6 +80,9 @@ jobs:
           if [ -z "$MODEL_IDS" ] && [ "$GITHUB_EVENT_NAME" = push ]; then
             while IFS= read -r file; do
               case "$file" in
+                do-bep-rieng-360/kho-lua-mai-la.mjs) picked="$picked kho-lua-mai-la" ;;
+                do-bep-rieng-360/chuong-trau-mai-la.mjs) picked="$picked chuong-trau-mai-la" ;;
+                do-bep-rieng-360/choi-canh-ruong.mjs) picked="$picked choi-canh-ruong" ;;
                 do-bep-rieng-360/giuong-ngu.mjs) picked="$picked giuong-ngu" ;;
                 do-bep-rieng-360/tu-quan-ao.mjs) picked="$picked tu-quan-ao" ;;
                 do-bep-rieng-360/ban-lam-viec.mjs) picked="$picked ban-lam-viec" ;;

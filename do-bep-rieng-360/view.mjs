@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=ban-go-ghe-2';
+import {MODELS,makeModel} from './models.mjs?v=mai-la-1';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
@@ -17,7 +17,7 @@ if(window.self===window.top){
 E('retry').onclick=()=>location.reload();
 try{
  const [T,{OrbitControls}]=await Promise.all([import('three'),import('three/addons/controls/OrbitControls.js')]);
- const vehicle=['phuong-tien','nong-cu','noi-that'].includes(info.category),light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
+ const vehicle=['phuong-tien','nong-cu','noi-that','cong-trinh'].includes(info.category),light=q.get('che-do')==='nhe',gpuDisabled=q.get('he')==='2d'&&vehicle;
  let renderer,basic=false,fallback=false;
  if(!gpuDisabled&&(!light||vehicle))try{
   renderer=new T.WebGLRenderer({antialias:!light,powerPreference:light?'low-power':'high-performance'});
@@ -112,11 +112,12 @@ try{
  if(group.userData.doorNames?.length){
   const hinges=group.userData.doorNames.map(name=>group.getObjectByName(name)).filter(Boolean).map(h=>({h,rest:h.rotation.y}));
   if(hinges.length){
-   door.hidden=false;door.textContent='Mở cánh tủ';door.setAttribute('aria-pressed','false');
+   const doorLabels=[group.userData.doorOpenLabel||(id==='kho-lua-mai-la'?'Mở cửa kho':'Mở cánh tủ'),group.userData.doorCloseLabel||(id==='kho-lua-mai-la'?'Đóng cửa kho':'Đóng cánh tủ')];
+   door.hidden=false;door.textContent=doorLabels[0];door.setAttribute('aria-pressed','false');
    door.onclick=()=>{
     doorOpen=!doorOpen;
     for(const {h,rest} of hinges)h.rotation.y=rest+(doorOpen?h.userData.hingeSide*(h.userData.openAngle||1.08):0);
-    door.textContent=doorOpen?'Đóng cánh tủ':'Mở cánh tủ';
+    door.textContent=doorLabels[doorOpen?1:0];
     door.setAttribute('aria-pressed',String(doorOpen));refreshMovingPart();
    };
   }
@@ -136,11 +137,12 @@ try{
  if(group.userData.lidName){
   const lid=group.getObjectByName(group.userData.lidName);
   if(lid){
-   door.hidden=false;door.textContent='Nhấc nắp';door.setAttribute('aria-pressed','false');
+   const [openLabel,closeLabel]=[group.userData.lidLabel||'Nhấc nắp',group.userData.lidCloseLabel||'Đậy nắp'];
+   door.hidden=false;door.textContent=openLabel;door.setAttribute('aria-pressed','false');
    door.onclick=()=>{
     const open=lid.visible;lid.visible=!open;
     if(fallback&&vehicle)renderer.scene=null;
-    door.textContent=open?'Đậy nắp':'Nhấc nắp';
+    door.textContent=open?closeLabel:openLabel;
     door.setAttribute('aria-pressed',String(open));
     choose('all');dirty=true;
    };

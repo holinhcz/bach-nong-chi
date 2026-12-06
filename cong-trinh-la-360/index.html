@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Công trình 3D · Nông Bách Chí</title>
+<style>
+:root{font:16px system-ui,sans-serif;color:#253528;background:#e8e8e0}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,main>canvas,main>svg{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:none}header,footer{position:fixed;left:clamp(14px,4vw,54px);right:clamp(14px,4vw,54px);pointer-events:none}header{top:clamp(13px,2.9vh,30px)}footer{bottom:max(10px,env(safe-area-inset-bottom))}.kicker{font-size:10px;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:#445f40}h1{font:500 clamp(35px,6vw,67px)/1.02 Georgia,serif;letter-spacing:-.055em;margin:.14em 0 .12em}p{margin:0;font-size:13px;color:#4d614e}footer p{padding-bottom:5px}nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}nav>*{display:inline-flex;align-items:center;justify-content:center;font:700 12px system-ui;color:#273e24;border:1px solid #b9c5ad;border-radius:18px;background:#f7f7ed;min-height:38px;padding:7px 11px;text-decoration:none;cursor:pointer}nav>[aria-pressed=true]{background:#3f5938;color:#fff;border-color:#3f5938}button:disabled{opacity:.48}*:focus-visible{outline:2px solid #4b6c36;outline-offset:2px}[hidden]{display:none!important}
+@media(max-width:570px){nav>*{min-height:40px;padding-inline:8px}p{font-size:12px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body data-default-model="kho-lua-mai-la">
+<main id="stage" aria-label="Khung xoay công trình 3D"></main>
+<header><div class="kicker">Nông Bách Chí · Công trình</div><h1 id="item">Công trình 3D</h1><p id="state" role="status">Đang tải mô hình…</p></header>
+<footer><p>Kéo ngang hoặc dọc để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và ánh sáng">
+<button type="button" data-k="all" disabled>Góc 3/4</button>
+<button type="button" data-k="front" disabled>Chính diện</button>
+<button type="button" data-k="top" disabled>Từ trên</button>
+<button type="button" data-k="bottom" disabled>Từ dưới</button>
+<button type="button" id="door" hidden>Mở cánh tủ</button>
+<button type="button" id="render-mode" hidden>Chế độ nhẹ</button>
+<button type="button" id="spin" aria-pressed="false" disabled>Tự xoay</button>
+<a id="glb" hidden download>Tải GLB</a><a id="blend" hidden download>Tải Blender</a>
+<button type="button" id="retry" hidden>Tải lại</button>
+</nav></footer>
+<script type="module" src="../do-bep-rieng-360/view.mjs?v=mai-la-1"></script>
+<noscript>Cần bật JavaScript để xoay xem công trình.</noscript>
+</body></html>
