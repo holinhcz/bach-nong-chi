@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ecece5"><title>Chuồng trại 3D · Nông Bách Chí</title>
+<style>
+:root{font:16px system-ui,sans-serif;background:#ecece5;color:#283b2c}*{box-sizing:border-box}body{margin:0;overflow:hidden}main,main>canvas,main>img{position:fixed;inset:0;width:100%;height:100%;touch-action:none}main>img{object-fit:contain;padding:92px 10px 127px}.header,.footer{position:fixed;pointer-events:none;left:clamp(11px,4vw,45px);right:clamp(11px,4vw,45px)}.header{top:max(10px,env(safe-area-inset-top))}.footer{bottom:max(10px,env(safe-area-inset-bottom))}.brand{font-size:.66rem;color:#4e654b;letter-spacing:.11em;font-weight:850}.header h1{font:500 clamp(30px,6vw,58px)/1.03 Georgia,serif;letter-spacing:-.045em;margin:.11em 0 .17em}.header p,.footer p{margin:4px 0;color:#405844;font-size:.8rem}.footer nav{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto}.footer a,.footer button{min-height:37px;padding:6px 10px;font:740 .79rem system-ui;color:#283d2d;border-radius:12px;background:#faf9ed;border:1px solid #a4b69c;text-decoration:none;display:inline-flex;align-items:center;cursor:pointer}.footer button[aria-pressed=true]{background:#3f583d;color:#fff}.footer button:disabled{opacity:.5}.footer a:focus-visible,.footer button:focus-visible,canvas:focus-visible{outline:3px solid #48754a;outline-offset:2px}[hidden]{display:none!important}@media(max-width:365px){.footer a,.footer button{padding-inline:7px;font-size:.72rem}}
+</style>
+<script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","controls":"../cay-xanh-360/OrbitControls.js","loader":"../cay-xanh-360/GLTFLoader.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
+</head><body><main id="stage"><img id="poster" alt="Ảnh từ chính mẫu chuồng 3D"></main>
+<div class="header"><div class="brand">NÔNG BÁCH CHÍ · CÔNG TRÌNH</div><h1 id="title">Chuồng trại 3D</h1><p id="info"></p><p id="status" role="status">Đang mở tệp mô hình…</p></div>
+<div class="footer"><p id="tip">Kéo để xoay · Chụm hai ngón để phóng to</p><nav aria-label="Góc xem và tải về">
+<button id="home" disabled>Góc 3/4</button><button id="front" disabled>Chính diện</button><button id="top" disabled>Nhìn trên</button><button id="bottom" disabled>Nhìn dưới</button><button id="roof" hidden aria-pressed="false">Ẩn mái</button>
+<a id="glb">Tải GLB</a><a id="blend">Tải Blender</a><a id="ret" href="../thu-vien-3d/?nhom=cong-trinh">Thư viện</a><button id="retry" hidden>Tải lại</button></nav></div>
+<script>
+const $=id=>document.getElementById(id);
+const id=new URLSearchParams(location.search).get('mon')==='chuong-bo'?'chuong-bo':'chuong-ga';
+const meta=id==='chuong-bo'?{title:'Chuồng bò mái tôn',desc:'Máng ăn dọc, vách ngăn, lối đi và rãnh thoát nước.',front:[0,.14,1],home:[.67,.43,1]}:{title:'Chuồng gà thả vườn',desc:'Chuồng gỗ, ổ đẻ, cầu đậu và sân quây lưới.',front:[0,.14,1],home:[.81,.57,1]};
+const version='chuong-trai-1';
+window.penView={id,meta,version};
+$('title').textContent=meta.title;$('info').textContent=meta.desc;document.title=meta.title+' 3D · Nông Bách Chí';
+$('poster').src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
+const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
+for(const n of ['glb','blend']){
+ const name=id+'.'+n,rel='thu-vien-3d/tep/'+name+'?v='+version;
+ $(n).href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+rel;
+ if(!android)$(n).download=name;
+}
+if(self!==top){for(const n of ['glb','blend','ret'])$(n).hidden=true;}
+$('retry').onclick=()=>location.reload();
+setTimeout(()=>{if(!document.getElementById('stage').dataset.renderer){$('status').textContent='Chưa mở được chế độ xoay. Bạn vẫn có thể xem ảnh và tải mẫu.';$('retry').hidden=false;}},13000);
+</script>
+<script type="module" src="./view.mjs?v=chuong-trai-1"></script></body></html>
