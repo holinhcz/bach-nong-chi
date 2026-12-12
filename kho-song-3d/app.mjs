@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const n=x=>new Intl.NumberFormat('vi-VN').format(x);
 const fields=[['code','Mã'],['size','Kích thước'],['material','Vật liệu']];
 const itemText=i=>[i.code,i.size,i.material].join(' · ');
-let selected='D1-1',route=[],plan=null,drawerTimer,scene,state,blocked='',working=false;
+let selected='D1-1',selectedSpec=null,route=[],plan=null,drawerTimer,scene,state,blocked='',working=false;
 function read(){
  const raw=localStorage.getItem(KEY);if(!raw)return null;
  const s=JSON.parse(raw);
@@ -46,8 +46,9 @@ $('sheet-close').onclick=()=>{$('nav-map').focus();showPane('map');};
 $('nav-history').onclick=()=>{showPane('map');$('history').click();};
 document.addEventListener('keydown',e=>{if(appScreen.matches&&e.key==='Escape'&&!modal.open&&pane!=='map')showPane('map');});
 appScreen.addEventListener('change',()=>showPane('map'));
-function select(id,scroll=false){
- if(!rackOf(id))return;selected=id;draw();
+function select(id,scroll=false,spec=null){
+ if(!rackOf(id))return;
+ selected=id;selectedSpec=spec&&forBin(state,id).some(i=>itemKey(i)===spec)?spec:null;draw();
  if(scroll){
   if(appScreen.matches)showPane('location');
   else {const h=$('shelf-h');if(h.getBoundingClientRect().bottom>innerHeight-24)h.scrollIntoView({block:'start'});}
@@ -66,10 +67,10 @@ function drawSearch(){
  }
  f.innerHTML='<p class="search-count">'+(found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
  (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map(r=>'<article class="search-card"><div class="search-card-head"><strong>'+esc(r.code)+'</strong><div class="search-locations" aria-label="Vị trí">'+
- r.locations.map(id=>'<button type="button" data-found="'+esc(id)+'" aria-label="Vật tư tại '+esc(placeTitle(id))+'">'+esc(locationLabel(id))+'</button>').join('')+
+ r.locations.map(id=>'<button type="button" data-found="'+esc(id)+'" data-spec="'+esc(itemKey(r))+'" aria-label="Vật tư tại '+esc(placeTitle(id))+'">'+esc(locationLabel(id))+'</button>').join('')+
  '</div></div><p class="search-size">'+esc(r.size)+'</p><span class="search-material">'+esc(r.material)+'</span></article>').join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
- f.querySelectorAll('[data-found]').forEach(btn=>btn.onclick=()=>select(btn.dataset.found,true));
+ f.querySelectorAll('[data-found]').forEach(btn=>btn.onclick=()=>select(btn.dataset.found,true,btn.dataset.spec));
  $('more-stock')?.addEventListener('click',()=>{searchLimit+=24;drawSearch();});
 }
 function draw(){
@@ -171,7 +172,8 @@ $('receive').onclick=()=>{
 };
 $('pick').onclick=()=>{
  clearPlan();
- const where=selected,v=variants(state),stock=forBin(state,where),def=v.findIndex(i=>stock.some(s=>exact(s,i)));
+ const where=selected,v=variants(state),stock=forBin(state,where);
+ const def=selectedSpec&&stock.some(i=>itemKey(i)===selectedSpec)?v.findIndex(i=>itemKey(i)===selectedSpec):-1;
  if(!v.length){open('Soạn vật tư','PHIẾU XUẤT','<p class="message">Kho đang trống. Hãy nhập vật tư trước.</p>');return}
  open('Soạn vật tư','PHIẾU XUẤT',
  '<form id="pick-form">'+positionField(where,true,'Vị trí xuất')+'<label class="field">Mã · Kích thước · Vật liệu<select name="variant" required><option value="" '+(def<0?'selected':'')+'>Chọn đúng quy cách</option>'+v.map((i,k)=>'<option value="'+k+'" '+(k===def?'selected':'')+'>'+esc(itemText(i))+'</option>').join('')+'</select></label>'+
@@ -183,8 +185,9 @@ $('pick').onclick=()=>{
 
  wirePosition(f,where,available);f.elements.variant.onchange=available;
  f.onsubmit=e=>{e.preventDefault();
-  if(!f.elements.variant.value){err(f,'Chọn mã, kích thước và vật liệu trước.');return;}
-  const a={...v[Number(f.elements.variant.value)],kind:'out',qty:Number(f.elements.qty.value),bin:f.elements.bin.value};
+  const chosen=f.elements.variant.value===''?null:v[Number(f.elements.variant.value)];
+  if(!chosen){err(f,'Chọn mã, kích thước và vật liệu trước.');return;}
+  const a={...chosen,kind:'out',qty:Number(f.elements.qty.value),bin:f.elements.bin.value};
   try{sync();const lines=pick(state,a,a.qty,a.bin||null);plan={a,lines};route=[...new Set(lines.map(l=>l.bin))];select(route[0]);if(appScreen.matches)showPane('map');scene?.setView(true);modal.close();if(!appScreen.matches)$('routebar').scrollIntoView({block:'nearest'});}
   catch(e){err(f,e.message)}
  };
