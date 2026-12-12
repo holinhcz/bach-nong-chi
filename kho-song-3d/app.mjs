@@ -105,9 +105,9 @@ function drawSearch(){
   const showKeys=!picked;
   const available=bin=>total(forBin(state,bin).filter(i=>itemKey(i)===spec));
   const keys=r.locations.map(id=>'<button type="button" class="quick-bin" data-found="'+esc(id)+'" data-spec="'+esc(spec)+'" aria-pressed="'+(open&&quickBin===id)+'">'+esc(locationLabel(id))+(open?'<small>'+n(available(id))+'</small>':'')+'</button>').join('');
-  return '<article class="search-card'+(open?' is-expanded':'')+'"><button type="button" class="result-toggle" data-item="'+esc(spec)+'" aria-controls="'+detailId+'" aria-expanded="'+open+'">'+
+  return '<article class="search-card'+(open?' is-expanded':'')+(picked?' is-picked':'')+'">'+(picked?'<div class="result-static">':'<button type="button" class="result-toggle" data-item="'+esc(spec)+'" aria-controls="'+detailId+'" aria-expanded="'+open+'">')+
    '<span class="result-name"><strong>'+esc(r.code)+'</strong><span class="result-size">'+esc(r.size)+'</span><span class="result-material">'+esc(r.material)+'</span></span>'+
-   '<span class="result-hint">'+(open?'Thu gọn':'Thao tác')+'</span></button>'+
+   (picked?'</div>':'<span class="result-hint">'+(open?'Thu gọn':'Thao tác')+'</span></button>')+
    (showKeys?'<div class="search-locations" aria-label="Vị trí có hàng">'+keys+'</div>':'')+'<div id="'+detailId+'" class="quick-actions"'+(open?'':' hidden')+'>'+
    (open?'<p class="quick-destination">'+(quickBin?(showKeys?'':'<b class="destination-bin">'+esc(locationLabel(quickBin))+'</b>')+'<span class="destination-stock">Còn <strong>'+n(available(quickBin))+'</strong> đơn vị</span>':'<b>Chọn vị trí để thao tác</b>')+'</p>'+
     '<div class="quick-actions-row"><button class="primary" type="button" data-quick-action="in" '+(!quickBin||blocked?'disabled':'')+'>Nhập thêm</button>'+
@@ -136,7 +136,7 @@ function draw(){
  $('n-units').textContent=n(total(items));$('n-bins').textContent=new Set(items.map(x=>x.bin)).size;$('n-alerts').textContent=variants(state).length;
  $('n-cap').textContent=bins.length;drawSearch();
  const slot=rackOf(selected);
- $('bay-window-title').textContent=slot.id===storage.id?'Kho · Văn phòng':locationLabel(slot.bay);
+ $('bay-window-title').textContent=slot.id===storage.id?'Kho · Văn phòng':slot.misc?locationLabel(slot.bay):'Kệ '+slot.bay;
  const label=locationLabel(selected);$('map-selection').textContent=label;updateSheetTitle();
  const tabs='<p class="selector-label">Khu kệ</p><div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
  const bayTabs=slot.misc?'':'<p class="selector-label">Hàng</p><div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{
@@ -156,7 +156,7 @@ function draw(){
   return '<section class="bay-row'+(id===selected?' is-current':'')+'" data-row="'+id+'">'+location+'<div class="bay-items">'+content+'</div></section>';
  }).join('');
  const stockList=note+'<div class="bay-legend'+(slot.misc?' flat':'')+'"><span>Vị trí</span><span>Mã · Kích thước · Vật liệu</span></div><div id="bay-stock" class="'+(slot.misc?'zone-stock':'')+'" aria-label="Vật tư tại '+esc(locationLabel(slot.bay))+'">'+list+'</div>';
- detail.innerHTML='<div class="detail-title"><div><p class="micro">CHỌN VỊ TRÍ</p><h3 id="shelf-h">'+esc(mobile?locationLabel(slot.bay):placeTitle(selected))+'</h3></div><span class="tier-count">'+(slot.misc?'1 vị trí':'5 tầng')+'</span></div>'+tabs+bayTabs+zoneTabs+tiers+(mobile?stockList:'');
+ detail.innerHTML='<div class="detail-title"><div><p class="micro">CHỌN VỊ TRÍ</p><h3 id="shelf-h">'+esc(mobile?locationLabel(slot.bay):placeTitle(selected))+'</h3></div><span class="tier-count">'+(slot.misc?'1 vị trí':'5 tầng')+'</span></div>'+tabs+bayTabs+tiers+zoneTabs+(mobile?stockList:'');
  bayBody.innerHTML=mobile?'':stockList;
  bayBody.querySelectorAll('[data-left-spec]').forEach(btn=>btn.onclick=()=>{
   const {leftSpec:key,leftBin:bin}=btn.dataset;

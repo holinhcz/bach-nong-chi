@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#101a2a">
+<meta name="theme-color" content="#192226">
 <meta name="description" content="Bảng điều hành kho vật tư sắt với sơ đồ 3D và phiếu nhập xuất.">
 <link rel="icon" href="app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="app-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kho Sống · Điều hành kho vật tư</title>
-<link rel="stylesheet" href="ui.css?v=29">
+<link rel="stylesheet" href="ui.css?v=30">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-pane="map">
@@ -32,19 +32,14 @@
 <header class="head">
  <div class="head-inner">
   <div class="brand"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#ic-warehouse"/></svg></span><div><h1>Kho Sống<span>3D</span></h1><div class="sub">Quản lý vật tư sắt</div></div></div>
-  <div class="headright"><span class="demo" id="stock-mode"><i></i><span id="stock-mode-label">Lưu trên máy</span></span><button class="history" id="history" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg>Nhật ký</button></div>
+  <div class="headright"><span class="demo" id="stock-mode" title="Lưu trên trình duyệt này. Chưa đồng bộ giữa các máy."><i></i><span id="stock-mode-label">Lưu trên máy</span></span><button class="history" id="history" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg>Nhật ký</button></div>
  </div>
 </header>
 <main class="wrap">
- <section class="metrics" aria-label="Tổng quan kho">
-  <div class="metric"><div class="metric-icon mint"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg></div><div><span>Tồn kho</span><strong><i id="n-units">—</i><small> đơn vị</small></strong></div></div>
-  <div class="metric"><div class="metric-icon blue"><svg class="icon" aria-hidden="true"><use href="#ic-pin"/></svg></div><div><span>Vị trí có hàng</span><strong><i id="n-bins">—</i><small> / <span id="n-cap">94</span></small></strong></div></div>
-  <div class="metric"><div class="metric-icon amber"><svg class="icon" aria-hidden="true"><use href="#ic-layers"/></svg></div><div><span>Quy cách</span><strong><i id="n-alerts">—</i><small> loại</small></strong></div></div>
- </section>
  <div class="workspace">
   <section class="viewer" aria-label="Mặt bằng và vật tư kho">
    <div id="map-face">
-   <div class="viewhead"><div><div class="micro">KHU VỰC LƯU TRỮ</div><h2 id="map-title">Mặt bằng kho</h2></div>
+   <div class="viewhead"><div><h2 id="map-title">Mặt bằng kho</h2></div>
     <div class="views" role="group" aria-label="Góc nhìn">
      <button id="iso" aria-pressed="false" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg>3D</button>
      <button id="top" aria-pressed="true" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-top"/></svg>Từ trên</button>
@@ -58,24 +53,31 @@
     <p id="load-label">Đang dựng kho…</p>
     <div class="zoom" aria-label="Thu phóng"><button id="plus" type="button" aria-label="Phóng to">+</button><button id="minus" type="button" aria-label="Thu nhỏ">−</button><button id="home" type="button" aria-label="Về góc ban đầu"><svg class="icon" aria-hidden="true"><use href="#ic-home"/></svg></button></div>
    </div>
+   <div class="map-meta">
+    <dl class="metrics" aria-label="Tổng quan kho">
+     <div><dt>Tồn kho</dt><dd><b id="n-units">—</b> <small>đơn vị</small></dd></div>
+     <div><dt>Vị trí có hàng</dt><dd><b id="n-bins">—</b><small> / <span id="n-cap">94</span></small></dd></div>
+     <div><dt>Quy cách</dt><dd><b id="n-alerts">—</b></dd></div>
+    </dl>
    <div class="legend"><span><b class="leg green"></b>Có hàng</span><span><b class="leg active"></b>Đang chọn</span><span><b class="leg route"></b>Lối lấy hàng</span><span><b class="leg empty"></b>Còn trống</span></div>
+   </div>
    <div id="routebar" hidden></div>
    </div>
    <section id="bay-window" aria-labelledby="bay-window-title" hidden>
-    <header class="bay-window-head"><div><p class="micro">VẬT TƯ TẠI VỊ TRÍ</p><h2 id="bay-window-title" tabindex="-1">D1</h2></div><button id="bay-window-close" type="button" class="base">Về mặt bằng</button></header>
+    <header class="bay-window-head"><div><h2 id="bay-window-title" tabindex="-1">D1</h2><p class="bay-caption">Mã · Kích thước · Vật liệu</p></div><button id="bay-window-close" type="button" class="base"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg>Về mặt bằng</button></header>
     <div id="bay-window-body"></div>
    </section>
   </section>
   <aside class="panel" id="work-panel" aria-label="Vị trí và vật tư">
    <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button id="sheet-close" type="button" aria-label="Về sơ đồ kho"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg></button><h2 id="sheet-title">Vị trí trong kho</h2><span id="search-mode" class="search-mode">Lưu trên máy</span><button id="choose-location" class="loc-change" type="button" hidden>Đổi vị trí</button></div>
    <div class="paneltop">
-    <div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><h2>Tìm vật tư</h2><button id="clear-filters" type="button" hidden>Xóa lọc</button><button id="new-stock" class="primary" type="button">+ Nhập vật tư mới</button></div>
+    <div class="panel-title"><h2>Vật tư</h2><button id="new-stock" class="primary" type="button">+ Nhập vật tư mới</button></div>
     <div id="filters">
-     <label class="main-filter"><span class="visually-hidden">Mã vật tư</span><input id="f-code" placeholder="Tìm theo mã vật tư" autocomplete="off" type="search" enterkeyhint="search"></label>
-     <details id="more-filters"><summary>Lọc kích thước và vật liệu <span id="active-filters" hidden></span></summary><div class="filter-fields">
+     <label class="main-filter"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><span class="visually-hidden">Mã vật tư</span><input id="f-code" placeholder="Tìm theo mã vật tư" autocomplete="off" type="search" enterkeyhint="search"></label>
+     <details id="more-filters"><summary>Kích thước, vật liệu <span id="active-filters" hidden></span></summary><div class="filter-fields">
       <label>Kích thước<input id="f-size" placeholder="Nhập kích thước" autocomplete="off" type="search"></label>
       <label>Vật liệu<input id="f-material" placeholder="Nhập vật liệu" autocomplete="off" type="search"></label>
-     </div></details>
+     </div></details><button id="clear-filters" type="button" hidden>Xóa lọc</button>
     </div>
    </div>
    <div class="ops-block" id="location-ops" hidden>
@@ -86,7 +88,7 @@
 
   </aside>
  </div>
- <footer class="foot"><span>Lưu trên trình duyệt này. Chưa đồng bộ giữa các máy.</span><span>Kho Sống · Quản lý vật tư</span></footer>
+
 </main>
 <nav class="mobile-nav" aria-label="Điều hướng kho">
  <button type="button" id="nav-map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#ic-top"/></svg><span>Sơ đồ</span></button>
@@ -96,5 +98,5 @@
 </nav>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=29"></script>
+<script type="module" src="./app.mjs?v=30"></script>
 </body></html>
