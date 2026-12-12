@@ -1,5 +1,5 @@
 import {KEY,rows,rowNumbers,bins,misc,storage,rackOf,locationLabel,total,positive,forBin,variants,filterBins,searchStock,bayInventory,itemKey,exact,dropLegacySample,pick,transact,csv} from './data.mjs?v=17';
-import {warehouse} from './scene.mjs';
+import {warehouse} from './scene.mjs?v=18';
 import {MAX_BACKUP,stockMode,emptyStock,stockSummary,makeBackup,parseBackup} from './backup.mjs';
 const $=id=>document.getElementById(id),detail=$('detail'),modal=$('modal'),body=$('dialog-body');
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -22,9 +22,16 @@ function inform(text){clearTimeout(drawerTimer);$('toast').textContent=text;draw
 function currentSearch(){return Object.fromEntries(fields.map(([k])=>[k,$('f-'+k).value]));}
 const appScreen=matchMedia('(max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px)');
 let pane='map',searchLimit=24;
+function placeTitle(id){
+ const p=rackOf(id);return p.misc?locationLabel(id):p.bay+' · Tầng '+p.tier;
+}
+function updateSheetTitle(){
+ $('sheet-title').textContent=pane==='search'?'Vật tư':pane==='actions'?'Nhập và xuất kho':placeTitle(selected);
+}
 function showPane(next){
  pane=next;document.body.dataset.pane=next;
- $('sheet-title').textContent=next==='search'?'Tra cứu vật tư':next==='actions'?'Nhập và xuất kho':'Vật tư tại '+locationLabel(rackOf(selected).bay);
+ $('choose-location').hidden=next!=='location'&&next!=='actions';
+ updateSheetTitle();
  $('nav-map').toggleAttribute('data-active',next==='map'||next==='location');
  $('nav-search').setAttribute('aria-expanded',String(next==='search'));
  if(next==='search')drawSearch();
@@ -48,23 +55,30 @@ function select(id,scroll=false){
 }
 function drawSearch(){
  const query=currentSearch(),hits=searchStock(state,query),found=filterBins(state,query),f=$('match'),isSearch=appScreen.matches&&pane==='search';
+ const extra=[query.size,query.material].filter(x=>x.trim()).length;
+ $('active-filters').textContent=String(extra);$('active-filters').hidden=!extra;
  f.hidden=!isSearch&&found===null;$('clear-filters').hidden=found===null;
  if(f.hidden)return;
  const binsN=new Set(hits.flatMap(r=>r.locations)).size;
- f.innerHTML='<p class="search-count">'+(found===null?'Vật tư trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
- (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map(r=>'<article class="search-card"><div class="search-spec"><strong>'+esc(r.code)+'</strong><p>'+esc(r.size)+'</p><span>'+esc(r.material)+'</span></div><div class="search-locations" aria-label="Vị trí">'+
- r.locations.map(id=>'<button type="button" data-found="'+esc(id)+'">'+esc(locationLabel(id))+'</button>').join('')+'</div></article>').join('')+'</div>':'<p class="search-empty">'+(found===null?'Kho chưa có vật tư.':'Không có quy cách nào khớp bộ lọc.')+'</p>')+
+ if(!positive(state).length){
+  f.innerHTML='<div class="inventory-empty"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg><h3>Kho đang trống</h3><p>Nhập vật tư đầu tiên và chọn đúng vị trí đặt hàng.</p><button type="button" class="primary" id="first-receipt">Nhập vật tư đầu tiên</button></div>';
+  $('first-receipt').disabled=Boolean(blocked);$('first-receipt').onclick=()=>$('receive').click();return;
+ }
+ f.innerHTML='<p class="search-count">'+(found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
+ (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map(r=>'<article class="search-card"><div class="search-card-head"><strong>'+esc(r.code)+'</strong><div class="search-locations" aria-label="Vị trí">'+
+ r.locations.map(id=>'<button type="button" data-found="'+esc(id)+'" aria-label="Vật tư tại '+esc(placeTitle(id))+'">'+esc(locationLabel(id))+'</button>').join('')+
+ '</div></div><p class="search-size">'+esc(r.size)+'</p><span class="search-material">'+esc(r.material)+'</span></article>').join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
  f.querySelectorAll('[data-found]').forEach(btn=>btn.onclick=()=>select(btn.dataset.found,true));
  $('more-stock')?.addEventListener('click',()=>{searchLimit+=24;drawSearch();});
 }
 function draw(){
  const items=positive(state),found=filterBins(state,currentSearch());
- const mode=stockMode(state);$('stock-mode').dataset.mode=mode;$('stock-mode-label').textContent=blocked?'Lỗi bản lưu':mode==='live'?'Kho làm việc':'Dữ liệu mẫu';$('search-mode').textContent=$('stock-mode-label').textContent;$('search-mode').dataset.mode=mode;
+ const mode=stockMode(state);$('stock-mode').dataset.mode=mode;$('stock-mode-label').textContent=blocked?'Lỗi bản lưu':mode==='live'?'Lưu trên máy':'Dữ liệu mẫu';$('search-mode').textContent=$('stock-mode-label').textContent;$('search-mode').dataset.mode=mode;
  $('n-units').textContent=n(total(items));$('n-bins').textContent=new Set(items.map(x=>x.bin)).size;$('n-alerts').textContent=variants(state).length;
  $('n-cap').textContent=bins.length;drawSearch();
  const slot=rackOf(selected);
- const label=locationLabel(selected);$('map-selection').textContent=label;$('operation-location').textContent=label;
+ const label=locationLabel(selected);$('map-selection').textContent=label;$('operation-location').textContent=placeTitle(selected);updateSheetTitle();
  const tabs='<div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
  const bayTabs=slot.misc?'':'<div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{
   const bay=slot.row+h;
@@ -87,21 +101,44 @@ function draw(){
   detail.querySelector('[data-row="'+id+'"]').scrollIntoView({block:'nearest'});
  });
  detail.querySelectorAll('[data-bin]').forEach(btn=>btn.onclick=()=>{select(btn.dataset.bin);detail.querySelector('#bay-stock [aria-pressed=true]').focus()});
- $('receive').disabled=$('pick').disabled=Boolean(blocked);document.body.dataset.rev=state.rev;
- scene?.repaint(state,selected,found,route);drawRoute();
+ $('receive').disabled=Boolean(blocked);$('pick').disabled=Boolean(blocked)||!items.length;document.body.dataset.rev=state.rev;
+ scene?.repaint(state,selected,appScreen.matches?null:found,route);drawRoute();
 }
 $('clear-filters').onclick=()=>{for(const [k] of fields)$('f-'+k).value='';searchLimit=24;draw();$('f-code').focus();};
 for(const [k] of fields){
  const input=$('f-'+k);input.addEventListener('input',()=>{searchLimit=24;draw();});
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){const found=filterBins(state,currentSearch());if(found?.length){input.blur();select(found[0],true);}}});
 }
-function open(title,kicker,html){$('dialog-title').textContent=title;$('dialog-kicker').textContent=kicker;body.innerHTML=html;if(!modal.open)modal.showModal();}
+function open(title,kicker,html){clearTimeout(drawerTimer);$('toast').textContent='';$('dialog-title').textContent=title;$('dialog-kicker').textContent=kicker;body.innerHTML=html;if(!modal.open)modal.showModal();}
 $('close').onclick=()=>modal.close();
 function clearPlan(){plan=null;route=[];draw()}
-function options(id,all=false){
- const opt=b=>'<option value="'+b.id+'" '+(b.id===id?'selected':'')+'>'+esc(b.misc?b.display:b.id+' · Hàng '+b.number+' · Tầng '+b.tier)+'</option>';
- return (all?'<option value="">Cả kho</option>':'')+rows.map(code=>'<optgroup label="Mã '+code+'">'+bins.filter(b=>b.row===code).map(opt).join('')+'</optgroup>').join('')+'<optgroup label="Khu Tùm lum">'+misc.map(opt).join('')+'</optgroup>'+opt(storage);
+const areas=[...misc,storage];
+function positionField(initial,allowAll=false,heading='Vị trí'){
+ return '<fieldset class="position-field"><legend>'+esc(heading)+'</legend><output class="position-summary">'+esc(placeTitle(initial))+'</output><div class="position-fields">'+
+ '<label class="field">Khu<select data-pos-zone>'+rows.map(z=>'<option value="'+z+'">'+z+'</option>').join('')+areas.map(z=>'<option value="'+z.id+'">'+esc(z.display)+'</option>').join('')+
+ (allowAll?'<option value="all">Cả kho</option>':'')+'</select></label>'+
+ '<label class="field" data-pos-level>Hàng<select data-pos-row>'+rowNumbers.map(k=>'<option value="'+k+'">Hàng '+k+'</option>').join('')+'</select></label>'+
+ '<label class="field" data-pos-level>Tầng<select data-pos-tier>'+[1,2,3,4,5].map(k=>'<option value="'+k+'">Tầng '+k+'</option>').join('')+'</select></label></div><input type="hidden" name="bin"></fieldset>';
 }
+function wirePosition(form,initial,change=()=>{}){
+ const pos=form.querySelector('.position-field'),p=rackOf(initial);
+ const zone=pos.querySelector('[data-pos-zone]'),row=pos.querySelector('[data-pos-row]'),tier=pos.querySelector('[data-pos-tier]');
+ zone.value=p.row==='TL'?p.id:p.row;row.value=String(p.misc?1:p.number);tier.value=String(p.tier??1);
+ const commit=()=>{
+  const r=rows.includes(zone.value),value=r?zone.value+row.value+'-'+tier.value:zone.value==='all'?'':zone.value;
+  pos.querySelectorAll('[data-pos-level]').forEach(el=>{el.hidden=!r;el.querySelector('select').disabled=!r;});
+  form.elements.bin.value=value;pos.querySelector('output').textContent=value?placeTitle(value):'Cả kho';
+  change();
+ };
+ pos.addEventListener('change',commit);commit();
+}
+$('choose-location').onclick=()=>{
+ const old=pane;
+ open('Chọn vị trí','KHO VẬT TƯ','<form id="go-position">'+positionField(selected)+'<button class="primary" type="submit">Mở vị trí</button></form>');
+ const f=$('go-position');wirePosition(f,selected);f.onsubmit=e=>{
+  e.preventDefault();select(f.elements.bin.value,old!=='actions');modal.close();
+ };
+};
 
 function err(el,msg){const e=el.querySelector('.error');e.textContent=msg;e.hidden=false;}
 function sync(){
@@ -121,8 +158,11 @@ $('receive').onclick=()=>{
  const preset=forBin(state,selected).length===1?forBin(state,selected)[0]:null;
  const fillFields=fields.map(([k,label],i)=>'<label class="field">'+label+'<input name="'+k+'" maxlength="'+[32,70,48][i]+'" value="'+esc(preset?.[k]??'')+'" placeholder="'+['VD: HOP-01','VD: 40 × 40 × 1.8 mm · dài 2 m','VD: Thép mạ kẽm'][i]+'" required autocomplete="off"></label>').join('');
  open('Nhập vật tư','PHIẾU NHẬP',
- '<form id="receive-form"><label class="field">Điền nhanh quy cách đã có<select id="preset"><option value="">Nhập quy cách mới hoặc chọn mẫu</option>'+known.map((i,k)=>'<option value="'+k+'">'+esc(itemText(i))+'</option>').join('')+'</select></label>'+fillFields+'<div class="pair">'+qtyInput()+'<label class="field">Vị trí nhận<select name="bin">'+options(selected)+'</select></label></div><p class="error" hidden></p><button type="submit" class="primary">Xác nhận nhập</button></form>');
- const f=$('receive-form');$('preset').onchange=e=>{const i=e.target.value===''?null:known[Number(e.target.value)];if(i)for(const [k] of fields)f.elements[k].value=i[k]};
+ '<form id="receive-form">'+positionField(selected,false,'Vị trí nhập')+
+ (known.length?'<label class="field">Dùng quy cách đã có<select id="preset"><option value="">Chọn hoặc nhập quy cách mới</option>'+known.map((i,k)=>'<option value="'+k+'">'+esc(itemText(i))+'</option>').join('')+'</select></label>':'')+
+ fillFields+qtyInput()+'<p class="error" hidden></p><button type="submit" class="primary">Xác nhận nhập</button></form>');
+ const f=$('receive-form');wirePosition(f,selected);
+ if($('preset'))$('preset').onchange=e=>{const i=e.target.value===''?null:known[Number(e.target.value)];if(i)for(const [k] of fields)f.elements[k].value=i[k]};
  f.onsubmit=e=>{e.preventDefault();
   const a={...Object.fromEntries(new FormData(f)),kind:'in'};a.qty=Number(a.qty);
   try{const j=commit(a);if(!j)return;select(a.bin,appScreen.matches);modal.close();inform('Đã nhập '+n(a.qty)+' đơn vị vào '+locationLabel(a.bin)+' · '+j.id);}
@@ -134,14 +174,14 @@ $('pick').onclick=()=>{
  const where=selected,v=variants(state),stock=forBin(state,where),def=v.findIndex(i=>stock.some(s=>exact(s,i)));
  if(!v.length){open('Soạn vật tư','PHIẾU XUẤT','<p class="message">Kho đang trống. Hãy nhập vật tư trước.</p>');return}
  open('Soạn vật tư','PHIẾU XUẤT',
- '<form id="pick-form"><label class="field">Mã · Kích thước · Vật liệu<select name="variant" required><option value="" '+(def<0?'selected':'')+'>Chọn đúng quy cách</option>'+v.map((i,k)=>'<option value="'+k+'" '+(k===def?'selected':'')+'>'+esc(itemText(i))+'</option>').join('')+'</select></label>'+
- '<div class="pair">'+qtyInput(1)+'<label class="field">Vị trí xuất<select name="bin">'+options(where,true)+'</select></label></div>'+
+ '<form id="pick-form">'+positionField(where,true,'Vị trí xuất')+'<label class="field">Mã · Kích thước · Vật liệu<select name="variant" required><option value="" '+(def<0?'selected':'')+'>Chọn đúng quy cách</option>'+v.map((i,k)=>'<option value="'+k+'" '+(k===def?'selected':'')+'>'+esc(itemText(i))+'</option>').join('')+'</select></label>'+
+ qtyInput(1)+
  '<p class="message" id="available"></p><p class="error" hidden></p><button type="submit" class="primary">Xem lối lấy hàng</button></form>');
  const f=$('pick-form');
  function available(){const b=f.elements.bin.value,val=f.elements.variant.value,i=val===''?null:v[Number(val)],onHand=i?total(positive(state).filter(x=>exact(i,x)&&(!b||b===x.bin))):0;
   $('available').textContent=(b?'Xuất tại '+locationLabel(b)+'. ':'Soạn từ cả kho. ')+(i?'Còn '+n(onHand)+' đơn vị đúng quy cách.':'Chọn vật tư để xem tồn tại vị trí này.');}
 
- f.onchange=available;available();
+ wirePosition(f,where,available);f.elements.variant.onchange=available;
  f.onsubmit=e=>{e.preventDefault();
   if(!f.elements.variant.value){err(f,'Chọn mã, kích thước và vật liệu trước.');return;}
   const a={...v[Number(f.elements.variant.value)],kind:'out',qty:Number(f.elements.qty.value),bin:f.elements.bin.value};
@@ -150,7 +190,7 @@ $('pick').onclick=()=>{
  };
 };
 function drawRoute(){
- const bar=$('routebar');bar.hidden=!plan;if(!plan){bar.textContent='';return}
+ const bar=$('routebar');document.body.toggleAttribute('data-route-active',Boolean(plan));bar.hidden=!plan;if(!plan){bar.textContent='';return}
  bar.innerHTML='<div class="r-heading">Lối lấy hàng: Cửa kho → '+route.map(id=>esc(locationLabel(id))).join(' → ')+'</div><div class="linebox">'+plan.lines.map(i=>'<div class="record"><b>'+esc(locationLabel(i.bin))+' · '+n(i.qty)+' đơn vị</b><small>'+esc(itemText(i))+'</small></div>').join('')+'</div>'+
  '<div class="controls"><button type="button" class="primary" id="confirm-pick">Xác nhận xuất '+n(plan.a.qty)+'</button><button type="button" class="quiet" id="cancel-pick">Hủy lượt soạn</button></div><p class="error" hidden></p>';
  $('cancel-pick').onclick=()=>{clearPlan();inform('Đã hủy. Tồn không đổi.');};
@@ -159,9 +199,18 @@ function drawRoute(){
 }
 $('history').onclick=()=>{
  try{sync()}catch(e){inform(e.message)}
- open('Nhật ký nhập xuất','PHIẾU ĐÃ XÁC NHẬN','<p class="message">Lưu trên trình duyệt này. CSV dùng để đối chiếu, không dùng để khôi phục.</p><div class="controls"><button class="base" type="button" id="csv" '+(state.journal.length?'':'disabled')+'>Tải nhật ký CSV</button><button class="primary" type="button" id="data-tools">Sao lưu &amp; khôi phục</button></div><div class="linebox">'+
- (state.journal.length?state.journal.slice(0,35).map(j=>'<div class="record"><b>'+j.id+' · '+(j.kind==='in'?'Nhập ':'Xuất ')+n(j.qty)+'</b><small>'+esc(itemText(j))+'</small><small>'+esc(new Date(j.at).toLocaleString('vi-VN'))+' · '+j.lines.map(l=>esc(locationLabel(l.bin))+' ('+n(l.qty)+')').join(', ')+'</small></div>').join(''):'<p class="none">Chưa có phiếu nhập xuất.</p>')+'</div>');
- $('data-tools').onclick=dataTools;
+ open('Nhật ký nhập xuất','PHIẾU ĐÃ XÁC NHẬN','<div class="journal-filters"><label class="field">Lọc theo mã<input id="j-code" type="search" placeholder="Mã vật tư"></label><label class="field">Lọc theo ngày<input id="j-date" type="date"></label></div>'+
+ '<div class="controls"><button class="base" type="button" id="csv" '+(state.journal.length?'':'disabled')+'>Tải toàn bộ CSV</button><button class="base" type="button" id="data-tools">Sao lưu &amp; khôi phục</button></div><p class="message local-note">Chỉ lưu trên thiết bị này. Sao lưu JSON để giữ dữ liệu ngoài máy.</p><div id="journal-list" class="linebox" aria-live="polite"></div>');
+ let limit=25;
+ const drawJournal=()=>{
+  const code=$('j-code').value.trim().toUpperCase(),date=$('j-date').value;
+  const day=at=>{const t=new Date(at);return [t.getFullYear(),String(t.getMonth()+1).padStart(2,'0'),String(t.getDate()).padStart(2,'0')].join('-');};
+  const hit=state.journal.filter(j=>j.code.toUpperCase().includes(code)&&(!date||day(j.at)===date));
+  $('journal-list').innerHTML=hit.length?'<p class="journal-count">'+n(hit.length)+' phiếu</p>'+hit.slice(0,limit).map(j=>'<div class="record"><b><span class="journal-kind" data-kind="'+j.kind+'">'+(j.kind==='in'?'Nhập':'Xuất')+' '+n(j.qty)+'</span> '+esc(j.id)+'</b><small>'+esc(itemText(j))+'</small><small>'+esc(new Date(j.at).toLocaleString('vi-VN'))+' · '+j.lines.map(l=>esc(locationLabel(l.bin))+' ('+n(l.qty)+')').join(', ')+'</small></div>').join('')+(hit.length>limit?'<button class="base" id="j-more" type="button">Xem thêm</button>':''):'<p class="none">'+(state.journal.length?'Không có phiếu khớp bộ lọc.':'Chưa có phiếu nhập xuất.')+'</p>';
+  $('j-more')?.addEventListener('click',()=>{limit+=25;drawJournal();});
+ };
+ for(const id of ['j-code','j-date'])$(id).addEventListener('input',()=>{limit=25;drawJournal();});
+ drawJournal();$('data-tools').onclick=dataTools;
  $('csv').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob([csv(state)],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='nhat-ky-kho-sat.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 };
 const PREVIOUS=KEY+'-before-replace';

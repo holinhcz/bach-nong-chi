@@ -4,14 +4,14 @@ import {steelWorkshop} from './rack-detail.mjs';
 import {bays,bins,misc,storage,office,layout,facePoint,accessPath,total,forBin,rackOf,fold} from './data.mjs';
 export function warehouse(onPick){
  const stage=document.getElementById('stage'),root=document.getElementById('viewport'),overlay=document.getElementById('labels'),msg=document.getElementById('load-label');
- const scene=new T.Scene();scene.background=new T.Color('#152238');
+ const scene=new T.Scene();scene.background=new T.Color('#242a2d');
  const cam=new T.OrthographicCamera(-1,1,1,-1,.03,95),target=new T.Vector3(0,.30,.15);
  let r,mode;
  try{r=new T.WebGLRenderer({antialias:true,powerPreference:'low-power',alpha:false});r.setPixelRatio(Math.min(devicePixelRatio||1,1.55));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.22;mode='webgl'}
  catch{r=new PenRaster(T);r.sunStyle={value:true};r.maxSide=690;mode='canvas'}
  root.append(r.domElement);
- scene.add(new T.HemisphereLight('#edf6ff','#52708a',2.50));
- for(const [xyz,col,power] of [[[-4,12,5],'#fff1da',2.25],[[5,7,-8],'#c1d9fa',1.08]]){
+ scene.add(new T.HemisphereLight('#edf6ff','#68625b',2.50));
+ for(const [xyz,col,power] of [[[-4,12,5],'#fff1da',2.25],[[5,7,-8],'#e6e9ed',1.08]]){
   const l=new T.DirectionalLight(col,power);l.position.set(...xyz);scene.add(l);
  }
  const paint=new Map();
@@ -19,7 +19,7 @@ export function warehouse(onPick){
   const id=col+rough+metal;if(!paint.has(id))paint.set(id,new T.MeshStandardMaterial({color:col,roughness:rough,metalness:metal}));return paint.get(id);
  }
  const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,10,7),roll=new T.CylinderGeometry(1,1,1,12);
- const steel=mat('#355572',.58,.18),outer=mat('#465d76'),beam=mat('#d99542'),deck=mat('#b39f88'),edge=mat('#3e5470'),dark=mat('#3b4d68');
+ const steel=mat('#424d50',.62,.24),outer=mat('#717571'),beam=mat('#a65c35',.56,.15),deck=mat('#939998',.53,.23),edge=mat('#565e5c'),dark=mat('#363e3e');
  function put(g,k,x,y,z,a,b,c,m){
   const o=new T.Mesh(k,m);o.scale.set(a,b,c);o.position.set(x,y,z);g.add(o);return o;
  }
@@ -28,13 +28,20 @@ export function warehouse(onPick){
  const round=(g,...args)=>put(g,ball,...args);
  const floor=new T.Group();scene.add(floor);
  const {halfWidth:W0,halfDepth:L0,gate:gateZ,front,rear}=layout;
- box(floor,0,-.19,0,2*W0,.38,2*L0,mat('#51667f'));
- box(floor,0,-.011,0,2*W0-.07,.025,2*L0-.07,mat('#91a5b9'));
+ box(floor,0,-.19,0,2*W0,.38,2*L0,mat('#656360'));
  let random=89;const rand=()=>((random=(random*1664525+1013904223)>>>0)/4294967296);
- const shades=['#94a7ba','#90a3b7','#8d9fb4','#99aabd'].map(c=>mat(c));
- const nx=22,nz=25,dx=(2*W0-.10)/nx,dz=(2*L0-.10)/nz;
- for(let x=0;x<nx;x++)for(let z=0;z<nz;z++)box(floor,-W0+.05+(x+.5)*dx,.006,-L0+.05+(z+.5)*dz,dx-.007,.009,dz-.007,shades[Math.floor(rand()*shades.length)]);
- const goldLine=mat('#eedca4'),aisleColor=mat('#768da7');
+ const surface=document.createElement('canvas');surface.width=surface.height=256;const ctx=surface.getContext('2d');
+ const grain=ctx.createImageData(256,256);
+ for(let i=0;i<65536;i++){const t=(rand()-.5)*25+(rand()>.998?-24:0);grain.data.set([158+t,155+t,148+t,255],i*4);}
+ ctx.putImageData(grain,0,0);
+ for(let i=0;i<125;i++){ctx.fillStyle=i%2?'#44403813':'#f3e7cd24';ctx.beginPath();ctx.ellipse(rand()*256,rand()*256,1+rand()*8,.25+rand()*2,rand()*Math.PI,0,2*Math.PI);ctx.fill();}
+ const texture=new T.CanvasTexture(surface);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(4,4);
+ const concrete=new T.MeshStandardMaterial({color:'#a19f98',map:texture,roughness:.94});
+ box(floor,0,-.009,0,2*W0-.07,.025,2*L0-.07,concrete).userData.fineTexture=true;
+ const joint=mat('#777670');
+ for(const x of [-8,-4,0,4,8])box(floor,x,.005,0,.018,.005,2*L0-.10,joint);
+ for(const z of [-9.6,-4.8,0,4.8,9.6])box(floor,0,.005,z,2*W0-.10,.005,.018,joint);
+ const goldLine=mat('#b6a16c'),aisleColor=mat('#a29f97');
  const laneLo=rear,laneHi=front,roadW=2.18;
  box(floor,0,.019,(front+gateZ)/2,2.74,.012,gateZ-front+.16,aisleColor);
  for(const x of [-1.39,1.39])box(floor,x,.029,(front+gateZ)/2,.045,.011,gateZ-front,goldLine);
@@ -48,14 +55,14 @@ export function warehouse(onPick){
   box(floor,0,.020,z,17.02,.012,1.30,aisleColor);
   for(const off of [-.64,.64])for(let k=0;k<22;k++)box(floor,-8.12+k*.77,.031,z+off,.46,.010,.038,goldLine);
  }
- const lanePalette={B:mat('#66988e'),C:mat('#6c93b7'),D:mat('#8c7baa')};
+ const lanePalette={B:mat('#9b9f90'),C:mat('#979d9f'),D:mat('#a09483')};
  for(const [index,key] of ['B','C','D'].entries())box(floor,(index-1)*6.65,.018,-.90,2.23,.012,13.12,lanePalette[key]);
  for(const m of misc){
   box(floor,m.x,.019,m.z,3.70,.012,2.65,mat('#b49d76'));
   for(const x of [-1.78,1.78])box(floor,m.x+x,.029,m.z,.039,.011,2.47,goldLine);
  }
  // The opposite front corner is kept clear for unloading, not a fourth Tùm lum.
- box(floor,6.65,.020,9.26,4.53,.012,4.70,mat('#8096ad'));
+ box(floor,6.65,.020,9.26,4.53,.012,4.70,mat('#888a83'));
  for(const x of [4.42,8.88])for(let j=0;j<6;j++)box(floor,x,.031,7.32+j*.77,.049,.010,.43,goldLine);
  for(const z of [6.96,11.56])for(let j=0;j<6;j++)box(floor,4.76+j*.75,.031,z,.43,.010,.049,goldLine);
  for(const side of [-1,1]){
@@ -67,10 +74,15 @@ export function warehouse(onPick){
  for(let k=0;k<19;k++){
   const x=-10.74+k*1.19;
   box(floor,x,.63,-L0+.26,.076,1.25,.076,edge);
-  if(k<18){box(floor,x+.595,.55,-L0+.25,1.05,.73,.030,mat(k%2?'#71847a':'#6d8075'));for(let j=0;j<3;j++)box(floor,x+.595,.38+j*.17,-L0+.224,1.044,.013,.018,edge);}
+  if(k<18){box(floor,x+.595,.55,-L0+.25,1.05,.73,.030,mat('#858982'));for(let j=0;j<6;j++)box(floor,x+.20+j*.15,.55,-L0+.222,.023,.70,.012,edge);}
  }
  for(let j=0;j<12;j++)box(floor,-1.15+j*.21,.031,gateZ,.105,.011,.57,goldLine);
- const stateMat={ok:mat('#5eb59d'),soon:mat('#dbab61'),bad:mat('#b35b54'),empty:mat('#879db4'),selected:mat('#71e4ca'),path:mat('#5eaef8')};
+ for(const x of [-1.37,1.37]){
+  box(floor,x,1.14,L0-.09,.14,2.27,.16,steel);
+  box(floor,x,.24,L0-.40,.20,.47,.20,beam);
+ }
+ box(floor,0,2.28,L0-.09,2.87,.14,.18,steel);
+ const stateMat={ok:mat('#71958a'),empty:mat('#85857d'),selected:mat('#e4a33b'),path:mat('#39a8de')};
  const content=new T.Group(),routes=new T.Group();scene.add(content,routes);
  const flatAreas=[...misc,storage],footprints=[...bays,...flatAreas];
  const records={},bayRecords={},hits=[];let active=bins[60];
@@ -86,11 +98,16 @@ export function warehouse(onPick){
   if(detailed)workshop.rack(part,bay.face);else {
   for(const x of [-W,W])for(const z of [-L,L]){
    box(part,x,height/2,z,.082,height,.082,steel);
-   box(part,x,.042,z,.18,.056,.18,edge);
+   box(part,x,.032,z,.18,.034,.18,edge);
+   for(const dz of [-.054,.054])box(part,x+.055,.054,z+dz,.025,.023,.025,dark);
+   box(part,x+Math.sign(x)*.038,height/2,z,.012,height,.048,edge);
    box(part,x,height+.025,z,.101,.053,.101,dark);
    for(let j=0;j<5;j++)box(part,x+(x>0?.044:-.044),.40+.63*j,z,.010,.044,.028,dark);
   }
-  for(const z of [-L,L])between(part,[-W,.18,z],[W,3.38,z],.045,steel);
+  for(const z of [-L,L]){
+    for(const y of [.42,1.39,2.40,3.34])box(part,0,y,z,1.42,.030,.035,edge);
+    for(const [v,w] of [[.42,1.39],[1.39,2.40],[2.40,3.34]])between(part,[-W,v,z],[W,w,z],.033,steel);
+  }
   // A high rear stiffener, leaving the service face open.
   between(part,[-bay.face*W,.18,-L],[-bay.face*W,3.42,L],.050,steel);}
   const tag=document.createElement('button');tag.className='bintag rack-tag';tag.dataset.zone=bay.row;tag.type='button';
@@ -101,7 +118,8 @@ export function warehouse(onPick){
    if(detailed)workshop.shelf(part,y,b.face,b.id);else {
    for(const x of [-W,W])box(part,x,y,0,.094,.10,2.11,beam);
    for(const z of [-L,L])box(part,0,y,z,1.44,.093,.12,steel);
-   for(let j=0;j<6;j++)box(part,0,y+.061,-.87+j*.344,1.34,.041,.312,deck);}
+   for(let j=0;j<4;j++)box(part,0,y+.057,-.78+j*.52,1.36,.030,.509,deck);
+   for(const z of [-.68,0,.68])box(part,0,y+.024,z,1.39,.034,.047,edge);}
    const baton=box(part,b.face*.775,y+.02,0,.028,.086,.55,stateMat.empty);
    const selection=detailed?box(part,b.face*.822,y+.040,0,.010,.026,1.95,stateMat.selected):box(part,0,y+.086,0,1.31,.016,2.01,stateMat.selected);selection.visible=false;
    const h=box(new T.Group(),b.x,y+.275,b.z,1.67,.55,2.10,steel);h.rotation.y=bay.turn;h.updateMatrixWorld(true);h.userData.id=b.id;hits.push(h);
@@ -196,12 +214,17 @@ export function warehouse(onPick){
  records[b.id]={baton,selection,stock:officeStock};
  const tierTag=document.createElement('button');tierTag.className='bintag tier-tag';tierTag.type='button';
  overlay.append(tierTag);tierTag.onclick=()=>onPick(active.id,true);
+ const zoneLabels=Object.fromEntries(['B','C','D'].map((k,i)=>{
+  const el=document.createElement('span');el.className='map-zone';el.dataset.zone=k;el.textContent='DÃY '+k;overlay.append(el);
+  return [k,{el,x:(i-1)*6.65}];
+ }));
+ const loading=document.createElement('span');loading.className='map-zone load-zone';loading.textContent='NHẬN HÀNG';overlay.append(loading);
  const gate=document.createElement('span');gate.className='gatelabel';gate.textContent='CỬA KHO';overlay.append(gate);
  const pickRay=new T.Raycaster(),cursor=new T.Vector2();
  const narrow=matchMedia('(max-width: 550px)');
- const defaultAngle=()=>narrow.matches?[-.10,.48]:[-.29,.68];
+ const defaultAngle=()=>narrow.matches?[-.17,.70]:[-.29,.78];
  let [yaw,polar]=defaultAngle();
- let zoom=1,top=false,pending=0,prevW=0,prevH=0,did=false,shown='';
+ let zoom=1,top=true,pending=0,prevW=0,prevH=0,did=false,shown='';
  const points=new Map();let clickStart=null;
  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
  function draw(){
@@ -217,11 +240,13 @@ export function warehouse(onPick){
   function tag(el,x,y,z){const v=new T.Vector3(x,y,z).project(cam);el.hidden=Math.abs(v.x)>1.02||Math.abs(v.y)>1.02;el.style.left=((v.x*.5+.5)*w)+'px';el.style.top=((.5-v.y*.5)*h)+'px';}
   for(const bay of footprints){
    const el=bayRecords[bay.id].tag;
-   tag(el,bay.x,top?0:bay===storage?1.66:bay.misc?1.24:3.68,bay.z);
+   tag(el,top||bay.misc?bay.x:bay.x+(bay.face||1)*1.08,top?0:bay===storage?1.66:bay.misc?1.24:1.16,bay.z);
   }
   if(active&&!active.misc&&!top){tierTag.textContent=active.id;const [tx,tz]=facePoint(active);tag(tierTag,tx,active.y+.27,tz);}
   else tierTag.hidden=true;
-  tag(gate,0,.11,gateZ);
+  for(const {el,x} of Object.values(zoneLabels)){if(top)tag(el,x,.06,6.12);else el.hidden=true;}
+  if(top)tag(loading,6.65,.06,9.62);else loading.hidden=true;
+  tag(gate,0,.18,gateZ);
  }
  function dirt(){if(!pending)pending=requestAnimationFrame(draw)}
  function setView(plan){top=plan;[yaw,polar]=defaultAngle();zoom=1;target.set(0,.30,.15);document.getElementById('iso').setAttribute('aria-pressed',String(!plan));document.getElementById('top').setAttribute('aria-pressed',String(plan));document.getElementById('office').setAttribute('aria-pressed','false');dirt();}
@@ -305,6 +330,7 @@ export function warehouse(onPick){
    tag.dataset.state=stockByBay.has(bay.id)?'ok':'empty';tag.dataset.dim=String(!!found&&!matchesByBay.has(bay.id));
    tag.dataset.match=String(matchesByBay.has(bay.id));tag.dataset.route=String(routeByBay.has(bay.id));tag.setAttribute('aria-pressed',String(sel));
    tag.setAttribute('aria-label',bay.misc?bay.display+' trên mô hình':'Hàng '+bay.id+' trên mô hình');
+   tag.title=(bay.misc?bay.display:bay.id)+' · '+(stockByBay.has(bay.id)?'Có hàng':'Trống');
   }
   routes.clear();
   if(paths.length){
@@ -315,7 +341,7 @@ export function warehouse(onPick){
     const b=rackOf(id);if(!b||b.bay===last)continue;last=b.bay;
     const spur=accessPath(b);
     const legs=[...previousSpur.slice(0,-1).reverse(),...spur].map(to3);
-    for(const q of legs){if(Math.hypot(prev[0]-q[0],prev[2]-q[2])>.02)between(routes,prev,q,.106,stateMat.path);prev=q;}
+    for(const q of legs){if(Math.hypot(prev[0]-q[0],prev[2]-q[2])>.02)between(routes,prev,q,.165,stateMat.path);prev=q;}
     cyl(routes,...prev,.135,.066,stateMat.path);
     previousSpur=spur;
    }
