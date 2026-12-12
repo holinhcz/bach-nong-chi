@@ -18,7 +18,7 @@ catch(e){state=seed();blocked=e.message;}
 try{scene=warehouse(select)}catch(e){$('load-label').textContent='Chưa hiển thị được 3D trên máy này. Vẫn dùng được danh sách kệ.';console.warn(e)}
 function inform(text){clearTimeout(drawerTimer);$('toast').textContent=text;drawerTimer=setTimeout(()=>$('toast').textContent='',4600);}
 function currentSearch(){return Object.fromEntries(fields.map(([k])=>[k,$('f-'+k).value]));}
-const appScreen=matchMedia('(max-width: 730px)');
+const appScreen=matchMedia('(max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px)');
 let pane='map',searchLimit=24;
 function showPane(next){
  pane=next;document.body.dataset.pane=next;
