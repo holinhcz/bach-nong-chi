@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="app-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kho Sống · Điều hành kho vật tư</title>
-<link rel="stylesheet" href="ui.css?v=26">
+<link rel="stylesheet" href="ui.css?v=27">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-pane="map">
@@ -77,12 +77,12 @@
       <label>Vật liệu<input id="f-material" placeholder="Nhập vật liệu" autocomplete="off" type="search"></label>
      </div></details>
     </div>
-    <div id="match" aria-live="polite" hidden></div>
    </div>
    <div class="ops-block" id="location-ops" hidden>
     <div class="ops"><button id="receive" class="primary" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-in"/></svg>Nhập hàng</button><button id="pick" class="base" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-out"/></svg>Soạn xuất</button></div>
    </div>
    <div id="detail"></div>
+   <div id="match" aria-label="Kết quả tìm vật tư" aria-live="polite" tabindex="0" hidden></div>
 
   </aside>
  </div>
@@ -96,5 +96,5 @@
 </nav>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=24"></script>
+<script type="module" src="./app.mjs?v=27"></script>
 </body></html>

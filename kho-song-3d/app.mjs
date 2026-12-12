@@ -36,7 +36,7 @@ function showPane(next){
  updateSheetTitle();
  $('nav-map').toggleAttribute('data-active',next==='map'||next==='location');
  $('nav-search').setAttribute('aria-expanded',String(next==='search'));
- if(next==='search')drawSearch();
+ if(next==='search'||appScreen.matches)drawSearch();
  $('nav-map').setAttribute('aria-current',next==='map'||next==='location'?'page':'false');
  if(next==='location'||next==='search')$('work-panel').scrollTop=0;
 }
@@ -83,8 +83,10 @@ function drawSearch(){
  const query=currentSearch(),hits=searchStock(state,query),found=filterBins(state,query),f=$('match'),isSearch=appScreen.matches&&pane==='search';
  const extra=[query.size,query.material].filter(x=>x.trim()).length;
  $('active-filters').textContent=String(extra);$('active-filters').hidden=!extra;
- f.hidden=!isSearch&&found===null;$('clear-filters').hidden=found===null;
- if(f.hidden)return;
+ f.hidden=appScreen.matches?!isSearch:found===null;
+ $('work-panel').toggleAttribute('data-search-active',!appScreen.matches&&found!==null);
+ $('clear-filters').hidden=found===null;
+ if(f.hidden){f.replaceChildren();return;}
  const binsN=new Set(hits.flatMap(r=>r.locations)).size;
  if(!positive(state).length){
   f.innerHTML='<div class="inventory-empty"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg><h3>Kho đang trống</h3><p>Bấm Nhập vật tư mới và chọn vị trí đặt hàng.</p></div>';
@@ -160,9 +162,20 @@ function draw(){
  $('receive').disabled=$('new-stock').disabled=Boolean(blocked);$('pick').disabled=Boolean(blocked)||!items.length;document.body.dataset.rev=state.rev;
  scene?.repaint(state,selected,appScreen.matches?null:found,route);drawRoute();
 }
-$('clear-filters').onclick=()=>{for(const [k] of fields)$('f-'+k).value='';searchLimit=24;draw();$('f-code').focus();};
+function resetSearch(){
+ for(const [k] of fields)$('f-'+k).value='';
+ $('more-filters').open=false;searchLimit=24;quickSpec=null;quickBin=null;draw();
+}
+$('clear-filters').onclick=()=>{resetSearch();$('f-code').focus({preventScroll:true});};
 for(const [k] of fields){
- const input=$('f-'+k);input.addEventListener('input',()=>{searchLimit=24;draw();});
+ const input=$('f-'+k);
+ input.addEventListener('beforeinput',()=>{input.dataset.lastValue=input.value;});
+ input.addEventListener('input',()=>{
+  const erased=k==='code'&&!input.value.trim()&&Boolean(input.dataset.lastValue?.trim());
+  input.dataset.lastValue=input.value;
+  if(erased&&!appScreen.matches){resetSearch();return;}
+  searchLimit=24;draw();
+ });
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){input.blur();const hits=searchStock(state,currentSearch());if(hits.length===1){quickSpec=itemKey(hits[0]);quickBin=null;drawSearch();document.querySelector('#match [data-item]')?.focus({preventScroll:true});}}});
 }
 function open(title,kicker,html){clearTimeout(drawerTimer);$('toast').textContent='';$('dialog-title').textContent=title;$('dialog-kicker').textContent=kicker;body.innerHTML=html;if(!modal.open)modal.showModal();}
@@ -253,7 +266,7 @@ function openReceipt(newSpec=false){
   const a={...Object.fromEntries(new FormData(f)),kind:'in'};a.qty=Number(a.qty);
   try{const j=commit(a);if(!j)return;
    if(newSpec){
-    for(const [k] of fields)$('f-'+k).value=k==='code'?j.code:'';
+    for(const [k] of fields){const x=$('f-'+k);x.value=k==='code'?j.code:'';x.dataset.lastValue=x.value;}
     $('more-filters').open=false;searchLimit=24;quickSpec=itemKey(j);quickBin=a.bin;
     select(a.bin,false,quickSpec);
     if(appScreen.matches)showPane('search');

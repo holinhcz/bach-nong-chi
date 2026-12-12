@@ -447,3 +447,20 @@ body[data-pane=location] .bay-row button{
  line-height:1.25;
 }
 #bay-window .bay-item{gap:4px;padding-block:9px;}
+
+/* On desktop, the right side shows search results OR rack selection. */
+#work-panel[data-search-active] > #detail{display:none}
+#work-panel[data-search-active] > #match:not([hidden]),
+.workspace:has(.viewer[data-list-open]) #work-panel[data-search-active] > #match:not([hidden]){
+ margin:0 14px 14px;
+ padding:8px 0 2px;
+ border-top:1px solid var(--line);
+ max-height:max(180px,calc(100dvh - 240px));
+ overflow-y:auto;
+ overscroll-behavior:contain;
+}
+@media (max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px){
+ body[data-pane=search] #work-panel > #match:not([hidden]){
+  flex:0 0 auto;max-height:none;overflow:visible;margin:0 12px 14px;padding:0;border:0;
+ }
+}
