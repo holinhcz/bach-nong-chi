@@ -30,6 +30,7 @@ function updateSheetTitle(){
 }
 function showPane(next){
  pane=next;document.body.dataset.pane=next;
+ $('location-ops').hidden=!(appScreen.matches&&next==='location');
  $('choose-location').hidden=next!=='location';
  updateSheetTitle();
  $('nav-map').toggleAttribute('data-active',next==='map'||next==='location');
@@ -102,7 +103,7 @@ function draw(){
  $('n-units').textContent=n(total(items));$('n-bins').textContent=new Set(items.map(x=>x.bin)).size;$('n-alerts').textContent=variants(state).length;
  $('n-cap').textContent=bins.length;drawSearch();
  const slot=rackOf(selected);
- const label=locationLabel(selected);$('map-selection').textContent=label;$('operation-location').textContent=placeTitle(selected);updateSheetTitle();
+ const label=locationLabel(selected);$('map-selection').textContent=label;updateSheetTitle();
  const tabs='<div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
  const bayTabs=slot.misc?'':'<div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{
   const bay=slot.row+h;
