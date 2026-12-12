@@ -2,6 +2,7 @@ import {KEY,rows,rowNumbers,bins,misc,storage,rackOf,locationLabel,total,positiv
 import {warehouse} from './scene.mjs?v=18';
 import {MAX_BACKUP,stockMode,emptyStock,stockSummary,makeBackup,parseBackup} from './backup.mjs';
 const $=id=>document.getElementById(id),detail=$('detail'),modal=$('modal'),body=$('dialog-body');
+const bayWindow=$('bay-window'),bayBody=$('bay-window-body'),detailHome=detail.parentElement,viewer=document.querySelector('.viewer');
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const n=x=>new Intl.NumberFormat('vi-VN').format(x);
 const fields=[['code','Mã'],['size','Kích thước'],['material','Vật liệu']];
@@ -44,13 +45,34 @@ $('nav-search').onclick=()=>showPane(pane==='search'?'map':'search');
 $('sheet-close').onclick=()=>{$('nav-map').focus();showPane('map');};
 $('nav-history').onclick=()=>{showPane('map');$('history').click();};
 document.addEventListener('keydown',e=>{if(appScreen.matches&&e.key==='Escape'&&!modal.open&&pane!=='map')showPane('map');});
-appScreen.addEventListener('change',()=>showPane('map'));
+function positionBayWindow(){
+ if(!bayWindow.open)return;
+ const r=viewer.getBoundingClientRect(),w=Math.min(r.width,innerWidth-24),h=Math.min(r.height,innerHeight-24);
+ bayWindow.style.setProperty('--bay-width',Math.round(w)+'px');
+ bayWindow.style.setProperty('--bay-height',Math.round(h)+'px');
+ bayWindow.style.setProperty('--bay-left',Math.round(Math.max(12,Math.min(r.left,innerWidth-w-12)))+'px');
+ bayWindow.style.setProperty('--bay-top',Math.round(Math.max(12,Math.min(r.top,innerHeight-h-12)))+'px');
+}
+function openBayWindow(){
+ if(!bayWindow.open){
+  bayBody.append(detail);bayWindow.showModal();
+ }
+ positionBayWindow();bayBody.scrollTop=0;
+}
+function returnDetail(){
+ if(detail.parentElement===bayBody)detailHome.append(detail);
+}
+$('bay-window-close').onclick=()=>bayWindow.close();
+bayWindow.addEventListener('close',returnDetail);
+window.addEventListener('resize',positionBayWindow);
+window.addEventListener('scroll',positionBayWindow,{passive:true});
+appScreen.addEventListener('change',()=>{if(bayWindow.open)bayWindow.close();returnDetail();showPane('map');});
 function select(id,scroll=false,spec=null){
  if(!rackOf(id))return;
  selected=id;selectedSpec=spec&&forBin(state,id).some(i=>itemKey(i)===spec)?spec:null;draw();
  if(scroll){
   if(appScreen.matches)showPane('location');
-  else {const h=$('shelf-h');if(h.getBoundingClientRect().bottom>innerHeight-24)h.scrollIntoView({block:'start'});}
+  else openBayWindow();
  }
 }
 function drawSearch(){
@@ -103,6 +125,7 @@ function draw(){
  $('n-units').textContent=n(total(items));$('n-bins').textContent=new Set(items.map(x=>x.bin)).size;$('n-alerts').textContent=variants(state).length;
  $('n-cap').textContent=bins.length;drawSearch();
  const slot=rackOf(selected);
+ $('bay-window-title').textContent=slot.id===storage.id?'Kho · Văn phòng':locationLabel(slot.bay);
  const label=locationLabel(selected);$('map-selection').textContent=label;updateSheetTitle();
  const tabs='<div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
  const bayTabs=slot.misc?'':'<div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{

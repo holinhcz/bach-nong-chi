@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="app-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kho Sống · Điều hành kho vật tư</title>
-<link rel="stylesheet" href="ui.css?v=21">
+<link rel="stylesheet" href="ui.css?v=23">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-pane="map">
@@ -88,7 +88,11 @@
 
  <button type="button" id="nav-history" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg><span>Nhật ký</span></button>
 </nav>
+<dialog id="bay-window" aria-labelledby="bay-window-title">
+ <header class="bay-window-head"><div><p class="micro">VẬT TƯ TẠI VỊ TRÍ</p><h2 id="bay-window-title">D1</h2></div><button id="bay-window-close" type="button" class="base" autofocus>Về mặt bằng</button></header>
+ <div id="bay-window-body"></div>
+</dialog>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=22"></script>
+<script type="module" src="./app.mjs?v=23"></script>
 </body></html>

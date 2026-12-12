@@ -347,3 +347,36 @@ body[data-route-active] #routebar .r-heading{color:#263f3a}
  body[data-pane=search] .panel-title{min-height:48px;margin-bottom:5px;align-items:center}
  body[data-pane=search] #clear-filters:not([hidden]){margin:0 auto 0 0}
 }
+
+/* Desktop bay inspection occupies the complete map footprint, not the search sidebar. */
+#work-panel > #detail{display:none}
+#bay-window{
+ position:fixed;inset:auto;left:var(--bay-left,12px);top:var(--bay-top,12px);margin:0;
+ width:var(--bay-width,70vw);height:var(--bay-height,68vh);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);
+ padding:0;overflow:hidden;border:1px solid #cdd4ce;border-radius:12px;background:var(--paper);
+ color:var(--ink);box-shadow:0 12px 45px #1118;
+}
+#bay-window[open]{display:flex;flex-direction:column}
+#bay-window::backdrop{background:#151c2473}
+.bay-window-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#292f30;color:#fffaf1;flex:none}
+.bay-window-head .micro{color:#d7dcd4}
+.bay-window-head h2{color:#fffaf1;font-size:1.28rem}
+#bay-window-close{white-space:nowrap;min-height:38px}
+#bay-window-body{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain}
+#bay-window-body #detail{padding:12px 16px}
+#bay-window .detail-title,#bay-window .quick-tiers{display:none}
+#bay-window .code-tabs,#bay-window .bay-tabs,#bay-window .zone-tabs{margin:0 0 6px}
+#bay-window .bay-legend,#bay-window .bay-row{grid-template-columns:80px minmax(0,1fr);column-gap:10px;}
+#bay-window .bay-legend{position:sticky;top:0;z-index:1;margin:9px 0 0;padding:8px 9px;background:#e9eee7;color:#354540}
+#bay-window .bay-row{min-height:49px;align-items:start;border-bottom:1px solid #e1e6df;margin:0;padding:6px 8px}
+#bay-window .bay-row.is-current{background:#fcf0da}
+#bay-window .bay-row button{height:36px}
+#bay-window .bay-items{border:0;background:none;min-width:0;min-height:36px;}
+#bay-window .bay-item{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:8px;padding:7px 3px;min-height:35px;border-bottom:1px solid #e2e7e2}
+#bay-window .bay-item:last-child{border-bottom:0}
+#bay-window .bay-item>*{overflow-wrap:anywhere}
+#bay-window .bay-item strong,#bay-window .bay-item span{font-size:.9rem;line-height:1.24}
+#bay-window .bay-empty{display:block;padding:7px 3px;font-size:.87rem}
+@media (max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px){
+ body[data-pane=location] #work-panel > #detail{display:flex}
+}
