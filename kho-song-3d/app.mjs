@@ -22,7 +22,7 @@ try{scene=warehouse(select)}catch(e){$('load-label').textContent='Chưa hiển t
 function inform(text){clearTimeout(drawerTimer);$('toast').textContent=text;drawerTimer=setTimeout(()=>$('toast').textContent='',4600);}
 function currentSearch(){return Object.fromEntries(fields.map(([k])=>[k,$('f-'+k).value]));}
 const appScreen=matchMedia('(max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px)');
-let pane='map',searchLimit=24,quickSpec=null,quickBin=null;
+let pane='map',searchLimit=24,quickSpec=null,quickBin=null,rackInspect=null;
 function placeTitle(id){
  const p=rackOf(id);return p.misc?locationLabel(id):p.bay+' · Tầng '+p.tier;
 }
@@ -58,14 +58,14 @@ function openBayWindow(focus=false){
 }
 function closeBayWindow(focus=false){
  setBayWindow(false);
- if(focus)$('top').focus({preventScroll:true});
+ if(focus){if(rackInspect){rackInspect=null;quickSpec=null;quickBin=null;draw();}$('top').focus({preventScroll:true});}
 }
 function scrollDesktopTier(id){
  const row=[...bayBody.querySelectorAll('[data-row]')].find(x=>x.dataset.row===id);
  if(row)bayBody.scrollTop+=row.getBoundingClientRect().top-bayBody.getBoundingClientRect().top-45;
 }
 $('bay-window-close').onclick=()=>closeBayWindow(true);
-appScreen.addEventListener('change',()=>{closeBayWindow();draw();showPane(appScreen.matches?'search':'map');});
+appScreen.addEventListener('change',()=>{rackInspect=null;closeBayWindow();draw();showPane(appScreen.matches?'search':'map');});
 function select(id,scroll=false,spec=null){
  if(!rackOf(id))return;
  selected=id;selectedSpec=spec&&forBin(state,id).some(i=>itemKey(i)===spec)?spec:null;draw();
@@ -80,12 +80,16 @@ function fromRight(id,selector,jump=false){
  detail.querySelector(selector)?.focus({preventScroll:true});
 }
 function drawSearch(){
- const query=currentSearch(),hits=searchStock(state,query),found=filterBins(state,query),f=$('match'),isSearch=appScreen.matches&&pane==='search';
+ const query=currentSearch(),found=filterBins(state,query),f=$('match'),isSearch=appScreen.matches&&pane==='search';
+ const picked=!appScreen.matches&&rackInspect?forBin(state,rackInspect.bin).find(i=>itemKey(i)===rackInspect.key):null;
+ if(rackInspect&&!picked){rackInspect=null;quickSpec=null;quickBin=null;}
+ const hits=picked?[{...picked,locations:[picked.bin]}]:searchStock(state,query);
+ const active=Boolean(picked)||found!==null;
  const extra=[query.size,query.material].filter(x=>x.trim()).length;
  $('active-filters').textContent=String(extra);$('active-filters').hidden=!extra;
- f.hidden=appScreen.matches?!isSearch:found===null;
- $('work-panel').toggleAttribute('data-search-active',!appScreen.matches&&found!==null);
- $('clear-filters').hidden=found===null;
+ f.hidden=appScreen.matches?!isSearch:!active;
+ $('work-panel').toggleAttribute('data-search-active',!appScreen.matches&&active);
+ $('clear-filters').hidden=!active;$('clear-filters').textContent=picked?'Bỏ chọn':'Xóa lọc';
  if(f.hidden){f.replaceChildren();return;}
  const binsN=new Set(hits.flatMap(r=>r.locations)).size;
  if(!positive(state).length){
@@ -95,7 +99,7 @@ function drawSearch(){
  const openHit=hits.find(r=>itemKey(r)===quickSpec);
  if(!openHit){quickSpec=null;quickBin=null;}
  else if(!openHit.locations.includes(quickBin)){quickBin=openHit.locations.length===1?openHit.locations[0]:null;}
- f.innerHTML='<p class="search-count">'+(found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
+ f.innerHTML='<p class="search-count">'+(picked?'Vật tư đã chọn':found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
  (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map((r,index)=>{
   const spec=itemKey(r),open=spec===quickSpec,detailId='qa-result-'+index;
   const available=bin=>total(forBin(state,bin).filter(i=>itemKey(i)===spec));
@@ -107,7 +111,7 @@ function drawSearch(){
    (open?'<p class="quick-destination">'+(quickBin?'<b>'+esc(placeTitle(quickBin))+'</b><span>Còn '+n(available(quickBin))+' đơn vị</span>':'<b>Chọn vị trí để thao tác</b>')+'</p>'+
     '<div class="quick-actions-row"><button class="primary" type="button" data-quick-action="in" '+(!quickBin||blocked?'disabled':'')+'>Nhập thêm</button>'+
     '<button class="base" type="button" data-quick-action="out" '+(!quickBin||blocked?'disabled':'')+'>Soạn xuất</button></div>'+
-    (quickBin?'<button class="quick-view" type="button" id="quick-view-position">Xem danh sách tại '+esc(locationLabel(quickBin))+'</button>':''):'')+
+    (!picked&&quickBin?'<button class="quick-view" type="button" id="quick-view-position">Xem danh sách tại '+esc(locationLabel(quickBin))+'</button>':''):'')+
    '</div></article>';
  }).join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
@@ -143,13 +147,24 @@ function draw(){
  const tiers=slot.misc?'':'<div class="quick-tiers" aria-label="Chọn tầng">'+[1,2,3,4,5].map(t=>'<button type="button" data-quick-tier="'+t+'" aria-pressed="'+(t===slot.tier)+'">Tầng '+t+'</button>').join('')+'</div>';
  const mobile=appScreen.matches;
  const list=bayInventory(state,slot.bay).map(({id,items})=>{
-  const content=items.length?items.map(i=>'<div class="bay-item"><strong>'+esc(i.code)+'</strong><span>'+esc(i.size)+'</span><span>'+esc(i.material)+'</span></div>').join(''):'<span class="bay-empty">Trống</span>';
+  const content=items.length?items.map(i=>{
+   const spec=itemKey(i),lines='<strong>'+esc(i.code)+'</strong><span>'+esc(i.size)+'</span><span>'+esc(i.material)+'</span>';
+   return mobile?'<div class="bay-item">'+lines+'</div>':'<button type="button" class="bay-item rack-item" data-left-spec="'+esc(spec)+'" data-left-bin="'+esc(id)+'" aria-pressed="'+(rackInspect?.key===spec&&rackInspect?.bin===id)+'">'+lines+'</button>';
+  }).join(''):'<span class="bay-empty">Trống</span>';
   const location=mobile?'<button type="button" data-bin="'+id+'" aria-pressed="'+(id===selected)+'">'+esc(locationLabel(id))+'</button>':'<strong class="bay-bin-label">'+esc(locationLabel(id))+'</strong>';
   return '<section class="bay-row'+(id===selected?' is-current':'')+'" data-row="'+id+'">'+location+'<div class="bay-items">'+content+'</div></section>';
  }).join('');
  const stockList=note+'<div class="bay-legend'+(slot.misc?' flat':'')+'"><span>Vị trí</span><span>Mã · Kích thước · Vật liệu</span></div><div id="bay-stock" class="'+(slot.misc?'zone-stock':'')+'" aria-label="Vật tư tại '+esc(locationLabel(slot.bay))+'">'+list+'</div>';
  detail.innerHTML='<div class="detail-title"><div><p class="micro">CHỌN VỊ TRÍ</p><h3 id="shelf-h">'+esc(mobile?locationLabel(slot.bay):placeTitle(selected))+'</h3></div><span class="tier-count">'+(slot.misc?'1 vị trí':'5 tầng')+'</span></div>'+tabs+bayTabs+zoneTabs+tiers+(mobile?stockList:'');
  bayBody.innerHTML=mobile?'':stockList;
+ bayBody.querySelectorAll('[data-left-spec]').forEach(btn=>btn.onclick=()=>{
+  const {leftSpec:key,leftBin:bin}=btn.dataset;
+  if(!forBin(state,bin).some(i=>itemKey(i)===key))return;
+  rackInspect={key,bin};quickSpec=key;quickBin=bin;
+  const y=bayBody.scrollTop;select(bin,false,key);bayBody.scrollTop=y;
+  const again=[...bayBody.querySelectorAll('[data-left-spec]')].find(b=>b.dataset.leftSpec===key&&b.dataset.leftBin===bin);
+  again?.focus({preventScroll:true});
+ });
  detail.querySelectorAll('[data-code]').forEach(btn=>btn.onclick=()=>fromRight(btn.dataset.code===storage.id?storage.id:btn.dataset.code+(slot.misc?1:slot.number)+'-'+(slot.tier??1),'.code-tabs [aria-pressed=true]'));
  detail.querySelectorAll('[data-bay]').forEach(btn=>btn.onclick=()=>fromRight(btn.dataset.bay+'-'+slot.tier,'.bay-tabs [aria-pressed=true]'));
  detail.querySelectorAll('[data-zone]').forEach(btn=>btn.onclick=()=>fromRight(btn.dataset.zone,'.zone-tabs [aria-pressed=true]'));
@@ -164,7 +179,7 @@ function draw(){
 }
 function resetSearch(){
  for(const [k] of fields)$('f-'+k).value='';
- $('more-filters').open=false;searchLimit=24;quickSpec=null;quickBin=null;draw();
+ $('more-filters').open=false;searchLimit=24;quickSpec=null;quickBin=null;rackInspect=null;draw();
 }
 $('clear-filters').onclick=()=>{resetSearch();$('f-code').focus({preventScroll:true});};
 for(const [k] of fields){
@@ -174,6 +189,7 @@ for(const [k] of fields){
   const erased=k==='code'&&!input.value.trim()&&Boolean(input.dataset.lastValue?.trim());
   input.dataset.lastValue=input.value;
   if(erased&&!appScreen.matches){resetSearch();return;}
+  if(rackInspect){rackInspect=null;quickSpec=null;quickBin=null;}
   searchLimit=24;draw();
  });
  input.addEventListener('keydown',e=>{if(e.key==='Enter'){input.blur();const hits=searchStock(state,currentSearch());if(hits.length===1){quickSpec=itemKey(hits[0]);quickBin=null;drawSearch();document.querySelector('#match [data-item]')?.focus({preventScroll:true});}}});
@@ -226,7 +242,7 @@ function openQuick(kind){
  const spec=forBin(state,bin).find(i=>itemKey(i)===key);
  if(!spec){inform('Vật tư không còn ở vị trí đã chọn.');draw();return;}
  const qty=total(forBin(state,bin).filter(i=>itemKey(i)===key));
- const fromSearch=pane==='search';
+ const fromSearch=pane==='search',fromBay=Boolean(rackInspect)&&!bayWindow.hidden;
  clearPlan();
  const out=kind==='out',formId=out?'quick-issue-form':'quick-receive-form';
  open(out?'Soạn xuất vật tư':'Nhập thêm vật tư',out?'PHIẾU XUẤT':'PHIẾU NHẬP',
@@ -237,15 +253,15 @@ function openQuick(kind){
   e.preventDefault();
   const a={kind,bin,code:spec.code,size:spec.size,material:spec.material,qty:Number(form.elements.qty.value)};
   try{
-   if(out){prepareIssue(a,fromSearch);return;}
+   if(out){prepareIssue(a,fromSearch,fromBay);return;}
    const j=commit(a);if(!j)return;
    select(bin,false,key);modal.close();inform('Đã nhập thêm '+n(a.qty)+' vào '+locationLabel(bin)+' · '+j.id);
   }catch(ex){err(form,ex.message);}
  };
 }
-function prepareIssue(a,returnToSearch=false){
+function prepareIssue(a,returnToSearch=false,returnToBay=false){
  sync();const lines=pick(state,a,a.qty,a.bin||null);
- plan={a,lines,returnToSearch};route=[...new Set(lines.map(l=>l.bin))];closeBayWindow();select(route[0]);
+ plan={a,lines,returnToSearch,returnToBay};route=[...new Set(lines.map(l=>l.bin))];closeBayWindow();select(route[0]);
  if(appScreen.matches)showPane('map');
  scene?.setView(true);modal.close();
  if(!appScreen.matches)$('routebar').scrollIntoView({block:'nearest'});
@@ -266,6 +282,7 @@ function openReceipt(newSpec=false){
   const a={...Object.fromEntries(new FormData(f)),kind:'in'};a.qty=Number(a.qty);
   try{const j=commit(a);if(!j)return;
    if(newSpec){
+    rackInspect=null;
     for(const [k] of fields){const x=$('f-'+k);x.value=k==='code'?j.code:'';x.dataset.lastValue=x.value;}
     $('more-filters').open=false;searchLimit=24;quickSpec=itemKey(j);quickBin=a.bin;
     select(a.bin,false,quickSpec);
@@ -303,8 +320,8 @@ function drawRoute(){
  const bar=$('routebar');document.body.toggleAttribute('data-route-active',Boolean(plan));bar.hidden=!plan;if(!plan){bar.textContent='';return}
  bar.innerHTML='<div class="r-heading">Lối lấy hàng: Cửa kho → '+route.map(id=>esc(locationLabel(id))).join(' → ')+'</div><div class="linebox">'+plan.lines.map(i=>'<div class="record"><b>'+esc(locationLabel(i.bin))+' · '+n(i.qty)+' đơn vị</b><small>'+esc(itemText(i))+'</small></div>').join('')+'</div>'+
  '<div class="controls"><button type="button" class="primary" id="confirm-pick">Xác nhận xuất '+n(plan.a.qty)+'</button><button type="button" class="quiet" id="cancel-pick">Hủy lượt soạn</button></div><p class="error" hidden></p>';
- $('cancel-pick').onclick=()=>{const back=plan.returnToSearch;clearPlan();if(back&&appScreen.matches)showPane('search');inform('Đã hủy. Tồn không đổi.');};
- $('confirm-pick').onclick=()=>{try{const j=commit({...plan.a,expected:plan.lines});if(j){const back=plan.returnToSearch;clearPlan();if(back&&appScreen.matches)showPane('search');inform('Đã xuất '+n(j.qty)+' đơn vị · '+j.id);}}
+ $('cancel-pick').onclick=()=>{const back=plan.returnToSearch,bay=plan.returnToBay;clearPlan();if(back&&appScreen.matches)showPane('search');else if(bay&&!appScreen.matches)openBayWindow();inform('Đã hủy. Tồn không đổi.');};
+ $('confirm-pick').onclick=()=>{try{const j=commit({...plan.a,expected:plan.lines});if(j){const back=plan.returnToSearch,bay=plan.returnToBay;clearPlan();if(back&&appScreen.matches)showPane('search');else if(bay&&!appScreen.matches)openBayWindow();inform('Đã xuất '+n(j.qty)+' đơn vị · '+j.id);}}
  catch(e){err(bar,e.message);}};
 }
 $('history').onclick=()=>{

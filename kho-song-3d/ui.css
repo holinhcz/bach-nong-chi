@@ -464,3 +464,13 @@ body[data-pane=location] .bay-row button{
   flex:0 0 auto;max-height:none;overflow:visible;margin:0 12px 14px;padding:0;border:0;
  }
 }
+
+/* A desktop stock card opens its exact specification and tier on the right. */
+#bay-window button.rack-item{
+ height:auto;width:100%;text-align:left;font:inherit;cursor:pointer;
+}
+#bay-window .rack-item:hover{background:#f1f5ee;border-color:#8caa9a;}
+#bay-window .rack-item[aria-pressed=true]{
+ background:#fbefd2;border-color:#bf9f55;
+ box-shadow:inset 0 0 0 1px #bf9f55;
+}
