@@ -1,4 +1,4 @@
-import {KEY,rows,rowNumbers,bins,misc,storage,rackOf,locationLabel,total,positive,forBin,variants,filterBins,searchStock,bayInventory,itemKey,exact,seed,pick,transact,csv} from './data.mjs';
+import {KEY,rows,rowNumbers,bins,misc,storage,rackOf,locationLabel,total,positive,forBin,variants,filterBins,searchStock,bayInventory,itemKey,exact,dropLegacySample,pick,transact,csv} from './data.mjs?v=17';
 import {warehouse} from './scene.mjs';
 import {MAX_BACKUP,stockMode,emptyStock,stockSummary,makeBackup,parseBackup} from './backup.mjs';
 const $=id=>document.getElementById(id),detail=$('detail'),modal=$('modal'),body=$('dialog-body');
@@ -11,10 +11,12 @@ function read(){
  const raw=localStorage.getItem(KEY);if(!raw)return null;
  const s=JSON.parse(raw);
  if(!s||s.version!==3||!Number.isSafeInteger(s.rev)||!Array.isArray(s.items)||!Array.isArray(s.journal))throw Error('Không đọc được dữ liệu kho sắt đã lưu. Bản lưu chưa bị ghi đè.');
- return s;
+ const clean=dropLegacySample(s);
+ if(clean!==s)localStorage.setItem(KEY,JSON.stringify(clean));
+ return clean;
 }
-try{state=read()||seed();if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(state));}
-catch(e){state=seed();blocked=e.message;}
+try{state=read()||emptyStock();if(!localStorage.getItem(KEY))localStorage.setItem(KEY,JSON.stringify(state));}
+catch(e){state=emptyStock();blocked=e.message;}
 try{scene=warehouse(select)}catch(e){$('load-label').textContent='Chưa hiển thị được 3D trên máy này. Vẫn dùng được danh sách kệ.';console.warn(e)}
 function inform(text){clearTimeout(drawerTimer);$('toast').textContent=text;drawerTimer=setTimeout(()=>$('toast').textContent='',4600);}
 function currentSearch(){return Object.fromEntries(fields.map(([k])=>[k,$('f-'+k).value]));}
@@ -187,6 +189,7 @@ function dataTools(){
  $('backup-choose').onclick=()=>file.click();
  $('backup-previous')?.addEventListener('click',()=>{try{const old=localStorage.getItem(PREVIOUS);if(!old)throw Error('Không còn bản trước thay đổi.');downloadBackup(old,'kho-song-truoc-thay-doi.json');}catch(e){error(e);}});
  function review(next,kind,date){
+  next=dropLegacySample(next);
   status.hidden=true;
   const check=localStorage.getItem(KEY);
   preview.innerHTML='<section class="backup-review"><b>'+(kind==='empty'?'Bắt đầu một kho trống?':'Thay dữ liệu bằng bản sao này?')+'</b><p>'+esc(summary(next))+(date?' · '+esc(new Date(date).toLocaleString('vi-VN')):'')+'</p><p>Bản đang dùng được giữ lại trên trình duyệt trước khi thay. Nên tải bản sao về máy trước.</p><div class="controls"><button class="base" id="backup-cancel" type="button">Hủy</button><button class="primary" id="backup-confirm" type="button">'+(kind==='empty'?'Xác nhận kho trống':'Xác nhận khôi phục')+'</button></div></section>';

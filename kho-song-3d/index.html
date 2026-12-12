@@ -32,7 +32,7 @@
 <header class="head">
  <div class="head-inner">
   <div class="brand"><span class="mark"><svg class="icon" aria-hidden="true"><use href="#ic-warehouse"/></svg></span><div><h1>Kho Sống<span>3D</span></h1><div class="sub">Quản lý vật tư sắt</div></div></div>
-  <div class="headright"><span class="demo" id="stock-mode"><i></i><span id="stock-mode-label">Dữ liệu mẫu</span></span><button class="history" id="history" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg>Nhật ký</button></div>
+  <div class="headright"><span class="demo" id="stock-mode"><i></i><span id="stock-mode-label">Kho làm việc</span></span><button class="history" id="history" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg>Nhật ký</button></div>
  </div>
 </header>
 <main class="wrap">
@@ -61,12 +61,12 @@
    <div id="routebar" hidden></div>
   </section>
   <aside class="panel" id="work-panel" aria-label="Vị trí và vật tư">
-   <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button id="sheet-close" type="button" aria-label="Về sơ đồ kho"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg></button><h2 id="sheet-title">Vị trí trong kho</h2><span id="search-mode" class="search-mode">Dữ liệu mẫu</span></div>
+   <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button id="sheet-close" type="button" aria-label="Về sơ đồ kho"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg></button><h2 id="sheet-title">Vị trí trong kho</h2><span id="search-mode" class="search-mode">Kho làm việc</span></div>
    <div class="paneltop">
     <div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><h2>Tìm vật tư</h2><button id="clear-filters" type="button" hidden>Xóa lọc</button></div>
     <div id="filters">
-     <label class="main-filter">Mã vật tư<input id="f-code" placeholder="HOP-01" autocomplete="off" type="search"></label>
-     <label>Kích thước<input id="f-size" placeholder="40 × 40" autocomplete="off" type="search"></label>
+     <label class="main-filter">Mã vật tư<input id="f-code" placeholder="Nhập mã" autocomplete="off" type="search"></label>
+     <label>Kích thước<input id="f-size" placeholder="Nhập kích thước" autocomplete="off" type="search"></label>
      <label>Vật liệu<input id="f-material" placeholder="Thép đen" autocomplete="off" type="search"></label>
     </div>
     <div id="match" aria-live="polite" hidden></div>
@@ -89,5 +89,5 @@
 </nav>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=16"></script>
+<script type="module" src="./app.mjs?v=17"></script>
 </body></html>

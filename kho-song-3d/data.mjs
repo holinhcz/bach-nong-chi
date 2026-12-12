@@ -37,21 +37,39 @@ export const fold=v=>String(v??'').normalize('NFD').replace(/\p{Diacritic}/gu,''
 const norm=v=>String(v??'').normalize('NFC').trim().replace(/\s+/gu,' ');
 export const itemKey=i=>JSON.stringify([norm(i.code).toUpperCase(),fold(norm(i.size)).replace(/[×x]/g,'x').replace(/\s/g,''),fold(norm(i.material))]);
 export const exact=(a,b)=>itemKey(a)===itemKey(b);
-const sample=[
- ['D1-1','HOP-01','40 × 40 × 1.8 mm · dài 2 m','Thép đen',12],
- ['D1-2','HOP-01','40 × 40 × 1.8 mm · dài 2 m','Thép đen',32],
- ['D2-1','HOP-01','50 × 50 × 2 mm · dài 2 m','Thép đen',20],
- ['D3-3','HOP-01','40 × 40 × 1.8 mm · dài 2 m','Thép mạ kẽm',16],
- ['B1-1','ONG-02','Ø27 × 2 mm · dài 2 m','Thép mạ kẽm',22],
- ['B2-4','ONG-02','Ø34 × 2 mm · dài 2 m','Thép mạ kẽm',18],
- ['C1-2','V-03','40 × 40 × 4 mm · dài 2 m','Thép đen',25],
- ['C3-3','V-03','50 × 50 × 5 mm · dài 2 m','Thép đen',11],
- ['D4-1','TAM-04','1.000 × 500 × 3 mm','Thép đen',14],
- ['D4-2','TAM-04','1.000 × 500 × 2 mm','Thép mạ kẽm',9],
- ['B5-5','TRON-05','Ø12 mm · dài 2 m','Thép đen',40],
- ['C6-4','ONG-06','Ø21 × 1.2 mm · dài 2 m','Inox 304',15]
-];
-export const seed=()=>({version:3,rev:0,journal:[],items:sample.map(([bin,code,size,material,qty],i)=>({id:'seed-'+i,bin,code,size,material,qty}))});
+// Initial quantities of legacy demo lot IDs, used only to subtract their unspent units.
+const legacyOpening=[12,32,20,16,22,18,25,11,14,9,40,15];
+export function dropLegacySample(s){
+ const seedLots=s.items.filter(i=>typeof i?.id==='string'&&i.id.startsWith('seed-'));
+ if(!seedLots.length)return s.mode==='live'?s:{...s,mode:'live'};
+ const ids=new Set(s.items.map(i=>i.id)),journal=s.journal;
+ const remove=new Set(),rewrite=new Map(),retained=new Map();
+ const balanceError=()=>{throw Error('Không tách được mẫu khỏi bản lưu cũ. Bản lưu vẫn nguyên vẹn.');};
+ for(const lot of seedLots){
+  const m=/^seed-(0|[1-9]\d*)$/.exec(lot.id),opening=m&&legacyOpening[Number(m[1])];
+  if(!opening||!rackOf(lot.bin)||!Number.isSafeInteger(lot.qty)||lot.qty<0)balanceError();
+  let received=0,issued=0,touched=false;
+  for(const j of journal){
+   if(!Array.isArray(j?.lines)||!['in','out'].includes(j.kind))balanceError();
+   for(const l of j.lines){
+    const applies=j.kind==='in'?l.bin===lot.bin&&exact(l,lot):l.id===lot.id;
+    if(!applies)continue;
+    if(!Number.isSafeInteger(l.qty)||l.qty<1||l.bin!==lot.bin||!exact(l,lot))balanceError();
+    if(j.kind==='in')received+=l.qty;
+    else {issued+=l.qty;touched=true;}
+   }
+  }
+  if(!Number.isSafeInteger(received)||!Number.isSafeInteger(issued)||opening+received-issued!==lot.qty)balanceError();
+  const qty=lot.qty-Math.max(0,opening-issued);
+  if(qty<0)balanceError();
+  if(!qty&&!touched){remove.add(lot.id);continue;}
+  let suffix=Number(m[1])+1,id='item-0'+suffix;
+  while(ids.has(id)){suffix+=legacyOpening.length;id='item-0'+suffix;}
+  ids.add(id);rewrite.set(lot.id,id);retained.set(lot.id,{...lot,id,qty});
+ }
+ return {...s,mode:'live',items:s.items.filter(i=>!remove.has(i.id)).map(i=>retained.get(i.id)||i),
+  journal:rewrite.size?journal.map(j=>j.kind==='out'?{...j,lines:j.lines.map(l=>rewrite.has(l.id)?{...l,id:rewrite.get(l.id)}:l)}:j):journal};
+}
 export function normalize(i){
  const code=norm(i.code).toUpperCase(),size=norm(i.size),material=norm(i.material);
  if(!code||!size||!material||code.length>32||size.length>70||material.length>48)throw Error('Nhập đủ Mã, Kích thước và Vật liệu (không vượt độ dài cho phép).');
