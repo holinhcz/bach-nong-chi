@@ -21,7 +21,7 @@ try{scene=warehouse(select)}catch(e){$('load-label').textContent='Chưa hiển t
 function inform(text){clearTimeout(drawerTimer);$('toast').textContent=text;drawerTimer=setTimeout(()=>$('toast').textContent='',4600);}
 function currentSearch(){return Object.fromEntries(fields.map(([k])=>[k,$('f-'+k).value]));}
 const appScreen=matchMedia('(max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px)');
-let pane='map',searchLimit=24;
+let pane='map',searchLimit=24,quickSpec=null,quickBin=null;
 function placeTitle(id){
  const p=rackOf(id);return p.misc?locationLabel(id):p.bay+' · Tầng '+p.tier;
 }
@@ -65,12 +65,38 @@ function drawSearch(){
   f.innerHTML='<div class="inventory-empty"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg><h3>Kho đang trống</h3><p>Nhập vật tư đầu tiên và chọn đúng vị trí đặt hàng.</p><button type="button" class="primary" id="first-receipt">Nhập vật tư đầu tiên</button></div>';
   $('first-receipt').disabled=Boolean(blocked);$('first-receipt').onclick=()=>$('receive').click();return;
  }
+ const openHit=hits.find(r=>itemKey(r)===quickSpec);
+ if(!openHit){quickSpec=null;quickBin=null;}
+ else if(!openHit.locations.includes(quickBin)){quickBin=openHit.locations.length===1?openHit.locations[0]:null;}
  f.innerHTML='<p class="search-count">'+(found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
- (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map(r=>'<article class="search-card"><div class="search-card-head"><strong>'+esc(r.code)+'</strong><div class="search-locations" aria-label="Vị trí">'+
- r.locations.map(id=>'<button type="button" data-found="'+esc(id)+'" data-spec="'+esc(itemKey(r))+'" aria-label="Vật tư tại '+esc(placeTitle(id))+'">'+esc(locationLabel(id))+'</button>').join('')+
- '</div></div><p class="search-size">'+esc(r.size)+'</p><span class="search-material">'+esc(r.material)+'</span></article>').join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
+ (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map((r,index)=>{
+  const spec=itemKey(r),open=spec===quickSpec,detailId='qa-result-'+index;
+  const available=bin=>total(forBin(state,bin).filter(i=>itemKey(i)===spec));
+  const keys=r.locations.map(id=>'<button type="button" class="quick-bin" data-found="'+esc(id)+'" data-spec="'+esc(spec)+'" aria-pressed="'+(open&&quickBin===id)+'">'+esc(locationLabel(id))+(open?'<small>'+n(available(id))+'</small>':'')+'</button>').join('');
+  return '<article class="search-card'+(open?' is-expanded':'')+'"><button type="button" class="result-toggle" data-item="'+esc(spec)+'" aria-controls="'+detailId+'" aria-expanded="'+open+'">'+
+   '<span class="result-name"><strong>'+esc(r.code)+'</strong><span class="result-size">'+esc(r.size)+'</span><span class="result-material">'+esc(r.material)+'</span></span>'+
+   '<span class="result-hint">'+(open?'Thu gọn':'Thao tác')+'</span></button>'+
+   '<div class="search-locations" aria-label="Vị trí có hàng">'+keys+'</div><div id="'+detailId+'" class="quick-actions"'+(open?'':' hidden')+'>'+
+   (open?'<p class="quick-destination">'+(quickBin?'<b>'+esc(placeTitle(quickBin))+'</b><span>Còn '+n(available(quickBin))+' đơn vị</span>':'<b>Chọn vị trí để thao tác</b>')+'</p>'+
+    '<div class="quick-actions-row"><button class="primary" type="button" data-quick-action="in" '+(!quickBin||blocked?'disabled':'')+'>Nhập thêm</button>'+
+    '<button class="base" type="button" data-quick-action="out" '+(!quickBin||blocked?'disabled':'')+'>Soạn xuất</button></div>'+
+    (quickBin?'<button class="quick-view" type="button" id="quick-view-position">Xem danh sách tại '+esc(locationLabel(quickBin))+'</button>':''):'')+
+   '</div></article>';
+ }).join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p><button class="primary" type="button" id="new-spec-from-search">Nhập vật tư mới</button></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
- f.querySelectorAll('[data-found]').forEach(btn=>btn.onclick=()=>select(btn.dataset.found,true,btn.dataset.spec));
+ const focusResult=(attr,key,bin=null)=>{
+  const k=[...f.querySelectorAll('['+attr+']')].find(x=>x.getAttribute(attr)===key&&(!bin||x.dataset.spec===bin));
+  k?.focus({preventScroll:true});
+ };
+ f.querySelectorAll('[data-item]').forEach(btn=>btn.onclick=()=>{
+  const key=btn.dataset.item;quickSpec=quickSpec===key?null:key;quickBin=null;drawSearch();focusResult('data-item',key);
+ });
+ f.querySelectorAll('[data-found]').forEach(btn=>btn.onclick=()=>{
+  const {spec,found:id}=btn.dataset;quickSpec=spec;quickBin=id;drawSearch();focusResult('data-found',id,spec);
+ });
+ f.querySelectorAll('[data-quick-action]').forEach(btn=>btn.onclick=()=>openQuick(btn.dataset.quickAction));
+ $('quick-view-position')?.addEventListener('click',()=>select(quickBin,true,quickSpec));
+ $('new-spec-from-search')?.addEventListener('click',()=>$('receive').click());
  $('more-stock')?.addEventListener('click',()=>{searchLimit+=24;drawSearch();});
 }
 function draw(){
@@ -108,7 +134,7 @@ function draw(){
 $('clear-filters').onclick=()=>{for(const [k] of fields)$('f-'+k).value='';searchLimit=24;draw();$('f-code').focus();};
 for(const [k] of fields){
  const input=$('f-'+k);input.addEventListener('input',()=>{searchLimit=24;draw();});
- input.addEventListener('keydown',e=>{if(e.key==='Enter'){const found=filterBins(state,currentSearch());if(found?.length){input.blur();select(found[0],true);}}});
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){input.blur();const hits=searchStock(state,currentSearch());if(hits.length===1){quickSpec=itemKey(hits[0]);quickBin=null;drawSearch();document.querySelector('#match [data-item]')?.focus({preventScroll:true});}}});
 }
 function open(title,kicker,html){clearTimeout(drawerTimer);$('toast').textContent='';$('dialog-title').textContent=title;$('dialog-kicker').textContent=kicker;body.innerHTML=html;if(!modal.open)modal.showModal();}
 $('close').onclick=()=>modal.close();
@@ -153,6 +179,37 @@ function commit(a){
  finally{working=false;}
 }
 const qtyInput=(d=1)=>'<label class="field">Số lượng<input name="qty" type="number" step="1" min="1" max="999999" required value="'+d+'" inputmode="numeric"></label>';
+function openQuick(kind){
+ if(blocked||!quickSpec||!quickBin)return;
+ const bin=quickBin,key=quickSpec;
+ const spec=forBin(state,bin).find(i=>itemKey(i)===key);
+ if(!spec){inform('Vật tư không còn ở vị trí đã chọn.');draw();return;}
+ const qty=total(forBin(state,bin).filter(i=>itemKey(i)===key));
+ const fromSearch=pane==='search';
+ clearPlan();
+ const out=kind==='out',formId=out?'quick-issue-form':'quick-receive-form';
+ open(out?'Soạn xuất vật tư':'Nhập thêm vật tư',out?'PHIẾU XUẤT':'PHIẾU NHẬP',
+  '<form id="'+formId+'"><div class="record locked-spec"><b>'+esc(spec.code)+'</b><small>'+esc(spec.size)+' · '+esc(spec.material)+'</small><small>'+esc(placeTitle(bin))+' · Còn '+n(qty)+' đơn vị</small></div>'+
+   qtyInput(1)+'<p class="error" role="alert" hidden></p><button type="submit" class="primary">'+(out?'Xem lối lấy hàng':'Xác nhận nhập')+'</button></form>');
+ const form=$(formId);
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const a={kind,bin,code:spec.code,size:spec.size,material:spec.material,qty:Number(form.elements.qty.value)};
+  try{
+   if(out){prepareIssue(a,fromSearch);return;}
+   const j=commit(a);if(!j)return;
+   select(bin,false,key);modal.close();inform('Đã nhập thêm '+n(a.qty)+' vào '+locationLabel(bin)+' · '+j.id);
+  }catch(ex){err(form,ex.message);}
+ };
+}
+function prepareIssue(a,returnToSearch=false){
+ sync();const lines=pick(state,a,a.qty,a.bin||null);
+ plan={a,lines,returnToSearch};route=[...new Set(lines.map(l=>l.bin))];select(route[0]);
+ if(appScreen.matches)showPane('map');
+ scene?.setView(true);modal.close();
+ if(!appScreen.matches)$('routebar').scrollIntoView({block:'nearest'});
+}
+
 $('receive').onclick=()=>{
  clearPlan();
  const known=variants(state);
@@ -188,7 +245,7 @@ $('pick').onclick=()=>{
   const chosen=f.elements.variant.value===''?null:v[Number(f.elements.variant.value)];
   if(!chosen){err(f,'Chọn mã, kích thước và vật liệu trước.');return;}
   const a={...chosen,kind:'out',qty:Number(f.elements.qty.value),bin:f.elements.bin.value};
-  try{sync();const lines=pick(state,a,a.qty,a.bin||null);plan={a,lines};route=[...new Set(lines.map(l=>l.bin))];select(route[0]);if(appScreen.matches)showPane('map');scene?.setView(true);modal.close();if(!appScreen.matches)$('routebar').scrollIntoView({block:'nearest'});}
+  try{prepareIssue(a);}
   catch(e){err(f,e.message)}
  };
 };
@@ -196,8 +253,8 @@ function drawRoute(){
  const bar=$('routebar');document.body.toggleAttribute('data-route-active',Boolean(plan));bar.hidden=!plan;if(!plan){bar.textContent='';return}
  bar.innerHTML='<div class="r-heading">Lối lấy hàng: Cửa kho → '+route.map(id=>esc(locationLabel(id))).join(' → ')+'</div><div class="linebox">'+plan.lines.map(i=>'<div class="record"><b>'+esc(locationLabel(i.bin))+' · '+n(i.qty)+' đơn vị</b><small>'+esc(itemText(i))+'</small></div>').join('')+'</div>'+
  '<div class="controls"><button type="button" class="primary" id="confirm-pick">Xác nhận xuất '+n(plan.a.qty)+'</button><button type="button" class="quiet" id="cancel-pick">Hủy lượt soạn</button></div><p class="error" hidden></p>';
- $('cancel-pick').onclick=()=>{clearPlan();inform('Đã hủy. Tồn không đổi.');};
- $('confirm-pick').onclick=()=>{try{const j=commit({...plan.a,expected:plan.lines});if(j){clearPlan();inform('Đã xuất '+n(j.qty)+' đơn vị · '+j.id);}}
+ $('cancel-pick').onclick=()=>{const back=plan.returnToSearch;clearPlan();if(back&&appScreen.matches)showPane('search');inform('Đã hủy. Tồn không đổi.');};
+ $('confirm-pick').onclick=()=>{try{const j=commit({...plan.a,expected:plan.lines});if(j){const back=plan.returnToSearch;clearPlan();if(back&&appScreen.matches)showPane('search');inform('Đã xuất '+n(j.qty)+' đơn vị · '+j.id);}}
  catch(e){err(bar,e.message);}};
 }
 $('history').onclick=()=>{
