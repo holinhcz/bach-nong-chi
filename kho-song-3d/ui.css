@@ -348,24 +348,26 @@ body[data-route-active] #routebar .r-heading{color:#263f3a}
  body[data-pane=search] #clear-filters:not([hidden]){margin:0 auto 0 0}
 }
 
-/* Desktop bay inspection occupies the complete map footprint, not the search sidebar. */
-#work-panel > #detail{display:none}
-#bay-window{
- position:fixed;inset:auto;left:var(--bay-left,12px);top:var(--bay-top,12px);margin:0;
- width:var(--bay-width,70vw);height:var(--bay-height,68vh);max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);
- padding:0;overflow:hidden;border:1px solid #cdd4ce;border-radius:12px;background:var(--paper);
- color:var(--ink);box-shadow:0 12px 45px #1118;
-}
-#bay-window[open]{display:flex;flex-direction:column}
-#bay-window::backdrop{background:#151c2473}
+/* Desktop: the right selectors remain available while the left shows the selected stock. */
+ .viewer{position:relative}
+ #map-face{min-width:0}
+ .viewer[data-list-open] #map-face{visibility:hidden}
+ #bay-window{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:0;overflow:hidden;background:var(--paper);color:var(--ink);
+ }
+ #work-panel > #detail{border-top:1px solid var(--line)}
+ #work-panel > #detail .quick-tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:9px 0 0}
+ #work-panel > #detail .quick-tiers button{padding:6px 2px;font-size:.77rem;min-height:36px;border:1px solid #cbd5cb;border-radius:7px}
+ #work-panel > #detail .quick-tiers button[aria-pressed=true]{background:#f5d69f;color:#3d2b12;border-color:#dabc80}
+ .workspace:has(.viewer[data-list-open]) #match:not([hidden]){max-height:240px;overflow:auto;overscroll-behavior:contain;}
+ .bay-bin-label{display:block;padding:7px 3px;font-size:.9rem;white-space:nowrap;color:#334943}
 .bay-window-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;background:#292f30;color:#fffaf1;flex:none}
 .bay-window-head .micro{color:#d7dcd4}
 .bay-window-head h2{color:#fffaf1;font-size:1.28rem}
 #bay-window-close{white-space:nowrap;min-height:38px}
 #bay-window-body{min-height:0;flex:1 1 auto;overflow:auto;overscroll-behavior:contain}
-#bay-window-body #detail{padding:12px 16px}
-#bay-window .detail-title,#bay-window .quick-tiers{display:none}
-#bay-window .code-tabs,#bay-window .bay-tabs,#bay-window .zone-tabs{margin:0 0 6px}
+#bay-window-body{padding:0 16px 12px}
 #bay-window .bay-legend,#bay-window .bay-row{grid-template-columns:80px minmax(0,1fr);column-gap:10px;}
 #bay-window .bay-legend{position:sticky;top:0;z-index:1;margin:9px 0 0;padding:8px 9px;background:#e9eee7;color:#354540}
 #bay-window .bay-row{min-height:49px;align-items:start;border-bottom:1px solid #e1e6df;margin:0;padding:6px 8px}
@@ -379,4 +381,11 @@ body[data-route-active] #routebar .r-heading{color:#263f3a}
 #bay-window .bay-empty{display:block;padding:7px 3px;font-size:.87rem}
 @media (max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px){
  body[data-pane=location] #work-panel > #detail{display:flex}
+}
+
+@media (max-width:730px), (pointer:coarse) and (max-height:590px) and (max-width:1100px){
+ #map-face{height:100%;display:flex;flex-direction:column}
+ #work-panel > #detail{border-top:0}
+ body[data-pane=location] #work-panel > #detail .quick-tiers{margin:0;gap:5px}
+ body[data-pane=location] #work-panel > #detail .quick-tiers button{min-height:42px;font-size:.82rem}
 }

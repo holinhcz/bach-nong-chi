@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="app-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kho Sống · Điều hành kho vật tư</title>
-<link rel="stylesheet" href="ui.css?v=23">
+<link rel="stylesheet" href="ui.css?v=24">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-pane="map">
@@ -42,7 +42,8 @@
   <div class="metric"><div class="metric-icon amber"><svg class="icon" aria-hidden="true"><use href="#ic-layers"/></svg></div><div><span>Quy cách</span><strong><i id="n-alerts">—</i><small> loại</small></strong></div></div>
  </section>
  <div class="workspace">
-  <section class="viewer" aria-labelledby="map-title">
+  <section class="viewer" aria-label="Mặt bằng và vật tư kho">
+   <div id="map-face">
    <div class="viewhead"><div><div class="micro"><i></i>MẶT BẰNG KHO</div><h2 id="map-title">Mặt bằng kho</h2></div>
     <div class="views" role="group" aria-label="Góc nhìn">
      <button id="iso" aria-pressed="false" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg>3D</button>
@@ -59,6 +60,11 @@
    </div>
    <div class="legend"><span><b class="leg green"></b>Có hàng</span><span><b class="leg active"></b>Đang chọn</span><span><b class="leg route"></b>Lối lấy hàng</span><span><b class="leg empty"></b>Còn trống</span></div>
    <div id="routebar" hidden></div>
+   </div>
+   <section id="bay-window" aria-labelledby="bay-window-title" hidden>
+    <header class="bay-window-head"><div><p class="micro">VẬT TƯ TẠI VỊ TRÍ</p><h2 id="bay-window-title" tabindex="-1">D1</h2></div><button id="bay-window-close" type="button" class="base">Về mặt bằng</button></header>
+    <div id="bay-window-body"></div>
+   </section>
   </section>
   <aside class="panel" id="work-panel" aria-label="Vị trí và vật tư">
    <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button id="sheet-close" type="button" aria-label="Về sơ đồ kho"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg></button><h2 id="sheet-title">Vị trí trong kho</h2><span id="search-mode" class="search-mode">Lưu trên máy</span><button id="choose-location" class="loc-change" type="button" hidden>Đổi vị trí</button></div>
@@ -88,11 +94,7 @@
 
  <button type="button" id="nav-history" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg><span>Nhật ký</span></button>
 </nav>
-<dialog id="bay-window" aria-labelledby="bay-window-title">
- <header class="bay-window-head"><div><p class="micro">VẬT TƯ TẠI VỊ TRÍ</p><h2 id="bay-window-title">D1</h2></div><button id="bay-window-close" type="button" class="base" autofocus>Về mặt bằng</button></header>
- <div id="bay-window-body"></div>
-</dialog>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=23"></script>
+<script type="module" src="./app.mjs?v=24"></script>
 </body></html>
