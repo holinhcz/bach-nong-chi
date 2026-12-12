@@ -1,5 +1,5 @@
 import {KEY,rows,rowNumbers,bins,misc,storage,rackOf,locationLabel,total,positive,forBin,variants,filterBins,searchStock,bayInventory,itemKey,exact,dropLegacySample,pick,transact,csv} from './data.mjs?v=17';
-import {warehouse} from './scene.mjs?v=18';
+import {warehouse} from './scene.mjs?v=29';
 import {MAX_BACKUP,stockMode,emptyStock,stockSummary,makeBackup,parseBackup} from './backup.mjs';
 const $=id=>document.getElementById(id),detail=$('detail'),modal=$('modal'),body=$('dialog-body');
 const bayWindow=$('bay-window'),bayBody=$('bay-window-body'),mapFace=$('map-face'),viewer=document.querySelector('.viewer');
@@ -99,19 +99,20 @@ function drawSearch(){
  const openHit=hits.find(r=>itemKey(r)===quickSpec);
  if(!openHit){quickSpec=null;quickBin=null;}
  else if(!openHit.locations.includes(quickBin)){quickBin=openHit.locations.length===1?openHit.locations[0]:null;}
- f.innerHTML='<p class="search-count">'+(picked?'Vật tư đã chọn':found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí</p>'+
+ f.innerHTML='<p class="search-count'+(picked?' selected-count':'')+'">'+(picked?'Vật tư đang chọn':(found===null?'Có trong kho':'Kết quả')+' · '+n(hits.length)+' quy cách · '+n(binsN)+' vị trí')+'</p>'+
  (hits.length?'<div class="search-list">'+hits.slice(0,searchLimit).map((r,index)=>{
   const spec=itemKey(r),open=spec===quickSpec,detailId='qa-result-'+index;
+  const showKeys=!picked;
   const available=bin=>total(forBin(state,bin).filter(i=>itemKey(i)===spec));
   const keys=r.locations.map(id=>'<button type="button" class="quick-bin" data-found="'+esc(id)+'" data-spec="'+esc(spec)+'" aria-pressed="'+(open&&quickBin===id)+'">'+esc(locationLabel(id))+(open?'<small>'+n(available(id))+'</small>':'')+'</button>').join('');
   return '<article class="search-card'+(open?' is-expanded':'')+'"><button type="button" class="result-toggle" data-item="'+esc(spec)+'" aria-controls="'+detailId+'" aria-expanded="'+open+'">'+
    '<span class="result-name"><strong>'+esc(r.code)+'</strong><span class="result-size">'+esc(r.size)+'</span><span class="result-material">'+esc(r.material)+'</span></span>'+
    '<span class="result-hint">'+(open?'Thu gọn':'Thao tác')+'</span></button>'+
-   '<div class="search-locations" aria-label="Vị trí có hàng">'+keys+'</div><div id="'+detailId+'" class="quick-actions"'+(open?'':' hidden')+'>'+
-   (open?'<p class="quick-destination">'+(quickBin?'<b>'+esc(placeTitle(quickBin))+'</b><span>Còn '+n(available(quickBin))+' đơn vị</span>':'<b>Chọn vị trí để thao tác</b>')+'</p>'+
+   (showKeys?'<div class="search-locations" aria-label="Vị trí có hàng">'+keys+'</div>':'')+'<div id="'+detailId+'" class="quick-actions"'+(open?'':' hidden')+'>'+
+   (open?'<p class="quick-destination">'+(quickBin?(showKeys?'':'<b class="destination-bin">'+esc(locationLabel(quickBin))+'</b>')+'<span class="destination-stock">Còn <strong>'+n(available(quickBin))+'</strong> đơn vị</span>':'<b>Chọn vị trí để thao tác</b>')+'</p>'+
     '<div class="quick-actions-row"><button class="primary" type="button" data-quick-action="in" '+(!quickBin||blocked?'disabled':'')+'>Nhập thêm</button>'+
     '<button class="base" type="button" data-quick-action="out" '+(!quickBin||blocked?'disabled':'')+'>Soạn xuất</button></div>'+
-    (!picked&&quickBin?'<button class="quick-view" type="button" id="quick-view-position">Xem danh sách tại '+esc(locationLabel(quickBin))+'</button>':''):'')+
+    (!picked&&quickBin?'<button class="quick-view" type="button" id="quick-view-position" aria-label="Xem danh sách tại '+esc(locationLabel(quickBin))+'">Xem danh sách tại kệ</button>':''):'')+
    '</div></article>';
  }).join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
@@ -137,14 +138,14 @@ function draw(){
  const slot=rackOf(selected);
  $('bay-window-title').textContent=slot.id===storage.id?'Kho · Văn phòng':locationLabel(slot.bay);
  const label=locationLabel(selected);$('map-selection').textContent=label;updateSheetTitle();
- const tabs='<div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
- const bayTabs=slot.misc?'':'<div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{
+ const tabs='<p class="selector-label">Khu kệ</p><div class="code-tabs" aria-label="Mã kệ">'+[...rows,storage.id].map(code=>'<button type="button" data-code="'+code+'" aria-pressed="'+(slot.row===code)+'">'+locationLabel(code)+'</button>').join('')+'</div>';
+ const bayTabs=slot.misc?'':'<p class="selector-label">Hàng</p><div class="bay-tabs" aria-label="Chọn hàng">'+rowNumbers.map(h=>{
   const bay=slot.row+h;
   return '<button type="button" data-bay="'+bay+'" aria-pressed="'+(slot.bay===bay)+'">'+bay+'</button>';
  }).join('')+'</div>';
- const zoneTabs='<div class="zone-tabs" aria-label="Khu Tùm lum">'+misc.map(z=>'<button type="button" data-zone="'+z.id+'" aria-pressed="'+(slot.id===z.id)+'">'+esc(z.display)+'</button>').join('')+'</div>';
+ const zoneTabs='<p class="selector-label">Khu tạm</p><div class="zone-tabs" aria-label="Khu Tùm lum">'+misc.map(z=>'<button type="button" data-zone="'+z.id+'" aria-pressed="'+(slot.id===z.id)+'">'+esc(z.display)+'</button>').join('')+'</div>';
  const note=slot.id===storage.id?'<p class="storage-note">Văn phòng làm việc · Có bàn riêng để đồ chờ xử lý.</p>':'';
- const tiers=slot.misc?'':'<div class="quick-tiers" aria-label="Chọn tầng">'+[1,2,3,4,5].map(t=>'<button type="button" data-quick-tier="'+t+'" aria-pressed="'+(t===slot.tier)+'">Tầng '+t+'</button>').join('')+'</div>';
+ const tiers=slot.misc?'':'<p class="selector-label">Tầng</p><div class="quick-tiers" aria-label="Chọn tầng">'+[1,2,3,4,5].map(t=>'<button type="button" data-quick-tier="'+t+'" aria-pressed="'+(t===slot.tier)+'">Tầng '+t+'</button>').join('')+'</div>';
  const mobile=appScreen.matches;
  const list=bayInventory(state,slot.bay).map(({id,items})=>{
   const content=items.length?items.map(i=>{

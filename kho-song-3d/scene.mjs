@@ -4,13 +4,13 @@ import {steelWorkshop} from './rack-detail.mjs';
 import {bays,bins,misc,storage,office,layout,facePoint,accessPath,total,forBin,rackOf,fold} from './data.mjs';
 export function warehouse(onPick){
  const stage=document.getElementById('stage'),root=document.getElementById('viewport'),overlay=document.getElementById('labels'),msg=document.getElementById('load-label');
- const scene=new T.Scene();scene.background=new T.Color('#242a2d');
+ const scene=new T.Scene();scene.background=new T.Color('#313b43');
  const cam=new T.OrthographicCamera(-1,1,1,-1,.03,95),target=new T.Vector3(0,.30,.15);
  let r,mode;
  try{r=new T.WebGLRenderer({antialias:true,powerPreference:'low-power',alpha:false});r.setPixelRatio(Math.min(devicePixelRatio||1,1.55));r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.22;mode='webgl'}
  catch{r=new PenRaster(T);r.sunStyle={value:true};r.maxSide=690;mode='canvas'}
  root.append(r.domElement);
- scene.add(new T.HemisphereLight('#edf6ff','#68625b',2.50));
+ scene.add(new T.HemisphereLight('#edf6ff','#a29c93',2.50));
  for(const [xyz,col,power] of [[[-4,12,5],'#fff1da',2.25],[[5,7,-8],'#e6e9ed',1.08]]){
   const l=new T.DirectionalLight(col,power);l.position.set(...xyz);scene.add(l);
  }
@@ -19,7 +19,7 @@ export function warehouse(onPick){
   const id=col+rough+metal;if(!paint.has(id))paint.set(id,new T.MeshStandardMaterial({color:col,roughness:rough,metalness:metal}));return paint.get(id);
  }
  const cube=new T.BoxGeometry(),ball=new T.SphereGeometry(1,10,7),roll=new T.CylinderGeometry(1,1,1,12);
- const steel=mat('#424d50',.62,.24),outer=mat('#717571'),beam=mat('#a65c35',.56,.15),deck=mat('#939998',.53,.23),edge=mat('#565e5c'),dark=mat('#363e3e');
+ const steel=mat('#424d50',.62,.24),outer=mat('#717571'),beam=mat('#bb6634',.56,.15),deck=mat('#939998',.53,.23),edge=mat('#565e5c'),dark=mat('#363e3e');
  function put(g,k,x,y,z,a,b,c,m){
   const o=new T.Mesh(k,m);o.scale.set(a,b,c);o.position.set(x,y,z);g.add(o);return o;
  }
@@ -32,16 +32,16 @@ export function warehouse(onPick){
  let random=89;const rand=()=>((random=(random*1664525+1013904223)>>>0)/4294967296);
  const surface=document.createElement('canvas');surface.width=surface.height=256;const ctx=surface.getContext('2d');
  const grain=ctx.createImageData(256,256);
- for(let i=0;i<65536;i++){const t=(rand()-.5)*25+(rand()>.998?-24:0);grain.data.set([158+t,155+t,148+t,255],i*4);}
+ for(let i=0;i<65536;i++){const t=(rand()-.5)*25+(rand()>.998?-24:0);grain.data.set([191+t,194+t,188+t,255],i*4);}
  ctx.putImageData(grain,0,0);
  for(let i=0;i<125;i++){ctx.fillStyle=i%2?'#44403813':'#f3e7cd24';ctx.beginPath();ctx.ellipse(rand()*256,rand()*256,1+rand()*8,.25+rand()*2,rand()*Math.PI,0,2*Math.PI);ctx.fill();}
  const texture=new T.CanvasTexture(surface);texture.colorSpace=T.SRGBColorSpace;texture.wrapS=texture.wrapT=T.RepeatWrapping;texture.repeat.set(4,4);
- const concrete=new T.MeshStandardMaterial({color:'#a19f98',map:texture,roughness:.94});
+ const concrete=new T.MeshStandardMaterial({color:'#c5c9c4',map:texture,roughness:.94});
  box(floor,0,-.009,0,2*W0-.07,.025,2*L0-.07,concrete).userData.fineTexture=true;
- const joint=mat('#777670');
+ const joint=mat('#a3a7a3');
  for(const x of [-8,-4,0,4,8])box(floor,x,.005,0,.018,.005,2*L0-.10,joint);
  for(const z of [-9.6,-4.8,0,4.8,9.6])box(floor,0,.005,z,2*W0-.10,.005,.018,joint);
- const goldLine=mat('#b6a16c'),aisleColor=mat('#a29f97');
+ const goldLine=mat('#b88d3d'),aisleColor=mat('#b6bdbb');
  const laneLo=rear,laneHi=front,roadW=2.18;
  box(floor,0,.019,(front+gateZ)/2,2.74,.012,gateZ-front+.16,aisleColor);
  for(const x of [-1.39,1.39])box(floor,x,.029,(front+gateZ)/2,.045,.011,gateZ-front,goldLine);
@@ -55,7 +55,7 @@ export function warehouse(onPick){
   box(floor,0,.020,z,17.02,.012,1.30,aisleColor);
   for(const off of [-.64,.64])for(let k=0;k<22;k++)box(floor,-8.12+k*.77,.031,z+off,.46,.010,.038,goldLine);
  }
- const lanePalette={B:mat('#9b9f90'),C:mat('#979d9f'),D:mat('#a09483')};
+ const lanePalette={B:mat('#9aa7a1'),C:mat('#98a5ae'),D:mat('#b3a192')};
  for(const [index,key] of ['B','C','D'].entries())box(floor,(index-1)*6.65,.018,-.90,2.23,.012,13.12,lanePalette[key]);
  for(const m of misc){
   box(floor,m.x,.019,m.z,3.70,.012,2.65,mat('#b49d76'));
@@ -82,7 +82,7 @@ export function warehouse(onPick){
   box(floor,x,.24,L0-.40,.20,.47,.20,beam);
  }
  box(floor,0,2.28,L0-.09,2.87,.14,.18,steel);
- const stateMat={ok:mat('#71958a'),empty:mat('#85857d'),selected:mat('#e4a33b'),path:mat('#39a8de')};
+ const stateMat={ok:mat('#71958a'),empty:mat('#85857d'),selected:mat('#f49b38'),path:mat('#39a8de')};
  const content=new T.Group(),routes=new T.Group();scene.add(content,routes);
  const flatAreas=[...misc,storage],footprints=[...bays,...flatAreas];
  const records={},bayRecords={},hits=[];let active=bins[60];
