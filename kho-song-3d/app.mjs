@@ -26,22 +26,20 @@ function placeTitle(id){
  const p=rackOf(id);return p.misc?locationLabel(id):p.bay+' · Tầng '+p.tier;
 }
 function updateSheetTitle(){
- $('sheet-title').textContent=pane==='search'?'Vật tư':pane==='actions'?'Nhập và xuất kho':placeTitle(selected);
+ $('sheet-title').textContent=pane==='search'?'Vật tư':placeTitle(selected);
 }
 function showPane(next){
  pane=next;document.body.dataset.pane=next;
- $('choose-location').hidden=next!=='location'&&next!=='actions';
+ $('choose-location').hidden=next!=='location';
  updateSheetTitle();
  $('nav-map').toggleAttribute('data-active',next==='map'||next==='location');
  $('nav-search').setAttribute('aria-expanded',String(next==='search'));
  if(next==='search')drawSearch();
- $('nav-actions').setAttribute('aria-expanded',String(next==='actions'));
  $('nav-map').setAttribute('aria-current',next==='map'||next==='location'?'page':'false');
- if(next==='location'||next==='search'||next==='actions')$('work-panel').scrollTop=0;
+ if(next==='location'||next==='search')$('work-panel').scrollTop=0;
 }
 $('nav-map').onclick=()=>showPane('map');
 $('nav-search').onclick=()=>showPane(pane==='search'?'map':'search');
-$('nav-actions').onclick=()=>showPane(pane==='actions'?'map':'actions');
 $('sheet-close').onclick=()=>{$('nav-map').focus();showPane('map');};
 $('nav-history').onclick=()=>{showPane('map');$('history').click();};
 document.addEventListener('keydown',e=>{if(appScreen.matches&&e.key==='Escape'&&!modal.open&&pane!=='map')showPane('map');});
@@ -62,8 +60,8 @@ function drawSearch(){
  if(f.hidden)return;
  const binsN=new Set(hits.flatMap(r=>r.locations)).size;
  if(!positive(state).length){
-  f.innerHTML='<div class="inventory-empty"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg><h3>Kho đang trống</h3><p>Nhập vật tư đầu tiên và chọn đúng vị trí đặt hàng.</p><button type="button" class="primary" id="first-receipt">Nhập vật tư đầu tiên</button></div>';
-  $('first-receipt').disabled=Boolean(blocked);$('first-receipt').onclick=()=>$('receive').click();return;
+  f.innerHTML='<div class="inventory-empty"><svg class="icon" aria-hidden="true"><use href="#ic-box"/></svg><h3>Kho đang trống</h3><p>Bấm Nhập vật tư mới và chọn vị trí đặt hàng.</p></div>';
+  return;
  }
  const openHit=hits.find(r=>itemKey(r)===quickSpec);
  if(!openHit){quickSpec=null;quickBin=null;}
@@ -82,7 +80,7 @@ function drawSearch(){
     '<button class="base" type="button" data-quick-action="out" '+(!quickBin||blocked?'disabled':'')+'>Soạn xuất</button></div>'+
     (quickBin?'<button class="quick-view" type="button" id="quick-view-position">Xem danh sách tại '+esc(locationLabel(quickBin))+'</button>':''):'')+
    '</div></article>';
- }).join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p><button class="primary" type="button" id="new-spec-from-search">Nhập vật tư mới</button></div>')+
+ }).join('')+'</div>':'<div class="inventory-empty"><h3>Không tìm thấy vật tư</h3><p>Kiểm tra lại mã hoặc bớt điều kiện lọc.</p></div>')+
  (hits.length>searchLimit?'<button id="more-stock" type="button">Xem thêm ('+n(hits.length-searchLimit)+')</button>':'');
  const focusResult=(attr,key,bin=null)=>{
   const k=[...f.querySelectorAll('['+attr+']')].find(x=>x.getAttribute(attr)===key&&(!bin||x.dataset.spec===bin));
@@ -96,7 +94,6 @@ function drawSearch(){
  });
  f.querySelectorAll('[data-quick-action]').forEach(btn=>btn.onclick=()=>openQuick(btn.dataset.quickAction));
  $('quick-view-position')?.addEventListener('click',()=>select(quickBin,true,quickSpec));
- $('new-spec-from-search')?.addEventListener('click',()=>$('receive').click());
  $('more-stock')?.addEventListener('click',()=>{searchLimit+=24;drawSearch();});
 }
 function draw(){
@@ -128,7 +125,7 @@ function draw(){
   detail.querySelector('[data-row="'+id+'"]').scrollIntoView({block:'nearest'});
  });
  detail.querySelectorAll('[data-bin]').forEach(btn=>btn.onclick=()=>{select(btn.dataset.bin);detail.querySelector('#bay-stock [aria-pressed=true]').focus()});
- $('receive').disabled=Boolean(blocked);$('pick').disabled=Boolean(blocked)||!items.length;document.body.dataset.rev=state.rev;
+ $('receive').disabled=$('new-stock').disabled=Boolean(blocked);$('pick').disabled=Boolean(blocked)||!items.length;document.body.dataset.rev=state.rev;
  scene?.repaint(state,selected,appScreen.matches?null:found,route);drawRoute();
 }
 $('clear-filters').onclick=()=>{for(const [k] of fields)$('f-'+k).value='';searchLimit=24;draw();$('f-code').focus();};
@@ -160,10 +157,9 @@ function wirePosition(form,initial,change=()=>{}){
  pos.addEventListener('change',commit);commit();
 }
 $('choose-location').onclick=()=>{
- const old=pane;
  open('Chọn vị trí','KHO VẬT TƯ','<form id="go-position">'+positionField(selected)+'<button class="primary" type="submit">Mở vị trí</button></form>');
  const f=$('go-position');wirePosition(f,selected);f.onsubmit=e=>{
-  e.preventDefault();select(f.elements.bin.value,old!=='actions');modal.close();
+  e.preventDefault();select(f.elements.bin.value,true);modal.close();
  };
 };
 
@@ -210,23 +206,32 @@ function prepareIssue(a,returnToSearch=false){
  if(!appScreen.matches)$('routebar').scrollIntoView({block:'nearest'});
 }
 
-$('receive').onclick=()=>{
+function openReceipt(newSpec=false){
  clearPlan();
  const known=variants(state);
- const preset=forBin(state,selected).length===1?forBin(state,selected)[0]:null;
+ const preset=!newSpec&&forBin(state,selected).length===1?forBin(state,selected)[0]:null;
  const fillFields=fields.map(([k,label],i)=>'<label class="field">'+label+'<input name="'+k+'" maxlength="'+[32,70,48][i]+'" value="'+esc(preset?.[k]??'')+'" placeholder="'+['VD: HOP-01','VD: 40 × 40 × 1.8 mm · dài 2 m','VD: Thép mạ kẽm'][i]+'" required autocomplete="off"></label>').join('');
- open('Nhập vật tư','PHIẾU NHẬP',
+ open(newSpec?'Nhập vật tư mới':'Nhập vật tư','PHIẾU NHẬP',
  '<form id="receive-form">'+positionField(selected,false,'Vị trí nhập')+
- (known.length?'<label class="field">Dùng quy cách đã có<select id="preset"><option value="">Chọn hoặc nhập quy cách mới</option>'+known.map((i,k)=>'<option value="'+k+'">'+esc(itemText(i))+'</option>').join('')+'</select></label>':'')+
+ (!newSpec&&known.length?'<label class="field">Dùng quy cách đã có<select id="preset"><option value="">Chọn hoặc nhập quy cách mới</option>'+known.map((i,k)=>'<option value="'+k+'">'+esc(itemText(i))+'</option>').join('')+'</select></label>':'')+
  fillFields+qtyInput()+'<p class="error" hidden></p><button type="submit" class="primary">Xác nhận nhập</button></form>');
  const f=$('receive-form');wirePosition(f,selected);
  if($('preset'))$('preset').onchange=e=>{const i=e.target.value===''?null:known[Number(e.target.value)];if(i)for(const [k] of fields)f.elements[k].value=i[k]};
  f.onsubmit=e=>{e.preventDefault();
   const a={...Object.fromEntries(new FormData(f)),kind:'in'};a.qty=Number(a.qty);
-  try{const j=commit(a);if(!j)return;select(a.bin,appScreen.matches);modal.close();inform('Đã nhập '+n(a.qty)+' đơn vị vào '+locationLabel(a.bin)+' · '+j.id);}
+  try{const j=commit(a);if(!j)return;
+   if(newSpec){
+    for(const [k] of fields)$('f-'+k).value=k==='code'?j.code:'';
+    $('more-filters').open=false;searchLimit=24;quickSpec=itemKey(j);quickBin=a.bin;
+    select(a.bin,false,quickSpec);
+    if(appScreen.matches)showPane('search');
+   }else select(a.bin,appScreen.matches);
+   modal.close();inform('Đã nhập '+n(a.qty)+' đơn vị vào '+locationLabel(a.bin)+' · '+j.id);}
   catch(e){err(f,e.message)}
  };
-};
+}
+$('receive').onclick=()=>openReceipt();
+$('new-stock').onclick=()=>openReceipt(true);
 $('pick').onclick=()=>{
  clearPlan();
  const where=selected,v=variants(state),stock=forBin(state,where);

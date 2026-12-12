@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="app-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <title>Kho Sống · Điều hành kho vật tư</title>
-<link rel="stylesheet" href="ui.css?v=20">
+<link rel="stylesheet" href="ui.css?v=21">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body data-pane="map">
@@ -63,7 +63,7 @@
   <aside class="panel" id="work-panel" aria-label="Vị trí và vật tư">
    <div class="sheet-head"><span class="sheet-grip" aria-hidden="true"></span><button id="sheet-close" type="button" aria-label="Về sơ đồ kho"><svg class="icon" aria-hidden="true"><use href="#ic-back"/></svg></button><h2 id="sheet-title">Vị trí trong kho</h2><span id="search-mode" class="search-mode">Lưu trên máy</span><button id="choose-location" class="loc-change" type="button" hidden>Đổi vị trí</button></div>
    <div class="paneltop">
-    <div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><h2>Tìm vật tư</h2><button id="clear-filters" type="button" hidden>Xóa lọc</button></div>
+    <div class="panel-title"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><h2>Tìm vật tư</h2><button id="clear-filters" type="button" hidden>Xóa lọc</button><button id="new-stock" class="primary" type="button">+ Nhập vật tư mới</button></div>
     <div id="filters">
      <label class="main-filter"><span class="visually-hidden">Mã vật tư</span><input id="f-code" placeholder="Tìm theo mã vật tư" autocomplete="off" type="search" enterkeyhint="search"></label>
      <details id="more-filters"><summary>Lọc kích thước và vật liệu <span id="active-filters" hidden></span></summary><div class="filter-fields">
@@ -78,7 +78,7 @@
     <div class="ops"><button id="receive" class="primary" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-in"/></svg>Nhập hàng</button><button id="pick" class="base" type="button"><svg class="icon" aria-hidden="true"><use href="#ic-out"/></svg>Soạn xuất</button></div>
    </div>
    <div id="detail"></div>
-   <div class="mobile-actions-note">Chọn vị trí trên bản đồ hoặc đổi vị trí trong phiếu. Tồn kho chỉ thay đổi khi xác nhận.</div>
+
   </aside>
  </div>
  <footer class="foot"><span>Lưu trên trình duyệt này. Chưa đồng bộ giữa các máy.</span><span>Kho Sống · Quản lý vật tư</span></footer>
@@ -86,10 +86,10 @@
 <nav class="mobile-nav" aria-label="Điều hướng kho">
  <button type="button" id="nav-map" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#ic-top"/></svg><span>Sơ đồ</span></button>
  <button type="button" id="nav-search" aria-controls="work-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#ic-search"/></svg><span>Vật tư</span></button>
- <button type="button" id="nav-actions" aria-controls="work-panel" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#ic-swap"/></svg><span>Nhập/Xuất</span></button>
+
  <button type="button" id="nav-history" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="#ic-history"/></svg><span>Nhật ký</span></button>
 </nav>
 <dialog id="modal" aria-labelledby="dialog-title"><div class="dialog-head"><div><p class="micro" id="dialog-kicker">KHO CHÍNH</p><h2 id="dialog-title"></h2></div><button id="close" type="button" aria-label="Đóng">×</button></div><div id="dialog-body"></div></dialog>
 <div id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="./app.mjs?v=20"></script>
+<script type="module" src="./app.mjs?v=21"></script>
 </body></html>
