@@ -416,4 +416,34 @@ body[data-route-active] #routebar .r-heading{color:#263f3a}
 #bay-window .bay-row{padding-inline:5px}
 #bay-window .bay-items{gap:5px}
 #bay-window .bay-item,#bay-window .bay-item:last-child{padding-inline:5px}
-#bay-window .bay-item span:first-of-type{font-size:.79rem;letter-spacing:-.025em}
+
+/* One type scale for a material, whether it is found by search or at a rack. */
+:root{
+ --stock-code-size:1.125rem;
+ --stock-detail-size:1rem;
+ --stock-name-color:#20332a;
+ --stock-detail-color:#35463e;
+}
+#match .result-name strong,
+#bay-window .bay-item strong,
+body[data-pane=location] .bay-item strong{
+ font-size:var(--stock-code-size);
+ color:var(--stock-name-color);
+ font-weight:800;
+ line-height:1.24;
+}
+#match .result-size,#match .result-material,
+#bay-window .bay-item span,
+body[data-pane=location] .bay-item span{
+ font-size:var(--stock-detail-size);
+ letter-spacing:normal;
+ line-height:1.3;
+ color:var(--stock-detail-color);
+ font-weight:550;
+}
+#match .quick-bin,#bay-window .bay-bin-label,
+body[data-pane=location] .bay-row button{
+ font-size:var(--stock-detail-size);
+ line-height:1.25;
+}
+#bay-window .bay-item{gap:4px;padding-block:9px;}
