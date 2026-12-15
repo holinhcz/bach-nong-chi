@@ -370,19 +370,16 @@ def template(q):
    w=np.array([0,-1,-.53,.53,1])
    faces=[[0,2,1],[0,3,2],[0,4,3]]
   return x,w,np.sign(w),np.array(faces)
- # Petiole, curved shoulders, raised midrib and rounded tip.
- x=np.repeat([0,.139,.226,.451,.704,.868,.962],2)
- w=np.repeat([.023,.028,.333,.793,1,.88,.49],2)*np.tile([-1.,1],7)
- w[0]=0
- faces=[]
- for i in range(0,12,2):
-  if i in (6,8):
-   mid=15+(i-6)//2
-   ring=[i,i+2,i+3,i+1]
-   faces.extend([[ring[k-1],ring[k],mid] for k in range(4)])
-  else:faces.extend([[i,i+2,i+1],[i+1,i+2,i+3]])
- faces.append([12,14,13])
- return np.r_[x,1,.587,.803],np.r_[w,0,0,0],np.r_[np.sign(w),0,0,0],np.array(faces)
+ # A narrow petiole followed by a continuous midrib through the blade.
+ # The last pair of shoulders leads to a rounded, downturned tip.
+ x=np.repeat([0,.105,.21,.465,.708,.877,.966,1],[2,2,3,3,3,3,2,1])
+ side=np.array([0.,1.,-1.,1.]+[-1.,0.,1.]*4+[-1.,1.,0.])
+ w=np.repeat([.041,.027,.296,.813,1.,.857,.486,0.],[2,2,3,3,3,3,2,1])*side
+ faces=[[0,2,1],[1,2,3],[2,4,5],[2,5,3],[3,5,6]]
+ for lo in [4,7,10]:
+  for a in [lo,lo+1]:faces.extend([[a,a+3,a+1],[a+1,a+3,a+4]])
+ faces.extend([[13,16,14],[14,16,17],[14,17,15],[16,18,17]])
+ return x,w,side,np.array(faces)
 cache=[template(i) for i in range(3)]
 def leaf(p,a,L,c,tilt,roll,bend,slant,q=None,name='Leaves'):
  u,w,side,faces=cache[lod if q is None else q]
@@ -391,11 +388,22 @@ def leaf(p,a,L,c,tilt,roll,bend,slant,q=None,name='Leaves'):
  v=Z*cos(tilt)-d*sin(tilt)
  normal=v*cos(roll)-b*sin(roll)
  across=b*cos(roll)+v*sin(roll)
- # Curve each side separately. Anchor the first vertex to the shoot.
- u=u+.043*sin(19*a)*u*(1-u)*4
- w=w*(1+.113*side*sin(a*31)+.058*np.sin(u*11+a*8))
- wide=.279*(1+.139*sin(21*a))*(1 if lod<2 else 1.19)
- depth=(.067*np.sin(u*pi)-bend*u**2)-.072*abs(w)+.048*w*u+.028*w*np.sin(u*9+14*a)
+ if name=='Litter':
+  # Keep the ground layer independent of live leaf geometry.
+  ridge=.183/pi
+  u=u+.043*sin(19*a)*u*(1-u)*4
+  w=w*(1+.113*side*sin(a*31)+.058*np.sin(u*11+a*8))
+  wide=.279*(1+.139*sin(21*a))*(1 if lod<2 else 1.19)
+  depth=(.067*np.sin(u*pi)-bend*u**2)-.072*abs(w)+.048*w*u+.028*w*np.sin(u*9+14*a)
+  acrossNormal=.256*side-.134*u
+ else:
+  u=u+.018*sin(19*a)*u*(1-u)*4
+  w=w*(1+.054*side*sin(a*31)+.024*np.sin(u*11+a*8))
+  wide=.303*(1+.086*sin(21*a))*(1 if lod<2 else 1.19)
+  # Shallow arch. Outer leaves hang below the petiole.
+  ridge=.052
+  depth=ridge*np.sin(u*pi)-bend*u**2-.032*w*w+.014*w*u
+  acrossNormal=.177*w-.04*u
  points=p+L*(np.outer(u,along)+np.outer(wide*w+slant*u*u,across)+np.outer(depth,normal))
  if name=='Litter':points[:,2]+=.0002-points[:,2].min()
  shade=(.7+.32*np.sin(u*1.998)+.056*side+.067*(side==0))[:,None]
@@ -404,7 +412,7 @@ def leaf(p,a,L,c,tilt,roll,bend,slant,q=None,name='Leaves'):
   colors=mix(colors,rgb(0xCBCE75),(.076*(side==0))[:,None])
   colors[:4]=mix(colors[:4],rgb(0x9C773C if aged else 0x808137),.6)
  base=normal+.278*Z
- normals=norm(base+np.outer(2*bend*u-.183*np.cos(pi*u),along)+np.outer(.256*side-.134*u,across))
+ normals=norm(base+np.outer(2*bend*u-ridge*pi*np.cos(pi*u),along)+np.outer(acrossNormal,across))
  uv=np.stack([.25+.237*side,.015+.97*u],1)
  emit(name,points,faces,colors,normals,uv)
 def colors(p,key,depth):
@@ -459,7 +467,7 @@ def foliage():
   anchors=[p]
   if not lod:
    for k in range(2):
-    end=anchors[-1]+length*(vec(a+.56*k)*.071+Z*(.087+.022*sin(key+k)))
+    end=anchors[-1]+length*(vec(a+.42*k)*.083+Z*(.048+.018*sin(key+k)))
     rod('Twigs',[anchors[-1],end],[length*(.026-.005*k),length*(.021-.005*k)],bark*1.013,3)
     anchors.append(end)
 
@@ -468,17 +476,18 @@ def foliage():
   n=[count,max(4,round(.549*count)),4 if not var else 3][lod]
   for i in range(n):
    u=i/(n-1)
-   direction=a+i*2.39996+R(-.465,.465)
-   pitch=-.237+1.076*u**1.41+R(-.268,.247)+.106*sin(key)
-   if lod==2:pitch=R(-.27,.36)
+   direction=a+i*2.39996+R(-.29,.29)
+   pitch=-.205+.738*u**1.28+R(-.135,.121)+.061*sin(key)
+   pitch-=.134*dep**2*(1-u)
+   if lod==2:pitch=R(-.163,.301)
    hue=mix(color,rgb(0xAF6B33 if aged else 0x9ABD47),.49*u**4)*R(.858,1.129)
    if aged and R(0,1)<.13:hue=rgb(pick([0xAC5128,0xB18F37,0x98452D,0x827227]))
    if not aged and R(0,1)<.022:hue=rgb(0xACA039)
-   length_i=length*(1.046-.204*u**3)*R(.863,1.158)*quality(1.,1.095,1.215)
-   leaf(anchors[i*len(anchors)//n],direction,length_i,hue,pitch,R(-.635,.635),R(.051,.28),R(-.115,.115))
+   length_i=length*(1.046-.204*u**3)*R(.863,1.158)*quality(1.061,1.156,1.256)
+   leaf(anchors[i*len(anchors)//n],direction,length_i,hue,pitch,R(-.386,.386),R(.104,.207)+.049*dep*(1-u),R(-.064,.064))
   if not lod and (j%5==0 or not var and j>len(buds)-9) and not aged:
    for k in range(2):
-    leaf(anchors[-1],a+k*2.6,length*(.44+.111*k),rgb([0xB2C64B,0xA1B341][k]),1.31-.25*k,.23,.182,.022)
+    leaf(anchors[-1],a+k*2.6,length*(.44+.111*k),rgb([0xB2C64B,0xA1B341][k]),.738-.157*k,.141,.137,.022)
   if var and lod<2 and j%[1,14,23][var]==3:fruits(p,a,key)
 foliage()
 if lod<2:
@@ -514,8 +523,8 @@ if lod<2:
    seed(87+var*22+k)
    p=vec(-.837-1.444*k)*r*R(3.56,5.06)+Z*.055
    nut(p,vec(R(0,tau)),R(.119,.145),rgb(pick([0xA9822F,0x926033,0xDB9D32])))
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Bang Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
-g['extras']={'clusters':len(buds),'shootNodes':3 if not lod else 1,'leafTriangles':quality(17,8,3)}
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Bang Viet V2.1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g['extras']={'clusters':len(buds),'shootNodes':3 if not lod else 1,'leafTriangles':quality(21,8,3)}
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)

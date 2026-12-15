@@ -26,7 +26,7 @@ for f in models:
   if mesh["name"]=="Leaves":assert len(idx)//3%g['extras']['leafTriangles']==0
  # Every blade must have its base at the end of a limb, even at long range.
  from scipy.spatial import cKDTree
- step={'17':17,'8':9,'3':5}[str(g['extras']['leafTriangles'])]
+ step={'21':19,'8':9,'3':5}[str(g['extras']['leafTriangles'])]
  verts=coords['Leaves']
  assert len(verts)%step==0
  starts=verts[0::step]
@@ -36,3 +36,9 @@ for f in models:
  dist=cKDTree(wood).query(tips)[0]
  assert dist.max()<.00001,(f,dist.max(),sum(dist>.00001))
  print(f.name,nt,'triangles',len(starts),'leaves',len(tips),'shoot nodes')
+ if step==19:
+  # Signed angle from the petiole to the leaf tip in the rest pose, y up.
+  delta=verts[18::step]-starts
+  angle=np.degrees(np.arctan2(delta[:,1],np.linalg.norm(delta[:,[0,2]],axis=1)))
+  assert -10<np.median(angle)<0 and np.mean(angle>20)<.16
+  print('  median %.1f degrees, %.2f%% above 20 degrees'%(np.median(angle),100*np.mean(angle>20)))

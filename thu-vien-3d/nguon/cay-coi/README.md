@@ -13,7 +13,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Gạo V2 · 5 mẫu | [ZIP Gạo](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Gao-Viet-V2.zip) | [bombax.py](gao-viet/bombax.py) | [Bến gạo](gao-viet/Ben-gao-V2.jpg) |
 | Thông V2 · 5 mẫu | [ZIP Thông](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Thong-Viet-V2.zip) | [pine.py](thong-viet/pine.py) | [Đồi thông](thong-viet/Doi-thong-V2.jpg) |
 | Chuối V2 · 5 mẫu | [ZIP Chuối](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V2.zip) | [banana.py](chuoi-viet/banana.py) | [Vườn chuối](chuoi-viet/Vuon-chuoi-V2.jpg) |
-| Bàng V2 · 3 mẫu | [ZIP Bàng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bang-Viet-V2.zip) | [bang.py](bang-viet/bang.py) | [Hàng bàng](bang-viet/Hang-bang-V2.jpg) |
+| Bàng V2.1 · 3 mẫu | [ZIP Bàng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bang-Viet-V2.1.zip) | [bang.py](bang-viet/bang.py) | [Hàng bàng](bang-viet/Hang-bang-V2.1.jpg) |
 
 ## Sửa trên máy khác
 
@@ -54,4 +54,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Gạo V2](gao-viet/Viec-can-lam-Gao-V2.md) có [cảnh bến nước và miếu](gao-viet/Ben-gao-V2.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=gao-thang-ba).
 - [Thông V2](thong-viet/Viec-can-lam-Thong-V2.md) có [cảnh sườn đồi](thong-viet/Doi-thong-V2.glb) tạo bởi `hill.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=thong-don-gio).
 - [Chuối V2](chuoi-viet/Viec-can-lam-Chuoi-V2.md) có [cảnh vườn chuối](chuoi-viet/Vuon-chuoi-V2.glb). Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=chuoi-triu-buong).
-- [Bàng V2](bang-viet/Viec-can-lam-Bang-V2.md) có [cảnh hàng bàng](bang-viet/Hang-bang-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bang-truong-thanh).
+- [Bàng V2.1](bang-viet/Viec-can-lam-Bang-V2.1.md) có [cảnh hàng bàng](bang-viet/Hang-bang-V2.1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bang-truong-thanh).
