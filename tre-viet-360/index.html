@@ -36,20 +36,30 @@ label:has([hidden]){display:none}
 #settings{z-index:4}
 #status{z-index:5}
 @media(max-width:480px),(max-height:350px){#quality{top:7px;left:7px}#quality button{font-size:12px;padding:0 8px;min-height:32px}}
+#variants{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(576px,calc(100% - 18px));padding:5px;gap:4px;white-space:normal;bottom:max(9px,env(safe-area-inset-bottom))}
+#variants button{min-width:0;font-size:13px;padding:2px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.15}
+#variants img{width:100%;height:60px;object-fit:cover;object-position:center;border-radius:8px}
+#variants button[aria-busy=true]{opacity:.52}
+#variants span{display:grid;place-items:center;flex:1}
+#status{bottom:26%;white-space:normal;text-align:center}
+#preview{z-index:1;pointer-events:none}
+nav,aside,#quality{z-index:2}
+@media(max-width:530px){#variants button{font-size:clamp(11px,3vw,13px)}#variants span{height:2.3em;flex:none}#variants img{height:clamp(38px,11vw,50px)}}
+@media(max-height:465px){#variants img{display:none}#variants button{padding:2px;font-size:12px}#variants{bottom:3px}aside{max-height:calc(100% - 60px);overflow-y:auto}}
+@media(max-height:272px){aside{flex-direction:row;top:5px;right:5px}aside button{min-width:32px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay bụi tre, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
-<div id="status" role="status">Đang tải mô hình…</div>
+<div id="status" role="status">Đang tải bụi tre…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
-<nav aria-label="Góc nhìn">
-<button data-view>Toàn bụi</button><button data-view>Cận gốc</button><button data-view>Từ trên</button><button id="auto" aria-pressed="false">Tự xoay</button>
-</nav>
+<nav id="variants" aria-label="Chọn mẫu tre"></nav>
 <aside>
+<button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
 <button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
 </aside>
@@ -64,6 +74,6 @@ label:has([hidden]){display:none}
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=tre-1"></script>
-<script src="./viewer.js?v=tre-1"></script>
+<script src="./studio.js?v=tre-2"></script>
+<script src="./viewer.js?v=tre-2"></script>
 </html>

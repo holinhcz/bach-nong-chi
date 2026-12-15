@@ -5,13 +5,14 @@ function studio(canvas,bin){
  const h=new DataView(bin),size=h.getUint32(12,true);
  if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==bin.byteLength)throw Error('Tệp GLB chưa tải đủ.');
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
+ const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   function bind(k,id,n){
    const a=g.accessors[k],v=g.bufferViews[a.bufferView];
    const t=id<0?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER;
-   gl.bindBuffer(t,gl.createBuffer());
+   const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(t,b);
    gl.bufferData(t,new Uint8Array(bin,28+size+v.byteOffset,v.byteLength),gl.STATIC_DRAW);
    if(id<0)return a;
    gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,a.componentType,!!a.normalized,0,0)
@@ -27,7 +28,7 @@ function studio(canvas,bin){
    const sh=gl.createShader(k);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);
    gl.compileShader(sh);
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-   gl.attachShader(pr,sh)
+   gl.attachShader(pr,sh);gl.deleteShader(sh)
   }
   gl.linkProgram(pr);
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
@@ -186,7 +187,7 @@ function studio(canvas,bin){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- return function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -221,4 +222,12 @@ function studio(canvas,bin){
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
   paint(mesh);
  }
+ draw.dispose=()=>{
+  for(const {vao} of objects)gl.deleteVertexArray(vao);
+  for(const b of buffers)gl.deleteBuffer(b);
+  for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
+  gl.deleteFramebuffer(fb);
+  gl.deleteTexture(tex);
+ };
+ return draw;
 }
