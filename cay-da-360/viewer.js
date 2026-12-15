@@ -9,7 +9,8 @@ const variants=[
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
-const newest=8,firstView=new URLSearchParams(location.search).get('goc')==='la'?3:0;
+const newest=9,firstView=new URLSearchParams(location.search).get('goc')==='la'?3:0;
+const leafFocus=[[1.725, 9.284, 5.533, 0.0, 0.95], [-4.155, 7.418, 5.527, 0.0, 0.95], [-3.979, 12.556, 2.388, 0.0, 0.68]];
 let rev=newest,currentLevel=0,photoMode=false;
 document.title=title+' · V'+rev;
 const preview=$('#preview');
@@ -50,8 +51,8 @@ function paint(now){
  const density=Math.min(devicePixelRatio||1,2,Math.sqrt(3500000/(width*height)));
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- const v=variants[id],root=view===1;
- let tw=view===3?6.8:root?11.3:v[4],th=view===3?4.8:root?(id===1?7.5:6.94):v[5];
+ const v=variants[id],root=view===1,close=view===3&&rev>=9;
+ let tw=close?1.92:view===3?6.8:root?11.3:v[4],th=close?2.1:view===3?4.8:root?(id===1?7.5:6.94):v[5];
  if(!root&&view!==3){
   const top=Math.abs(Math.sin(el));
   th=Math.max(th,top*[21.1,21.6,18.5][id]+Math.cos(el)*[5,4,6.2][id]);
@@ -59,11 +60,11 @@ function paint(now){
  const controls=$('#view-controls');
  const margin=Math.max(60,height-controls.getBoundingClientRect().top+6);
  const scale=Math.min(width*.90/tw,Math.max(1,height-margin-10)*.90/th);
- const unit=scale*zoom,dist=view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
+ const unit=scale*zoom,dist=close?0:view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air','Ivy'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
+ active({az,el,focus:close?leafFocus[id].slice(0,3):null,close,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
   dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:margin*.40/height,hidden,pale:$('#bright').checked});
  if(spin)request();
@@ -72,6 +73,7 @@ function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function preset(j){
  view=j;zoom=1;dx=dy=0;az=[0,-.145,-.54,-.09][j];el=[.17,.145,.86,.39][j];
+ if(j===3&&rev>=9){az=leafFocus[id][3];el=leafFocus[id][4]}
  setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));if(photoMode){if(j!==0&&currentLevel!==0){currentLevel=0;reflect()};showPhoto();return}if(j===3&&currentLevel){loadTree(0,rev);return}request();
 }
 const qualities=all('[data-lod]'),drawers=new Map();
@@ -84,7 +86,7 @@ function reflect(){
 }
 function showPhoto(){
  const angle=currentLevel?'lod'+currentLevel:({1:'re',3:'la'}[view]??'cay');
- const photoRev=rev!==8?rev:(angle==='la'?8:7);
+ const photoRev=rev<8?rev:(angle==='la'?rev:7);
  preview.src='./stills/'+slug+'-v'+photoRev+'-'+angle+'.jpg';
  preview.alt=title+' · V'+photoRev+' · '+({re:'Cận gốc',la:'Cận lá',cay:'Toàn cây',lod1:'Tầm trung',lod2:'Tầm xa'}[angle]);
  preview.hidden=false;
@@ -97,20 +99,20 @@ function enterPhotoMode(){
  $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
  reflect();preset(firstView);announce();
 }
-$('#compare').onclick=()=>loadTree(currentLevel,rev===8?7:rev===7?6:8);
+$('#compare').onclick=()=>loadTree(currentLevel,rev===9?8:rev===8?7:rev===7?6:9);
 async function loadTree(level=0,version=rev){
  if(photoMode){rev=version;currentLevel=level;if(level)preset(0);reflect();showPhoto();return}
 
- const change=++seq,initial=!active;
+ const change=++seq,initial=!active,reframe=rev!==version&&view===3;
  clearTimeout(errTimer);
  if(!initial)statusBox.hidden=true;
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===level));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  const cache=(version===8&&level?7:version)+":"+level;
+  const cache=version+":"+level;
   if(!drawers.has(cache)){
    const versionDir=version===6?'./v6/':version===7&&!level?"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/fa2a4c41c5799e153b4c03c3727dae79137c4808/thu-vien-3d/tep/":'../thu-vien-3d/tep/';
-   const url=versionDir+slug+(level?'-lod'+level:'')+'.glb?v=da-'+(version===8&&level?7:version);
+   const url=versionDir+slug+(level?'-lod'+level:'')+'.glb?v=da-'+(version>=8?(level?7:8):version);
    const res=await fetch(url);
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
@@ -129,7 +131,7 @@ async function loadTree(level=0,version=rev){
   paint(performance.now());
   preview.hidden=statusBox.hidden=true;
   announce();
-  if(initial)preset(firstView);
+  if(initial)preset(firstView);else if(reframe)preset(3);
  }catch(e){
   if(change!==seq)return;
   if(e.message==='WebGL2'){enterPhotoMode();return}

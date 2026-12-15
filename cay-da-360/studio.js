@@ -20,6 +20,7 @@ function studio(canvas,bin,wood,leaf,version){
   gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
   return tex;
  }
+ const fineLeafMap=leaf?.width===1024;
  const bark=texture(wood,gl.TEXTURE1),foliage=texture(leaf,gl.TEXTURE2);
  gl.activeTexture(gl.TEXTURE0);
  const buffers=[];
@@ -81,7 +82,7 @@ function studio(canvas,bin,wood,leaf,version){
  uniform vec3 eye;
  uniform int kind;
  uniform sampler2D woodMap,leavesMap;
- uniform bool revisionFive;
+ uniform bool revisionFive, readableLeaves, closeLeaves, fineLeafMap;
  uniform float invSize;
  out vec4 pixel;
  float hash(vec2 p){
@@ -131,6 +132,52 @@ function studio(canvas,bin,wood,leaf,version){
    c=mix(c,c*vec3(1.24,1.03,.81),smoothstep(.41,.96,cluster)*high);
    lightness=.41+.12*high;
    d=.16+.79*d;
+  }
+  if(kind==2&&readableLeaves){
+   // Read the leaf atlas in its own UV space; do not let world-space noise obscure the veins.
+   float detail=texture(leavesMap,barkUV).r;
+   vec2 stepUV=vec2(.00145,0.);
+   float gu=texture(leavesMap,barkUV-stepUV).r-texture(leavesMap,barkUV+stepUV).r;
+   float gv=texture(leavesMap,barkUV-stepUV.yx).r-texture(leavesMap,barkUV+stepUV.yx).r;
+   float texRelief=clamp((.43*gu+.52*gv),-.16,.18);
+   float veins=detail-textureLod(leavesMap,barkUV,4.8).r;
+   float edgeClear=clamp(veins*(closeLeaves?2.75:1.30),-.25,.40);
+   float texContrast=fineLeafMap?1.+edgeClear:1.;
+   if(fineLeafMap){
+    // The chart's four tiles share one real midrib coordinate. Keep veins legible
+    // on a phone as they minify, instead of losing the narrow atlas marks to mipmaps.
+    float tile=floor(barkUV.x*4.);
+    vec2 leafUV=vec2((fract(barkUV.x*4.)*128.-63.5)/59.5,(barkUV.y*512.-4.)/247.);
+    float t=clamp(leafUV.y,0.,1.);
+    float u=leafUV.x+.013*sin(t*8.+tile)+.006*sin(t*20.+tile);
+    float x=abs(u);
+    float shaftW=mix(.014,.047,pow(1.-t,1.4));
+    float aa=clamp(fwidth(x)*.69,.004,.060);
+    float fade=smoothstep(.02,.13,t)*(1.-smoothstep(.86,1.,t));
+    float shaft=(1.-smoothstep(shaftW,shaftW+aa,x))*fade;
+    float flank=exp(-pow((x-shaftW-aa)/(.019+aa*.34),2.))*fade;
+    float r=(t-.055-.243*x-.045*x*x-(u>0.? .009:0.))/(.082*(1.-.095*x));
+    float row=clamp(floor(r+.5),1.,10.);
+    float y=.055+row*.082+(u>0.? .009:0.)+.005*sin(tile+row);
+    float line=t-(y+(.148+.095*(1.-y))*x+.045*x*x);
+    float e=clamp(fwidth(line),.002,.028);
+    float fork=exp(-pow(line/(.0066+e*.34),2.));
+    float forkShadow=exp(-pow((line+.0105)/(.004+e*.42),2.));
+    float sideMask=(1.-.52*x)*smoothstep(.014,.08,x)*(1.-smoothstep(.66,.97,x));
+    float fineVisibility=1.-smoothstep(.016,.043,fwidth(t));
+    texContrast*=1.+fineVisibility*(.43*shaft-.18*flank+sideMask*(.26*fork-.18*forkShadow));
+    // Slightly raised midrib and a soft fold across the blade.
+    float broad=noise(vec2(u*4.2,t*8.3)+tile*7.);
+    float fibre=noise(vec2(u*17.,t*56.-x*29.)+tile*3.5);
+    texContrast*=(.91+.15*smoothstep(-.65,.64,u))*(.86+.25*broad+.10*fibre);
+   }
+   float high=smoothstep(2.,12.3,P.y);
+   c=base*mix(vec3(.97,1.03,.89),vec3(1.06,1.01,.88),high);
+   c*=pow(mix(.18,detail,.82),2.18)*(1.+texRelief)*texContrast;
+   // Soft front fill in shade, without changing the lighting of bark, roots or ground.
+   lightness=closeLeaves?.89:.70;
+   s=mix(closeLeaves?.46:.44,1.,s);
+   d=.16+.60*max(0.,dot(n,light));
   }
   if(kind==5)lightness=.97;
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
@@ -207,7 +254,7 @@ function studio(canvas,bin,wood,leaf,version){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false,focus=null,close=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -237,7 +284,7 @@ function studio(canvas,bin,wood,leaf,version){
   gl.uniform3f(mesh.u('right'),C(az),0,-S(az));
   gl.uniform3f(mesh.u('up'),-S(el)*S(az),C(el),-S(el)*C(az));
   gl.uniform3f(mesh.u('eye'),S(az)*C(el),S(el),C(az)*C(el));
-  gl.uniform3f(mesh.u('target'),0,y,0);
+  gl.uniform3f(mesh.u('target'),...(focus??[0,y,0]));
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bark);
@@ -245,6 +292,9 @@ function studio(canvas,bin,wood,leaf,version){
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(mesh.u('woodMap'),1);gl.uniform1i(mesh.u('leavesMap'),2);
   gl.uniform1i(mesh.u('revisionFive'),version>=5?1:0);
+  gl.uniform1i(mesh.u('readableLeaves'),version>=9?1:0);
+  gl.uniform1i(mesh.u('closeLeaves'),close?1:0);
+  gl.uniform1i(mesh.u('fineLeafMap'),fineLeafMap?1:0);
   paint(mesh);
  }
  draw.dispose=()=>{
