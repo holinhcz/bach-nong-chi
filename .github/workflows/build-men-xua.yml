@@ -1,0 +1,24 @@
+name: Build Men Xua
+on:
+  push:
+    branches: [build/men-xua-1]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq blender inkscape python3-numpy python3-pil
+      - run: |
+          D="$PWD/thu-vien-3d/nguon/do-bep/men-xua"
+          O="$RUNNER_TEMP/men"
+          mkdir -p "$O/"{tep,textures,stills}
+          /usr/bin/python3 "$D/hoa-tiet.py" "$O/textures"
+          blender -b -t 3 -P "$D/dung-gom.py" -- "$O" > "$RUNNER_TEMP/blender.log" 2>&1 || { tail -100 "$RUNNER_TEMP/blender.log"; exit 1; }
+          /usr/bin/python3 "$D/kiem-tra.py" "$O" "$PWD"
+          git add thu-vien-3d/tep thu-vien-3d/anh
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Kho tài sản: sáu mẫu gốm men xưa 3D"
+          git push
