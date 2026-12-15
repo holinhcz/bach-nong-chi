@@ -1,0 +1,27 @@
+name: Build Dừa Việt V5 fruit
+on:
+  push:
+    branches: [build/dua-viet-v5-trai]
+    paths: ['tools/dua-v5/build.sh']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender python3-numpy python3-scipy python3-pil
+      - name: Rebuild and verify fruit-only edits
+        run: bash tools/dua-v5/build.sh
+      - name: Save verified models on build branch
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+users.noreply.github.com'
+          git add dua-viet-360 thu-vien-3d
+          git diff --cached --quiet && exit 1
+          git commit -m 'Build and verify Dừa Việt V5 fruit'
+          git push origin HEAD:refs/heads/build/dua-viet-v5-trai
