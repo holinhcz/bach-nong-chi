@@ -1,14 +1,16 @@
 // Areca palms · GLB with indexed geometry and linear vertex colours.
-async function readGrain(bin){
+async function readSurface(bin,name){
  const size=new DataView(bin).getUint32(12,true);
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
- if(!g.images)return null;
- const v=g.bufferViews[g.images[0].bufferView];
+ const mat=g.materials.find(x=>x.name===name);
+ const ti=mat?.pbrMetallicRoughness?.baseColorTexture?.index;
+ if(ti===undefined)return null;
+ const v=g.bufferViews[g.images[g.textures[ti].source].bufferView];
  const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
  try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
  catch{return null}
 }
-function studio(canvas,bin,bitmap){
+function studio(canvas,bin,bitmap,foliage){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
@@ -19,6 +21,13 @@ function studio(canvas,bin,bitmap){
  gl.bindTexture(gl.TEXTURE_2D,bark);
  if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([232,232,232,255]));
+ gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ const leafTex=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE2);
+ gl.bindTexture(gl.TEXTURE_2D,leafTex);
+ if(foliage)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,foliage);
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.activeTexture(gl.TEXTURE0);
@@ -80,6 +89,8 @@ function studio(canvas,bin,bitmap){
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
  uniform sampler2D surface;
+ uniform sampler2D leavesMap;
+ uniform bool detailed;
  in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
@@ -148,6 +159,7 @@ function studio(canvas,bin,bitmap){
    lightness=.5;
   }
   if(kind==2){
+   if(detailed)c*=pow(texture(leavesMap,uv).r,2.2);
    float high=smoothstep(1.,9.6,P.y);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
@@ -240,7 +252,7 @@ function studio(canvas,bin,bitmap){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false,detailed=true}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -272,7 +284,7 @@ function studio(canvas,bin,bitmap){
   gl.uniform3f(mesh.u('eye'),S(az)*C(el),S(el),C(az)*C(el));
   gl.uniform3f(mesh.u('target'),0,y,0);
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
-  gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);gl.uniform1i(mesh.u('surface'),1);
+  gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);gl.uniform1i(mesh.u('surface'),1);gl.uniform1i(mesh.u('leavesMap'),2);gl.uniform1i(mesh.u('detailed'),detailed?1:0);
   paint(mesh);
  }
  draw.dispose=()=>{
@@ -280,7 +292,7 @@ function studio(canvas,bin,bitmap){
   for(const b of buffers)gl.deleteBuffer(b);
   for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
   gl.deleteFramebuffer(fb);
-  gl.deleteTexture(tex);gl.deleteTexture(bark);
+  gl.deleteTexture(tex);gl.deleteTexture(bark);gl.deleteTexture(leafTex);
  };
  return draw;
 }

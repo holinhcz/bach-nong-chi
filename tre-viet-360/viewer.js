@@ -3,10 +3,10 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[["tre-lang","Tre làng","Lũy tre xanh, thân xòe quạt và măng non bên gốc.",6.08,13.65,12.75,-0.19],["tre-gai","Tre gai","Bụi thấp đan dày, gai móc mọc dọc các đốt dưới.",4.89,13.56,10.34,0.14],["tre-rung","Tre rừng","Thân cao xanh ngọc, dây leo và dương xỉ dưới tán.",7.7,13.34,16.1,0.14],["tre-ven-song","Tre ven sông","Ngọn cong vươn ra bờ nước, lá rủ trên ghềnh đá.",4.6,14.67,9.8,3.03],["tre-gia-kho","Tre già khô","Thân ngả màu mật, đốt gãy rỗng và lá khô.",4.62,10.1,9.86,-0.34]];
 const key=new URLSearchParams(location.search).get('mon');
-let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
+let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0, rev=4, photoMode=false, closeLeaves=false;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=tre-3';
+const asset=(slug,lod,version=4)=>(version===3?'./v3/':'../thu-vien-3d/tep/')+slug+(lod?'-lod'+lod:'')+'.glb';
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tre-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -26,6 +26,11 @@ function reflectSelection(){
  $('#base').parentElement.lastChild.textContent=id===3?'Rễ, cỏ và đá':'Rễ và cỏ';
  $('#shoots').parentElement.lastChild.textContent=id===4?'Bẹ tre':'Măng và bẹ';
  $('#shoots').disabled=level===2||level===1&&id===4;
+ $('#full-glb').href=asset(slug,0);
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend';
+ $('#compare').dataset.rev=rev;
+ $('#compare').setAttribute('aria-pressed',String(rev===4));
+ $('#compare').textContent='Lá V'+rev;
  $('#base').disabled=level===2;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
@@ -58,7 +63,7 @@ function paint(now){
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],limbs:['Thorns','Branches'],shoots:['Shoots','Sheaths'],base:['Rocks','Grass','Roots']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:v[3],
+ active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:closeLeaves?[10.58,7.22,12.75,8.02,6.8][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
   dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
  if(spin)request();
@@ -66,13 +71,30 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- zoom=1;dx=dy=0;az=-.055;el=.17;
+ zoom=1;dx=dy=0;az=-.055;el=.17;closeLeaves=false;
+ $('#leaf-view').setAttribute('aria-pressed','false');
  setSpin(false);
 }
 const qualities=all('[data-lod]');
 let seq=0,errTimer,controller;
 qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,id));
-async function loadTree(nextLevel=level,nextId=id){
+function showPhoto(){
+ const [slug,title]=variants[id];
+ preview.src='./stills/'+slug+'-v'+rev+(closeLeaves?'-la':'-cay')+'.jpg';
+ preview.alt=title+(closeLeaves?' · Cận lá':' · Toàn cây')+' · V'+rev;
+ preview.hidden=false;
+}
+function enterPhotoMode(nextId,nextRev){
+ photoMode=true;id=nextId;rev=nextRev;document.body.dataset.photo='';canvas.hidden=true;
+ $('main').hidden=false;$('#status').hidden=true;$('#photo-notice').hidden=false;
+ qualities.forEach(b=>b.hidden=true);
+ for(const k of ['auto','plus','minus','reset'])$('#'+k).hidden=true;
+ $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
+ reflectSelection();showPhoto();
+}
+async function loadTree(nextLevel=level,nextId=id,nextRev=rev){
+ if(photoMode){id=nextId;rev=nextRev;reflectSelection();showPhoto();return}
+
  const change=++seq;
  controller?.abort();
  controller=new AbortController();
@@ -82,18 +104,18 @@ async function loadTree(nextLevel=level,nextId=id){
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===nextLevel));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  if(!active||nextLevel!==level||nextId!==id){
-   const res=await fetch(asset(variants[nextId][0],nextLevel),{signal:controller.signal});
+  if(!active||nextLevel!==level||nextId!==id||nextRev!==rev){
+   const res=await fetch(asset(variants[nextId][0],nextLevel,nextRev),{signal:controller.signal});
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const bitmap=await readGrain(buf);
-   if(change!==seq){bitmap?.close();return}
+   const maps=await Promise.all([readSurface(buf,'Culms'),readSurface(buf,'Leaves'),readSurface(buf,'Leaves',true)]);
+   if(change!==seq){maps.forEach(x=>x?.close());return}
    let next;
-   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
+   try{ next=studio(canvas,buf,...maps) }finally{maps.forEach(x=>x?.close())}
    active?.dispose();
    active=next;
-   id=nextId;level=nextLevel;
+   id=nextId;level=nextLevel;rev=nextRev;
    $('main').hidden=false;
    reflectSelection();
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));
@@ -102,6 +124,7 @@ async function loadTree(nextLevel=level,nextId=id){
   }
  }catch(e){
   if(change!==seq)return;
+  if(e.message==='WebGL2'){enterPhotoMode(nextId,nextRev);return}
   statusBox.hidden=false;
   statusBox.textContent=e.message==='WebGL2'?'Cần WebGL 2 để xoay cây.':'Chưa mở được mẫu tre này.';
   if(!active){
@@ -133,6 +156,13 @@ $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
+$('#compare').onclick=()=>loadTree(level,id,rev===4?3:4);
+$('#leaf-view').onclick=()=>{
+ if(photoMode){closeLeaves=!closeLeaves;$('#leaf-view').setAttribute('aria-pressed',String(closeLeaves));showPhoto();return}
+ if(closeLeaves){resetCamera();return}
+ closeLeaves=true;zoom=3.25;dx=dy=0;az=-.055;el=.43;setSpin(false);
+ $('#leaf-view').setAttribute('aria-pressed','true');
+};
 
 
 all('input').forEach(b=>b.onchange=()=>{request()});

@@ -9,10 +9,15 @@ const variants=[
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
-document.title=title+' · Thư viện 3D';
+let rev=7,currentLevel=0,photoMode=false;
+document.title=title+' · V7';
 const preview=$('#preview');
-preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-4';
+preview.src='./stills/'+slug+'-v7-cay.jpg';
 preview.alt=title;
+$('#tree-picker').value=slug;
+$('#tree-picker').onchange=()=>{const u=new URL(location.href);u.searchParams.set('mon',$('#tree-picker').value);location.href=u.href};
+$('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=da-7';
+$('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=da-7';
 $('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
 if(id===2)$('#roots').parentElement.lastChild.textContent='Rễ và dây leo';
 $('#cloth').hidden=id!==0;
@@ -20,7 +25,7 @@ if(id!==0)$('#cloth').parentElement.style.display='none';
 for(const lod of [1,2]){
  const a=$('#lod'+lod),file=slug+'-lod'+lod+'.glb';
  a.download=file;
- a.href='../thu-vien-3d/tep/'+file+'?v=da-4';
+ a.href='../thu-vien-3d/tep/'+file+'?v=da-7';
 }
 let view=0,spin=false,az=0,el=.17,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
@@ -36,17 +41,17 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const v=variants[id],root=view===1;
- let tw=root?11.3:v[4],th=root?(id===1?7.5:6.94):v[5];
- if(!root){
+ let tw=view===3?6.8:root?11.3:v[4],th=view===3?4.8:root?(id===1?7.5:6.94):v[5];
+ if(!root&&view!==3){
   const top=Math.abs(Math.sin(el));
   th=Math.max(th,top*[21.1,21.6,18.5][id]+Math.cos(el)*[5,4,6.2][id]);
  }
  const scale=Math.min(width*.90/tw,Math.max(1,height-56)*.90/th);
- const unit=scale*zoom,dist=root?(id===1?.6:0):v[6];
+ const unit=scale*zoom,dist=view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air','Ivy'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:root?[2.32,1.78,2.5][id]:v[3],
+ active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
   dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:26/height,hidden,pale:$('#bright').checked});
  if(spin)request();
@@ -54,29 +59,53 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function preset(j){
- view=j;zoom=1;dx=dy=0;az=[0,-.145,-.54][j];el=[.17,.145,.86][j];
- setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));request();
+ view=j;zoom=1;dx=dy=0;az=[0,-.145,-.54,-.09][j];el=[.17,.145,.86,.39][j];
+ setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));if(photoMode){if(j!==0&&currentLevel!==0){currentLevel=0;reflect()};showPhoto();return}if(j===3&&currentLevel){loadTree(0,rev);return}request();
 }
 const qualities=all('[data-lod]'),drawers=new Map();
 let seq=0,errTimer;
 qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i));
-async function loadTree(level=0){
+function reflect(){
+ $('#compare').setAttribute('aria-pressed',String(rev===7));
+ $('#compare').textContent='V'+rev;
+ qualities.forEach((b,k)=>{b.setAttribute('aria-pressed',currentLevel===k);b.removeAttribute('aria-busy')});
+}
+function showPhoto(){
+ const angle=currentLevel?'lod'+currentLevel:({1:'re',3:'la'}[view]??'cay');
+ preview.src='./stills/'+slug+'-v'+rev+'-'+angle+'.jpg';
+ preview.alt=title+' · V'+rev+' · '+({re:'Cận gốc',la:'Cận lá',cay:'Toàn cây',lod1:'Tầm trung',lod2:'Tầm xa'}[angle]);
+ preview.hidden=false;
+}
+function enterPhotoMode(){
+ photoMode=true;document.body.dataset.photo='';canvas.hidden=true;
+ $('main').hidden=false;$('#status').hidden=true;$('#photo-notice').hidden=false;
+ for(const k of ['auto','plus','minus','reset'])$('#'+k).hidden=true;
+ all('[data-view]')[2].hidden=true;
+ $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
+ reflect();preset(0);
+}
+$('#compare').onclick=()=>loadTree(currentLevel,rev===7?6:7);
+async function loadTree(level=0,version=rev){
+ if(photoMode){rev=version;currentLevel=level;if(level)preset(0);reflect();showPhoto();return}
+
  const change=++seq,initial=!active;
  clearTimeout(errTimer);
  if(!initial)statusBox.hidden=true;
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===level));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  if(!drawers.has(level)){
-   const url=level?$('#lod'+level).href:'../thu-vien-3d/tep/'+slug+'.glb?v=da-4';
+  const cache=version+":"+level;
+  if(!drawers.has(cache)){
+   const url=(version===6?'./v6/':'../thu-vien-3d/tep/')+slug+(level?'-lod'+level:'')+'.glb?v=da-'+version;
    const res=await fetch(url);
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   drawers.set(level,studio(canvas,buf));
+   const maps=await Promise.all(['Wood','Leaves'].map(n=>daSurface(buf,n)));
+   try{if(change!==seq)return;drawers.set(cache,studio(canvas,buf,...maps,version));}
+   finally{maps.forEach(m=>m?.close())}
   }
-  active=drawers.get(level);
-  qualities.forEach((b,k)=>{b.setAttribute('aria-pressed',level===k);b.removeAttribute('aria-busy')});
+  active=drawers.get(cache);rev=version;currentLevel=level;reflect();
   $('#roots').disabled=level===2;
   $('#bank').disabled=level===2&&id!==1;
   paint(performance.now());
@@ -85,6 +114,7 @@ async function loadTree(level=0){
   if(initial)preset(0);
  }catch(e){
   if(change!==seq)return;
+  if(e.message==='WebGL2'){enterPhotoMode();return}
   qualities.forEach(b=>b.removeAttribute('aria-busy'));
   if(!initial){
    statusBox.textContent='Chưa tải được mức chi tiết này. Chọn lại LOD để thử lại.';
@@ -164,4 +194,4 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('resize',request);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();drawers.clear();seq++;active=null;preview.hidden=false;statusBox.hidden=false;statusBox.textContent='Đang khôi phục đồ họa…'});
 canvas.addEventListener('webglcontextrestored',()=>loadTree());
-loadTree();
+loadTree(1);

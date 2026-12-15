@@ -1,10 +1,27 @@
 // Ficus study · GLB with indexed geometry and linear vertex colours.
-function studio(canvas,bin){
+async function daSurface(bin,name){
+ const sz=new DataView(bin).getUint32(12,true);
+ const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,sz)));
+ const ti=g.materials.find(m=>m.name===name)?.pbrMetallicRoughness?.baseColorTexture?.index;
+ if(ti===undefined)return null;
+ const v=g.bufferViews[g.images[g.textures[ti].source].bufferView];
+ return createImageBitmap(new Blob([new Uint8Array(bin,28+sz+v.byteOffset,v.byteLength)],{type:'image/png'}));
+}
+function studio(canvas,bin,wood,leaf,version){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
  if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==bin.byteLength)throw Error('Tệp GLB chưa tải đủ.');
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
+ function texture(bitmap,unit){
+  const tex=gl.createTexture();gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+  if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
+  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  return tex;
+ }
+ const bark=texture(wood,gl.TEXTURE1),foliage=texture(leaf,gl.TEXTURE2);
+ gl.activeTexture(gl.TEXTURE0);
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
@@ -18,7 +35,7 @@ function studio(canvas,bin){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Wood:1,Air:1,Leaves:2,Twigs:1,Bank:3,Herbs:4,Ivy:4,Silk:5})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Wood:7,Air:1,Leaves:2,Twigs:1,Bank:3,Herbs:4,Ivy:4,Silk:5})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -62,6 +79,8 @@ function studio(canvas,bin){
  in vec2 barkUV;in vec3 base,P,N,sun;
  uniform vec3 eye;
  uniform int kind;
+ uniform sampler2D woodMap,leavesMap;
+ uniform bool revisionFive;
  uniform float invSize;
  out vec4 pixel;
  float hash(vec2 p){
@@ -87,7 +106,8 @@ function studio(canvas,bin){
   float kick=max(0.,dot(n,back));
   vec3 c=base;
   float lightness=.48;
-  if(kind==1){
+  if(kind==1||kind==7){
+   if(kind==7)c*=pow(texture(woodMap,barkUV).rgb,vec3(1.46));
    vec2 uv=barkUV+vec2(.048*noise(barkUV*5.)+.018*noise(barkUV*13.),0.);
    float split=abs(noise(uv*vec2(41.,7.))-.49);
    float pore=noise(uv*vec2(190.,52.));
@@ -101,6 +121,7 @@ function studio(canvas,bin){
    lightness=.47;
   }
   if(kind==2){
+   c*=pow(texture(leavesMap,barkUV).r,1.4);
    float high=smoothstep(2.,12.3,P.y);
    c=mix(c*vec3(.61,.86,1.06),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
@@ -116,7 +137,7 @@ function studio(canvas,bin){
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.083:.055);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.083:(kind==3&&revisionFive?.015:.055));
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
@@ -126,6 +147,7 @@ function studio(canvas,bin){
   if(kind==3){
    vec2 slate=P.xz+P.y*vec2(.23,.82);
    float grain=noise(slate*58.)-.5;
+   if(revisionFive)c*=.96+grain*.12;
    float band=noise(P.xy*vec2(4.,24.)+P.z*5.);
    float wet=1.-smoothstep(-.87,.34,P.y+.13*band);
    vec3 wn=normalize(n+vec3(grain*.137,band*.086,grain*.16));
@@ -217,6 +239,11 @@ function studio(canvas,bin){
   gl.uniform3f(mesh.u('target'),0,y,0);
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bark);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,foliage);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.uniform1i(mesh.u('woodMap'),1);gl.uniform1i(mesh.u('leavesMap'),2);
+  gl.uniform1i(mesh.u('revisionFive'),version>=5?1:0);
   paint(mesh);
  }
 }
