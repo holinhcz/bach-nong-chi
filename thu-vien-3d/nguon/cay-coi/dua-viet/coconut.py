@@ -334,11 +334,35 @@ def coconut(o,d,r,col,ripe,name='Fruit'):
   emit('Bunch',V,rings(3,n),C)
 # Individual fruit lengths retained from the previous 36-fruit model.
 PACK_RADII = [[0.15283900499343872, 0.15972599387168884, 0.16339699923992157, 0.13490000367164612, 0.13012799620628357, 0.1321689933538437, 0.16568000614643097, 0.16241000592708588, 0.15368999540805817], [0.1844779998064041, 0.16648000478744507, 0.1810690015554428, 0.16557100415229797, 0.16670900583267212, 0.168381005525589, 0.16568000614643097, 0.16241000592708588, 0.15368999540805817], [0.16669400036334991, 0.17200200259685516, 0.1477610021829605, 0.14490599930286407, 0.15620000660419464, 0.14282700419425964, 0.16568000614643097, 0.16241000592708588, 0.15368999540805817], [0.1617330014705658, 0.18184100091457367, 0.1604979932308197, 0.15284700691699982, 0.15534399449825287, 0.16386599838733673, 0.16568000614643097, 0.16241000592708588, 0.15368999540805817]]
+def curved_stalk(points,radii,col,sides,first=None,last=None):
+ # Arc-length-scaled cubic Hermite. Every shared fork remains on the stalk,
+ # but adjacent pieces meet with one common tangent rather than an elbow.
+ P=np.asarray(points,dtype=float); widths=np.asarray(radii,dtype=float)
+ steps=np.linalg.norm(np.diff(P,axis=0),axis=1)
+ U=norm(np.diff(P,axis=0))
+ tangent=np.vstack([U[0] if first is None else unit(first),
+                     norm(U[:-1]+U[1:]),U[-1] if last is None else unit(last)])
+ V=[];W=[]
+ for i,h in enumerate(steps):
+  for t in np.linspace(0,1,[8,5,4][lod],endpoint=False):
+   t2=t*t;t3=t2*t
+   V.append((2*t3-3*t2+1)*P[i]+(t3-2*t2+t)*.86*h*tangent[i]+
+            (-2*t3+3*t2)*P[i+1]+(t3-t2)*.86*h*tangent[i+1])
+   W.append(widths[i]*(1-t)+widths[i+1]*t)
+ V.append(P[-1]);W.append(widths[-1])
+ rod('Bunch',V,W,col,sides)
 def compact_bunch(p,a,stage,key,idx):
  u=vec(a);v=vec(a+pi/2)
  c=p+u*1.0-Z*.606
  junction=c+Z*.365
- rod('Bunch',[p+u*.07+Z*.147,p+u*.38+Z*.112,junction+Z*.09,junction,c-Z*.26],[.085,.066,.041,.035,.019],rgb(0x8d7d3b),[9,6,4][lod])
+ # The stem leaves the crown nearly sideways and rolls downward gradually.
+ # Two origins below are also exact spline knots for connected fruit stalks.
+ bend=p+u*.47+Z*.080
+ elbow_soft=p+u*.77-Z*.056
+ lower=c-Z*.175
+ curved_stalk([p+u*.07+Z*.147,bend,elbow_soft,junction,lower,c-Z*.26],
+              [.065,.054,.045,.036,.026,.017],rgb(0x8d7d3b),[12,7,5][lod],
+              first=u+Z*.08,last=-Z-u*.055)
  g=[[0x77a634,0x699337,0x7f9d39,0x8ba644,0x678a2c,0x7da13d,0x648a31,0x8ba644,0x6c8e32],
  [0xa8a638,0xb19a38,0xa6a934,0xc0a33f,0xb39d35,0xab9739,0x9b9d35,0xc1aa49,0xa7a236],
  [0xa97743,0x9e7440,0xae804a,0xa17643,0xbe8850,0x9d773b,0xab824c,0xb49050,0x94713c]]
@@ -350,9 +374,10 @@ def compact_bunch(p,a,stage,key,idx):
   if idx==1 and k==6:center+=d*.012-Z*.043
   axis=unit(d*(.38 if top else .25)+u*.07-Z*.95)
   neck=center-axis*r*1.265
-  hub=center-d*(.19 if top else .166)+Z*.09
-  origin=junction if top else c-Z*.175
-  rod('Bunch',[origin,hub,neck+axis*.028],[.024,.022,.018],rgb(0x978344),[7,5,4][lod])
+  origin=junction if top else lower
+  tip=neck+axis*.033
+  hub=.49*origin+.51*tip+Z*.046-d*.024
+  curved_stalk([origin,hub,tip],[.022,.019,.016],rgb(0x978344),[8,5,4][lod],last=axis)
   coconut(neck,axis,r,rgb(g[stage][k]),stage==2)
 def bunch(p,a,stage,scale,key):
  seed(key)
@@ -585,7 +610,7 @@ designs=[
  [(0,0,6.7,-5.74,.59,.295,5.25,16,1)],
  [(-.88,.21,7.12,-2.19,.78,.207,4.21,15,.75),(.77,.76,4.43,2.18,-.34,.187,3.97,13,.44),(.10,-.88,1.16,-.56,-.62,.149,2.41,10,.14)]]
 for i,row in enumerate(designs[var]):tree(i,*row)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V7' if var==2 else 'Lac Viet / Dua Viet V5'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V8' if var==2 else 'Lac Viet / Dua Viet V5'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
