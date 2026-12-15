@@ -9,8 +9,9 @@ const variants=[
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
-let rev=7,currentLevel=0,photoMode=false;
-document.title=title+' · V7';
+const newest=8,firstView=new URLSearchParams(location.search).get('goc')==='la'?3:0;
+let rev=newest,currentLevel=0,photoMode=false;
+document.title=title+' · V'+rev;
 const preview=$('#preview');
 preview.src='./stills/'+slug+'-v7-cay.jpg';
 preview.alt=title;
@@ -25,8 +26,8 @@ for(const [code,name] of variants){
 let announced=false;
 function announce(){if(!announced&&parent!==window){announced=true;parent.postMessage({type:'da-viet-picked',slug},location.origin)}}
 
-$('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=da-7';
-$('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=da-7';
+$('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=da-8';
+$('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=da-8';
 $('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
 if(id===2)$('#roots').parentElement.lastChild.textContent='Rễ và dây leo';
 $('#cloth').hidden=id!==0;
@@ -77,14 +78,15 @@ const qualities=all('[data-lod]'),drawers=new Map();
 let seq=0,errTimer;
 qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i));
 function reflect(){
- $('#compare').setAttribute('aria-pressed',String(rev===7));
+ $('#compare').setAttribute('aria-pressed',String(rev===newest));
  $('#compare').textContent='V'+rev;
  qualities.forEach((b,k)=>{b.setAttribute('aria-pressed',currentLevel===k);b.removeAttribute('aria-busy')});
 }
 function showPhoto(){
  const angle=currentLevel?'lod'+currentLevel:({1:'re',3:'la'}[view]??'cay');
- preview.src='./stills/'+slug+'-v'+rev+'-'+angle+'.jpg';
- preview.alt=title+' · V'+rev+' · '+({re:'Cận gốc',la:'Cận lá',cay:'Toàn cây',lod1:'Tầm trung',lod2:'Tầm xa'}[angle]);
+ const photoRev=rev!==8?rev:(angle==='la'?8:7);
+ preview.src='./stills/'+slug+'-v'+photoRev+'-'+angle+'.jpg';
+ preview.alt=title+' · V'+photoRev+' · '+({re:'Cận gốc',la:'Cận lá',cay:'Toàn cây',lod1:'Tầm trung',lod2:'Tầm xa'}[angle]);
  preview.hidden=false;
 }
 function enterPhotoMode(){
@@ -93,9 +95,9 @@ function enterPhotoMode(){
  for(const k of ['auto','plus','minus','reset'])$('#'+k).hidden=true;
  all('[data-view]')[2].hidden=true;
  $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
- reflect();preset(0);announce();
+ reflect();preset(firstView);announce();
 }
-$('#compare').onclick=()=>loadTree(currentLevel,rev===7?6:7);
+$('#compare').onclick=()=>loadTree(currentLevel,rev===8?7:rev===7?6:8);
 async function loadTree(level=0,version=rev){
  if(photoMode){rev=version;currentLevel=level;if(level)preset(0);reflect();showPhoto();return}
 
@@ -105,9 +107,10 @@ async function loadTree(level=0,version=rev){
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===level));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  const cache=version+":"+level;
+  const cache=(version===8&&level?7:version)+":"+level;
   if(!drawers.has(cache)){
-   const url=(version===6?'./v6/':'../thu-vien-3d/tep/')+slug+(level?'-lod'+level:'')+'.glb?v=da-'+version;
+   const versionDir=version===6?'./v6/':version===7&&!level?"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/fa2a4c41c5799e153b4c03c3727dae79137c4808/thu-vien-3d/tep/":'../thu-vien-3d/tep/';
+   const url=versionDir+slug+(level?'-lod'+level:'')+'.glb?v=da-'+(version===8&&level?7:version);
    const res=await fetch(url);
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
@@ -116,14 +119,17 @@ async function loadTree(level=0,version=rev){
    try{if(change!==seq)return;drawers.set(cache,studio(canvas,buf,...maps,version));}
    finally{maps.forEach(m=>m?.close())}
   }
-  active=drawers.get(cache);rev=version;currentLevel=level;reflect();
+  active=drawers.get(cache);
+  drawers.delete(cache);drawers.set(cache,active);
+  if(drawers.size>2){const stale=drawers.keys().next().value;drawers.get(stale)?.dispose();drawers.delete(stale);}
+  rev=version;currentLevel=level;reflect();
   $('#roots').disabled=level===2;
   $('#bank').disabled=level===2&&id!==1;
   $('main').hidden=false;
   paint(performance.now());
   preview.hidden=statusBox.hidden=true;
   announce();
-  if(initial)preset(0);
+  if(initial)preset(firstView);
  }catch(e){
   if(change!==seq)return;
   if(e.message==='WebGL2'){enterPhotoMode();return}

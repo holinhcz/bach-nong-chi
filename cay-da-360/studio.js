@@ -22,13 +22,14 @@ function studio(canvas,bin,wood,leaf,version){
  }
  const bark=texture(wood,gl.TEXTURE1),foliage=texture(leaf,gl.TEXTURE2);
  gl.activeTexture(gl.TEXTURE0);
+ const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   function bind(k,id,n){
    const a=g.accessors[k],v=g.bufferViews[a.bufferView];
    const t=id<0?gl.ELEMENT_ARRAY_BUFFER:gl.ARRAY_BUFFER;
-   gl.bindBuffer(t,gl.createBuffer());
+   const buffer=gl.createBuffer();buffers.push(buffer);gl.bindBuffer(t,buffer);
    gl.bufferData(t,new Uint8Array(bin,28+size+v.byteOffset,v.byteLength),gl.STATIC_DRAW);
    if(id<0)return a;
    gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,a.componentType,!!a.normalized,0,0)
@@ -44,7 +45,7 @@ function studio(canvas,bin,wood,leaf,version){
    const sh=gl.createShader(k);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);
    gl.compileShader(sh);
    if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));
-   gl.attachShader(pr,sh)
+   gl.attachShader(pr,sh);gl.deleteShader(sh)
   }
   gl.linkProgram(pr);
   if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(pr));
@@ -206,7 +207,7 @@ function studio(canvas,bin,wood,leaf,version){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- return function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -246,4 +247,12 @@ function studio(canvas,bin,wood,leaf,version){
   gl.uniform1i(mesh.u('revisionFive'),version>=5?1:0);
   paint(mesh);
  }
+ draw.dispose=()=>{
+  for(const {vao} of objects)gl.deleteVertexArray(vao);
+  for(const b of buffers)gl.deleteBuffer(b);
+  for(const p of [depth,bg,mesh])gl.deleteProgram(p.pr);
+  gl.deleteFramebuffer(fb);
+  for(const t of [tex,bark,foliage])gl.deleteTexture(t);
+ };
+ return draw;
 }
