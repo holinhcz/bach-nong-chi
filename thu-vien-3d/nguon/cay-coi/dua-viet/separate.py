@@ -1,6 +1,7 @@
 import bpy,os
 names={'Trunk':'Thân dừa','Leaves':'Lá chét','Rachis':'Sống lá','Crown':'Bẹ dừa','Grass':'Cỏ dưới gốc','Fruit':'Quả dừa','Bunch':'Cuống buồng dừa','Roots':'Rễ'}
 for name,title,y,dist in [('dua-non', 'Dừa non', 1.55, 9.8), ('dua-truong-thanh', 'Dừa trưởng thành', 5.19, 16.585), ('dua-sai-qua', 'Dừa sai quả', 5.0, 16.089000000000002), ('dua-gia', 'Dừa già', 5.44, 20.8000000000002), ('dua-moc-cum', 'Dừa mọc cụm', 4.96, 23.02)]:
+ if os.environ.get('ONLY_TREE') not in (None,name):continue
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')

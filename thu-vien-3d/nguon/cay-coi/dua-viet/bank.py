@@ -115,5 +115,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-dua-V5.glb').write_bytes(glb)
+Path('Ben-dua-V6.glb').write_bytes(glb)
 print(len(places),len(glb))

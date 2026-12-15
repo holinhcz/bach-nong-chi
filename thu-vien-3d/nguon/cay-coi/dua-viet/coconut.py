@@ -354,6 +354,23 @@ def bunch(p,a,stage,scale,key):
   rod('Bunch',[attach(t-.057),joint,stop+d*.03],np.array([.031,.025,.019])*scale,rgb(0x907732 if ripe else 0xb8a134),[6,4,3][lod])
   shade=pick([[0x78a838,0x849f28,0x498a33],[0xb69f31,0x94ac2d,0xd0ae3c],[0xa77635,0xb9913f,0x987139]][stage])
   coconut(stop,d,scale*R(.137,.171)*([.93,1.035,.988][stage])*(1.045 if j<3 else .936),rgb(shade),ripe)
+ if var==2:
+  # The six original fruits are retained. Add a short hanging fork
+  # below each existing bunch, so crowding is visible without scaling the nuts.
+  foot=center(.94)
+  root=foot+scale*(u*.087-Z*.27)
+  end=foot+scale*(u*.136-Z*.585)
+  rod('Bunch',[attach(.91),foot,root,end],[.028,.028,.023,.016],[151,130,66],[8,5,3][lod])
+  for j,(anchor,spread,reach,drop,width) in enumerate([
+          (root,-.185,-.045,.064,.152),
+          (root,.193,.014,.092,.149),
+          (end,.018,.09,.12,.141),
+      ]):
+   neck=anchor+scale*(v*spread+u*reach-Z*drop)
+   d=unit(v*spread*.65+u*(.16 if j==2 else .03)-Z*.91)
+   rod('Bunch',[anchor,mix(anchor,neck,.57),neck+d*.032],scale*np.array([.025,.023,.020]),rgb(0x9c8840),[6,4,3][lod])
+   palette=[[0x80a837,0x609329,0x89a934],[0xbda536,0xa0ab32,0xc5a637],[0xaa793b,0x987536,0xb29243]]
+   coconut(neck,d,width*scale,rgb(palette[stage][j]),ripe)
  if not lod:
   for j in range(11):
    t=R(.28,.83);s=pick([-1,1]);o=attach(t);d=vec(a+s*R(.52,1.57))
@@ -546,7 +563,7 @@ designs=[
  [(0,0,6.7,-5.74,.59,.295,5.25,16,1)],
  [(-.88,.21,7.12,-2.19,.78,.207,4.21,15,.75),(.77,.76,4.43,2.18,-.34,.187,3.97,13,.44),(.10,-.88,1.16,-.56,-.62,.149,2.41,10,.14)]]
 for i,row in enumerate(designs[var]):tree(i,*row)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V5'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V6' if var==2 else 'Lac Viet / Dua Viet V5'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
