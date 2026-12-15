@@ -2,11 +2,33 @@
 async function readGrain(bin){
  const size=new DataView(bin).getUint32(12,true);
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
- if(!g.images)return null;
+ if(!g.images?.length)throw Error('texture');
  const v=g.bufferViews[g.images[0].bufferView];
  const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
- try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
- catch{return null}
+ // The grayscale grain is independent of the leaf cutout. Keep it even at alpha zero
+ // so mip generation cannot mix black borders into distant leaflets.
+ const blob=new Blob([bytes],{type:'image/png'});
+ if(typeof createImageBitmap==='function'){
+  try{return await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+  catch{/* Try the image decoder below. */}
+ }
+ const url=URL.createObjectURL(blob);
+ try{
+  const image=new Image();
+  await new Promise((ok,fail)=>{
+   image.onload=ok;
+   image.onerror=()=>fail(Error('texture'));
+   image.src=url;
+  });
+  const c=document.createElement('canvas');
+  const width=c.width=image.naturalWidth,height=c.height=image.naturalHeight;
+  const ctx=c.getContext('2d');
+  ctx.drawImage(image,0,0);
+  const data=ctx.getImageData(0,0,width,height).data;
+  // Canvas discards RGB at zero alpha. Restore the atlas' neutral grain.
+  for(let i=0;i<data.length;i+=4)if(!data[i+3])data[i]=data[i+1]=data[i+2]=237;
+  return {width,height,pixels:new Uint8Array(data.buffer)};
+ }finally{URL.revokeObjectURL(url)}
 }
 function studio(canvas,bin,bitmap){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
@@ -17,8 +39,10 @@ function studio(canvas,bin,bitmap){
  const bark=gl.createTexture();
  gl.activeTexture(gl.TEXTURE1);
  gl.bindTexture(gl.TEXTURE_2D,bark);
- if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
- else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([232,232,232,255]));
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+ if(bitmap.pixels)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,bitmap.width,bitmap.height,0,gl.RGBA,gl.UNSIGNED_BYTE,bitmap.pixels);
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+ if(gl.getError()!==gl.NO_ERROR){gl.deleteTexture(bark);throw Error('texture')}
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.activeTexture(gl.TEXTURE0);

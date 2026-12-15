@@ -14,7 +14,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Thông V2 · 5 mẫu | [ZIP Thông](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Thong-Viet-V2.zip) | [pine.py](thong-viet/pine.py) | [Đồi thông](thong-viet/Doi-thong-V2.jpg) |
 | Chuối V2 · 5 mẫu | [ZIP Chuối](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V2.zip) | [banana.py](chuoi-viet/banana.py) | [Vườn chuối](chuoi-viet/Vuon-chuoi-V2.jpg) |
 | Bàng V2.1 · 3 mẫu | [ZIP Bàng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bang-Viet-V2.1.zip) | [bang.py](bang-viet/bang.py) | [Hàng bàng](bang-viet/Hang-bang-V2.1.jpg) |
-| Phượng vĩ V1 · 3 mẫu | [ZIP Phượng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Phuong-Vi-V1.zip) | [phuong.py](phuong-vi/phuong.py) | [Hàng phượng](phuong-vi/Hang-phuong-V1.jpg) |
+| Phượng vĩ V1.1 · 3 mẫu | [ZIP Phượng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Phuong-Vi-V1.1.zip) | [phuong.py](phuong-vi/phuong.py) | [Hàng phượng](phuong-vi/Hang-phuong-V1.jpg) · [Trước và sau khi sửa hiển thị lá](phuong-vi/Phuong-V1.1-web.jpg) |
 
 ## Sửa trên máy khác
 

@@ -31,3 +31,7 @@ Chỉnh tay trong Blender không tự cập nhật mã dựng, GLB hay ảnh thu
 Mã nguồn trên GitHub dùng chung thư mục patch trong gói ZIP khi dựng cục bộ.
 
 Vật liệu lá dùng ảnh RGBA gói trong GLB và Blender. Khi chuyển sang Unity, dùng vật liệu hai mặt, nhân màu đỉnh với màu ảnh và bật Alpha Clipping ở ngưỡng 0,32 cho cả lượt vẽ bóng. Chế độ Solid có thể hiện nguyên lưới cong của lá. Chọn Material Preview để thấy các lá chét.
+
+Trình xem web V1.1
+Giữ màu của vùng trong suốt khi thu nhỏ ảnh lá. Nếu thiếu ImageBitmap, trình xem dùng Image và Canvas để giữ hình lá chét. Các tệp GLB và Blender vẫn là mẫu V1.
+Phuong-V1.1-web.jpg ghép ảnh chụp trình xem trên Chromium trước và sau khi sửa, cùng góc máy và mức thu phóng.
