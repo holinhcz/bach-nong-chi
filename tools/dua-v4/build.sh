@@ -6,7 +6,9 @@ A="$ROOT/thu-vien-3d/nguon/cay-coi/dua-viet"
 T="$ROOT/tools/dua-v4"
 mkdir -p .build/dua
 mkdir -p .build/dua/baseline
-cp thu-vien-3d/tep/dua-*.glb .build/dua/baseline/
+for m in dua-non dua-truong-thanh dua-sai-qua dua-gia dua-moc-cum; do
+ for suffix in "" -lod1 -lod2; do cp "thu-vien-3d/tep/$m$suffix.glb" .build/dua/baseline/; done
+done
 (
  cd .build/dua
  for v in 0 1 2 3 4; do for l in 0 1 2; do echo "$v $l"; done; done | xargs -n2 -P3 /usr/bin/python3 "$A/coconut.py"
