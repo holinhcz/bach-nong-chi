@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dua-3';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dua-3';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dua-4';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dua-4';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -22,8 +22,9 @@ function reflectSelection(){
  preview.src=thumb(slug);
  preview.alt=title;
  $('#detail-photo').href='./stills/'+slug+'-detail.jpg';
+ $('#leaf-macro').href='./stills/'+slug+'-leaf.jpg';
  $('#glb-full').href=asset(slug,0);
- $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=dua-3';
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=dua-4';
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#fruit').hidden=id===0||id===3;
  $('#base').disabled=$('#grass').disabled=level===2;
@@ -112,10 +113,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const bitmap=await readGrain(buf);
-   if(change!==seq){bitmap?.close();return}
+   const maps=await Promise.all([readGrain(buf),readGrain(buf,1)]);
+   if(change!==seq){maps.forEach(x=>x?.close());return}
    let next;
-   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
+   try{ next=studio(canvas,buf,...maps) }finally{maps.forEach(x=>x?.close())}
    bounds=outline(buf);
    active?.dispose();
    active=next;

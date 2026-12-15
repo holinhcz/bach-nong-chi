@@ -22,6 +22,9 @@ def emit(name,V,F,C,N=None,UV=None):
  if name in ('Trunk',) and lod==0:
   if UV is None:UV=V[:,[0,2]]*.68
   uvs[name].append(np.asarray(UV).reshape(len(V),2))
+ if name=='Leaves' and lod==0:
+  if UV is None:UV=np.broadcast_to((.872,.5),(len(V),2))
+  uvs[name].append(np.asarray(UV).reshape(len(V),2))
  if N is None:
   a,b,c=V[F].transpose(1,0,2)
   n=np.cross(b-a,c-a)
@@ -243,12 +246,16 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False,joined=Fals
    c=tone*R(.861,1.102)
    if dead:c=mix(c,rgb(0xcca362),R(.04,.44))
    elif R(0,1)<.06:c=mix(c,rgb(0xc5aa4a),.25)
-   V=[];C=[];Normals=[]
+   V=[];C=[];Normals=[];chart=[]
    profile=[[(0,.082),(.21,.88),(.49,1),(.74,.76),(.91,.44),(1,.01)],[(0,.08),(.43,1),(.82,.66),(1,.01)],[(0,.19),(.55,1),(1,.028)]][lod]
-   if lod==0 and (var==4 or dead):profile=[(0,.088),(.31,.94),(.64,.91),(.87,.51),(1,.01)]
+   if lod==0:
+    profile=[(b,(sin(pi*b)**.76)*(1+.16*sin(2*pi*b))*(1-.10*b)+.005+.049*(1-b)**9) for b in (0,.032,.072,.128,.202,.284,.37,.457,.543,.625,.70,.77,.836,.90,.958,1)]
+    if dead:profile=[(b,w*(.9+.10*sin(7*b+phase))) for b,w in profile]
+    tile=2 if dead else (i+int(side>0)+flavor)%2
+
    if lod==2:profile=[(0,.22),(.332,1.11),(.715,.79),(1,.01)]
-   lanes=[-1,0,1] if not lod else [-1,1]
-   if (.32<damage<.54 and dead) or (.113<damage<.147 and not young):
+   lanes=[-1,-.52,0,.52,1] if not lod else [-1,1]
+   if (.32<damage<(.54 if lod else .43) and dead) or (.113<damage<(.147 if lod else .127) and not young):
     length*=.73
     profile=profile[:-1]+[(1,.39)]
    scald=dead or (damage<.31 if dry else damage<.111)
@@ -273,8 +280,16 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False,joined=Fals
      breadth=w*width*(1+.078*sin(7*b+phase)*lane)
      if dead and b>.37 and lane:breadth*=R(.32,1.04)
      if tear and j==len(profile)-2 and lane==side:breadth*=.058
-     V.append(point+breadth*(lane*lateral+normal*(.265 if not lane else 0)))
-     Normals.append(unit(normal*.78+Z*.25+lateral*lane*.26+v*side*.093))
+     if not lod:
+      # A folded midrib, cupped wings and an almost flat lip; no thick rod.
+      ridge=.315*(1-abs(lane))**2.15-.118*sin(pi*abs(lane))+.035*abs(lane)**5
+      ridge+=.059*lane*sin(12*b+phase)*abs(lane)**3
+      V.append(point+breadth*(lane*lateral+normal*ridge))
+      Normals.append(unit(normal*.84+Z*.17+lateral*lane*(.27+.072*sin(11*b+phase))+v*side*.065))
+      chart.append(((tile*192+5+(lane+1)*90.5)/768,(5+757*b)/768))
+     else:
+      V.append(point+breadth*(lane*lateral+normal*(.265 if not lane else 0)))
+      Normals.append(unit(normal*.78+Z*.25+lateral*lane*.26+v*side*.093))
      base=c*(.62+.36*b+.176*sin(pi*b)+(.11 if lane==0 else .052*lane))
      if scald and b>.58:base=mix(base,rgb(0xb38b42),.74*((b-.58)/.42)**2)
      if b>.94:base=mix(base,rgb(0xbc9044),.52 if dead else (.34 if dry else .13))
@@ -289,9 +304,9 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False,joined=Fals
     faces=[[0,2,1],[1,2,3],[2,4,3],[3,4,5]]
    if dead and lod==0 and i%3!=0:
     # Short tears open along one side of the central vein.
-    cut=4*(1+i%2)+(2 if i%4 else 0)
+    cut=8*(3+i%2)+(6 if side>0 else 0)
     faces=np.delete(faces,[cut,cut+1],axis=0)
-   emit('Leaves',V,faces,C,Normals)
+   emit('Leaves',V,faces,C,Normals,UV=chart if not lod else None)
 def coconut(o,d,r,col,ripe,name='Fruit'):
  # Rounded triangular husk, three ribs, tapered blossom end and bracts.
  n=[15,8,5][lod];d=unit(d)
@@ -533,7 +548,7 @@ designs=[
  [(0,0,6.7,-5.74,.59,.295,5.25,16,1)],
  [(-.88,.21,7.12,-2.19,.78,.207,4.21,15,.75),(.77,.76,4.43,2.18,-.34,.187,3.97,13,.44),(.10,-.88,1.16,-.56,-.62,.149,2.41,10,.14)]]
 for i,row in enumerate(designs[var]):tree(i,*row)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V3'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V4'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -568,6 +583,39 @@ if not lod:
  g['textures']=[dict(source=0)]
  g['bufferViews'].append(dict(buffer=0,byteOffset=0,byteLength=len(packed)))
  data.extend(packed)
+ # Two living shades and one dried leaf. Fine fibrils run lengthwise;
+ # oblique secondary veins are much thinner and lower contrast than the midrib.
+ albedo=np.full((768,768,3),255,dtype=np.uint8)
+ normals_atlas=np.zeros_like(albedo);normals_atlas[:]=[128,128,255]
+ Y,U=np.indices((768,192),dtype=float);t=np.clip((Y-5)/757,0,1);u=np.clip((U-5)/181*2-1,-1,1)
+ for tile in range(3):
+  leaf_rng=np.random.default_rng(20717+tile)
+  fibers=gaussian_filter(leaf_rng.normal(size=t.shape),(17,.53))
+  fibers/=max(.001,fibers.std())
+  wax=gaussian_filter(leaf_rng.normal(size=t.shape),(21,6))
+  wax/=max(.001,wax.std())
+  rib_width=(.036-.020*t)
+  rib=np.exp(-(u/np.maximum(rib_width,.011))**2)
+  offset=t-.095*np.abs(u)-.043*u*u
+  veins=np.exp(-(np.sin(pi*(offset*25.5+.32*tile))/.25)**2)*(.35+.65*np.abs(u))*(1-.65*t)
+  fibre=np.sin(33*pi*u+2*np.sin(pi*t*2+u*3+tile))
+  edge=np.clip((np.abs(u)-.84)*6.2,0,1)**2
+  weather=np.clip(wax+fibers*.26-1.25,0,1)*np.clip((t-.28)*1.65,0,1)
+  green=218+fibers*3.7+wax*4.4+veins*15.5+fibre*3.3+rib*36-edge*19
+  green-=weather*(17 if tile==2 else 9)
+  if tile==2:green-=6+12*t
+  tint=np.array([5.,5.,-5.]) if tile<2 else np.array([12.,4.,-21.])
+  albedo[:,tile*192:(tile+1)*192]=np.uint8(np.clip(green[:,:,None]+tint,35,255))
+  relief=rib*.76+veins*.17+fibers*.032+fibre*.04
+  sy,sx=np.gradient(relief)
+  nn=norm(np.stack([-sx*1.5,sy*1.5,np.ones_like(sx)],axis=-1))
+  normals_atlas[:,tile*192:(tile+1)*192]=np.uint8(np.clip((nn*.5+.5)*255,0,255))
+ for label,pixels in [('Gan va soi la dua',albedo),('Normal gan la dua',normals_atlas)]:
+  tmp=io.BytesIO();Image.fromarray(pixels).save(tmp,'PNG',optimize=True);raw=tmp.getvalue()
+  while len(data)%4:data.append(0)
+  g['images'].append(dict(bufferView=len(g['bufferViews']),mimeType='image/png',name=label))
+  g['textures'].append(dict(source=len(g['images'])-1))
+  g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(raw)));data.extend(raw)
 
 triangles=0
 for name,pieces in groups.items():
@@ -592,7 +640,10 @@ for name,pieces in groups.items():
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .51
  if name in uvs:
   attrs['TEXCOORD_0']=acc(np.vstack(uvs[name]),'<f4','VEC2',5126)
-  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
+  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':1 if name=='Leaves' else 0}
+ if name=='Leaves' and not lod:
+  g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.68 if var!=3 else .78
+  g['materials'][-1]['normalTexture']={'index':2,'scale':.45}
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
  triangles+=len(f)//3
  print(name,len(f)//3,np.round(pos.min(0),1),np.round(pos.max(0),1))
