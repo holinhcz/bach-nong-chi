@@ -1,0 +1,44 @@
+name: Build Cỏ và Hoa 3D
+on:
+  push:
+    branches: [build/co-hoa-viet]
+    paths: ['tools/co-hoa-viet/**', '.github/workflows/build-co-hoa-viet.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tools/co-hoa-viet/
+            .github/workflows/build-co-hoa-viet.yml
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq blender
+      - name: Build and verify the ten models
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/flora" thu-vien-3d/tep co-hoa-viet-360
+          tools="$PWD/tools/co-hoa-viet"
+          out="$RUNNER_TEMP/flora"
+          export OPENBLAS_NUM_THREADS=1
+          blender -b -t 2 --python-exit-code 1 -P "$tools/grass.py" -- "$out" >"$out/grass.log" 2>&1 & a=$!
+          blender -b -t 2 --python-exit-code 1 -P "$tools/blooms.py" -- "$out" >"$out/flowers.log" 2>&1 & b=$!
+          cp "$tools/ground.py" "$out/ground.py"
+          blender -b -t 2 --python-exit-code 1 -P "$out/ground.py" >"$out/ground.log" 2>&1 & c=$!
+          blender -b -t 2 --python-exit-code 1 -P "$tools/trinh-nu.py" -- "$out" >"$out/trinh-nu.log" 2>&1 & d=$!
+          rc=0
+          for p in "$a" "$b" "$c" "$d"; do wait "$p" || rc=1; done
+          tail -n 10 "$out"/*.log
+          test "$rc" -eq 0
+          python3 "$tools/verify.py" "$out" "$tools/catalog.json" "$tools/reference.json"
+          blender -b -t 2 --python-exit-code 1 -P "$tools/check-blender.py" -- "$out" "$tools/catalog.json"
+          cp "$out"/*.glb "$out"/*.blend thu-vien-3d/tep/
+          curl --fail --retry 3 --max-time 45 -LsS https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js -o co-hoa-viet-360/model-viewer.min.js
+          echo '8367184a607fbe07a78b650c0d359e5ebbd96f7e2b22f95f761f559b63430386  co-hoa-viet-360/model-viewer.min.js' | sha256sum --check
+          git add thu-vien-3d/tep/*.glb thu-vien-3d/tep/*.blend co-hoa-viet-360/model-viewer.min.js
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Xuất 10 mô hình Cỏ và Hoa 3D'
+          git push origin HEAD
