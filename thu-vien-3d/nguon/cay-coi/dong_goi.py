@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'dua-viet': ('Dua-Viet-V1.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V4.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V3.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
     'cau-viet': ('Cau-Viet-3D-V3.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
