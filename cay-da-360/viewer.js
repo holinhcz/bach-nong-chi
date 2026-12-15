@@ -4,21 +4,23 @@ const canvas=$('canvas'),statusBox=$('#status');
 const variants=[
  ['da-lang','Đa làng','Tán rộng, thân xoắn',5.72,24,13.4,.76],
  ['da-ben','Đa bến nước','Thân nghiêng, tán vươn ngang',4.46,24.1,12.6,4.66],
- ['da-rung','Đa rừng','Thân vươn cao, rễ buông dài',7.27,20.3,17.3,-.38]
+ ['da-rung','Đa rừng','Thân vươn cao, rễ buông dài',7.22,20.6,16.6,-.38]
 ];
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
 document.title=title+' · Thư viện 3D';
 const preview=$('#preview');
-preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-2';
+preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-3';
 preview.alt=title;
+$('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
+if(id===2)$('#roots').parentElement.lastChild.textContent='Rễ và dây leo';
 $('#cloth').hidden=id!==0;
 if(id!==0)$('#cloth').parentElement.style.display='none';
 for(const lod of [1,2]){
  const a=$('#lod'+lod),file=slug+'-lod'+lod+'.glb';
  a.download=file;
- a.href='../thu-vien-3d/tep/'+file+'?v=da-2';
+ a.href='../thu-vien-3d/tep/'+file+'?v=da-3';
 }
 let view=0,spin=false,az=0,el=.17,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
@@ -42,7 +44,7 @@ function paint(now){
  const scale=Math.min(width*.90/tw,Math.max(1,height-56)*.90/th);
  const unit=scale*zoom,dist=root?(id===1?.6:0):v[6];
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air'],bank:['Bank','Herbs'],cloth:['Silk']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air','Ivy'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
@@ -58,7 +60,7 @@ function preset(j){
 async function loadTree(){
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  const res=await fetch('../thu-vien-3d/tep/'+slug+'.glb?v=da-2');
+  const res=await fetch('../thu-vien-3d/tep/'+slug+'.glb?v=da-3');
   if(!res.ok)throw Error('GLB');
   active=studio(canvas,await res.arrayBuffer());
   paint(performance.now());

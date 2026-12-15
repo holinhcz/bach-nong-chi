@@ -16,9 +16,9 @@ function studio(canvas,bin){
    if(id<0)return a;
    gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,a.componentType,!!a.normalized,0,0)
   }
-  bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
+  if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Wood:1,Air:1,Leaves:2,Twigs:1,Bank:3,Herbs:4,Silk:5})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Wood:1,Air:1,Leaves:2,Twigs:1,Bank:3,Herbs:4,Ivy:4,Silk:5})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -48,18 +48,18 @@ function studio(canvas,bin){
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec4 color;
- out vec3 base,P,N,sun;
+ layout(location=3) in vec2 chart;out vec2 barkUV;out vec3 base,P,N,sun;
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  P=position;N=normal;base=color.rgb;sun=projectSun(P)*.5+.5;
+  barkUV=chart;P=position;N=normal;base=color.rgb;sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/26.,1.);
  }`,common+`
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
- in vec3 base,P,N,sun;
+ in vec2 barkUV;in vec3 base,P,N,sun;
  uniform vec3 eye;
  uniform int kind;
  uniform float invSize;
@@ -88,21 +88,24 @@ function studio(canvas,bin){
   vec3 c=base;
   float lightness=.48;
   if(kind==1){
-   vec2 uv=vec2(P.x+P.z*.82+noise(vec2(P.y,P.z)*1.23)*.22,P.y);
-   float bark=noise(uv*vec2(31.,3.5)+.64*noise(uv*4.));
-   float grain=noise(uv*vec2(115.,19.));
-   float fleck=noise(P.xz*48.+P.y*31.);
-   c*=.38+.84*bark+.22*grain+.21*fleck;
-   c*=.74+.26*smoothstep(.0,.87,P.y);
-   c=mix(c,vec3(.109,.176,.032)*(.47+fleck),smoothstep(.64,.87,noise(uv*4.)*.72+fleck*.18+top*.38));
-   lightness=.43;
+   vec2 uv=barkUV+vec2(.048*noise(barkUV*5.)+.018*noise(barkUV*13.),0.);
+   float split=abs(noise(uv*vec2(41.,7.))-.49);
+   float pore=noise(uv*vec2(190.,52.));
+   float crack=smoothstep(.014,.096,split);
+   float fleck=noise((P.xz+P.y*.33)*66.);
+   float relief=.41+.52*crack+.16*pore+.14*fleck;
+   c*=mix(relief,.96,smoothstep(.28,1.15,fwidth(uv.x)*46.));
+   float moss=noise(P.xz*1.37+P.y*vec2(.61,.8))*.67+.23*noise(P.xy*7.2+P.z)+.19*fleck;
+   c=mix(c,vec3(.092,.131,.026)*(.33+fleck),.75*smoothstep(.71,.96,moss+top*.2));
+   c*=.61+.39*smoothstep(-.25,.46,P.y);
+   lightness=.47;
   }
   if(kind==2){
-   float high=smoothstep(3.,12.3,P.y);
-   c=mix(c*vec3(.57,.94,1.2),c*vec3(1.1,1.02,.82),high);
-   c*=.84+.22*noise(P.xz*3.+P.y*1.43);
-   lightness=.43+.15*high;
-   d=.22+.78*d;
+   float high=smoothstep(2.,12.3,P.y);
+   c=mix(c*vec3(.61,.86,1.06),c*vec3(1.0,.95,.86),high);
+   c*=.79+.25*noise(P.xz*2.13+P.y*.93);
+   lightness=.41+.12*high;
+   d=.16+.79*d;
   }
   if(kind==5)lightness=.97;
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
@@ -111,7 +114,13 @@ function studio(canvas,bin){
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
   outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.083:.055);
-  outC*=1.12;
+  if(kind==2||kind==4){
+   float scatter=pow(max(0.,dot(eye,-light)),2.);
+   float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
+   outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
+   outC+=vec3(.053,.047,.006)*s*rim*through;
+  }
+  outC*=1.095;
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
   pixel=vec4(pow(max(vec3(0),outC),vec3(.45455)),1.);
  }`);
@@ -119,7 +128,10 @@ function studio(canvas,bin){
  void main(){
   st=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
   gl_Position=vec4(st*2.-1.,.998,1.);
- }`,`in vec2 st;
+ }`,common+`in vec2 st;
+ precision highp sampler2DShadow;
+ uniform sampler2DShadow shade;
+ uniform vec4 floorAxes;
  uniform vec4 floorInfo;
  uniform float pale;
  out vec4 pixel;
@@ -130,7 +142,16 @@ function studio(canvas,bin){
   color+=vec3(.072,.067,.033)*max(0.,1.-length(st-vec2(.24,.89))*1.62);
   color=mix(color,vec3(.73,.71,.63)+glow*.206,pale);
   vec2 d=(st-floorInfo.xy)/floorInfo.zw;
-  color*=1.-.66*exp(-dot(d,d)*2.7);
+  float z=dot(d,d);
+  color*=1.-.78*exp(-z*1.97)-.11*exp(-z*6.5);
+  vec2 floorXZ=vec2(dot(floorAxes.xy,d),dot(floorAxes.zw,d));
+  vec3 sh=projectSun(vec3(floorXZ.x,-.025,floorXZ.y))*.5+.5;
+  if(z<6.5 && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
+   float direct=0.;
+   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.0037,0.));
+   color*=1.-.17*(1.-direct/9.)*(1.-smoothstep(.28,5.8,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
+  }
   vec3 q=fract(gl_FragCoord.xyx*.1031);
   q+=dot(q,q.yzx+33.33);
   color+=(fract((q.x+q.y)*q.z)-.5)*.009;
@@ -169,7 +190,9 @@ function studio(canvas,bin){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.42)*C(el)*sy,6.2*sx,(.84+5.4*S(el))*sy);
+  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.015)*C(el)*sy,5.28*sx,(.23+5.28*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorAxes'),5.28*C(az),-5.28*S(az),-5.28*S(az),-5.28*C(az));
+  gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(mesh.pr);
   gl.uniform3f(mesh.u('right'),C(az),0,-S(az));
