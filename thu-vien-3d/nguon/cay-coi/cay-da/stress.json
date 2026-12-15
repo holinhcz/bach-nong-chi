@@ -1,0 +1,24 @@
+[
+  {
+    "counts": [
+      0,
+      0,
+      240
+    ],
+    "instances": 240,
+    "triangles": 583840,
+    "draws": 8,
+    "medianMs": 192
+  },
+  {
+    "counts": [
+      3,
+      24,
+      213
+    ],
+    "instances": 240,
+    "triangles": 1211752,
+    "draws": 40,
+    "medianMs": 304.25
+  }
+]
