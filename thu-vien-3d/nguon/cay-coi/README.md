@@ -2,7 +2,7 @@
 
 [Thư viện xoay 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh) · [Mở thư mục Blender và GLB](../../tep/)
 
-Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Tre, cau, dừa, gạo, thông, chuối và bàng có thêm trình xem, cảnh thử và danh sách việc cần kiểm tra trong game.
+Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Tre, cau, dừa, gạo, thông, chuối, bàng và phượng có thêm trình xem, cảnh thử và danh sách việc cần kiểm tra trong game.
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Thông V2 · 5 mẫu | [ZIP Thông](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Thong-Viet-V2.zip) | [pine.py](thong-viet/pine.py) | [Đồi thông](thong-viet/Doi-thong-V2.jpg) |
 | Chuối V2 · 5 mẫu | [ZIP Chuối](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V2.zip) | [banana.py](chuoi-viet/banana.py) | [Vườn chuối](chuoi-viet/Vuon-chuoi-V2.jpg) |
 | Bàng V2.1 · 3 mẫu | [ZIP Bàng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bang-Viet-V2.1.zip) | [bang.py](bang-viet/bang.py) | [Hàng bàng](bang-viet/Hang-bang-V2.1.jpg) |
+| Phượng vĩ V1 · 3 mẫu | [ZIP Phượng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Phuong-Vi-V1.zip) | [phuong.py](phuong-vi/phuong.py) | [Hàng phượng](phuong-vi/Hang-phuong-V1.jpg) |
 
 ## Sửa trên máy khác
 
@@ -29,15 +30,15 @@ python yard.py
 ```
 
 4. Nếu cần xuất lại Blender từ GLB chi tiết, chạy `blender -b --factory-startup --python-exit-code 1 -P separate.py` trong thư mục vừa giải nén. **Lệnh này ghi đè tất cả tệp Blender của bộ đang sửa.** Lưu riêng các chỉnh sửa bằng tay trước khi chạy. Việc sửa trong Blender không tự cập nhật mã Python hay các mức LOD.
-5. Với tre, cau, dừa, gạo, thông, chuối và bàng, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
+5. Với tre, cau, dừa, gạo, thông, chuối, bàng và phượng, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
 
 ## Cập nhật từ bản sao Git
 
-Các tệp nguồn nằm trong [cay-da](cay-da/), [tre-viet](tre-viet/), [cau-viet](cau-viet/), [dua-viet](dua-viet/), [gao-viet](gao-viet/), [thong-viet](thong-viet/), [chuoi-viet](chuoi-viet/) và [bang-viet](bang-viet/). Các mô hình trên web dùng chung thư mục [tep](../../tep/). Mỗi ZIP có thư mục `patch` để chạy các lệnh trên độc lập với kho Git.
+Các tệp nguồn nằm trong [cay-da](cay-da/), [tre-viet](tre-viet/), [cau-viet](cau-viet/), [dua-viet](dua-viet/), [gao-viet](gao-viet/), [thong-viet](thong-viet/), [chuoi-viet](chuoi-viet/), [bang-viet](bang-viet/) và [phuong-vi](phuong-vi/). Các mô hình trên web dùng chung thư mục [tep](../../tep/). Mỗi ZIP có thư mục `patch` để chạy các lệnh trên độc lập với kho Git.
 
 Sau khi sửa, chép những tệp đã đổi trong `patch/` về đúng đường dẫn tính từ gốc kho. Chép mã, ảnh và cảnh thử đã thay đổi về thư mục nguồn tương ứng. Nếu đổi mô hình đã đăng, cập nhật ảnh xem trước và phiên bản tệp trong trình xem để tránh lưu đệm bản cũ.
 
-Từ gốc kho, chạy lệnh sau để đóng gói lại từ các tệp hiện có. Có thể thay `all` bằng `cay-da`, `tre-viet`, `cau-viet`, `dua-viet`, `gao-viet`, `thong-viet`, `chuoi-viet` hoặc `bang-viet`. Lệnh tạo tệp mới và dừng nếu tên ZIP đã tồn tại.
+Từ gốc kho, chạy lệnh sau để đóng gói lại từ các tệp hiện có. Có thể thay `all` bằng `cay-da`, `tre-viet`, `cau-viet`, `dua-viet`, `gao-viet`, `thong-viet`, `chuoi-viet`, `bang-viet` hoặc `phuong-vi`. Lệnh tạo tệp mới và dừng nếu tên ZIP đã tồn tại.
 
 ```sh
 python thu-vien-3d/nguon/cay-coi/dong_goi.py all ban-xuat
@@ -55,3 +56,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Thông V2](thong-viet/Viec-can-lam-Thong-V2.md) có [cảnh sườn đồi](thong-viet/Doi-thong-V2.glb) tạo bởi `hill.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=thong-don-gio).
 - [Chuối V2](chuoi-viet/Viec-can-lam-Chuoi-V2.md) có [cảnh vườn chuối](chuoi-viet/Vuon-chuoi-V2.glb). Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=chuoi-triu-buong).
 - [Bàng V2.1](bang-viet/Viec-can-lam-Bang-V2.1.md) có [cảnh hàng bàng](bang-viet/Hang-bang-V2.1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bang-truong-thanh).
+- [Phượng vĩ V1](phuong-vi/Viec-can-lam-Phuong-V1.md) có [cảnh hàng phượng](phuong-vi/Hang-phuong-V1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=phuong-do).
