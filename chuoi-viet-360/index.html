@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuối Việt V1 · Thư viện 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
+canvas,#preview{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+nav,aside,#settings,#status{position:fixed;display:flex;gap:3px;border-radius:14px;padding:4px;background:#fffaf0ee;box-shadow:0 2px 10px #39311c26;border:1px solid #45380f20}
+nav,#status{bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap}
+aside{right:12px;top:12px;flex-direction:column}
+#settings{right:64px;top:12px;flex-direction:column;padding:10px}
+label{cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px}
+input{width:17px;height:17px;accent-color:#2e543c}
+button{border:0;background:none;color:inherit;cursor:pointer;border-radius:10px;min-width:38px;min-height:38px;padding:0 12px;font:600 14px system-ui,sans-serif}
+aside button{font-size:22px;padding:0;line-height:1}
+button:hover{background:#e6e3d4}
+button[aria-pressed=true],button[aria-expanded=true]{background:#315940;color:white}
+#status{padding:12px;width:max-content;max-width:97vw;white-space:normal;align-items:center}
+#status button{background:#315940;color:white}
+[hidden]{display:none!important}
+@media(max-width:470px){nav button{padding:0 7px;font-size:13px}aside{top:6px;right:6px}nav{bottom:8px}}
+@media(max-width:346px){nav button{font-size:12px;padding:0 4px}}
+@media(max-height:306px){nav{bottom:3px}aside{top:3px;right:3px}button{min-height:30px}}
+#settings{max-height:calc(100dvh - 23px);overflow:auto}
+label:has([hidden]){display:none}
+#settings a{display:flex;align-items:center;gap:10px;padding:9px;border-radius:8px;background:#e4e9d9;color:#284733;text-decoration:none;font-size:13px;font-weight:600}
+#settings a:hover{background:#d1ddc4}
+#settings small{margin-left:auto;font-weight:400}
+#settings strong{font-size:13px;border-top:1px solid #d7cfb9;padding:9px 5px 6px;margin-top:5px}
+#quality{position:fixed;top:12px;left:12px;display:flex;gap:2px;background:#fffaf0ed;border:1px solid #45380f20;padding:3px;border-radius:13px;box-shadow:0 2px 10px #39311c1a}
+#quality button{font-size:13px;padding:0 11px;min-height:35px}
+#quality button[aria-busy=true]{opacity:.53}
+#settings{z-index:4}
+#status{z-index:5}
+@media(max-width:480px),(max-height:350px){#quality{top:7px;left:7px}#quality button{font-size:12px;padding:0 8px;min-height:32px}}
+#variants{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:min(576px,calc(100% - 18px));padding:5px;gap:4px;white-space:normal;bottom:max(9px,env(safe-area-inset-bottom))}
+#variants button{min-width:0;font-size:13px;padding:2px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.15}
+#variants img{width:100%;height:60px;background:#e7e1d0;object-fit:contain;object-position:center;border-radius:8px}
+#variants button[aria-busy=true]{opacity:.52}
+#variants span{display:grid;place-items:center;flex:1}
+#status{bottom:26%;white-space:normal;text-align:center}
+#preview{z-index:1;pointer-events:none}
+nav,aside,#quality{z-index:2}
+@media(max-width:530px){#variants button{font-size:clamp(11px,3vw,13px)}#variants span{height:2.3em;flex:none}#variants img{height:clamp(38px,11vw,50px)}}
+@media(max-height:465px){#variants img{display:none}#variants button{padding:2px;font-size:12px}#variants{bottom:3px}aside{max-height:calc(100% - 60px);overflow-y:auto}}
+@media(max-height:272px){aside{flex-direction:row;top:5px;right:5px}aside button{min-width:32px}}
+@media(max-width:530px){#variants span{height:3.36em;font-size:11px}}
+@media(max-height:465px){#variants span{height:auto}}
+</style>
+<img id="preview" alt="">
+<canvas aria-label="Kéo để xoay cây chuối, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
+<div id="status" role="status">Đang tải cây chuối…</div>
+<main hidden>
+<div id="quality" role="group" aria-label="Xem mức chi tiết">
+<button data-lod="0" aria-pressed="true">Chi tiết</button>
+<button data-lod="1" aria-pressed="false">LOD 1</button>
+<button data-lod="2" aria-pressed="false">LOD 2</button>
+</div>
+<nav id="variants" aria-label="Chọn mẫu chuối"></nav>
+<aside>
+<button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
+<button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
+<button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
+</aside>
+<section id="settings" hidden>
+<label><input type="checkbox" id="leaves" checked>Phiến lá</label>
+<label><input type="checkbox" id="candles" checked>Cuống và gân</label>
+<label><input type="checkbox" id="cones" checked>Hoa và buồng</label>
+<label><input type="checkbox" id="base" checked>Bẹ ngoài</label>
+<label><input type="checkbox" id="grass" checked>Cỏ và lá rụng</label>
+<label><input type="checkbox" id="bright" checked>Nền sáng</label>
+<strong>Tải GLB cho game</strong>
+<a id="lod1">LOD 1 <small>Tầm trung</small></a>
+<a id="lod2">LOD 2 <small>Tầm xa</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V1.zip" target="_blank" rel="noopener">Tải trọn bộ <small>ZIP · 5 mẫu</small></a>
+</section>
+</main>
+<script src="./studio.js?v=chuoi-1"></script>
+<script src="./viewer.js?v=chuoi-1"></script>
+</html>
