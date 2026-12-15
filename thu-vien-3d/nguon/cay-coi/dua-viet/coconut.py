@@ -49,27 +49,37 @@ def quilt(r,n):
  return np.stack([off,off+1,off+n,off+1,off+n+1,off+n],1).reshape(-1,3)
 def stem_body(path,H,r,green,age,phase):
  # Ring scars compressed at the crown and near the root collar.
- n=[20,10,6][lod]
+ n=([16,9,6] if var==4 else [20,10,6])[lod]
  a=np.linspace(0,tau,n+1)
  axes=np.stack((np.cos(a),np.sin(a),0*a),axis=1)
  base=rgb([0xa27947,0x987456,0x916a44,0x926e51,0x997555][var])
- count=max(4,round(H/.188))
+ count=max(4,round(H/.207))
  w=np.array([(.72+.45*sin((i+.4)*pi/count))*R(.63,1.39) for i in range(count)])
  stops=np.r_[0,w.cumsum()/sum(w)]
  rows=[]
  for i,(x,y) in enumerate(zip(stops,stops[1:])):
-  if lod==2 and i%5:continue
-  shape=[[(0,1.082,.63),(.061,1.038,1.15),(.33,1,1),(.821,1,.99),(.922,1.01,.72),(.974,1.045,.46)],[(0,1.03,1.13),(.79,1,1),(.96,1.057,.49)],[(0,1,1)]][lod]
+  if lod==2 and i%5 and not (i==1 or i==3):continue
+  shape=[[(0,1.082,.63),(.061,1.038,1.15),(.55,1,1),(.887,1,.85),(.974,1.045,.46)],[(0,1.03,1.13),(.91,1,.55)],[(0,1,1)]][lod]
   for t,bulge,value in shape:rows.append((mix(x,y,t),bulge,value))
  rows.append((1,1,.68))
  V=[];N=[];C=[];uv=[]
  for t,b,v in rows:
   h=t*H
-  radius=r*(1+.68*exp(-h*3.54)+.149*cos(t*4.8)-.067*t+.098*sin(5*t)+.22*t**8)
-  radius*=1+age*.067*cos(t*10)+.018*sin(t*22+phase)
+  flare=exp(-h*(2.25 if age>.88 else 3.24))
+  radius=r*(1+(.34 if green else .48)*flare+.083*cos(t*4.8)-.043*t+.079*sin(5*t)+.19*t**8)
+  if green:radius*=1+.16*sin(pi*t)
+  if age>.88:radius*=1+.071*sin(13*t+.9)+.029*sin(29*t)+.085*flare
+  radius*=1+age*.067*cos(t*10)+.023*sin(t*22+phase)
   shifts=(.036*np.sin(a+phase+t*23)+.008*np.cos(3*a+13*t)+.005*np.sin(5*a+t*29))*sin(t*pi)**.36
-  rx=radius*b*(1+.021*np.sin(a*3+4*t+phase)+.037*np.cos(a*7)*exp(-h*5))
+  # Break old leaf scars along the weathered side. Windward roots flare out.
+  fade=np.clip(.59+.38*np.sin(a*2+t*55+phase)+.24*np.sin(5*a-t*33)+.16*cos(48*t),.03,1)
+  skirt=.086*np.sin(3*a+phase)+.053*np.cos(7*a+2*t)+.064*np.sin(5*a-.4)
+  if age>.88:skirt+=.21*np.cos(a-.17)+.137*np.sin(2*a+.5)
+  rx=radius*(1+(b-1)*fade)*(1+.027*np.sin(a*3+4*t+phase)+skirt*flare)
   P=path(t)+axes*rx[:,None]+shifts[:,None]*Z
+  if t==0:
+   P[:,2]=-.042+.011*np.sin(5*a+phase)
+   P+=axes*(.036*r*np.cos(6*a))[:,None]
   worn=.5+.25*np.cos(a*2+t*18)+.25*np.sin(a*5-t*29+phase)
   silver=.37+.28*np.sin(11*t+phase)+.21*np.cos(24*t+1)
   c=mix(base,rgb(0xb2a38b),silver*(.79 if age else .58))
@@ -79,16 +89,18 @@ def stem_body(path,H,r,green,age,phase):
   mask=.51+.21*np.sin(5*a+18*t)+.27*np.sin(a*3-t*47+phase)+.14*np.sin(11*a+81*t)
   lichen=np.clip((mask-.48)*1.38,0,.89)*(.34+.39*age+.51*exp(-h*1.15))
   erosion=.32+.68*np.clip(.44+.32*np.sin(a*2.0+57*t)+.28*np.cos(t*31+phase),0,1)
-  value=1-(1-v)*erosion
+  sun=np.clip(.16+.17*np.cos(a-1.2)+.125*np.sin(a*2-t*27)+.093*np.cos(8*a+43*t),0,.48)
+  c=mix(c[None,:],rgb(0xc8bda7),sun[:,None]*(.36+age*.71))
+  value=1-(1-v)*erosion*fade
   color=c*(value*(.95+.14*worn))[:,None]
   color=mix(color,rgb(0x5c6536),lichen[:,None])
   if h<.48:
-   color=mix(color,rgb(0x805836),.94*exp(-h*4.9))
+   color=mix(color,rgb(0x755237),.93*exp(-h*4.7))
   if H-h<.33:
    color=mix(color,rgb(0x877a45),.66*exp((h-H)*8))
-  C.extend(color*1.092)
+  C.extend(color*1.092*(.64+.36*min(1,h/.16)))
   slope=(path(t+.0003)-path(t-.0003))/(.0006*H)
-  V.extend(P);N.extend(norm(axes+Z*(.54*exp(-h*3.54)+.03-(axes@slope)[:,None])))
+  V.extend(P);N.extend(norm(axes+Z*(.42*flare+.03-(axes@slope)[:,None])))
   uv.extend(np.stack((a/tau+phase,a*0+h*.86),axis=1))
  emit('Trunk',V,quilt(len(rows),n+1),C,N,uv)
  # The first ring of the crown uses the exact last ring and normals of the trunk.
@@ -110,43 +122,64 @@ def shaft(path,H,r,joint,phase):
  N[0]=joint[1]
  emit('Crown',V,rings(len(V),n),np.array(C).reshape(-1,3),N)
  if lod!=2:
-  for i in range(16):
-   a=phase+i*2.4
-   low=-.112+i*.034
-   w=R(.78,1.18);reach=R(.29,.6)
+  # Layered, cupped remnants with broken lips, rolled edges and exposed fibres.
+  for i in range(11 if var!=4 else 9):
+   a=phase+i*2.4+R(-.15,.15)
+   low=R(-.174,-.095)+i*.052
+   w=R(.83,1.19);reach=R(.19,.46);lean=R(-.25,.39)
+   height=R(.31,.49)
+   col=mix(rgb(pick([0x956135,0x764d30,0x6e4223,0x966533])),rgb(0x8d8c36),max(0,(i-5)*.142))
+   n=13 if not lod else 6
    V=[];C=[]
-   col=rgb(pick([0xa36b33,0x806037,0x875129,0x88602e,0xad8042]))
-   n=11 if not lod else 6
-   for f,h,b in [(0,-.24,.48),(.29,.089,.77),(.79,reach,.89),(.94,reach+.02,1.37),(1,reach-.19,.65)]:
+   def edge(u,f,offset=0):
+    angle=a+w*u*(1-.26*f)+lean*f
+    tilt=height*(1-.57*abs(u)**1.42+.155*sin(3*u+i)+.108*sin(7*u+2*a))
+    tear=(.034*sin(25*u+4*a)+.031*sin(42*u+i))*(f**5)
+    radius=np.interp(f,[0,.31,.74,.93,1],[-.32,.057,reach*.76,reach,reach-.12])
+    return skin(low+f*tilt+tear,angle,r*(radius-.29*u*u+.047*cos(18*u+i)+offset))
+   steps=[0,.31,.72,.91,1] if not lod else [0,.58,1]
+   for f in steps:
     for u in np.linspace(-1,1,n):
-     a0=a+w*u*(1-.44*f)+.19*f
-     t=low+f*(.34-.168*abs(u)**1.4+.034*sin(a*4+u*7))
-     V.append(skin(t,a0,r*(h-.34*u*u+.031*cos(21*u))))
-     C.append(col*b*(.91+.096*sin(24*u+f)))
-   emit('Crown',V,quilt(5,n),C)
+     V.append(edge(u,f))
+     C.append(col*(.58+.61*f+.144*cos(24*u+f+i)+.097*sin(11*u+2*f))*(.73 if f==1 else 1))
+   emit('Crown',V,quilt(len(steps),n),C)
+   if not lod:
+    for j in range(7 if var!=4 else 4):
+     u=R(-.71,.74);slant=R(-.25,.25);hang=R(.12,.46)
+     S=[];shade=[]
+     for f,b in [(.49,.022),(.85,.026),(.949,.017),(1.19,.001)]:
+      for sign in [-1,1]:
+       point=edge(u+slant*f+b*sign,min(.93,f),.025)
+       if f>1:point+=r*(vec(a)*.16-Z*hang)
+       S.append(point);shade.append(mix(col,rgb(0xd39a51),.26+.41*f)*(.94+.14*sign))
+     emit('Crown',S,quilt(4,2),shade)
  return axis,skin,hue
 def petiole(mid,L,a,tone,dead,crown,t,r):
  axis,skin,hue=crown
- col=rgb(0xb38643 if dead else 0xb8ac46)
- n=[10,6,3][lod]
+ col=rgb(0xb38643 if dead else 0xb1a447)
+ n=([7,4,3] if var==4 else [8,5,3])[lod]
  v=vec(a+pi/2)
  V=[];C=[]
- steps=np.r_[[-.15,-.08,-.03],np.linspace(0,1,[21,12,8][lod])]
+ steps=np.r_[[-.17,-.107,-.055,-.019] if not lod else [-.132,-.04] if lod==1 else [],np.linspace(0,1,([15,10,7] if var==4 else [18,11,7])[lod])]
  for f in steps:
   tangent=unit(mid(min(1,max(f,0)+.001))-mid(max(0,f-.001)))
   normal=unit(np.cross(tangent,v));lat=unit(np.cross(normal,tangent))
-  spread=1+4*max(0,1-f*7)**2 if f>=0 else 5
-  W=(.014*L+.047*r)*(1-max(0,f)*.97)
+  spread=1+3.46*max(0,1-f*6.6)**2 if f>=0 else 4.46
+  W=(.013*L+.046*r)*(1-max(0,f)*.97)
   for j in range(n):
    b=j*tau/n;w=cos(b);deep=sin(b)
    if f<0:
     # Cradle each leaf in a broad, cupped sheath.
-    k=(f+.15)/.15
-    q=skin(t-.41*(1-k),a+w*(1.12-.63*k),r*(-.33+.38*sin(k*pi)-deep*.19))
-   else:q=mid(f)+W*(lat*w*spread**.72+normal*(deep+.23*w*w*spread))
+    k=(f+.17)/.17
+    attached=skin(t-.37+.35*k,a+w*(1.01-.43*k),r*(-.26+.44*sin(k*pi)-deep*.143))
+    base=mid(0)+W*(lat*w*spread**.72+normal*(deep*.67+.218*w*w*spread))
+    q=mix(attached,base,k**2.3)
+   else:
+    flat=.62+.38*min(1,f*5)
+    q=mid(f)+W*(lat*w*spread**.72+normal*(flat*deep+.218*w*w*spread))
    V.append(q)
    c=mix(rgb(0x825028),col,min(1,.71+f*3.96))
-   C.append(mix(c,tone,min(.88,max(0,2*f)))*(.94+.23*deep))
+   C.append(mix(c,tone,min(.88,max(0,2*f)))*(.91+.19*deep+.072*cos(b*3+2*f)))
  emit('Rachis',V,rings(len(steps),n),C)
 def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False):
  # The rachis bends most at its outer third. Leaflets are staggered in groups.
@@ -157,7 +190,7 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False):
  sway=R(-.124,.124);wave=R(-.043,.043)
  theta=np.linspace(0,1,101)
  phi=elev-bow*(theta-.095*np.sin(theta*pi))+wave*np.sin(theta*6)
- if dead:phi=elev-1.88*np.sin(np.minimum(1,theta*1.84)*pi*.5)+theta*.38+.124*np.sin(8*theta)
+ if dead:phi=elev-1.94*np.sin(np.minimum(1,theta*1.81)*pi*.5)+theta*.32+.162*np.sin(8*theta)+.061*np.sin(17*theta)
  rr=np.r_[0,np.cumsum(np.cos(phi))[:-1]]*.01*L
  zz=np.r_[0,np.cumsum(np.sin(phi))[:-1]]*.01*L
  def mid(t):
@@ -165,39 +198,49 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False):
   if dead:offset+=.043*sin(8*t)*t
   return p+u*np.interp(t,theta,rr)+Z*np.interp(t,theta,zz)+v*L*offset
  petiole(mid,L,a,tone,dead,crown,t0,r)
- num=19 if young else (24 if var==4 else 32)
+ num=(15 if var==4 else 21) if young else (22 if var==4 else 32)
  for side in [-1,1]:
   seed(flavor*991+side)
-  gaps=np.array([R(.71,1.27)*(.86+.31*cos(i*1.83+side*.73)) for i in range(num)])
+  gaps=np.array([R(.61,1.31)*(.93+.26*cos(i*1.83+side*.73)+.19*sin(i*.81+flavor)) for i in range(num)])
   frac=(gaps.cumsum()-gaps*(.54-.17*side))/gaps.sum()
   for i in range(num):
    seed(flavor*3763+side*37+i*11)
-   if (lod==1 and (i+side)%2==0) or (lod==2 and i%4) or (dead and R(0,1)<.19):continue
+   if lod==1 and i%2==0:continue
+   if lod==2 and (i+int(side>0))%3:continue
+   damage=R(0,1)
+   if (dead and damage<.32) or (dry and damage<.082) or (not young and damage<.032 and lod==0):continue
    t=.161+.831*frac[i]
    q=mid(t);angle=np.interp(t,theta,phi)
    fwd=u*cos(angle)+Z*sin(angle);up=Z*cos(angle)-u*sin(angle)
    arch=sin(pi*(t-.074)*1.071)**.72
    group=sin(i*1.88+side+flavor)
-   length=L*(.106+.213*arch)*R(.87,1.125)*(1+.09*group)
-   width=L*(.0059+.009*arch)*R(.76,1.245)*(1.82 if young else 1)*[1,1.87,3.61][lod]
-   if i>num-3:width*=1.35
+   length=L*(.094+.21*arch)*R(.83,1.14)*(1+.097*group)
+   width=L*(.0059+.009*arch)*R(.76,1.245)*(1.61 if young else (1.09 if var==4 else 1))*[1,1.71,2.41][lod]
+   if i>num-3:width*=1.16
    s=(.32+.49*(1-t)**.45)*R(.83,1.16)+.061*group
    lift=R(.12,.30)+.12*group
    drop=R(.46,.82)+.055*group
-   if young:drop*=.78;lift+=.07
+   if young:drop*=.69;lift+=.044
    if dead:
     length*=R(.58,1.14);width*=R(.77,1.31);s*=.74;drop*=1.26
    d=unit(fwd*(1.074-s)+side*v*s+up*lift)
    twist=side*R(-.24,.61)
    curl=R(-.11,.11)
    phase=R(0,tau)
-   if dead:twist*=2.88;curl*=1.44
+   if dead:twist*=3.41;curl*=1.93
    c=tone*R(.861,1.102)
    if dead:c=mix(c,rgb(0xcca362),R(.04,.44))
    elif R(0,1)<.06:c=mix(c,rgb(0xc5aa4a),.25)
    V=[];C=[];Normals=[]
    profile=[[(0,.082),(.21,.88),(.49,1),(.74,.76),(.91,.44),(1,.01)],[(0,.08),(.43,1),(.82,.66),(1,.01)],[(0,.19),(.55,1),(1,.028)]][lod]
+   if lod==0 and (var==4 or dead):profile=[(0,.088),(.31,.94),(.64,.91),(.87,.51),(1,.01)]
+   if lod==2:profile=[(0,.22),(.332,1.11),(.715,.79),(1,.01)]
    lanes=[-1,0,1] if not lod else [-1,1]
+   if (.32<damage<.54 and dead) or (.113<damage<.147 and not young):
+    length*=.73
+    profile=profile[:-1]+[(1,.39)]
+   scald=dead or (damage<.31 if dry else damage<.111)
+   tear=(not lod and not young and i%7==1)
    def curve(b):
     offset=side*curl*sin(b*pi)*b
     sag=drop*b**2.29
@@ -216,16 +259,25 @@ def frond(crown,t0,r,a,L,elev,bow,tone,flavor,young=False,dead=False):
     lateral,normal=lateral*cos(roll)+normal*sin(roll),normal*cos(roll)-lateral*sin(roll)
     for lane in lanes:
      breadth=w*width*(1+.078*sin(7*b+phase)*lane)
-     if dead and b>.37 and lane:breadth*=R(.29,1.08)
+     if dead and b>.37 and lane:breadth*=R(.32,1.04)
+     if tear and j==len(profile)-2 and lane==side:breadth*=.058
      V.append(point+breadth*(lane*lateral+normal*(.265 if not lane else 0)))
      Normals.append(unit(normal*.78+Z*.25+lateral*lane*.26+v*side*.093))
      base=c*(.62+.36*b+.176*sin(pi*b)+(.11 if lane==0 else .052*lane))
+     if scald and b>.58:base=mix(base,rgb(0xb38b42),.74*((b-.58)/.42)**2)
      if b>.94:base=mix(base,rgb(0xbc9044),.52 if dead else (.31 if dry else .105))
      C.append(base)
    faces=quilt(len(profile),len(lanes))
+   if lod==2:
+    # Keep a curved taper, merge the tip into one vertex.
+    V[-2]=mix(V[-2],V[-1],.5)
+    V.pop();Normals.pop();C.pop()
+    V[0]=mix(V[0],V[1],.5)
+    for attr in [V,C,Normals]:attr.pop(1)
+    faces=[[0,2,1],[1,2,3],[2,4,3],[3,4,5]]
    if dead and lod==0 and i%3!=0:
     # Short tears open along one side of the central vein.
-    cut=4*(2+i%2)+(2 if i%4 else 0)
+    cut=4*(1+i%2)+(2 if i%4 else 0)
     faces=np.delete(faces,[cut,cut+1],axis=0)
    emit('Leaves',V,faces,C,Normals)
 def coconut(o,d,r,col,ripe,name='Fruit'):
@@ -237,11 +289,14 @@ def coconut(o,d,r,col,ripe,name='Fruit'):
  V=[];C=[];N=[]
  for t,w,k in rows:
   P=o+d*t*r*2.56+A*(r*.113*sin(pi*t))
-  rib=np.cos(a*3+t*.6)
-  V.extend(P+D*(w*r*(1+rib*(.048+.133*t**2)))[:,None])
+  rib=np.cos(a*3+t*.71+.26*o[0])
+  V.extend(P+D*(w*r*(1+rib*(.076+.148*t**2)+.019*np.cos(6*a+t)))[:,None])
   N.extend(norm((D+.11*np.sin(3*a+.6*t)[:,None]*(np.sin(a)[:,None]*A-np.cos(a)[:,None]*B))*w+d*(2*t-.926)**3*2))
   shade=mix(col,rgb(0xc58533 if ripe else 0xb7bf41),t**2*.52)
-  C.extend(shade*k*(.974+.047*rib+.039*np.cos(7*a+.11*t))[:,None])
+  fiber=.971+.074*rib+.058*np.cos(7*a+.11*t)+.045*np.sin(5*a+o[1]*9)
+  weather=np.clip(np.sin(11*a+o[0]*15+t*18)*np.cos(a*5+t*31)-.63,0,1)
+  tint=mix(shade*fiber[:,None],rgb(0x854c26),weather[:,None]*(1.41 if ripe else .61))
+  C.extend(tint*k)
  emit(name,V,rings(len(rows),n),C,N)
  if lod<2 and name=='Fruit':
   V=[];C=[]
@@ -262,75 +317,89 @@ def bunch(p,a,stage,scale,key):
   return mix(center(keys[i]),center(keys[i+1]),(t-keys[i])/(keys[i+1]-keys[i]))
  rod('Bunch',[center(t) for t in [0,.18,.36,.55,.74,1]],[scale*x for x in [.084,.088,.077,.056,.037,.014]],rgb(0xb39036),[8,5,3][lod])
  # Each nut hangs by its own fork of the inflorescence.
- sites=[(.35,-1,.32),(.41,1,.37),(.48,0,.44),(.7,-1,.37),(.72,1,.36),(.87,0,.43)]
+ sites=[(.325,-1,.34),(.421,1,.37),(.49,0,.44),(.716,-1,.39),(.77,1,.37),(.904,0,.43)]
  if stage==0 and var!=2:sites=sites[:5]
  for j,(t,side,dist) in enumerate(sites):
-  off=u*(.11 if side else .48)+v*side*dist
+  off=u*(.12 if side else .465)+v*(side*dist+.039*sin(key+4*j))
   d=unit(off*1.41-Z*.63)
   joint=center(t)+off*scale*.68+Z*scale*(.09 if side else -.013)
   stop=joint+d*scale*.086
   rod('Bunch',[attach(t-.057),joint,stop+d*.03],np.array([.031,.025,.019])*scale,rgb(0x907732 if ripe else 0xb8a134),[6,4,3][lod])
-  shade=pick([[0x8cb132,0x88a929,0x56942d],[0xc5ba35,0xa2b129,0xbdb734],[0xa77635,0xb9913f,0x987139]][stage])
-  coconut(stop,d,scale*R(.151,.178)*(1 if stage else .938),rgb(shade),ripe)
+  shade=pick([[0x78a838,0x849f28,0x498a33],[0xb69f31,0x94ac2d,0xd0ae3c],[0xa77635,0xb9913f,0x987139]][stage])
+  coconut(stop,d,scale*R(.137,.171)*([.93,1.035,.988][stage])*(1.045 if j<3 else .936),rgb(shade),ripe)
  if not lod:
   for j in range(11):
    t=R(.28,.83);s=pick([-1,1]);o=attach(t);d=vec(a+s*R(.52,1.57))
    points=[o+scale*(d*x*.36+Z*(.49*x-.51*x*x)+u*x*.12) for x in [0,.33,.55,.86,1]]
    rod('Bunch',points,[.012,.009,.007,.004,.001],rgb(0xb28e42),4)
 def root_system(path,origin,H,r,idx,age):
- # Short adventitious roots emerge in staggered bunches. All tips enter the soil.
- seed(83299+var*7301+idx*8753)
- collar=r*(.61+.32*age)
- whorls=[12,16,17,18,14][var]+idx
- clusters=[]
- for i in range(whorls):
-  a=tau*(i+R(-.29,.29))/whorls
-  clusters.append((a,R(.65,1.08)*collar,R(1.945,2.48),R(-.195,.195),R(.81,1.12)))
- # Fine stubs and compact knotted tissue at the bottom of the leaf scars.
- n=[64,20][lod]
- zsteps=[(-.18,1.92,.59),(.18,1.719,.76),(.29,1.627,.81),(.43,1.58,.83),(.61,1.471,.88),(.79,1.38,.9),(.96,1.265,.94),(1.16,1.067,.94)]
+ # Adventitious roots in patches, with embedded ends and a low mass of old fibres.
+ seed(7193+idx*349+var*1789)
+ old=age>.88
+ whorls=[6,9,8,10,6][var]
+ zscale=r*(.54+.36*age)
+ patches=[]
+ for k in range(whorls):
+  a=tau*(k+R(-.25,.25))/whorls
+  bias=max(0,cos(a)) if old else 0
+  spread=R(.22,.49)
+  extent=R(1.78,2.57)+.49*bias
+  h=R(.46,1.06)+.22*bias
+  patches.append((a,spread,extent,h,R(-.38,.38)))
+ n=[42,16][lod] if var!=4 else [31,13][lod]
  V=[];C=[]
- for z,rad,bright in zsteps:
-  for j in range(n):
-   a=tau*j/n
-   wave=.095*sin(5*a+idx)+.073*cos(a*3+var)+.066*sin(a*9+z)
-   h=collar*z*(1+wave)-.012
-   q=path((h-origin[2])/H)
-   V.append(q+vec(a)*r*(rad*1.09+wave*.64+.058*sin(a*21+z*1.8)+.037*cos(a*13-z*4)))
-   C.append(mix(rgb(0x60472f),rgb(0x785a39),max(0.,z*.75))*bright*(1+.138*sin(7*a+z)+.119*cos(a*12+z)))
- emit('Roots',V,rings(len(zsteps),n),C)
- for k,(a,base,extent,bend,scale) in enumerate(clusters):
-  for i in range((5 if age>.47 else 4) if not lod else 2):
-   angle=a+R(-.205,.205)
-   z0=base*R(.74,1.24)
-   dz=z0+.044
-   d=vec(angle);side=vec(angle+pi*.5)
-   w=r*R(.046,.079)*scale*(1.54 if lod else 1)
-   stop=r*(extent+R(-.066,.24)+(.23 if i==1 and k%4==0 else 0))
-   curl=bend+R(-.14,.14)
-   rise=R(.615,.86)*dz
-   o=path((z0-origin[2])/H)
-   A=o+d*r*.99
-   B=o+r*(d*1.85+side*.076)-Z*dz*.113
-   C=o+d*(stop*.98)+side*r*curl-Z*rise
-   D=o+d*stop+side*r*curl-Z*dz
-   assert D[2]<-.04 and A[2]>0
-   t=np.linspace(0,1,8 if not lod else 5)[:,None]
-   centers=A*(1-t)**3+3*B*t*(1-t)**2+3*C*t*t*(1-t)+D*t**3
-   centers+=side*w*.49*np.sin(t*6.28)*np.sin(pi*t)
-   shade=rgb(pick([0x765131,0x916336,0x603e25,0x876042,0x644124,0x97724b]))
-   sides=4 if not lod else 3
-   widths=w*(1.21-.78*t[:,0]+.115*np.sin(11*t[:,0]))
-   clrs=shade[None,:]*(.58+.53*np.sin(t*pi)-t*.29)
-   assert np.all(centers[1:,2]<centers[:-1,2])
-   assert centers[-1,2]+widths[-1]<-.018
-   rod('Roots',centers,widths,np.repeat(clrs,sides,axis=0),sides)
+ for t in [-.33,.11,.24,.58,.89,1.19]:
+  for a in np.linspace(0,tau,n,endpoint=False):
+   peak=max(exp(-((sin(.5*(a-b))*2.2/w)**2))*h for b,w,x,h,c in patches)
+   rad=1.644+.31*peak-.56*t+.088*sin(9*a+idx*1.17+t*1.8)+.068*cos(14*a-t*2)
+   rad+=.27*cos(a) if old else .045*sin(a*3)
+   z=t*zscale*(.48+.61*peak)
+   V.append(path(max(0,z)/H)+vec(a)*r*rad+Z*min(0,z))
+   C.append(mix(rgb(0x4b3321),rgb(0x865932),max(0.,t)*.73)*(.92+.13*sin(12*a+t)+.106*cos(23*a)))
+ emit('Roots',V,rings(6,n),C)
+ for k,(a,spread,extent,h,curl) in enumerate(patches):
+  source=random.Random(615+var*99+k*741+idx)
+  for j in range((8 if var!=4 else 5) if not lod else 3):
+   rn=source.uniform
+   b=a+rn(-spread,spread);d=vec(b);side=vec(b+pi/2)
+   width=r*rn(.032,.074)*(1.36 if lod else 1)
+   z=zscale*h*rn(.47,1.28)
+   drift=rn(-.43,.43)+curl
+   length=extent*rn(.83,1.18)
+   start=path(z/H)+d*r*.91
+   end=origin+r*(d*length+side*drift)-Z*.069
+   bow=rn(-.31,.31)
+   lift=rn(.026,.164)
+   A=path(z/H)+r*(d*1.75+side*bow+Z*lift)
+   B=origin+r*(d*length+side*(drift-.42*bow))+Z*rn(-.016,.047)
+   t=np.linspace(0,1,7 if not lod else 4)[:,None]
+   P=start*(1-t)**3+3*A*(1-t)**2*t+3*B*(1-t)*t*t+end*t**3
+   P+=side*r*rn(.055,.14)*np.sin(t*pi)*np.sin(8*t+k)
+   W=width*(1.23-.91*t[:,0])*(1+.116*np.cos(11*t[:,0]+j))
+   n=4 if not lod else 3
+   shade=rgb(source.choice([0x785032,0x765136,0x926f4c,0x734829,0x73512d,0x86623b]))
+   colors=shade[None,:]*(.45+.58*np.sin(t*pi))
+   assert P[-1,2]+W[-1]<-.024
+   rod('Roots',P,W,np.repeat(colors,n,axis=0),n)
+   if not lod and j%3==0:
+    tip=P[-1]+side*r*rn(.27,.51)
+    rod('Roots',[P[3],P[4]+side*r*.11,tip+Z*.065,tip],W[3:]*.61,shade*.7,3)
+ # Short tufts of dead root fibre among the larger arches.
+ if not lod:
+  for k in range(33 if var!=4 else 17):
+   a=k*2.4+idx*.217
+   d=vec(a);side=vec(a+pi/2)
+   h=r*R(.13,.53)
+   A=path(h/H)+d*1.21*r
+   B=origin+d*r*R(1.72,2.12)+side*r*R(-.13,.15)+Z*h*.57
+   D=origin+d*r*R(1.93,2.39)+side*r*R(-.32,.32)-Z*.042
+   rod('Roots',[A,B,mix(B,D,.47)+Z*h*.14,D],r*np.array([.075,.054,.042,.021]),rgb(pick([0x7c5936,0x684326,0x663e28,0x966b3e])),3)
 def groundcover(o,r):
  if lod:return
- for j in range(7):
+ for j in range([4,7,4,3,3][var]):
   a=R(0,tau)
   start=o+vec(a)*r*R(2.27,4.28)
-  stem=start+Z*R(.115,.314)+vec(a)*.103
+  stem=start+Z*R(.079,.229)+vec(a)*.103
   rod('Grass',[start,mix(start,stem,.54)+vec(a)*.044,stem],[.008,.006,.004],rgb(0x667533),4)
   for k in range(3):
    d=vec(a+k*2.09);u=vec(a+k*2.09+pi/2)
@@ -347,6 +416,7 @@ def tree(idx,x,y,H,tx,ty,r,L,count,age):
  phase=R(0,tau)
  def path(t):
   warp=t+.158*sin(pi*t)-.046*sin(2*pi*t) if not old else t+.183*sin(pi*t)-.018*sin(t*2*pi)-.112*(1-exp(-12*t))*(1-t)**2
+  if old:warp+=.016*sin(4*pi*t)*sin(pi*t)**2
   return o+pt(tx,ty,0)*warp+Z*t*H+vec(phase)*sin(t*pi)**2*min(.23,.06*H)+X*sin(2*pi*t)**2*.019
  seam=stem_body(path,H,r,float(young),age,phase)
  crown=shaft(path,H,r,seam,phase)
@@ -354,20 +424,32 @@ def tree(idx,x,y,H,tx,ty,r,L,count,age):
  for i in range(count):
   seed(key+51*i)
   q=i/(count-1)
-  a=phase+2.39996*i+R(-.15,.15)
-  t=.37+.61*q
+  a=phase+2.39996*i+R(-.219,.219)
+  t=.38+.59*q
   elev=.16+1.33*q+R(-.12,.13)
   bow=1.82-.71*q+R(-.26,.28)
   if var in (1,2) and q<.58 and sin(a)<-.36:elev+=.36*(1-q);bow-=.08
-  if young:elev+=.24*(1-q);bow*=.72
+  if young:
+   elev+=.18*(1-q);bow*=.57
+   if i<3:elev+=.075
+  elif var==2:elev+=.071*(1-q)
+  elif var==1:elev+=.101*cos(2*a+.7)
+  elif old:elev+=.157*cos(a-.87)
+  if var==4:
+   inward=cos(a)*(-1 if idx==1 else 1)
+   if idx==2:inward=sin(a)
+   elev+=.17*inward
   length=L*R(.921,1.085)*(.78+.21*sin(q*pi)-.15*q**8)
-  color=mix(rgb(0x396424 if not old else 0x616e29),rgb(0x78a832),q**1.74)
+  length*=1+.084*cos(2*a+phase)+.04*sin(i*.7)
+  if var==4:length*=1-.126*inward
+  color=mix(rgb(0x366124 if not old else 0x66692a),rgb(0x82ac39),q**1.74)
+  if var==4:color*=np.array([[.91,.99,.97],[1.1,1,.8],[.96,1.04,.83]][idx])
   if young:color=mix(color,rgb(0x86b932),.38)
-  if var==2:color*=np.array([.9,1.02,1.03])
+  if var==2:color*=np.array([.85,.964,1.02])
   color=color*R(.87,1.14)
   frond(crown,t,r,a,length,elev,bow,color,key+i,young)
  for j in range(0 if young else (3 if old else (1 if var==1 or idx==0 and var==4 else 0))):
-  a=phase+2.4*(-1-j)
+  a=phase+2.4*(-1-j) if old else (-.22 if var==1 else -3.07)
   frond(crown,.278+j*.047,r,a,L*(.64-.083*j),.05,1.3,rgb(0x986736),key+400+j,False,True)
  # Unopened spear leaves
  for i in range(2):
@@ -375,8 +457,8 @@ def tree(idx,x,y,H,tx,ty,r,L,count,age):
   P=[];C=[]
   for t in np.linspace(0,1,[11,6,4][lod]):
    for w in [-1,0,1]:
-    P.append(crown[0](.88)+L*(Z*t*(.52-.13*i)+vec(a)*(.083*t+.264*t*t)+vec(a+pi/2)*(.015*w*sin(pi*t)**.55)+vec(a)*(.008*abs(w))))
-    C.append(mix(rgb(0x747c21),rgb(0xb1cf4b),t)*(.84+.138*w))
+    P.append(crown[0](.88)+L*(Z*t*(.726-.148*i)+vec(a)*(.061*t+.167*t*t)+vec(a+pi/2)*(.023*w*sin(pi*t)**.55)+vec(a)*(.012*abs(w))))
+    C.append(mix(rgb(0x778532),rgb(0xc7d85f),t)*(.84+.138*w))
   emit('Leaves',P,quilt(len(P)//3,3),C)
  if var==2:
   for j,(a,stage) in enumerate([(-2.38,0),(-.85,1),(.77,0),(2.44,2)]):bunch(path(1),a,stage,1.09,key+j)
@@ -386,34 +468,41 @@ def tree(idx,x,y,H,tx,ty,r,L,count,age):
   root_system(path,o,H,r,idx,age)
   seed(key+631)
   groundcover(o,r)
-  for j in range(15 if var!=4 else 9):
-   a=phase+j*2.4
-   start=o+vec(a)*r*R(1.87,3.94)-Z*.016
+  # Grass forms small islands. The cluster shares a leaf-litter bed.
+  for j in range([11,16,15,14,10][var]):
+   a=phase+(j%4)*1.74+R(-.44,.44)
+   if old and cos(a)<-.51:continue
+   start=o+vec(a)*r*R(1.73,4.18)-Z*.016
+   if var==4 and j%2==0:start=start*.61+o*.155
    for i in range(7 if lod==0 else 3):
-    h=R(.075,.292);angle=R(0,tau)
+    h=R(.083,.37)*[.61,1,.77,.82,.99][var];angle=R(0,tau)
     V=[];C=[]
     for t,w in [(0,.06),(.51,.089),(1,.005)]:
      for sign in [-1,1]:
       V.append(start+h*(Z*(1.37*t-.63*t*t)+vec(angle)*t**1.5+vec(angle+pi/2)*w*sign))
-      C.append(mix(rgb(0x536121),rgb(0xa9b33d),t)*R(.81,1.13))
+      C.append(mix(rgb(0x536121),rgb([0xa2ba3f,0x92b63d,0xa4af36,0xbaa15c,0x85aa4a][var]),t)*R(.81,1.13))
     emit('Grass',V,quilt(3,2),C)
+  if var==4 and idx==0:
+   # Creeping groundcover joins the three bases.
+   for j in range(6 if not lod else 3):
+    a=2.4*j;pos=vec(a)*R(.16,.41)-Z*.015
+    for k in range(9 if not lod else 4):
+     q=vec(a+k*2.4);d=np.cross(Z,q)
+     V=[];C=[]
+     h=R(.16,.5)
+     for t,b in [(0,.02),(.41,.096),(.76,.083),(1,.004)]:
+      for sign in [-1,1]:
+       V.append(pos+h*(q*t*.76+d*b*sign+Z*(1.36*t-.86*t*t)))
+       C.append(mix(rgb(0x3f4923),rgb(0x969e38),t))
+     emit('Grass',V,quilt(4,2),C)
   if not young and var!=4:
    for j in range(3 if old else 1):
     d=vec(phase+j*.847)
     coconut(o+d*r*(2.89+.36*j)+Z*.145,vec(phase+1.37+j*.65)+Z*.055,.158,rgb(0x886033),True,'Grass')
   if not lod:
-   # Short carpet of fine side roots, dipping below the soil.
-   for i in range(38 if var!=4 else 23):
-    a=R(0,tau)
-    u=vec(a);v=vec(a+pi/2)
-    height=r*R(.19,.56)
-    q=path(height/H)+r*1.38*u
-    width=r*R(.021,.045)
-    size=R(.85,1.46);bend=R(-.35,.35)
-    rod('Roots',[q+r*(u*size*t+v*(bend*t+.07*sin(pi*t)))-Z*(height+.038)*(t**1.48) for t in (0,.22,.43,.67,.81,1)],np.array([1.3,1,.92,.87,.72,.4])*width,rgb(pick([0x765234,0x815d36,0x9c7648,0x5d402a])),4)
-   for j in range(24):
+   for j in range([11,22,18,33,14][var]):
     a=R(0,tau);d=vec(a)
-    start=o+d*r*R(2.1,4.53)+Z*.013
+    start=o+d*r*R(1.8,4.2)+Z*.006
     length=R(.16,.52);d=vec(a+R(-2.8,2.8));v=np.cross(Z,d)
     V=[];C=[]
     for t,w in [(0,.014),(.29,.035),(.72,.021),(1,.001)]:
@@ -423,13 +512,13 @@ def tree(idx,x,y,H,tx,ty,r,L,count,age):
     emit('Grass',V,quilt(4,2),C)
 # x,y, height to crown, displacement x/y, radius, frond length, count, maturity
 designs=[
- [(0,0,.59,.06,0,.168,2.84,10,.05)],
- [(0,0,7.44,1.22,.32,.232,5.65,19,.68)],
- [(0,0,5.54,-.41,.07,.247,5.35,21,.57)],
- [(0,0,6.7,-5.74,.29,.289,5.36,16,1)],
- [(-.74,.18,6.87,-2.47,.52,.207,4.47,16,.75),(.54,.73,4.54,2.34,.29,.198,4.23,14,.44),(.38,-.89,1.52,.49,-.64,.158,2.65,10,.14)]]
+ [(0,0,.31,.042,0,.161,2.53,11,.05)],
+ [(0,0,7.44,1.32,.43,.23,5.61,19,.68)],
+ [(0,0,5.41,-.51,.17,.252,5.12,21,.57)],
+ [(0,0,6.7,-5.74,.59,.295,5.25,16,1)],
+ [(-.55,.09,7.12,-2.39,.88,.207,4.21,15,.75),(.45,.52,4.43,2.41,-.28,.187,3.97,13,.44),(.06,-.53,1.16,-.52,-.76,.149,2.41,10,.14)]]
 for i,row in enumerate(designs[var]):tree(i,*row)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -484,7 +573,7 @@ for name,pieces in groups.items():
  attrs=dict(POSITION=acc(pos,'<f4','VEC3',5126,bounds=True),NORMAL=acc(norm(nor),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((colors,np.full(len(colors),255))),'u1','VEC4',5121,True))
  index=acc(f,'<u4','SCALAR',5125) if len(pos)>65535 else acc(f,'<u2','SCALAR',5123)
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
- if name=='Fruit':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.29
+ if name=='Fruit':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.64
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .51
  if name in uvs:
   attrs['TEXCOORD_0']=acc(np.vstack(uvs[name]),'<f4','VEC2',5126)

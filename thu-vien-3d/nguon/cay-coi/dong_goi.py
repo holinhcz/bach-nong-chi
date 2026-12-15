@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'dua-viet': ('Dua-Viet-V1.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
+    'dua-viet': ('Dua-Viet-V2.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V4.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V3.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
     'cau-viet': ('Cau-Viet-3D-V3.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
@@ -16,6 +16,8 @@ def package(group, destination):
     name, models = GROUPS[group]
     paths = sorted(p for p in (HERE / group).iterdir()
                    if p.is_file() and p.suffix in {'.py', '.md', '.txt', '.glb', '.jpg', '.json', '.cjs'})
+    if group == 'dua-viet':
+        paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:

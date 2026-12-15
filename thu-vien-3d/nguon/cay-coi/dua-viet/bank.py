@@ -5,7 +5,7 @@ from scipy.ndimage import gaussian_filter
 from collections import defaultdict
 ids=['dua-non','dua-truong-thanh','dua-sai-qua','dua-gia','dua-moc-cum']
 # Trees follow the high bank. The bent trunk extends out over the water.
-places=[(4,-9.6,-.68,.94,.52),(0,-7,2.2,.94,-.3),(2,-3.15,-1,.92,-.05),(0,.24,-4.93,.79,.92),(3,3.95,1.85,.978,-1.96),(1,6.95,-2.66,1.036,1.35),(0,9.49,2.01,1,.83)]
+places=[(4,-10.36,-1.86,.897,.91),(0,-7.54,2.45,1.05,-.3),(2,-3.21,.34,.856,-.19),(0,.24,-4.93,.79,.92),(3,3.95,1.85,.978,-1.96),(1,7.53,-3.31,.99,1.28),(0,9.49,2.01,1,.83)]
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
 for i,x,z,scale,ang in places:
@@ -15,7 +15,7 @@ for i,x,z,scale,ang in places:
   a=g['accessors'][i];b=g['bufferViews'][a['bufferView']]
   return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
  M=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
- gain=rng.uniform(.83,1.1)*np.array([rng.uniform(.9,1.12),1,rng.uniform(.87,1.11)])
+ gain=rng.uniform(.86,1.119)*np.array([rng.uniform(.85,1.15),1,rng.uniform(.87,1.11)])
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel()
   v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
@@ -90,7 +90,7 @@ for a,b in [(-6.,7.),(-2.,5.63),(3.,9.),(10.,7.43),(-11.,10.15)]:
   idx=np.array([[0,j+2,j+1] for j in range(12)]).ravel()
   c=np.array([46,97,22])*rng.uniform(.66,1.25)
   groups['Pads'].append((np.array(v),idx,np.tile([0.,1.,0.],(14,1)),np.array([c*.49]+[c]*13)))
-g=dict(asset=dict(version='2.0',generator='Dua Viet V1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Dua Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -115,5 +115,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-dua-V1.glb').write_bytes(glb)
+Path('Ben-dua-V2.glb').write_bytes(glb)
 print(len(places),len(glb))

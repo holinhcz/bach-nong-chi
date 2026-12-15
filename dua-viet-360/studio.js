@@ -172,8 +172,12 @@ function studio(canvas,bin,bitmap){
   }
   if(kind==8){
    float spec=pow(max(0.,dot(n,normalize(light+eye))),26.);
-   outC+=vec3(.96,.92,.63)*spec*(.09+.23*s);
-   outC+=c*.14;
+   outC+=vec3(.96,.92,.63)*spec*(.018+.075*s);
+   float mottling=noise(P.xz*68.+P.y*39.);
+   float streaks=noise(P.xz*158.+P.y*9.);
+   outC*=.82+.134*streaks+.187*mottling;
+   outC=mix(outC,vec3(.146,.064,.012),smoothstep(.72,.92,.54*streaks+.46*mottling)*.81);
+   outC+=c*.086;
   }
   if(kind==3){
    vec2 slate=P.xz+P.y*vec2(.23,.82);

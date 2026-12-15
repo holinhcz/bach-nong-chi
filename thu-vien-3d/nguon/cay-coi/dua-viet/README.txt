@@ -1,4 +1,4 @@
-DỪA VIỆT · BỘ 3D V1
+DỪA VIỆT · BỘ 3D V2
 
 Mỗi mẫu có tệp Blender và ba mức chi tiết dạng GLB trong patch/thu-vien-3d/tep.
 0   dua-non            Dừa non, tàu ngắn và lá rộng
@@ -25,6 +25,12 @@ blender -b --factory-startup --python-exit-code 1 -P separate.py
 Lệnh Blender trên tạo lại cả 5 tệp .blend từ các GLB chi tiết, sau đó mở lại và kiểm tra dữ liệu.
 
 Cảnh thử Bến dừa
-python bank.py tạo lại Ben-dua-V1.glb từ năm tệp LOD 1. Cảnh có 9 cây ở 7 vị trí, bờ sông, lối đi và cầu ván. Mở cảnh trong Blender để kiểm tra tỉ lệ. Màu nước và bóng trong ảnh tham chiếu dùng ánh sáng của trình dựng WebGL. Trong game nên dùng từng mẫu riêng để quản lý LOD và va chạm.
+python bank.py tạo lại Ben-dua-V2.glb từ năm tệp LOD 1. Cảnh có 9 cây ở 7 vị trí, bờ sông, lối đi và cầu ván. Mở cảnh trong Blender để kiểm tra tỉ lệ. Màu nước và bóng trong ảnh tham chiếu dùng ánh sáng của trình dựng WebGL. Trong game nên dùng từng mẫu riêng để quản lý LOD và va chạm.
 
-Dua-Viet-V1.jpg ghi lại toàn cây, góc dàn trận và cận ngọn. Dua-V1-be-qua-va-re.jpg cho thấy ngọn, gốc và rễ khi tắt cỏ. Viec-can-lam-Dua-V1.md ghi các mục còn cần thử trong game.
+Dua-Viet-V2.jpg ghi lại toàn cây, góc dàn trận và cận ngọn. Dua-V2-be-qua-va-re.jpg cho thấy ngọn, gốc và rễ khi tắt cỏ. Viec-can-lam-Dua-V2.md ghi các mục còn cần thử trong game.
+
+Kiểm tra lại bằng Blender
+blender -b --factory-startup --python-exit-code 1 -P verify_fruit.py
+Lệnh đọc cả 15 GLB của bộ dừa để kiểm tra giao nhau giữa quả với các bộ phận còn lại ở 3 mức chi tiết. Phép kiểm tra dùng cách chia lưới của coconut.py V2.
+
+Dua-doi-chieu.jpg đặt V1 ở trái và V2 ở phải. Các hàng từ trên xuống lần lượt là buồng quả khi ẩn lá chét, bẹ dừa non, rễ dừa già và dừa sai quả ở LOD 2. Xem thêm Dua-V2-soi-tung-mau.jpg và Dua-V2-doi-chieu-LOD.jpg.

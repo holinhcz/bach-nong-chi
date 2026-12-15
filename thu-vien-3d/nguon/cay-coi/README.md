@@ -9,7 +9,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Đa V4 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V4.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Ba-cay-da-v4.jpg) |
 | Tre V3 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V3.zip) | [bamboo.py](tre-viet/bamboo.py) | [Rặng tre](tre-viet/Rang-tre-V3.jpg) |
 | Cau V3 · 5 mẫu | [ZIP Cau](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cau-Viet-3D-V3.zip) | [areca.py](cau-viet/areca.py) | [Gốc, bẹ và cuống lá](cau-viet/Cau-V3-kiem-tra-goc-va-be.jpg) |
-| Dừa V1 · 5 mẫu | [ZIP Dừa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V1.zip) | [coconut.py](dua-viet/coconut.py) | [Bến dừa](dua-viet/Ben-dua-V1.jpg) |
+| Dừa V2 · 5 mẫu | [ZIP Dừa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V2.zip) | [coconut.py](dua-viet/coconut.py) | [Bến dừa](dua-viet/Ben-dua-V2.jpg) |
 
 ## Sửa trên máy khác
 
@@ -46,4 +46,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Đa V4](cay-da/README.txt) có kết quả thử 240 cây, ảnh và số liệu trong thư mục nguồn. Phép đo này chỉ bao gồm cây.
 - [Tre V3](tre-viet/Viec-can-lam-Tre-V3.md) có [cảnh 19 bụi](tre-viet/Rang-tre-V3.glb) tạo bởi `grove.py`. Mã dựng măng giữ riêng thông số mép bẹ của LOD 1 để khớp bản đã đăng.
 - [Cau V3](cau-viet/Viec-can-lam-Cau-V3.md) có [cảnh sân làng](cau-viet/San-lang-Cau-V3.glb) tạo bởi `yard.py`. Độ bám đất trên dốc và hiệu năng khi có 100 quân còn cần thử trong game.
-- [Dừa V1](dua-viet/Viec-can-lam-Dua-V1.md) có [cảnh bến sông](dua-viet/Ben-dua-V1.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-viet).
+- [Dừa V2](dua-viet/Viec-can-lam-Dua-V2.md) có [cảnh bến sông](dua-viet/Ben-dua-V2.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-viet).
