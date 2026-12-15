@@ -1,7 +1,8 @@
-DỪA VIỆT · V4 | Nông Bách Chí
+DỪA VIỆT · V5 | Nông Bách Chí
 5 mẫu: dừa non, dừa trưởng thành, dừa sai quả, dừa già và dừa mọc cụm.
 Mỗi mẫu có Blender và 3 mức GLB. V3 giữ dáng thân chính của V2, thêm phiến liền ở vài tàu non, thay đổi độ rủ/xoắn của lá chét, giảm kích thước quả và bó gọn buồng, gom rễ theo mảng và tách nhẹ ba gốc ở mẫu mọc cụm. V4 làm riêng lá chét xem cận: lưới dày hơn, sườn lá có gân nổi, phiến cong và bản đồ màu/normal cho mặt lá. Ba mức GLB giữ nguyên mọi phần ngoài lá; LOD1 và LOD2 giữ hình học cũ để chạy cảnh rộng.
-Xem https://holinhcz.github.io/bach-nong-chi/dua-viet-360/?v=dua-4
+V5 trả hình dáng, kích cỡ và cách xếp buồng quả về V2; lá, thân, bẹ, rễ và địa hình giữ nguyên từ V4.
+Xem https://holinhcz.github.io/bach-nong-chi/dua-viet-360/?v=dua-5
 Chỉnh sửa trong Blender bằng tệp .blend, bật Material Preview để xem bề mặt thân. LOD1 / LOD2 dùng để xem từ xa; LOD2 lược bỏ rễ và cỏ.
 Tạo lại với Python 3, NumPy, SciPy và Pillow: python coconut.py 2 0 (mẫu 0–4, LOD 0–2).
 blender -b --python-exit-code 1 -P verify_fruit.py
