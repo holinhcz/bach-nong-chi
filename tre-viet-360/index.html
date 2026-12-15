@@ -47,15 +47,22 @@ nav,aside,#quality{z-index:2}
 @media(max-width:530px){#variants button{font-size:clamp(11px,3vw,13px)}#variants span{height:2.3em;flex:none}#variants img{height:clamp(38px,11vw,50px)}}
 @media(max-height:465px){#variants img{display:none}#variants button{padding:2px;font-size:12px}#variants{bottom:3px}aside{max-height:calc(100% - 60px);overflow-y:auto}}
 @media(max-height:272px){aside{flex-direction:row;top:5px;right:5px}aside button{min-width:32px}}
+#quality{max-width:calc(100% - 55px);flex-wrap:wrap}
+#photo-notice{position:fixed;z-index:3;left:12px;top:62px;margin:0;padding:6px 9px;font-size:12px;background:#fffaf0ee;border-radius:5px}
+body[data-photo] #preview{height:calc(100% - 155px);top:83px;cursor:default}
+@media(max-height:470px){body[data-photo] #preview{height:calc(100% - 105px);top:60px}#photo-notice{top:44px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay bụi tre, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải bụi tre…</div>
 <main hidden>
+<p id="photo-notice" hidden>Chế độ ảnh · Trình duyệt này không có WebGL 2</p>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
+<button id="leaf-view" aria-pressed="false">Soi lá</button>
+<button id="compare" aria-label="So sánh V3 và V4" aria-pressed="true">Lá V4</button>
 </div>
 <nav id="variants" aria-label="Chọn mẫu tre"></nav>
 <aside>
@@ -69,11 +76,14 @@ nav,aside,#quality{z-index:2}
 <label><input type="checkbox" id="shoots" checked>Măng và bẹ</label>
 <label><input type="checkbox" id="base" checked>Rễ và cỏ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
-<strong>Tải GLB cho game</strong>
+<strong>Tải mô hình V4</strong>
+<a id="full-glb" download>GLB chi tiết</a>
+<a id="blend-file" download>Blender</a>
+<a href="../tools/cay-nam-bo-v7/bamboo.py" download>Mã dựng Python</a>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=tre-3"></script>
-<script src="./viewer.js?v=tre-3"></script>
+<script src="./studio.js?v=tre-4"></script>
+<script src="./viewer.js?v=tre-4"></script>
 </html>

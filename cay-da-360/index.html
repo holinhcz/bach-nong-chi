@@ -36,18 +36,27 @@ label:has([hidden]){display:none}
 #settings{z-index:4}
 #status{z-index:5}
 @media(max-width:480px),(max-height:350px){#quality{top:7px;left:7px}#quality button{font-size:12px;padding:0 8px;min-height:32px}}
+#quality{max-width:calc(100% - 50px);flex-wrap:wrap}
+#tree-picker{position:fixed;top:64px;left:12px;z-index:3;color:#243526;background:#fffaf1;border:1px solid #6c7759;border-radius:8px;padding:6px 10px;min-height:38px;font:650 14px system-ui,sans-serif}
+#photo-notice{position:fixed;z-index:3;left:12px;top:109px;margin:0;padding:6px 9px;font-size:12px;background:#fffaf0ee;border-radius:5px}
+body[data-photo] #preview{height:calc(100% - 195px);top:130px;cursor:default}
+@media(max-width:480px){#tree-picker{top:53px;left:7px}#photo-notice{top:97px;left:7px}}
+@media(max-height:460px){body[data-photo] #preview{height:calc(100% - 150px);top:104px}#photo-notice{position:fixed;left:auto;right:54px;top:51px;max-width:50%}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải mô hình…</div>
 <main hidden>
+<select id="tree-picker" aria-label="Chọn cây đa"><option value="da-lang">Đa làng</option><option value="da-ben">Đa bến nước</option><option value="da-rung">Đa rừng</option></select>
+<p id="photo-notice" hidden>Chế độ ảnh · Trình duyệt này không có WebGL 2</p>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
+<button id="compare" aria-label="So sánh V6 và V7" aria-pressed="true">V7</button>
 </div>
 <nav aria-label="Góc nhìn">
-<button data-view>Toàn cây</button><button data-view>Cận gốc</button><button data-view>Từ trên</button><button id="auto" aria-pressed="false">Tự xoay</button>
+<button data-view>Toàn cây</button><button data-view>Cận gốc</button><button data-view>Từ trên</button><button data-view>Soi lá</button><button id="auto" aria-pressed="false">Tự xoay</button>
 </nav>
 <aside>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
@@ -59,11 +68,15 @@ label:has([hidden]){display:none}
 <label><input type="checkbox" id="bank" checked>Cỏ và dây leo</label>
 <label><input type="checkbox" id="cloth" checked>Lụa đỏ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
-<strong>Tải GLB cho game</strong>
+<strong>Tải mô hình V7</strong>
+<a id="full-glb" download>GLB chi tiết</a>
+<a id="blend-file" download>Blender</a>
+<a href="./stills/phien-la-v7.jpg">Soi riêng 3 phiến lá V7</a>
+<a href="../tools/cay-nam-bo-v7/banyan.py" download>Mã dựng Python</a>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=da-4"></script>
-<script src="./viewer.js?v=da-4"></script>
+<script src="./studio.js?v=da-7"></script>
+<script src="./viewer.js?v=da-7"></script>
 </html>
