@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=tre-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tre-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=tre-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tre-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -87,7 +87,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const next=studio(canvas,buf);
+   const bitmap=await readGrain(buf);
+   if(change!==seq){bitmap?.close();return}
+   let next;
+   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
    active?.dispose();
    active=next;
    id=nextId;level=nextLevel;
@@ -115,7 +118,17 @@ const tray=$('#settings');
 function openTray(flag){tray.hidden=!flag;$('#layers').setAttribute('aria-expanded',flag)}
 $('#layers').onclick=()=>openTray(tray.hidden);
 document.addEventListener('pointerdown',e=>{if(!tray.contains(e.target)&&!$('#layers').contains(e.target))openTray(false)});
-function scale(f){zoom=cap(zoom*f,.43,4.8);request()}
+function scale(f,x,y){
+ const w=canvas.clientWidth,h=canvas.clientHeight;
+ const next=cap(zoom*f,.43,16),ratio=next/zoom;
+ const r=canvas.getBoundingClientRect();
+ const fx=x==null?0:(x-r.left)/w-.5;
+ const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-48)*.5/h;
+ zoom=next;
+ dx=cap(fx+(dx-fx)*ratio,-8,8);
+ dy=cap(fy+(dy-fy)*ratio,-8,8);
+ request();
+}
 $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
@@ -129,8 +142,8 @@ function fingers(){
  return [(x+u)/2,(y+v)/2,Math.hypot(x-u,y-v)];
 }
 function pan(x,y){
- dx=cap(dx+x/canvas.clientWidth,-1.65,1.65);
- dy=cap(dy-y/canvas.clientHeight,-1.65,1.65);
+ dx=cap(dx+x/canvas.clientWidth,-8,8);
+ dy=cap(dy-y/canvas.clientHeight,-8,8);
 }
 canvas.onpointerdown=e=>{
  setSpin(false);canvas.setPointerCapture(e.pointerId);
@@ -144,7 +157,7 @@ canvas.onpointermove=e=>{
  pointers.set(e.pointerId,[x,y]);
  if(old){
   const p=fingers();pan(p[0]-old[0],p[1]-old[1]);
-  if(old[2]>4&&p[2]>4)scale(p[2]/old[2]);
+  if(old[2]>4&&p[2]>4)scale(p[2]/old[2],p[0],p[1]);
  }else if(pointers.size===1){
   if(e.shiftKey||e.buttons===2)pan(x-u,y-v);
   else{az-=(x-u)*5.6/Math.min(canvas.clientWidth,960);el=cap(el+(y-v)*.006,-.24,1.52)}
@@ -154,7 +167,7 @@ canvas.onpointermove=e=>{
 canvas.onpointercancel=canvas.onpointerup=canvas.onlostpointercapture=e=>pointers.delete(e.pointerId);
 canvas.ondblclick=()=>resetCamera();
 canvas.oncontextmenu=e=>e.preventDefault();
-canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013))},{passive:false});
+canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
  if(e.key==='Escape')openTray(false);
  if(e.target.matches('button,input,a'))return;

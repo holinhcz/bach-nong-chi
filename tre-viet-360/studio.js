@@ -1,10 +1,27 @@
 // Bamboo grove · GLB with indexed geometry and linear vertex colours.
-function studio(canvas,bin){
+async function readGrain(bin){
+ const size=new DataView(bin).getUint32(12,true);
+ const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
+ if(!g.images)return null;
+ const v=g.bufferViews[g.images[0].bufferView];
+ const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
+ try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
+ catch{return null}
+}
+function studio(canvas,bin,bitmap){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
  if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==bin.byteLength)throw Error('Tệp GLB chưa tải đủ.');
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
+ const bark=gl.createTexture();
+ gl.activeTexture(gl.TEXTURE1);
+ gl.bindTexture(gl.TEXTURE_2D,bark);
+ if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+ else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([232,232,232,255]));
+ gl.generateMipmap(gl.TEXTURE_2D);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ gl.activeTexture(gl.TEXTURE0);
  const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
@@ -19,7 +36,7 @@ function studio(canvas,bin){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Culms:1,Leaves:2,Branches:6,Thorns:6,Grass:4,Shoots:6,Sheaths:6,Roots:6,Rocks:3})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Culms:1,Leaves:2,Branches:6,Thorns:6,Grass:4,Shoots:7,Sheaths:6,Roots:6,Rocks:3})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -49,17 +66,21 @@ function studio(canvas,bin){
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec4 color;
+ layout(location=3) in vec2 grain;
+ out vec2 uv;
  out vec3 base,P,N,sun;
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  P=position;N=normal;base=color.rgb;sun=projectSun(P)*.5+.5;
+  uv=grain;P=position;N=normal;base=color.rgb;sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/26.,1.);
  }`,common+`
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
+ uniform sampler2D surface;
+ in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
  uniform int kind;
@@ -88,12 +109,24 @@ function studio(canvas,bin){
   float kick=max(0.,dot(n,back));
   vec3 c=base;
   float lightness=.48;
+  if(kind==1||kind==7){
+   float texel=texture(surface,uv).r;
+   c*=pow(texel,2.2);
+   if(kind==7){
+    float fibre=noise(uv*vec2(338.,15.));
+    c*=.85+.39*fibre;
+    lightness=.59;
+   }
+  }
   if(kind==1){
    vec2 q=vec2(P.x*.81+P.z*.55,P.y);
    float vein=noise(q*vec2(166.,5.4));
    float film=noise(P.xz*23.+vec2(.85,1.47)*P.y);
    float spots=noise(P.xz*44.+P.y*21.);
-   float bloom=.76+.13*film+.18*vein;
+   float bloom=.82+.19*film+.13*vein;
+   float patina=smoothstep(.54,.82,film*.42+spots*.21+.37*noise(P.xz*8.+P.y*2.1));
+   c=mix(c,vec3(.38,.344,.21),patina*.32);
+   c*=.81+.19*smoothstep(0.,.55,P.y);
    c*=bloom;
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
@@ -136,8 +169,8 @@ function studio(canvas,bin){
    outC+=s*gloss*vec3(.59,.67,.61)*wet;
   }
   if(kind==1){
-   outC+=vec3(.11,.14,.085)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
-   outC+=vec3(.036,.054,.025)*kick;
+   outC+=vec3(.057,.065,.046)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
+   outC+=vec3(.021,.031,.015)*kick;
   }
   outC*=1.095;
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
@@ -219,7 +252,7 @@ function studio(canvas,bin){
   gl.uniform3f(mesh.u('eye'),S(az)*C(el),S(el),C(az)*C(el));
   gl.uniform3f(mesh.u('target'),0,y,0);
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
-  gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
+  gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);gl.uniform1i(mesh.u('surface'),1);
   paint(mesh);
  }
  draw.dispose=()=>{
@@ -227,7 +260,7 @@ function studio(canvas,bin){
   for(const b of buffers)gl.deleteBuffer(b);
   for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
   gl.deleteFramebuffer(fb);
-  gl.deleteTexture(tex);
+  gl.deleteTexture(tex);gl.deleteTexture(bark);
  };
  return draw;
 }
