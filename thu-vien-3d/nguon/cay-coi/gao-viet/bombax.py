@@ -19,7 +19,7 @@ def vec(t):return pt(cos(t),sin(t),0)
 Z=pt(0,0,1);X=pt(1,0,0);Y=pt(0,1,0)
 def emit(name,V,F,C,N=None,UV=None):
  V=np.array(V).reshape(-1,3);F=np.array(F,int).reshape(-1,3)
- if name in ('Trunk','Boughs','Roots') and lod==0:
+ if name in ('Trunk','Boughs','Roots','Leaves') and lod==0:
   if UV is None:UV=np.stack([V[:,0]*.47-V[:,1]*.37,V[:,2]*.36+V[:,1]*.11],1)
   uvs[name].append(np.asarray(UV).reshape(len(V),2))
  if N is None:
@@ -335,12 +335,41 @@ def spray(o,d,scale,key):
    twist=R(-.16,.16)
    def point(t,k):return p+u*l*t+Z*l*(tilt*t-bend*t**2-.059*abs(k)+twist*k*t)+ac*width*(k+.27*sin(t*3))
    normal=unit(Z+u*(bend-tilt)-ac*twist*3)
-   if not lod and (j%2==0 or var==0):
-    nick=.48 if (key+j+i)%13==0 else .97
-    V=[p,point(.22,-.59),point(.55,-nick),point(.8,-.69),point(1,0),point(.77,.69),point(.53,1),point(.25,.63),point(.515,0)]
-    C=np.array([.56,.77,.94,1.,1.069,1.05,1.018,.842,1.172])[:,None]*green
-    F=[(k,(k+1)%8,8) for k in range(8)]
-    N=norm(np.array([normal+u*q*bend+ac*w for q,w in [(-.69,0),(-.4,-.31),(0,-.32),(.53,-.34),(.86,0),(.46,.29),(0,.29),(-.38,.26),(0,0)]]))
+   if not lod:
+    # Same base, direction and apex as V2; smooth the lamina without moving the palm tips.
+    # k is lateral position on the lamina, t runs from stalk to apex.
+    nick=(key+j+i)%13==0
+    phase2=(key*3+i*7+j)%17*.727
+    def lamina(t,k):
+     shell=max(0,sin(pi*t))**.81*(1.062-.145*t)
+     ruffle=sin(t*18+phase2+2*k)*.029+sin(t*33-phase2)*.011
+     bite=(.22*exp(-((t-.59)/.072)**2)) if nick and k<0 else 0.
+     w=width*shell*(1.+ruffle*k-bite)
+     fold=(.033-.015*t)*abs(k)**1.34*shell
+     arch=.011*shell*cos(pi*k*.82)
+     return point(t,0)+ac*(k*w)+Z*l*(arch-fold+twist*k*t*shell*.49)
+    # 8 interior cross-sections, only 32 triangles per leaflet; the image carries the fine veins.
+    nodes=[.07,.163,.275,.395,.53,.663,.773,.882]
+    V=[p]+[lamina(t,k) for t in nodes for k in [-1.,0.,1.]]+[point(1,0)]
+    uv=[(.5,.015)]+[(.5+.485*k,.015+.97*t) for t in nodes for k in [-1.,0.,1.]]+[(.5,.985)]
+    F=[(0,1+a,2+a) for a in range(2)]
+    for i0 in range(len(nodes)-1):
+     for k0 in range(2):
+      a=1+3*i0+k0;b=a+3
+      F.extend([(a,b,b+1),(a,b+1,a+1)])
+    last=len(V)-1
+    for a in [last-3,last-2]:F.append((a,last,a+1))
+    N=[]
+    params=[(0.,0.)]+[(t,k) for t in nodes for k in [-1.,0.,1.]]+[(1.,0.)]
+    C=[]
+    for t,k in params:
+     t0=max(.021,min(.979,t));delta=.006
+     dt=lamina(t0+delta,k)-lamina(t0-delta,k)
+     dk=lamina(t0,k+delta)-lamina(t0,k-delta)
+     N.append(unit(np.cross(dt,dk)))
+     C.append(green*(.87+.142*sin(t*pi*.81)+.024*k))
+    emit('Leaves',V,F,C,N,UV=uv)
+    continue
    elif lod<2:
     V=[p,point(.48,-1.13),point(1,0),point(.49,1)]
     C=np.array([.64,.92,1.08,1])[:,None]*green
@@ -452,7 +481,7 @@ if lod<2:
    p=vec(R(0,tau))*r*R(2.48,5.46)+Z*.008
    bloom(p,Z,R(.062,.137),i+123,True)
 
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Gao Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Gao Viet V3 leaf-detail' if not lod else 'Lac Viet / Gao Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -486,12 +515,54 @@ def bark_tile():
   return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
  raw=b''.join(b'\0'+line.tobytes() for line in img)
  return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,8))+chunk(b'IEND',b'')
+def leaf_detail_tile():
+ import zlib
+ n=512
+ v,w=np.mgrid[:n,:n]/(n-1)
+ t=(v-.015)/.97
+ k=(w-.5)/.485
+ drift=.015*np.sin(10*t)+.008*np.sin(27*t)
+ x=np.abs(k-drift)
+ rng_local=np.random.default_rng(7917)
+ grain=gaussian_filter(rng_local.standard_normal((n,n)),.6)
+ slow=np.sin(t*24.1+k*5.2)*np.cos(t*16.4-k*8.6)
+ img=.923+.020*slow+.011*grain-.024*x*x
+ # Distinct fine midrib, with a slim darker side and tapered end.
+ mid=np.clip((1.02-t)*.065+.006,.008,.071)
+ fade=np.clip((1.04-t)*4.0,0,1)*np.clip(t*26,0,1)
+ img+=.111*fade*np.exp(-(x/mid)**2)
+ img-=.145*fade*np.exp(-((x-mid*1.34)/(.014+mid*.13))**2)
+ # Gently arched, spaced flank veins and a faint branch leaving each larger vein.
+ for side in (-1,1):
+  q=np.clip(side*(k-drift),0,1)
+  for j in range(1,12):
+   v0=.036+j*.076+(0.011 if side>0 else 0.)
+   vv=v0+(1-v0)*(.318*q+.155*q*q)
+   dist=t-vv
+   strength=(1.-.58*q)*np.clip(q*17,0,1)*np.clip((1.0-q)*18,0,1)
+   img+=.067*strength*np.exp(-(dist/.0035)**2)
+   img-=.091*strength*np.exp(-((dist+.0042)/.0034)**2)
+   secondary=vv+.017+.014*q-.017*q*q
+   img+=.026*strength*np.exp(-((t-secondary)/.0023)**2)
+ # Cellular texture stays subtle; never let it resemble mottled plastic.
+ img=np.rint(np.clip(img,0,1)*255).astype('uint8')
+ img=np.stack([img,np.minimum(img.astype(np.int16)+2,255).astype('u1'),img],-1)
+ def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
+ raw=b''.join(bytes(1)+line.tobytes() for line in img)
+ return bytes([137,80,78,71,13,10,26,10])+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw,8))+chunk(b'IEND',b'')
 if not lod:
  packed=bark_tile()
  g['images']=[dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Vo cay gao')]
  g['textures']=[dict(source=0)]
  g['bufferViews'].append(dict(buffer=0,byteOffset=0,byteLength=len(packed)))
  data.extend(packed)
+ if groups.get('Leaves'):
+  while len(data)%4:data.append(0)
+  leaf_png=leaf_detail_tile()
+  g['images'].append(dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Gan va be mat la chet gao'))
+  g['textures'].append(dict(source=1))
+  g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(leaf_png)))
+  data.extend(leaf_png)
 
 triangles=0
 for name,pieces in groups.items():
@@ -516,7 +587,7 @@ for name,pieces in groups.items():
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .93
  if name in uvs:
   attrs['TEXCOORD_0']=acc(np.vstack(uvs[name]),'<f4','VEC2',5126)
-  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
+  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':1 if name=='Leaves' else 0}
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
  triangles+=len(f)//3
  print(name,len(f)//3,np.round(pos.min(0),1),np.round(pos.max(0),1))

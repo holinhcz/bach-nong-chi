@@ -1,0 +1,45 @@
+name: Build Gao V3
+on:
+  push:
+    branches: [build/gao-leaf-v3]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/build-gao-v3.yml
+            /tools/gao-v3/**
+            /thu-vien-3d/tep/gao-*
+            /thu-vien-3d/nguon/cay-coi/gao-viet/**
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq blender python3-scipy
+      - run: |
+          set -euxo pipefail
+          source_dir="$PWD/thu-vien-3d/nguon/cay-coi/gao-viet"
+          check="$PWD/tools/gao-v3/verify.py"
+          mkdir -p "$RUNNER_TEMP/model/v2"
+          cd "$RUNNER_TEMP/model"
+          ids=(gao-non gao-truong-thanh gao-thang-ba gao-co-thu gao-linh-thieng)
+          for id in "${ids[@]}"; do
+            curl --retry 3 -fsSL "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f34c6dba2eef6396877dd3d8b361540616548795/thu-vien-3d/tep/$id.glb" -o "v2/$id.glb" &
+          done
+          wait
+          for v in 0 1 2 3 4; do
+            /usr/bin/python3 "$source_dir/bombax.py" "$v" 0
+          done
+          /usr/bin/python3 "$check" v2 patch/thu-vien-3d/tep
+          blender -b -t 3 --python-exit-code 1 -P "$source_dir/separate.py"
+          DEST="$GITHUB_WORKSPACE/thu-vien-3d/tep"
+          mkdir -p "$DEST"
+          for id in "${ids[@]}"; do
+            if [ "$id" = gao-thang-ba ]; then continue; fi
+            for ext in glb blend; do cp "patch/thu-vien-3d/tep/$id.$ext" "$DEST"; done
+          done
+          cd "$GITHUB_WORKSPACE"
+          git add thu-vien-3d/tep
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Xuất lá gạo chi tiết: bốn GLB và bốn Blender"
+          git push
