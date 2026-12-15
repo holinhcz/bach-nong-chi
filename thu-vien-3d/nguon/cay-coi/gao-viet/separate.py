@@ -1,6 +1,6 @@
 import bpy,os
 names={'Trunk':'Thân gạo','Leaves':'Lá kép','Boughs':'Cành chính','Prickles':'Gai thân','Grass':'Cỏ dưới gốc','Flowers':'Hoa và nụ','Roots':'Rễ nổi','Twigs':'Cành con và cuống','Litter':'Hoa rụng'}
-for name,title,y,dist in [('gao-non', 'Gạo non', 2.63, 9), ('gao-truong-thanh', 'Gạo trưởng thành', 7.3, 24), ('gao-thang-ba', 'Gạo tháng ba', 7, 24), ('gao-co-thu', 'Gạo cổ thụ', 7.86, 28), ('gao-linh-thieng', 'Gạo linh thiêng', 7.1, 25)]:
+for name,title,y,dist in [('gao-non', 'Gạo non', 2.63, 9), ('gao-truong-thanh', 'Gạo trưởng thành', 7.3, 24), ('gao-thang-ba', 'Gạo tháng ba', 7, 24), ('gao-co-thu', 'Gạo cổ thụ', 8.15, 32), ('gao-linh-thieng', 'Gạo linh thiêng', 7.1, 26)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')

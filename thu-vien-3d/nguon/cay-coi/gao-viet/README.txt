@@ -1,4 +1,4 @@
-GẠO VIỆT V1 · Bombax ceiba
+GẠO VIỆT V2 · Bombax ceiba
 
 Trong thư mục patch/thu-vien-3d/tep, mở tệp .blend bằng Blender 4.3 trở lên.
 Mỗi mẫu có một tệp Blender và ba GLB. Tệp không có hậu tố là bản gần.
@@ -32,7 +32,7 @@ Lệnh sau tạo năm tệp .blend từ năm GLB mức gần, sau đó kiểm tr
 
 blender -b --factory-startup --python-exit-code 1 -P separate.py
 
-Lệnh sau dựng Ben-gao-V1.glb bằng năm GLB mức trung.
+Lệnh sau dựng Ben-gao-V2.glb bằng năm GLB mức trung.
 Miếu nhỏ, đường làng, bến gỗ và mặt nước nằm riêng trong cảnh thử.
 
 python bank.py

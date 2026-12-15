@@ -4,7 +4,7 @@ from math import *
 from scipy.ndimage import gaussian_filter
 from collections import defaultdict
 ids=['gao-non','gao-truong-thanh','gao-thang-ba','gao-co-thu','gao-linh-thieng']
-places=[(3,-11.6,-6.7,.74,.52),(2,-5.6,1.,.82,-.15),(0,-9.7,2.04,.94,.07),(4,5.8,.83,.82,.13),(1,12.2,-3.55,.68,-.89)]
+places=[(3,-12.03,-7.05,.674,.52),(2,-5.6,1.,.82,-.15),(0,-10.4,2.15,.958,.07),(4,6.09,-.23,.809,.33),(1,13.37,-4.23,.66,-.89)]
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
 for i,x,z,scale,ang in places:
@@ -122,7 +122,7 @@ for a,b in [(-6.,7.),(-2.,5.63),(3.,9.),(10.,7.43),(-11.,10.15)]:
   idx=np.array([[0,j+2,j+1] for j in range(12)]).ravel()
   c=np.array([46,97,22])*rng.uniform(.66,1.25)
   groups['Pads'].append((np.array(v),idx,np.tile([0.,1.,0.],(14,1)),np.array([c*.49]+[c]*13)))
-g=dict(asset=dict(version='2.0',generator='Gao Viet V1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Gao Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -147,5 +147,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-gao-V1.glb').write_bytes(glb)
+Path('Ben-gao-V2.glb').write_bytes(glb)
 print(len(places),len(glb))

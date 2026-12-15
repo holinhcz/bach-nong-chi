@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=gao-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gao-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=gao-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gao-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -26,7 +26,7 @@ function reflectSelection(){
  $('#leaves').closest('label').hidden=id===2;
  $('#spikes').closest('label').hidden=id>2;
  $('#spikes').disabled=level===2;
- $('#base').disabled=$('#grass').disabled=level===2;
+ $('#grass').disabled=level===2;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
@@ -78,7 +78,7 @@ function paint(now){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
  const [tw,th,cx,cy]=framing(az,el);
- const scale=Math.min(width*.88/tw,Math.max(1,height-bottom-48)*.908/th);
+ const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],spikes:['Prickles'],flowers:['Flowers'],base:['Roots'],grass:['Grass','Litter']}))

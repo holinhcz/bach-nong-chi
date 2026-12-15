@@ -22,6 +22,8 @@ function studio(canvas,bin,bitmap){
  gl.generateMipmap(gl.TEXTURE_2D);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.activeTexture(gl.TEXTURE0);
+ const stem=g.meshes.find(m=>m.name==='Trunk');
+ const groundWidth=stem ? Math.max(.75,Math.min(3.65,g.accessors[stem.primitives[0].attributes.POSITION].max[1]*.22)) : 2.74;
  const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
@@ -112,7 +114,7 @@ function studio(canvas,bin,bitmap){
   float lightness=.48;
   if(kind==1||kind==7){
    float texel=texture(surface,uv).r;
-   c*=pow(texel,2.2);
+   c*=pow(texel,1.9);
    if(kind==7){
     float fibre=noise(uv*vec2(338.,15.));
     c*=.85+.39*fibre;
@@ -130,7 +132,7 @@ function studio(canvas,bin,bitmap){
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
-   c=mix(c,vec3(.082,.099,.036),smoothstep(.56,.79,tarnish+.102*damp)*(.27+.58*damp));
+   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.27+.58*damp));
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c=mix(c,vec3(.172,.092,.046),.73*(1.-smoothstep(.055,.262,P.y+film*.045)));
    c*=bloom;
@@ -171,7 +173,7 @@ function studio(canvas,bin,bitmap){
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
   if(kind==8){
-   outC+=c*(.31+.24*s);
+   outC+=c*(.21+.18*s);
    outC+=vec3(.94,.34,.071)*.093*rim;
   }
   if(kind==3){
@@ -214,7 +216,7 @@ function studio(canvas,bin,bitmap){
   color=mix(color,vec3(.73,.71,.63)+glow*.206,pale);
   vec2 d=(st-floorInfo.xy)/floorInfo.zw;
   float z=dot(d,d);
-  color*=1.-.78*exp(-z*1.97)-.11*exp(-z*6.5);
+  color*=1.-.48*exp(-z*1.94)-.19*exp(-z*6.5);
   vec2 floorXZ=vec2(dot(floorAxes.xy,d),dot(floorAxes.zw,d));
   vec3 sh=projectSun(vec3(floorXZ.x,-.025,floorXZ.y))*.5+.5;
   if(z<6.5 && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
@@ -261,8 +263,8 @@ function studio(canvas,bin,bitmap){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.015)*C(el)*sy,2.74*sx,(.045+2.74*Math.abs(S(el)))*sy);
-  gl.uniform4f(bg.u('floorAxes'),2.74*C(az),-2.74*S(az),-2.74*S(az),-2.74*C(az));
+  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.015)*C(el)*sy,groundWidth*sx,(.045+groundWidth*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(mesh.pr);
