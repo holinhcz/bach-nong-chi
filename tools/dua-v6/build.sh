@@ -15,6 +15,7 @@ cp .build/dua/baseline/*.glb "$P/"
 (
  cd .build/dua
  for l in 0 1 2; do echo "2 $l"; done | xargs -n2 -P3 /usr/bin/python3 "$A/coconut.py"
+ # Preserve published non-fruit normals before checking the new bunches.
  /usr/bin/python3 "$T/preserve.py"
  blender -b -t 3 --python-exit-code 1 -P "$A/verify_fruit.py"
  ONLY_TREE=dua-sai-qua blender -b -t 3 --python-exit-code 1 -P "$A/separate.py"
