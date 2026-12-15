@@ -51,6 +51,7 @@ body[data-photo] #preview{height:calc(100% - 164px);top:47px}
 @media(max-width:420px){#tree-variants button{font-size:11px;padding-inline:5px}#tree-variants img{width:31px;height:31px}#photo-notice{top:47px}}
 @media(max-width:359px){#tree-variants button{gap:3px;padding-inline:4px}#tree-variants img{width:24px;height:28px}}
 @media(max-height:420px){#tree-variants img{width:25px;height:25px}#tree-variants button{min-height:34px}#view-controls{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 49px)}}
+body[data-ivy] #view-controls{max-width:calc(100vw - 12px);width:max-content;flex-wrap:wrap;justify-content:center}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
@@ -77,8 +78,8 @@ body[data-photo] #preview{height:calc(100% - 164px);top:47px}
 <label><input type="checkbox" id="bank" checked>Cỏ và dây leo</label>
 <label><input type="checkbox" id="cloth" checked>Lụa đỏ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
-<strong>Tải mô hình V8</strong>
-<small>Bản xem V9 làm rõ gân lá; tệp mô hình không đổi.</small>
+<strong id="model-label">Tải mô hình V8</strong>
+<small>Bản xem V9 làm rõ gân lá đa.</small>
 <a id="full-glb" download>GLB chi tiết</a>
 <a id="blend-file" download>Blender</a>
 <a href="./stills/phien-la-v8.jpg">So phiến lá V7 và V8</a>
@@ -87,6 +88,6 @@ body[data-photo] #preview{height:calc(100% - 164px);top:47px}
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=da-9"></script>
-<script src="./viewer.js?v=da-9"></script>
+<script src="./studio.js?v=da-ivy-1"></script>
+<script src="./viewer.js?v=da-ivy-1"></script>
 </html>

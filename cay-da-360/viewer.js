@@ -9,7 +9,14 @@ const variants=[
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
-const newest=9,firstView=new URLSearchParams(location.search).get('goc')==='la'?3:0;
+const newest=9,angleKey=new URLSearchParams(location.search).get('goc');
+const firstView=id===2&&angleKey==='day-leo'?4:angleKey==='la'?3:0;
+if(id===2){
+ document.body.dataset.ivy='';
+ const b=document.createElement('button');
+ b.type='button';b.dataset.view='';b.textContent='Soi dây leo';
+ $('#view-controls').insertBefore(b,$('#auto'));
+}
 const leafFocus=[[1.725, 9.284, 5.533, 0.0, 0.95], [-4.155, 7.418, 5.527, 0.0, 0.95], [-3.979, 12.556, 2.388, 0.0, 0.68]];
 let rev=newest,currentLevel=0,photoMode=false;
 document.title=title+' · V'+rev;
@@ -27,8 +34,10 @@ for(const [code,name] of variants){
 let announced=false;
 function announce(){if(!announced&&parent!==window){announced=true;parent.postMessage({type:'da-viet-picked',slug},location.origin)}}
 
-$('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=da-8';
-$('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=da-8';
+const assetRev=id===2?'da-ivy-1':'da-8';
+$('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v='+assetRev;
+$('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v='+assetRev;
+if(id===2)$('#model-label').textContent='Tải mô hình cập nhật lá dây leo';
 $('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
 if(id===2)$('#roots').parentElement.lastChild.textContent='Rễ và dây leo';
 $('#cloth').hidden=id!==0;
@@ -51,20 +60,20 @@ function paint(now){
  const density=Math.min(devicePixelRatio||1,2,Math.sqrt(3500000/(width*height)));
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- const v=variants[id],root=view===1,close=view===3&&rev>=9;
- let tw=close?1.92:view===3?6.8:root?11.3:v[4],th=close?2.1:view===3?4.8:root?(id===1?7.5:6.94):v[5];
- if(!root&&view!==3){
+ const v=variants[id],root=view===1,ivyView=view===4,close=view===3&&rev>=9;
+ let tw=ivyView?1.85:close?1.92:view===3?6.8:root?11.3:v[4],th=ivyView?2.5:close?2.1:view===3?4.8:root?(id===1?7.5:6.94):v[5];
+ if(!root&&view!==3&&!ivyView){
   const top=Math.abs(Math.sin(el));
   th=Math.max(th,top*[21.1,21.6,18.5][id]+Math.cos(el)*[5,4,6.2][id]);
  }
  const controls=$('#view-controls');
  const margin=Math.max(60,height-controls.getBoundingClientRect().top+6);
  const scale=Math.min(width*.90/tw,Math.max(1,height-margin-10)*.90/th);
- const unit=scale*zoom,dist=close?0:view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
+ const unit=scale*zoom,dist=(close||ivyView)?0:view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air','Ivy'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,focus:close?leafFocus[id].slice(0,3):null,close,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
+ active({az,el,focus:ivyView?[.86,4.74,4.60]:close?leafFocus[id].slice(0,3):null,close,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
   dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:margin*.40/height,hidden,pale:$('#bright').checked});
  if(spin)request();
@@ -74,7 +83,8 @@ function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);re
 function preset(j){
  view=j;zoom=1;dx=dy=0;az=[0,-.145,-.54,-.09][j];el=[.17,.145,.86,.39][j];
  if(j===3&&rev>=9){az=leafFocus[id][3];el=leafFocus[id][4]}
- setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));if(photoMode){if(j!==0&&currentLevel!==0){currentLevel=0;reflect()};showPhoto();return}if(j===3&&currentLevel){loadTree(0,rev);return}request();
+ if(j===4){az=-.23;el=-.07;$('#roots').checked=true}
+ setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));if(photoMode){if(j!==0&&currentLevel!==0){currentLevel=0;reflect()};showPhoto();return}if((j===3||j===4)&&currentLevel){loadTree(0,rev);return}request();
 }
 const qualities=all('[data-lod]'),drawers=new Map();
 let seq=0,errTimer;
@@ -85,6 +95,9 @@ function reflect(){
  qualities.forEach((b,k)=>{b.setAttribute('aria-pressed',currentLevel===k);b.removeAttribute('aria-busy')});
 }
 function showPhoto(){
+ if(view===4){
+  preview.src='./stills/da-rung-ivy-'+(rev===9?'new':'old')+'.jpg';preview.alt='Soi dây leo · Đa rừng';preview.hidden=false;return;
+ }
  const angle=currentLevel?'lod'+currentLevel:({1:'re',3:'la'}[view]??'cay');
  const photoRev=rev<8?rev:(angle==='la'?rev:7);
  preview.src='./stills/'+slug+'-v'+photoRev+'-'+angle+'.jpg';
@@ -111,13 +124,15 @@ async function loadTree(level=0,version=rev){
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
   const cache=version+":"+level;
   if(!drawers.has(cache)){
-   const versionDir=version===6?'./v6/':version===7&&!level?"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/fa2a4c41c5799e153b4c03c3727dae79137c4808/thu-vien-3d/tep/":'../thu-vien-3d/tep/';
-   const url=versionDir+slug+(level?'-lod'+level:'')+'.glb?v=da-'+(version>=8?(level?7:8):version);
+   const ivyNew=id===2&&version===9&&!level;
+   const oldForest=id===2&&version===8&&!level;
+   const versionDir=oldForest?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/dc90d7a4b239a2e588dc2bfc4ed8761a5f4f2839/thu-vien-3d/tep/':version===6?'./v6/':version===7&&!level?"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/fa2a4c41c5799e153b4c03c3727dae79137c4808/thu-vien-3d/tep/":'../thu-vien-3d/tep/';
+   const url=versionDir+slug+(level?'-lod'+level:'')+'.glb?v='+(ivyNew?assetRev:'da-'+(version>=8?(level?7:8):version));
    const res=await fetch(url);
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const maps=await Promise.all(['Wood','Leaves'].map(n=>daSurface(buf,n)));
+   const maps=await Promise.all(['Wood','Leaves','Ivy'].map(n=>daSurface(buf,n)));
    try{if(change!==seq)return;drawers.set(cache,studio(canvas,buf,...maps,version));}
    finally{maps.forEach(m=>m?.close())}
   }
@@ -214,4 +229,4 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('resize',request);
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();drawers.clear();seq++;active=null;preview.hidden=false;statusBox.hidden=false;statusBox.textContent='Đang khôi phục đồ họa…'});
 canvas.addEventListener('webglcontextrestored',()=>loadTree());
-loadTree(1);
+loadTree(firstView>=3?0:1);
