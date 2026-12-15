@@ -39,6 +39,6 @@ jobs:
           cp "$out"/*.glb "$out"/*.blend thu-vien-3d/tep/
           curl --fail --retry 3 --max-time 45 -LsS https://cdn.jsdelivr.net/npm/@google/model-viewer@4.1.0/dist/model-viewer.min.js -o co-hoa-viet-360/model-viewer.min.js
           echo '8367184a607fbe07a78b650c0d359e5ebbd96f7e2b22f95f761f559b63430386  co-hoa-viet-360/model-viewer.min.js' | sha256sum --check
-          git add thu-vien-3d/tep/*.glb thu-vien-3d/tep/*.blend co-hoa-viet-360/model-viewer.min.js
+          git add --sparse thu-vien-3d/tep/*.glb thu-vien-3d/tep/*.blend co-hoa-viet-360/model-viewer.min.js
           git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Xuất 10 mô hình Cỏ và Hoa 3D'
           git push origin HEAD
