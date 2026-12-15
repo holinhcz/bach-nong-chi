@@ -69,7 +69,7 @@ def studio(ob,id):
  r,h,_=P[id]
  bpy.ops.object.camera_add(location=(r*.37,-r*2.43,r*(2.74 if id.startswith('dia') else 1.64)))
  camera=bpy.context.object;camera.rotation_euler=(Vector((0,0,h*.42))-camera.location).to_track_quat('-Z','Y').to_euler()
- camera.data.type='ORTHO';camera.data.ortho_scale=r*2.57;scene.camera=camera
+ camera.data.clip_start=.001;camera.data.type='ORTHO';camera.data.ortho_scale=r*2.57;scene.camera=camera
  ground=material('Nền studio',(.42,.44,.36),.83)
  bpy.ops.mesh.primitive_plane_add(size=3,location=(0,0,-.00038));bpy.context.object.data.materials.append(ground)
  for name,pos,power,size in [('Cửa sổ trái',(-.32,-.27,.44),8,.37),('Tấm hắt',(.38,.14,.39),5,.39),('Mềm trước',(.05,-.48,.34),3,.39)]:
@@ -77,7 +77,7 @@ def studio(ob,id):
  scene.world.color=(.36,.36,.36)
  scene.render.engine='CYCLES'; scene.cycles.samples=24;scene.cycles.use_denoising=False
  scene.render.threads_mode='FIXED';scene.render.threads=3
- scene.view_settings.view_transform='AgX'
+ scene.view_settings.view_transform='AgX';scene.view_settings.look='AgX - Medium High Contrast';scene.view_settings.exposure=-.40
  scene.render.resolution_x=768;scene.render.resolution_y=576;scene.render.resolution_percentage=100
  scene.render.image_settings.file_format='PNG';scene.render.filepath=str(out/'stills'/(id+'.jpg'))
  bpy.ops.render.render(write_still=True)

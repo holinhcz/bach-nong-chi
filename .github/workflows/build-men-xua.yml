@@ -1,7 +1,7 @@
 name: Build Men Xua
 on:
   push:
-    branches: [build/men-xua-1]
+    branches: [build/men-xua-final]
 permissions:
   contents: write
 jobs:
