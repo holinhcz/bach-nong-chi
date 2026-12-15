@@ -26,13 +26,13 @@ for f in models:
   if mesh["name"]=="Leaves":assert len(idx)//3%g['extras']['leafTriangles']==0
  # Every blade must have its base at the end of a limb, even at long range.
  from scipy.spatial import cKDTree
- step={'20':18,'8':9,'3':5}[str(g['extras']['leafTriangles'])]
+ step={'17':17,'8':9,'3':5}[str(g['extras']['leafTriangles'])]
  verts=coords['Leaves']
  assert len(verts)%step==0
- starts=verts[1 if step==18 else 0::step]
+ starts=verts[0::step]
  tips=np.unique(starts,axis=0)
- assert len(tips)==g['extras']['clusters']
+ assert len(tips)==g['extras']['clusters']*g['extras']['shootNodes']
  wood=np.vstack([coords[key] for key in ('Trunk','Boughs','Twigs')])
  dist=cKDTree(wood).query(tips)[0]
  assert dist.max()<.00001,(f,dist.max(),sum(dist>.00001))
- print(f.name,nt,'triangles',len(starts),'leaves',len(tips),'clusters')
+ print(f.name,nt,'triangles',len(starts),'leaves',len(tips),'shoot nodes')

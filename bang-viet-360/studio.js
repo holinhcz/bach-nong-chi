@@ -137,8 +137,8 @@ function studio(canvas,bin,bitmap){
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
    c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.31+.635*damp));
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
-   c=mix(c,vec3(.172,.092,.046),.73*(1.-smoothstep(.055,.262,P.y+film*.045)));
-   c*=bloom;
+   c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
+   c*=bloom*(.90+.20*vein);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
   }

@@ -1,4 +1,4 @@
-BÀNG VIỆT V1 · Bàng ta (Terminalia catappa)
+BÀNG VIỆT V2 · Bàng ta (Terminalia catappa)
 
 Mở patch/thu-vien-3d/tep/*.blend trong Blender 4.3 trở lên và bật Material Preview.
 Thân, rễ, cành khung, cành nhỏ, lá, cỏ và lá rụng đã tách riêng. Hai cây lớn có thêm quả.
@@ -20,7 +20,7 @@ python bang.py 1 0
 python bang.py 1 1
 python bang.py 1 2
 
-Kiểm tra đủ 9 GLB, sau đó ghép 6 cây từ các tệp LOD 1 thành Hang-bang-V1.glb
+Kiểm tra đủ 9 GLB, sau đó ghép 6 cây từ các tệp LOD 1 thành Hang-bang-V2.glb
 python verify_bang.py
 python hill.py
 
