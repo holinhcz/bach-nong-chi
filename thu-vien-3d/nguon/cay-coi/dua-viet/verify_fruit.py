@@ -27,7 +27,7 @@ for path in files:
  fruit=v.reshape((-1,nv,3))
  ring=[15,8,5][lod]
  length=np.linalg.norm(fruit[:,:ring].mean(1)-fruit[:,-ring:].mean(1),axis=1)
- assert .185 < length.min() <= length.max() <= .351,(path.name,length.min(),length.max())
+ assert .26 < length.min() <= length.max() <= .482,(path.name,length.min(),length.max())
  print(path.name,'fruit length in cm:',round(length.min()*100),round(length.max()*100))
  tot+=len(nuts)
  for i,j in combinations(range(len(nuts)),2):

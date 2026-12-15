@@ -319,7 +319,7 @@ def coconut(o,d,r,col,ripe,name='Fruit'):
   rib=np.cos(a*3+t*.71+.26*o[0])
   V.extend(P+D*(w*r*(1+rib*(.076+.148*t**2)+.019*np.cos(6*a+t)))[:,None])
   N.extend(norm((D+.11*np.sin(3*a+.6*t)[:,None]*(np.sin(a)[:,None]*A-np.cos(a)[:,None]*B))*w+d*(2*t-.926)**3*2))
-  shade=mix(col,rgb(0xa8773e if ripe else 0x9bab48),t**2*.38)
+  shade=(mix(col,rgb(0xc58533 if ripe else 0xb7bf41),t**2*.52) if name=='Fruit' else mix(col,rgb(0xa8773e if ripe else 0x9bab48),t**2*.38))
   fiber=.971+.074*rib+.058*np.cos(7*a+.11*t)+.045*np.sin(5*a+o[1]*9)
   weather=np.clip(np.sin(11*a+o[0]*15+t*18)*np.cos(a*5+t*31)-.63,0,1)
   tint=mix(shade*fiber[:,None],rgb(0x854c26),weather[:,None]*(1.41 if ripe else .61))
@@ -336,29 +336,27 @@ def bunch(p,a,stage,scale,key):
  seed(key)
  u=vec(a);v=vec(a+pi/2)
  ripe=stage==2
- def center(t):return p+scale*(u*(.116+.973*t-.186*t*t)+Z*(.247+.055*t-1.04*t*t)+v*.075*sin(4*t))
+ def center(t):return p+scale*(u*(.116+1.194*t-.255*t*t)+Z*(.25+.085*t-.98*t*t)+v*.087*sin(4*t))
  def attach(t):
   # Sample the actual faceted stalk so every smaller branch meets it.
   keys=[0,.18,.36,.55,.74,1]
   i=next(i for i in range(5) if t<=keys[i+1])
   return mix(center(keys[i]),center(keys[i+1]),(t-keys[i])/(keys[i+1]-keys[i]))
- rod('Bunch',[center(t) for t in [0,.18,.36,.55,.74,1]],[scale*x for x in [.084,.088,.077,.056,.037,.014]],rgb(0x8b773d),[8,5,3][lod])
+ rod('Bunch',[center(t) for t in [0,.18,.36,.55,.74,1]],[scale*x for x in [.084,.088,.077,.056,.037,.014]],rgb(0xb39036),[8,5,3][lod])
  # Each nut hangs by its own fork of the inflorescence.
- sites=[(.325,-1,.26),(.425,1,.279),(.515,0,.34),(.692,-1,.302),(.786,1,.283),(.928,0,.26)]
+ sites=[(.325,-1,.34),(.421,1,.37),(.49,0,.44),(.716,-1,.39),(.77,1,.37),(.904,0,.43)]
  if stage==0 and var!=2:sites=sites[:5]
  for j,(t,side,dist) in enumerate(sites):
-  off=u*(.095 if side else dist)+v*(side*dist+.025*sin(key+4*j))
-  d=unit(off*.97-Z*(.75+.10*sin(j*2.1)))
+  off=u*(.12 if side else .465)+v*(side*dist+.039*sin(key+4*j))
+  d=unit(off*1.41-Z*.63)
   joint=center(t)+off*scale*.68+Z*scale*(.09 if side else -.013)
   stop=joint+d*scale*.086
-  rod('Bunch',[attach(t-.057),joint,stop+d*.03],np.array([.031,.025,.019])*scale,rgb(0x7c6436 if ripe else 0x99883b),[6,4,3][lod])
+  rod('Bunch',[attach(t-.057),joint,stop+d*.03],np.array([.031,.025,.019])*scale,rgb(0x907732 if ripe else 0xb8a134),[6,4,3][lod])
   shade=pick([[0x78a838,0x849f28,0x498a33],[0xb69f31,0x94ac2d,0xd0ae3c],[0xa77635,0xb9913f,0x987139]][stage])
-  size=[.119,.109,.096,.117,.113,.086][j]*[.91,1.,.975][stage]*R(.92,1.028)
-  # Young fruit stays smaller; cap the husk at 35 cm at scene scale.
-  coconut(stop,d,min(.136,scale*size),rgb(shade),ripe)
+  coconut(stop,d,scale*R(.137,.171)*([.93,1.035,.988][stage])*(1.045 if j<3 else .936),rgb(shade),ripe)
  if not lod:
-  for j in range(7):
-   t=R(.31,.79);s=pick([-1,1]);o=attach(t);d=vec(a+s*R(.52,1.57))
+  for j in range(11):
+   t=R(.28,.83);s=pick([-1,1]);o=attach(t);d=vec(a+s*R(.52,1.57))
    points=[o+scale*(d*x*.36+Z*(.49*x-.51*x*x)+u*x*.12) for x in [0,.33,.55,.86,1]]
    rod('Bunch',points,[.012,.009,.007,.004,.001],rgb(0xb28e42),4)
 def root_system(path,origin,H,r,idx,age):
@@ -548,7 +546,7 @@ designs=[
  [(0,0,6.7,-5.74,.59,.295,5.25,16,1)],
  [(-.88,.21,7.12,-2.19,.78,.207,4.21,15,.75),(.77,.76,4.43,2.18,-.34,.187,3.97,13,.44),(.10,-.88,1.16,-.56,-.62,.149,2.41,10,.14)]]
 for i,row in enumerate(designs[var]):tree(i,*row)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V4'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Dua Viet V5'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
