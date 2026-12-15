@@ -45,7 +45,7 @@ try{
  }catch{}
  if(!renderer){
   fallback=true;
-  if(ceramic){const {CeramicRaster}=await import('./ceramic-raster.mjs?v=1');renderer=new CeramicRaster(T);}
+  if(ceramic){const {CeramicRaster}=await import('./ceramic-raster.mjs?v=2');renderer=new CeramicRaster(T);}
   else if(vehicle){const {VehicleRaster}=await import('./vehicle-raster.mjs?v=1');renderer=new VehicleRaster(T);}
   else{const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');renderer=new SVGRenderer();renderer.setPrecision(2);}
   basic=true;
@@ -68,13 +68,18 @@ try{
   obj.castShadow=false;obj.receiveShadow=false;
   const display=m=>{
    if(!m?.isMeshStandardMaterial)return m;
+   if(ceramic){
+    // Display the underglaze as authored: no lighting, exposure, or tone mapping.
+    return new T.MeshBasicMaterial({color:m.color,map:m.map,side:m.side,
+     vertexColors:m.vertexColors,toneMapped:false});
+   }
    const clone=m.clone();
    if(refinedWood&&!fallback){
     const aniso=Math.min(renderer.capabilities.getMaxAnisotropy(),light?4:8);
     for(const tex of [clone.map,clone.normalMap,clone.roughnessMap])
      if(tex&&tex.anisotropy<aniso){tex.anisotropy=aniso;tex.needsUpdate=true;}
    }
-   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(ceramic?.27:.54,clone.roughness);return clone;
+   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(.54,clone.roughness);return clone;
   };
   obj.material=Array.isArray(obj.material)?obj.material.map(display):display(obj.material);
  });
@@ -83,9 +88,8 @@ try{
  const key=new T.DirectionalLight('#fffaf1',.97);key.position.copy(center).addScaledVector(new T.Vector3(-2,4,3),span);key.target.position.copy(center);
  const rim=new T.DirectionalLight('#eef3fa',.52);rim.position.set(3,1,-4);
  const below=new T.DirectionalLight('#f7f8fb',.91);below.position.set(1,-4,-2);
- const neutral=new T.AmbientLight('#fffef9',basic?.58:ceramic?.17:.77);
- if(ceramic){sky.intensity=.57;key.intensity=.87;rim.intensity=.34;below.intensity=.52;}
- scene.add(sky,key,key.target,rim,below,neutral);
+ const neutral=new T.AmbientLight('#fffef9',basic?.58:.77);
+ if(!ceramic)scene.add(sky,key,key.target,rim,below,neutral);
  const mode=E('render-mode');
  mode.hidden=Boolean(family);
  mode.textContent=(light||basic)?'Chế độ chuẩn':'Chế độ nhẹ';

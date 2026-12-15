@@ -52,7 +52,7 @@ export class CeramicRaster{
      const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
      const len=Math.hypot(nx,ny,nz);if(len<1e-10)continue;
      const dot=(nx*L.x+ny*L.y+nz*L.z)/len;
-     const light=.78+.25*Math.max(0,dot)+.05*Math.max(0,-dot);
+     const light=m.isMeshBasicMaterial?1:.78+.25*Math.max(0,dot)+.05*Math.max(0,-dot);
      c.copy(f);
      if(color&&m.vertexColors){
       const x=u/3,y=v/3,j=z/3;
