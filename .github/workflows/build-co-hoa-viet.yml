@@ -16,7 +16,7 @@ jobs:
           sparse-checkout: |
             tools/co-hoa-viet/
             .github/workflows/build-co-hoa-viet.yml
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq blender
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq blender python3-numpy python3-scipy
       - name: Build and verify the ten models
         shell: bash
         run: |
