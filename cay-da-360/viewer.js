@@ -2,17 +2,24 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[
- ['da-lang','Đa làng','Tán rộng, thân xoắn',5.96,17.9,13.3,0],
- ['da-ben','Đa bến nước','Thân nghiêng, tán vươn ngang',5,21.5,11.3,2.28],
- ['da-rung','Đa rừng','Thân vươn cao, rễ buông dài',6.84,12.4,15.4,0]
+ ['da-lang','Đa làng','Tán rộng, thân xoắn',5.72,24,13.4,.76],
+ ['da-ben','Đa bến nước','Thân nghiêng, tán vươn ngang',4.46,24.1,12.6,4.66],
+ ['da-rung','Đa rừng','Thân vươn cao, rễ buông dài',7.27,20.3,17.3,-.38]
 ];
 const key=new URLSearchParams(location.search).get('mon');
 const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
 document.title=title+' · Thư viện 3D';
 const preview=$('#preview');
-preview.src='../thu-vien-3d/anh/'+slug+'.webp';
+preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-2';
 preview.alt=title;
+$('#cloth').hidden=id!==0;
+if(id!==0)$('#cloth').parentElement.style.display='none';
+for(const lod of [1,2]){
+ const a=$('#lod'+lod),file=slug+'-lod'+lod+'.glb';
+ a.download=file;
+ a.href='../thu-vien-3d/tep/'+file+'?v=da-2';
+}
 let view=0,spin=false,az=0,el=.17,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -27,16 +34,19 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const v=variants[id],root=view===1;
- let tw=root?10.6:v[4],th=root?6.8:v[5];
- if(!root)th=Math.max(th,Math.abs(Math.sin(el))*tw*.94);
- const scale=Math.min(width*.90/tw,(height-56)*.87/th);
- const unit=scale*zoom,dist=root?0:v[6];
+ let tw=root?11.3:v[4],th=root?(id===1?7.5:6.94):v[5];
+ if(!root){
+  const top=Math.abs(Math.sin(el));
+  th=Math.max(th,top*[21.1,21.6,18.5][id]+Math.cos(el)*[5,4,6.2][id]);
+ }
+ const scale=Math.min(width*.90/tw,Math.max(1,height-56)*.90/th);
+ const unit=scale*zoom,dist=root?(id===1?.6:0):v[6];
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:root?[2.48,2.13,2.9][id]:v[3],
+ active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
-  dy:dy+dist*Math.sin(az)*Math.sin(el)*unit/height,offset:26/height,hidden,pale:$('#bright').checked});
+  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:26/height,hidden,pale:$('#bright').checked});
  if(spin)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
@@ -48,7 +58,7 @@ function preset(j){
 async function loadTree(){
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  const res=await fetch('../thu-vien-3d/tep/'+slug+'.glb?v=da-1');
+  const res=await fetch('../thu-vien-3d/tep/'+slug+'.glb?v=da-2');
   if(!res.ok)throw Error('GLB');
   active=studio(canvas,await res.arrayBuffer());
   paint(performance.now());
