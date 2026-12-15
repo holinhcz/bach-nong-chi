@@ -93,7 +93,7 @@ function studio(canvas,bin){
    float pore=noise(uv*vec2(190.,52.));
    float crack=smoothstep(.014,.096,split);
    float fleck=noise((P.xz+P.y*.33)*66.);
-   float relief=.41+.52*crack+.16*pore+.14*fleck;
+   float relief=.31+.57*crack+.24*pore+.18*fleck;
    c*=mix(relief,.96,smoothstep(.28,1.15,fwidth(uv.x)*46.));
    float moss=noise(P.xz*1.37+P.y*vec2(.61,.8))*.67+.23*noise(P.xy*7.2+P.z)+.19*fleck;
    c=mix(c,vec3(.092,.131,.026)*(.33+fleck),.75*smoothstep(.71,.96,moss+top*.2));
@@ -103,7 +103,10 @@ function studio(canvas,bin){
   if(kind==2){
    float high=smoothstep(2.,12.3,P.y);
    c=mix(c*vec3(.61,.86,1.06),c*vec3(1.0,.95,.86),high);
-   c*=.79+.25*noise(P.xz*2.13+P.y*.93);
+   float cluster=noise(P.xz*.57+P.y*.28);
+   float vein=noise(P.xz*11.+P.y*4.3);
+   c*=(.72+.31*cluster)*(.80+.34*vein);
+   c=mix(c,c*vec3(1.24,1.03,.81),smoothstep(.41,.96,cluster)*high);
    lightness=.41+.12*high;
    d=.16+.79*d;
   }
@@ -119,6 +122,19 @@ function studio(canvas,bin){
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
    outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
    outC+=vec3(.053,.047,.006)*s*rim*through;
+  }
+  if(kind==3){
+   vec2 slate=P.xz+P.y*vec2(.23,.82);
+   float grain=noise(slate*58.)-.5;
+   float band=noise(P.xy*vec2(4.,24.)+P.z*5.);
+   float wet=1.-smoothstep(-.87,.34,P.y+.13*band);
+   vec3 wn=normalize(n+vec3(grain*.137,band*.086,grain*.16));
+   vec3 reflectDir=reflect(-eye,wn);
+   float sky=smoothstep(-.13,.33,reflectDir.y);
+   float gloss=pow(max(0.,dot(wn,normalize(light+eye))),45.);
+   outC*=.79+.24*grain+.29*band;
+   outC+=vec3(.156,.24,.29)*(.18+rim)*(.25+.75*wet)*sky;
+   outC+=s*gloss*vec3(.59,.67,.61)*wet;
   }
   outC*=1.095;
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);

@@ -11,7 +11,7 @@ const id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const [slug,title]=variants[id];
 document.title=title+' · Thư viện 3D';
 const preview=$('#preview');
-preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-3';
+preview.src='../thu-vien-3d/anh/'+slug+'.webp?v=da-4';
 preview.alt=title;
 $('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
 if(id===2)$('#roots').parentElement.lastChild.textContent='Rễ và dây leo';
@@ -20,7 +20,7 @@ if(id!==0)$('#cloth').parentElement.style.display='none';
 for(const lod of [1,2]){
  const a=$('#lod'+lod),file=slug+'-lod'+lod+'.glb';
  a.download=file;
- a.href='../thu-vien-3d/tep/'+file+'?v=da-3';
+ a.href='../thu-vien-3d/tep/'+file+'?v=da-4';
 }
 let view=0,spin=false,az=0,el=.17,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
@@ -57,17 +57,41 @@ function preset(j){
  view=j;zoom=1;dx=dy=0;az=[0,-.145,-.54][j];el=[.17,.145,.86][j];
  setSpin(false);all('[data-view]').forEach((b,i)=>b.setAttribute('aria-pressed',j===i));request();
 }
-async function loadTree(){
+const qualities=all('[data-lod]'),drawers=new Map();
+let seq=0,errTimer;
+qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i));
+async function loadTree(level=0){
+ const change=++seq,initial=!active;
+ clearTimeout(errTimer);
+ if(!initial)statusBox.hidden=true;
+ qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===level));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
-  const res=await fetch('../thu-vien-3d/tep/'+slug+'.glb?v=da-3');
-  if(!res.ok)throw Error('GLB');
-  active=studio(canvas,await res.arrayBuffer());
+  if(!drawers.has(level)){
+   const url=level?$('#lod'+level).href:'../thu-vien-3d/tep/'+slug+'.glb?v=da-4';
+   const res=await fetch(url);
+   if(!res.ok)throw Error('GLB');
+   const buf=await res.arrayBuffer();
+   if(change!==seq)return;
+   drawers.set(level,studio(canvas,buf));
+  }
+  active=drawers.get(level);
+  qualities.forEach((b,k)=>{b.setAttribute('aria-pressed',level===k);b.removeAttribute('aria-busy')});
+  $('#roots').disabled=level===2;
+  $('#bank').disabled=level===2&&id!==1;
   paint(performance.now());
   preview.hidden=statusBox.hidden=true;
   $('main').hidden=false;
-  preset(0);
+  if(initial)preset(0);
  }catch(e){
+  if(change!==seq)return;
+  qualities.forEach(b=>b.removeAttribute('aria-busy'));
+  if(!initial){
+   statusBox.textContent='Chưa tải được mức chi tiết này. Chọn lại LOD để thử lại.';
+   statusBox.hidden=false;
+   errTimer=setTimeout(()=>statusBox.hidden=true,3200);
+   return;
+  }
   active=null;
   preview.hidden=statusBox.hidden=false;
   $('main').hidden=true;
@@ -138,6 +162,6 @@ window.addEventListener('keydown',e=>{
  e.preventDefault();request()
 });
 window.addEventListener('resize',request);
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();active=null;preview.hidden=false;statusBox.hidden=false;statusBox.textContent='Đang khôi phục đồ họa…'});
-canvas.addEventListener('webglcontextrestored',loadTree);
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();drawers.clear();seq++;active=null;preview.hidden=false;statusBox.hidden=false;statusBox.textContent='Đang khôi phục đồ họa…'});
+canvas.addEventListener('webglcontextrestored',()=>loadTree());
 loadTree();
