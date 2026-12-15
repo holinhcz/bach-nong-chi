@@ -1,4 +1,4 @@
-THÔNG VIỆT V1 · Pinus kesiya
+THÔNG VIỆT V2 · Pinus kesiya
 
 Trong thư mục patch/thu-vien-3d/tep, mở tệp .blend bằng Blender 4.3 trở lên.
 Mỗi mẫu có một tệp Blender và ba GLB. Tệp không có hậu tố là bản gần.
@@ -32,7 +32,7 @@ Lệnh sau tạo năm tệp .blend từ năm GLB mức gần, sau đó kiểm tr
 
 blender -b --factory-startup --python-exit-code 1 -P separate.py
 
-Lệnh sau dựng Doi-thong-V1.glb bằng năm GLB mức trung.
+Lệnh sau dựng Doi-thong-V2.glb bằng năm GLB mức trung.
 Cảnh thử có bảy cây trên đồi, đường đất đỏ, đá và hoa dại.
 
 python hill.py
@@ -48,3 +48,7 @@ Nút lớp cho phép ẩn các phần và tải GLB tầm trung hoặc xa.
 Để kiểm tra cấu trúc, chỉ số đỉnh và số tam giác của 15 tệp GLB, chạy lệnh sau.
 
 python verify_pines.py
+
+Kiểm tra cũng đối chiếu cạnh ở chạc chữ Y của thông song đôi tại cả ba mức.
+Thân đôi có chung một gốc. Các cành bên và rễ là lưới riêng ăn vào thân, có thể
+chỉnh trong Blender. Cây tĩnh. Xem Viec-can-lam-Thong-V2.md để biết giới hạn.

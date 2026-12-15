@@ -22,4 +22,15 @@ for f in models:
   assert len(idx)%3==0 and idx.max()<len(v)==len(n)==len(c) and np.isfinite(v).all()
   assert np.max(abs(np.linalg.norm(n,axis=1)-1))<.001
   if 'TEXCOORD_0' in p['attributes']:assert np.isfinite(read(p['attributes']['TEXCOORD_0'])).all()
+  if mesh['name']=='Trunk' and f.name.startswith('thong-song-doi'):
+   # Cut at the two branches above the crotch and weld texture seams by position.
+   _,reindex=np.unique(v.round(5),axis=0,return_inverse=True)
+   triangles=idx.reshape(-1,3)
+   low=triangles[np.max(v[triangles,1],axis=1)<2.34]
+   edges=np.vstack([low[:,[0,1]],low[:,[1,2]],low[:,[2,0]]])
+   middle=edges[(v[edges,1].min(axis=1)>.001)&(v[edges,1].max(axis=1)<1.725)]
+   e=reindex.ravel()[middle]
+   undirected,count=np.unique(np.sort(e,axis=1),axis=0,return_counts=True)
+   assert len(undirected)>50 and np.all(count==2),(f,len(undirected),np.sum(count!=2))
+   assert len(np.unique(e,axis=0))==len(e)
  print(f.name,nt)

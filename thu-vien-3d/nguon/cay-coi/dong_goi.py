@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'thong-viet': ('Thong-Viet-V1.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
+    'thong-viet': ('Thong-Viet-V2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
     'gao-viet': ('Gao-Viet-V2.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V2.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V4.zip', ['da-lang', 'da-ben', 'da-rung']),
@@ -18,7 +18,7 @@ def package(group, destination):
     name, models = GROUPS[group]
     paths = sorted(p for p in (HERE / group).iterdir()
                    if p.is_file() and p.suffix in {'.py', '.md', '.txt', '.glb', '.jpg', '.json', '.cjs'})
-    if group in ('dua-viet', 'gao-viet'):
+    if group in ('dua-viet', 'gao-viet', 'thong-viet'):
         paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
     files = {p.name: p for p in paths}
     for model in models:

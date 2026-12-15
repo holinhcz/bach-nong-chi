@@ -114,7 +114,10 @@ function studio(canvas,bin,bitmap){
   float lightness=.48;
   if(kind==1||kind==7){
    float texel=texture(surface,uv).r;
-   c*=pow(texel,1.9);
+   vec2 pitch=vec2(.0021,0.);
+   float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
+   float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
+   c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
     float fibre=noise(uv*vec2(338.,15.));
     c*=.85+.39*fibre;
@@ -132,7 +135,7 @@ function studio(canvas,bin,bitmap){
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
-   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.27+.58*damp));
+   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.31+.635*damp));
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c=mix(c,vec3(.172,.092,.046),.73*(1.-smoothstep(.055,.262,P.y+film*.045)));
    c*=bloom;
@@ -222,8 +225,8 @@ function studio(canvas,bin,bitmap){
   if(z<6.5 && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
    float direct=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
-    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.0037,0.));
-   color*=1.-.17*(1.-direct/9.)*(1.-smoothstep(.28,5.8,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
+    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.00168,0.));
+   color*=1.-.253*(1.-direct/9.)*(1.-smoothstep(.28,5.8,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
   }
   vec3 q=fract(gl_FragCoord.xyx*.1031);
   q+=dot(q,q.yzx+33.33);
@@ -263,7 +266,7 @@ function studio(canvas,bin,bitmap){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.015)*C(el)*sy,groundWidth*sx,(.045+groundWidth*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-(y+.015)*C(el)*sy,groundWidth*sx,(.016+groundWidth*Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
