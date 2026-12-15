@@ -23,7 +23,7 @@ for path in files:
  v,f=data['Fruit']
  nv=[150,48,20][lod];nf=[270,80,30][lod]
  nuts=[build(v[i*nv:(i+1)*nv],part-i*nv) for i,part in enumerate(f.reshape((-1,nf,3)))]
- assert len(nuts)==(24 if 'sai-qua' in path.name else 10)
+ assert len(nuts)==(36 if 'sai-qua' in path.name else 10)
  fruit=v.reshape((-1,nv,3))
  ring=[15,8,5][lod]
  length=np.linalg.norm(fruit[:,:ring].mean(1)-fruit[:,-ring:].mean(1),axis=1)
@@ -36,4 +36,4 @@ for path in files:
   hits=[i+1 for i,n in enumerate(nuts) if bool(n.overlap(meshes[name]))!=(name=='Bunch')]
   if hits:errors.append((path.name,name,hits))
 print('Checked',tot,'fruit instances. Errors:',errors,flush=True)
-assert tot==132 and not errors
+assert tot==168 and not errors
