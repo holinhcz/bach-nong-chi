@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-3';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-3';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-4';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-4';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -22,6 +22,8 @@ function reflectSelection(){
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
+ $('#full-glb').href=asset(slug,0);
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend';
  $('#fruit').hidden=id!==2;
  $('#base').disabled=$('#grass').disabled=level===2;
  for(const lod of [1,2]){
@@ -35,6 +37,7 @@ function reflectSelection(){
  }
  if(parent!==window)parent.postMessage({type:'cau-viet-picked',slug},location.origin);
 }
+let closeLeaves=false,detailed=true,photoMode=false;
 let spin=false,az=-.055,el=.13,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -51,7 +54,7 @@ function paint(now){
  const v=variants[id],tw=v[4],bottom=nav.offsetHeight+15;
  const th=Math.max(v[5],Math.abs(Math.sin(el))*tw*.61+Math.cos(el)*v[5]*.92);
  const flatness=Math.abs(Math.sin(el));
- const center=v[3]*(1+.46*flatness*flatness);
+ const center=closeLeaves?[2.89,8.42,8.04,8.72,8.13][id]:v[3]*(1+.46*flatness*flatness);
  const scale=Math.min(width*.89/tw,Math.max(1,height-bottom-48)*.92/th);
  const unit=scale*zoom,dist=v[6];
  const hidden=[];
@@ -59,19 +62,37 @@ function paint(now){
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:center,
   dx:dx+dist*Math.cos(az)*unit/width,
-  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
+  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked,detailed});
  if(spin)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- zoom=1;dx=dy=0;az=-.055;el=.13;
+ zoom=1;dx=dy=0;az=-.055;el=.13;closeLeaves=false;
+ $('#leaf-view').setAttribute('aria-pressed','false');
  setSpin(false);
 }
 const qualities=all('[data-lod]');
 let seq=0,errTimer,controller;
 qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,id));
+function showPhoto(){
+ const [slug,title]=variants[id];
+ preview.src='./stills/'+slug+(closeLeaves?(detailed?'-v4-la':'-v3-la'):'-v4-cay')+'.jpg';
+ preview.alt=title+(closeLeaves?' · Cận lá':' · Toàn cây');
+ preview.hidden=false;
+}
+function enterPhotoMode(nextId){
+ photoMode=true;id=nextId;document.body.dataset.photo='';canvas.hidden=true;
+ $('main').hidden=false;$('#status').hidden=true;
+ $('#photo-notice').hidden=false;
+ qualities.forEach(b=>b.hidden=true);
+ for(const k of ['auto','plus','minus','reset'])$('#'+k).hidden=true;
+ $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
+ reflectSelection();showPhoto();
+}
 async function loadTree(nextLevel=level,nextId=id){
+ if(photoMode){id=nextId;reflectSelection();showPhoto();return}
+
  const change=++seq;
  controller?.abort();
  controller=new AbortController();
@@ -86,10 +107,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const bitmap=await readGrain(buf);
-   if(change!==seq){bitmap?.close();return}
+   const [bitmap,foliage]=await Promise.all(['Trunk','Leaves'].map(n=>readSurface(buf,n)));
+   if(change!==seq){bitmap?.close();foliage?.close();return}
    let next;
-   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
+   try{ next=studio(canvas,buf,bitmap,foliage) }finally{bitmap?.close();foliage?.close()}
    active?.dispose();
    active=next;
    id=nextId;level=nextLevel;
@@ -101,6 +122,7 @@ async function loadTree(nextLevel=level,nextId=id){
   }
  }catch(e){
   if(change!==seq)return;
+  if(e.message==='WebGL2'){enterPhotoMode(nextId);return}
   statusBox.hidden=false;
   statusBox.textContent=e.message==='WebGL2'?'Cần WebGL 2 để xoay cây.':'Chưa mở được mẫu cau này.';
   if(!active){
@@ -132,6 +154,17 @@ $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
+$('#leaf-finish').onclick=()=>{
+ detailed=!detailed;
+ $('#leaf-finish').textContent=detailed?'Lá V4':'Lá V3';
+ $('#leaf-finish').setAttribute('aria-pressed',String(detailed));if(photoMode){closeLeaves=true;$('#leaf-view').setAttribute('aria-pressed','true');showPhoto();return}request();
+};
+$('#leaf-view').onclick=()=>{
+ if(photoMode){closeLeaves=!closeLeaves;$('#leaf-view').setAttribute('aria-pressed',String(closeLeaves));showPhoto();return}
+ if(closeLeaves){resetCamera();return}
+ closeLeaves=true;zoom=3.45;dx=dy=0;az=-.14;el=.28;setSpin(false);
+ $('#leaf-view').setAttribute('aria-pressed','true');
+};
 
 
 all('input').forEach(b=>b.onchange=()=>{request()});

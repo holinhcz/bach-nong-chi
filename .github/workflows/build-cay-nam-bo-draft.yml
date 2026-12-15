@@ -15,7 +15,7 @@ jobs:
       - name: Install build tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender python3-numpy python3-scipy
+          sudo apt-get install -y --no-install-recommends blender python3-numpy python3-scipy python3-pil
       - name: Build and verify trees
         run: bash tools/cay-nam-bo-v7/build.sh
       - name: Commit verified tree outputs on the draft branch
