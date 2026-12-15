@@ -1,0 +1,47 @@
+name: Build Da V8 leaf assets
+on:
+  push:
+    branches: [build/da-leaf-v8]
+permissions:
+  contents: write
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/build-da-v8.yml
+            /tools/cay-da-v8/**
+            /tools/cay-nam-bo-v7/da-blender.py
+            /thu-vien-3d/tep/da-lang.*
+            /thu-vien-3d/tep/da-ben.*
+            /thu-vien-3d/tep/da-rung.*
+            /cay-da-360/stills/*-v8-la.jpg
+            /cay-da-360/stills/phien-la-v8.jpg
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq blender python3-scipy python3-pil
+      - run: |
+          set -euxo pipefail
+          ID=(da-lang da-ben da-rung)
+          TOOLS="$PWD/tools/cay-da-v8"
+          OLD="$RUNNER_TEMP/old-da"
+          OUT="$RUNNER_TEMP/da-output"
+          dest="$GITHUB_WORKSPACE/thu-vien-3d/tep"
+          mkdir -p "$OLD" "$OUT" "$RUNNER_TEMP/work-da/patch/thu-vien-3d/tep"
+          for id in "${ID[@]}"; do cp "$dest/$id.glb" "$OLD"; done
+          cd "$RUNNER_TEMP/work-da"
+          export OPENBLAS_NUM_THREADS=1
+          for i in 0 1 2; do /usr/bin/python3 "$TOOLS/banyan.py" "$i" 0; done
+          /usr/bin/python3 "$TOOLS/verify.py" "$OLD" patch/thu-vien-3d/tep
+          /usr/bin/python3 "$TOOLS/macro_subset.py" "$OLD" patch/thu-vien-3d/tep "$OUT"
+          blender -b -t 3 --python-exit-code 1 -P "$GITHUB_WORKSPACE/tools/cay-nam-bo-v7/da-blender.py"
+          blender -b -t 3 --python-exit-code 1 -P "$TOOLS/render_macro.py" -- "$OUT" > "$RUNNER_TEMP/render.log" 2>&1 || { tail -150 "$RUNNER_TEMP/render.log"; exit 1; }
+          /usr/bin/python3 "$TOOLS/contact.py" "$OUT" "$GITHUB_WORKSPACE/cay-da-360/stills"
+          for id in "${ID[@]}"; do
+            for ext in glb blend; do cp "patch/thu-vien-3d/tep/$id.$ext" "$dest/"; done
+          done
+          cd "$GITHUB_WORKSPACE"
+          git add thu-vien-3d/tep cay-da-360/stills
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Xuất ba mẫu đa V8 và ảnh đối chiếu phiến lá"
+          git push
