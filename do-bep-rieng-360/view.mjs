@@ -1,6 +1,26 @@
 import {MODELS,makeModel} from './models.mjs?v=men-xua-1';
 const E=id=>document.getElementById(id);
-const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
+const families=[{"id":"bo-chen","variants":[["chen-ga-men-xua","Con gà"],["chen-lam-men-xua","Cúc lam"],["chen-men","Men viền"]]},{"id":"bo-dia","variants":[["dia-ga-men-xua","Con gà"],["dia-lam-men-xua","Cúc lam"],["dia-men","Men viền"]]},{"id":"bo-to","variants":[["to-ga-men-xua","Con gà"],["to-lam-men-xua","Cúc lam"]]}];
+const q=new URLSearchParams(location.search),requested=q.get('mon');
+const alias=families.find(f=>f.id===requested);
+const id=alias?.variants[0][0]||(Object.hasOwn(MODELS,requested)?requested:(document.body.dataset.defaultModel||'chen-men')),info=MODELS[id];
+const family=families.find(f=>f.variants.some(([slug])=>slug===id));
+if(family){
+ document.body.dataset.family=family.id;
+ const picker=E('sample-picker'), label=document.createElement('span');
+ label.className='sample-label';label.textContent='Mẫu';picker.append(label);picker.hidden=false;
+ for(const [slug,name] of family.variants){
+  const a=document.createElement('a'),url=new URL(location.href);
+  url.searchParams.set('mon',slug);url.searchParams.delete('goc');
+  a.href=url.href;a.textContent=name;a.setAttribute('aria-current',String(slug===id));
+  a.addEventListener('click',e=>{
+   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();if(slug!==id)location.replace(url.href);
+  });
+  picker.append(a);
+ }
+ for(const node of document.querySelectorAll('[data-k]:not([data-k="all"])'))node.hidden=true;
+}
 const state=E('state'),stage=E('stage');
 const ceramic=info.mod==='ceramic';
 const refinedWood=['noi-that-go-2','ban-go-ghe-2'].includes(info.assetVersion);
@@ -67,7 +87,7 @@ try{
  if(ceramic){sky.intensity=.57;key.intensity=.87;rim.intensity=.34;below.intensity=.52;}
  scene.add(sky,key,key.target,rim,below,neutral);
  const mode=E('render-mode');
- mode.hidden=false;
+ mode.hidden=Boolean(family);
  mode.textContent=(light||basic)?'Chế độ chuẩn':'Chế độ nhẹ';
  mode.onclick=()=>{
   const url=new URL(location.href);if(light||basic){url.searchParams.delete('che-do');url.searchParams.delete('he');}else url.searchParams.set('che-do','nhe');
@@ -167,4 +187,5 @@ try{
   renderer.setAnimationLoop(draw);draw();
  }
  state.dataset.ready='true';
+ if(family&&window.self!==window.top)window.parent.postMessage({type:family.id+'-picked',slug:id},location.origin);
 }catch(e){console.error(e);state.textContent='Chưa tải được mô hình. Hãy thử tải lại.';E('retry').hidden=false;}
