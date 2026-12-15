@@ -127,6 +127,10 @@ function studio(canvas,bin,bitmap){
    float patina=smoothstep(.54,.82,film*.42+spots*.21+.37*noise(P.xz*8.+P.y*2.1));
    c=mix(c,vec3(.38,.344,.21),patina*.32);
    c*=.81+.19*smoothstep(0.,.55,P.y);
+   float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
+   float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
+   c=mix(c,vec3(.082,.099,.036),smoothstep(.56,.79,tarnish+.102*damp)*(.27+.58*damp));
+   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c*=bloom;
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
@@ -139,7 +143,7 @@ function studio(canvas,bin,bitmap){
    float vein=noise(P.xz*11.+P.y*4.3);
    c*=(.72+.31*cluster)*(.80+.34*vein);
    c=mix(c,c*vec3(1.1,1.01,.9),smoothstep(.41,.96,cluster)*high);
-   lightness=.41+.12*high;
+   lightness=.42+.083*high;
    d=.16+.79*d;
   }
   if(kind==5)lightness=.97;

@@ -1,13 +1,13 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["cau-non","Cau non","Thân ngắn, bẹ xanh và tàu lá rộng.",1.82,5.24,3.92,-0.08],["cau-truong-thanh","Cau trưởng thành","Thân thẳng, sẹo lá vòng quanh thân, tán xòe.",5.19,7.96,10.7,0.12],["cau-sai-qua","Cau sai quả","Hai buồng quả xanh và vàng cam dưới tán.",5.0,7.82,10.38,-0.08],["cau-gia","Cau già","Thân cong bạc màu, tàu lá khô rủ xuống.",5.28,8.18,10.98,-0.93],["cau-moc-cum","Cau mọc cụm","Ba gốc cao thấp khác nhau, mỗi cây có tán riêng.",4.86,8.4,10.12,0]];
+const variants=[["cau-non","Cau non","Thân ngắn, bẹ xanh và tàu lá rộng.",1.91,5.31,4.09,-0.052],["cau-truong-thanh","Cau trưởng thành","Thân thẳng, sẹo lá vòng quanh thân, tán xòe.",5.28,8.49,11,0.165],["cau-sai-qua","Cau sai quả","Hai buồng quả xanh và vàng cam dưới tán.",5.17,8.26,10.78,-0.1],["cau-gia","Cau già","Thân cong bạc màu, tàu lá khô rủ xuống.",5.32,8.01,11,-0.88],["cau-moc-cum","Cau mọc cụm","Ba gốc cao thấp khác nhau, mỗi cây có tán riêng.",5.1,8.7,10.66,0]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
