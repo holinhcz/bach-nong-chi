@@ -36,7 +36,7 @@ function studio(canvas,bin,bitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Crown:6,Rachis:6,Grass:4,Bunch:6,Roots:6,Fruit:8})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Crown:12,Rachis:6,Grass:4,Bunch:6,Roots:11,Fruit:8})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -96,6 +96,7 @@ function studio(canvas,bin,bitmap){
   return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);
  }
  void main(){
+  if((kind==11||kind==1||kind==4)&&P.y<-.008) discard;
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -131,11 +132,21 @@ function studio(canvas,bin,bitmap){
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
    c=mix(c,vec3(.082,.099,.036),smoothstep(.56,.79,tarnish+.102*damp)*(.27+.58*damp));
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
+   c=mix(c,vec3(.172,.092,.046),.73*(1.-smoothstep(.055,.262,P.y+film*.045)));
    c*=bloom;
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
   }
-  if(kind==6)lightness=.55;
+  if(kind==6||kind==12){
+   lightness=.58;
+   float f=noise(P.xz*132.+P.y*.82);
+   c*=.91+.17*f;
+  }
+  if(kind==11){
+   c*=.48+.52*smoothstep(-.02,.116,P.y);
+   c*=.86+.26*noise(P.xz*86.+P.y*31.);
+   lightness=.5;
+  }
   if(kind==2){
    float high=smoothstep(1.,9.6,P.y);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);

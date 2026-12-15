@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -23,7 +23,7 @@ function reflectSelection(){
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#fruit').hidden=id!==2;
- $('#base').disabled=level===2;
+ $('#base').disabled=$('#grass').disabled=level===2;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
@@ -55,7 +55,7 @@ function paint(now){
  const scale=Math.min(width*.89/tw,Math.max(1,height-bottom-48)*.92/th);
  const unit=scale*zoom,dist=v[6];
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves'],limbs:['Rachis'],fruit:['Bunch','Fruit'],base:['Grass','Roots']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves'],limbs:['Rachis'],fruit:['Bunch','Fruit'],base:['Roots'],grass:['Grass']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:center,
   dx:dx+dist*Math.cos(az)*unit/width,
