@@ -10,3 +10,5 @@ Tạo lại với Python 3, NumPy, SciPy và Pillow: python coconut.py 2 0 (mẫ
 blender -b --python-exit-code 1 -P verify_fruit.py
 blender -b --python-exit-code 1 -P separate.py
 python bank.py dựng lại cảnh Bến dừa minh họa từ 5 tệp LOD1. Cảnh này không phải bản tích hợp vào game.
+
+Kiểm tra V7: đủ 36 trái ở cả 3 LOD, giữ chiều dài từng trái như V6. Ở bản cận, khoảng cách gần nhất tới trái khác trong cùng quầy (trung vị, đo trên lưới) giảm từ khoảng 14,6 cm còn 3,5 cm. Không phát hiện trái xuyên nhau hoặc xuyên lá, sống lá, bẹ hay thân.
