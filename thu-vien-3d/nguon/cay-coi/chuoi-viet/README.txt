@@ -1,4 +1,4 @@
-CHUỐI VIỆT V1
+CHUỐI VIỆT V2
 Mở một trong năm tệp .blend trong patch/thu-vien-3d/tep bằng Blender 4.3 trở lên.
 Mỗi bộ phận có tên riêng. Bật Material Preview để xem gân lá và thớ bẹ.
 Giữ COLOR_0 và UV khi xuất lại. Ảnh vân được nhúng trong tệp, không cần tải thêm.
@@ -36,7 +36,8 @@ python banana.py 3 2
 Lần lượt kiểm tra cả bộ, xuất tệp Blender từ mức gần và dựng vườn từ mức trung.
 
 python verify_bananas.py
+blender -b --factory-startup --python-exit-code 1 -P check_contacts.py
 blender -b --factory-startup --python-exit-code 1 -P separate.py
 python hill.py
 
-Xem Viec-can-lam-Chuoi-V1.md để chọn mức chi tiết và kiểm tra khi ghép bản đồ.
+Xem Viec-can-lam-Chuoi-V2.md để chọn mức chi tiết và kiểm tra khi ghép bản đồ.

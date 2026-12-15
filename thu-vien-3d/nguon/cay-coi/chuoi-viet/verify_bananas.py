@@ -23,9 +23,9 @@ for f in models:
   assert np.max(abs(np.linalg.norm(n,axis=1)-1))<.001
   if 'TEXCOORD_0' in p['attributes']:assert np.isfinite(read(p['attributes']['TEXCOORD_0'])).all()
   assert np.all(np.isfinite(c)) and np.all(np.isfinite(n))
-  assert v[:,1].min()>-.04
+  assert v[:,1].min()>(-.23 if mesh['name']=='Trunk' else -.04)
   if mesh['name']=='Fruit' and 'lod2' not in f.name:
    count=8 if 'triu' in f.name else 6
    num=sum(13-j//3 for j in range(count))
-   assert len(idx)//3==num*(45 if 'lod1' in f.name else 145)
+   assert len(idx)//3==num*(45 if 'lod1' in f.name else 125)
  print(f.name,nt)

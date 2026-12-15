@@ -4,7 +4,7 @@ from math import *
 from scipy.ndimage import gaussian_filter
 from collections import defaultdict
 ids=['chuoi-non','chuoi-truong-thanh','chuoi-tro-hoa','chuoi-triu-buong','chuoi-moc-bui']
-places=[(4,-10.9,-4.55,1.04,-.39),(1,-5.64,3.15,.943,.27),(0,-10.9,4.1,1.07,-.29),(2,5.73,-6.29,1,.174),(3,7.24,4.7,1.02,-.145),(0,11.7,-.72,.98,.12),(0,-6.6,6.87,.89,-.19),(1,11.32,-7.1,.98,-.1)]
+places=[(4,-10.9,-4.55,1.04,-.91),(1,-5.64,3.15,.943,.27),(0,-10.9,4.1,1.07,-.29),(2,5.73,-6.29,1,.855),(3,7.24,4.7,1.02,.67),(0,11.7,-.72,.98,.12),(0,-6.6,6.87,.89,-.19),(1,11.32,-7.1,.98,-.1)]
 land=.47
 def relief(x,z):return 1.25-.064*z+.65*np.sin(.267*x+.129*z)+.53*np.cos(.374*z)-.29*np.sin(.19*x-.344*z)
 rng=np.random.default_rng(331)
@@ -86,7 +86,7 @@ for j in range(95):
    V.extend([[rx,top,rz],[rx+cos(a+.39)*r,top+.03,rz+sin(a+.39)*r],[rx+cos(a-.39)*r,top+.03,rz+sin(a-.39)*r]])
    C.extend([[194,71,12],[243,171,26],[238,132,15]])
   groups['Wild'].append((np.asarray(V),np.arange(len(V)),np.tile([0.,1.,0.],(len(V),1)),np.asarray(C)))
-g=dict(asset=dict(version='2.0',generator='Chuoi Viet V1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Chuoi Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -112,5 +112,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Vuon-chuoi-V1.glb').write_bytes(glb)
+Path('Vuon-chuoi-V2.glb').write_bytes(glb)
 print(len(places),len(glb))
