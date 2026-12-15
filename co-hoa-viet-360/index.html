@@ -1,0 +1,11 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Cỏ & Hoa 3D · Nông Bách Chí</title><meta name="description" content="Mười mẫu cây thấp, cỏ và hoa dùng cho cảnh làng quê Việt Nam. Xoay 360°, tải GLB và Blender."><link rel="stylesheet" href="./style.css"><script type="module" src="./app.js"></script></head><body>
+<header><div class="brand"><span class="mark" aria-hidden="true">❧</span><div><small>NÔNG BÁCH CHÍ</small><h1>Cỏ &amp; Hoa 3D</h1></div></div><a class="tag" href="../thu-vien-3d/?nhom=cay-xanh">Thư viện 3D</a></header>
+<main><section class="view-card" aria-label="Mô hình đang xem"><div class="model" id="stage">
+<img id="still" alt="" />
+<model-viewer id="model" loading="eager" camera-controls touch-action="pan-y" interaction-prompt="none" exposure="1.02" environment-image="neutral" shadow-intensity=".28" shadow-softness=".9" camera-orbit="30deg 63deg auto" min-camera-orbit="auto 0deg auto" max-camera-orbit="auto 180deg auto" min-field-of-view="7deg" max-field-of-view="42deg" interpolation-decay="100"></model-viewer>
+<div id="state" role="status">Đang mở 3D…</div></div>
+<div class="control"><button type="button" data-orbit="30deg 63deg auto" aria-pressed="true">Góc 3/4</button><button type="button" data-orbit="0deg 2deg auto" aria-pressed="false">Từ trên</button><button type="button" data-orbit="30deg 106deg auto" aria-pressed="false">Nhìn dưới</button><button type="button" id="spin" aria-pressed="false">Tự xoay</button></div>
+<div class="detail"><div><span class="eyebrow" id="group"></span><h2 id="name"></h2><p id="info"></p></div><div class="downloads"><a id="glb" download>GLB</a><a id="blend" download>Blender</a></div></div></section>
+<section class="shelf" aria-label="Chọn mẫu"><div class="shelf-title"><h2>Chọn mẫu</h2><span>3 nhóm</span></div><div id="catalog"></div></section>
+</main><footer>Kéo để xoay · Chụm hai ngón để soi chi tiết</footer>
+</body></html>
