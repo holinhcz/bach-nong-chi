@@ -68,11 +68,6 @@ try{
   obj.castShadow=false;obj.receiveShadow=false;
   const display=m=>{
    if(!m?.isMeshStandardMaterial)return m;
-   if(ceramic){
-    // Display the underglaze as authored: no lighting, exposure, or tone mapping.
-    return new T.MeshBasicMaterial({color:m.color,map:m.map,side:m.side,
-     vertexColors:m.vertexColors,toneMapped:false});
-   }
    const clone=m.clone();
    if(refinedWood&&!fallback){
     const aniso=Math.min(renderer.capabilities.getMaxAnisotropy(),light?4:8);
@@ -89,7 +84,7 @@ try{
  const rim=new T.DirectionalLight('#eef3fa',.52);rim.position.set(3,1,-4);
  const below=new T.DirectionalLight('#f7f8fb',.91);below.position.set(1,-4,-2);
  const neutral=new T.AmbientLight('#fffef9',basic?.58:.77);
- if(!ceramic)scene.add(sky,key,key.target,rim,below,neutral);
+ scene.add(sky,key,key.target,rim,below,neutral);
  const mode=E('render-mode');
  mode.hidden=Boolean(family);
  mode.textContent=(light||basic)?'Chế độ chuẩn':'Chế độ nhẹ';
