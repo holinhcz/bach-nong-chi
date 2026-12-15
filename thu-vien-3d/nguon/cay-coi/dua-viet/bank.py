@@ -90,7 +90,7 @@ for a,b in [(-6.,7.),(-2.,5.63),(3.,9.),(10.,7.43),(-11.,10.15)]:
   idx=np.array([[0,j+2,j+1] for j in range(12)]).ravel()
   c=np.array([46,97,22])*rng.uniform(.66,1.25)
   groups['Pads'].append((np.array(v),idx,np.tile([0.,1.,0.],(14,1)),np.array([c*.49]+[c]*13)))
-g=dict(asset=dict(version='2.0',generator='Dua Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Dua Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -115,5 +115,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-dua-V2.glb').write_bytes(glb)
+Path('Ben-dua-V3.glb').write_bytes(glb)
 print(len(places),len(glb))

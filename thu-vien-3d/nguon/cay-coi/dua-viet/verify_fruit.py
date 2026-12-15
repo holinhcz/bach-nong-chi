@@ -24,6 +24,11 @@ for path in files:
  nv=[150,48,20][lod];nf=[270,80,30][lod]
  nuts=[build(v[i*nv:(i+1)*nv],part-i*nv) for i,part in enumerate(f.reshape((-1,nf,3)))]
  assert len(nuts)==(24 if 'sai-qua' in path.name else 10)
+ fruit=v.reshape((-1,nv,3))
+ ring=[15,8,5][lod]
+ length=np.linalg.norm(fruit[:,:ring].mean(1)-fruit[:,-ring:].mean(1),axis=1)
+ assert .185 < length.min() <= length.max() <= .351,(path.name,length.min(),length.max())
+ print(path.name,'fruit length in cm:',round(length.min()*100),round(length.max()*100))
  tot+=len(nuts)
  for i,j in combinations(range(len(nuts)),2):
   if nuts[i].overlap(nuts[j]):errors.append((path.name,i+1,j+1))
