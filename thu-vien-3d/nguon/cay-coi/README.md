@@ -2,13 +2,14 @@
 
 [Thư viện xoay 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh) · [Mở thư mục Blender và GLB](../../tep/)
 
-Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Tre và cau có thêm trình xem, cảnh thử và danh sách việc cần kiểm tra trong game.
+Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Tre, cau và dừa có thêm trình xem, cảnh thử và danh sách việc cần kiểm tra trong game.
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
 | Đa V4 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V4.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Ba-cay-da-v4.jpg) |
 | Tre V3 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V3.zip) | [bamboo.py](tre-viet/bamboo.py) | [Rặng tre](tre-viet/Rang-tre-V3.jpg) |
 | Cau V3 · 5 mẫu | [ZIP Cau](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cau-Viet-3D-V3.zip) | [areca.py](cau-viet/areca.py) | [Gốc, bẹ và cuống lá](cau-viet/Cau-V3-kiem-tra-goc-va-be.jpg) |
+| Dừa V1 · 5 mẫu | [ZIP Dừa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V1.zip) | [coconut.py](dua-viet/coconut.py) | [Bến dừa](dua-viet/Ben-dua-V1.jpg) |
 
 ## Sửa trên máy khác
 
@@ -24,15 +25,15 @@ python yard.py
 ```
 
 4. Nếu cần xuất lại Blender từ GLB chi tiết, chạy `blender -b --factory-startup --python-exit-code 1 -P separate.py` trong thư mục vừa giải nén. **Lệnh này ghi đè tất cả tệp Blender của bộ đang sửa.** Lưu riêng các chỉnh sửa bằng tay trước khi chạy. Việc sửa trong Blender không tự cập nhật mã Python hay các mức LOD.
-5. Với tre và cau, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Tre Việt](http://127.0.0.1:3000/tre-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
+5. Với tre, cau và dừa, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
 
 ## Cập nhật từ bản sao Git
 
-Các tệp nguồn nằm trong [cay-da](cay-da/), [tre-viet](tre-viet/) và [cau-viet](cau-viet/). Các mô hình trên web dùng chung thư mục [tep](../../tep/). Mỗi ZIP có thư mục `patch` để chạy các lệnh trên độc lập với kho Git.
+Các tệp nguồn nằm trong [cay-da](cay-da/), [tre-viet](tre-viet/), [cau-viet](cau-viet/) và [dua-viet](dua-viet/). Các mô hình trên web dùng chung thư mục [tep](../../tep/). Mỗi ZIP có thư mục `patch` để chạy các lệnh trên độc lập với kho Git.
 
 Sau khi sửa, chép những tệp đã đổi trong `patch/` về đúng đường dẫn tính từ gốc kho. Chép mã, ảnh và cảnh thử đã thay đổi về thư mục nguồn tương ứng. Nếu đổi mô hình đã đăng, cập nhật ảnh xem trước và phiên bản tệp trong trình xem để tránh lưu đệm bản cũ.
 
-Từ gốc kho, chạy lệnh sau để đóng gói lại từ các tệp hiện có. Có thể thay `all` bằng `cay-da`, `tre-viet` hoặc `cau-viet`. Lệnh tạo tệp mới và dừng nếu tên ZIP đã tồn tại.
+Từ gốc kho, chạy lệnh sau để đóng gói lại từ các tệp hiện có. Có thể thay `all` bằng `cay-da`, `tre-viet`, `cau-viet` hoặc `dua-viet`. Lệnh tạo tệp mới và dừng nếu tên ZIP đã tồn tại.
 
 ```sh
 python thu-vien-3d/nguon/cay-coi/dong_goi.py all ban-xuat
@@ -45,3 +46,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Đa V4](cay-da/README.txt) có kết quả thử 240 cây, ảnh và số liệu trong thư mục nguồn. Phép đo này chỉ bao gồm cây.
 - [Tre V3](tre-viet/Viec-can-lam-Tre-V3.md) có [cảnh 19 bụi](tre-viet/Rang-tre-V3.glb) tạo bởi `grove.py`. Mã dựng măng giữ riêng thông số mép bẹ của LOD 1 để khớp bản đã đăng.
 - [Cau V3](cau-viet/Viec-can-lam-Cau-V3.md) có [cảnh sân làng](cau-viet/San-lang-Cau-V3.glb) tạo bởi `yard.py`. Độ bám đất trên dốc và hiệu năng khi có 100 quân còn cần thử trong game.
+- [Dừa V1](dua-viet/Viec-can-lam-Dua-V1.md) có [cảnh bến sông](dua-viet/Ben-dua-V1.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-viet).
