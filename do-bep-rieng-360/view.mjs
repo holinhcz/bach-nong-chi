@@ -1,7 +1,8 @@
-import {MODELS,makeModel} from './models.mjs?v=mai-la-1';
+import {MODELS,makeModel} from './models.mjs?v=men-xua-1';
 const E=id=>document.getElementById(id);
 const q=new URLSearchParams(location.search), id=Object.hasOwn(MODELS,q.get('mon'))?q.get('mon'):(document.body.dataset.defaultModel||'chen-men'), info=MODELS[id];
 const state=E('state'),stage=E('stage');
+const ceramic=info.mod==='ceramic';
 const refinedWood=['noi-that-go-2','ban-go-ghe-2'].includes(info.assetVersion);
 E('item').textContent=info.name;document.title=info.name+' 3D · Nông Bách Chí';
 if(window.self===window.top){
@@ -24,7 +25,8 @@ try{
  }catch{}
  if(!renderer){
   fallback=true;
-  if(vehicle){const {VehicleRaster}=await import('./vehicle-raster.mjs?v=1');renderer=new VehicleRaster(T);}
+  if(ceramic){const {CeramicRaster}=await import('./ceramic-raster.mjs?v=1');renderer=new CeramicRaster(T);}
+  else if(vehicle){const {VehicleRaster}=await import('./vehicle-raster.mjs?v=1');renderer=new VehicleRaster(T);}
   else{const {SVGRenderer}=await import('three/addons/renderers/SVGRenderer.js');renderer=new SVGRenderer();renderer.setPrecision(2);}
   basic=true;
  }else{
@@ -33,7 +35,7 @@ try{
   renderer.shadowMap.enabled=false;
  }
  stage.append(renderer.domElement);
- stage.dataset.renderer=fallback?(vehicle?'raster':'svg'):(light?'webgl-light':'webgl');
+ stage.dataset.renderer=fallback?(vehicle||ceramic?'raster':'svg'):(light?'webgl-light':'webgl');
  const group=await makeModel(T,id,{basic,light});
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,.001,50);
  scene.add(group);
@@ -52,7 +54,7 @@ try{
     for(const tex of [clone.map,clone.normalMap,clone.roughnessMap])
      if(tex&&tex.anisotropy<aniso){tex.anisotropy=aniso;tex.needsUpdate=true;}
    }
-   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(.54,clone.roughness);return clone;
+   clone.metalness=Math.min(.22,clone.metalness);clone.roughness=Math.max(ceramic?.27:.54,clone.roughness);return clone;
   };
   obj.material=Array.isArray(obj.material)?obj.material.map(display):display(obj.material);
  });
@@ -61,7 +63,8 @@ try{
  const key=new T.DirectionalLight('#fffaf1',.97);key.position.copy(center).addScaledVector(new T.Vector3(-2,4,3),span);key.target.position.copy(center);
  const rim=new T.DirectionalLight('#eef3fa',.52);rim.position.set(3,1,-4);
  const below=new T.DirectionalLight('#f7f8fb',.91);below.position.set(1,-4,-2);
- const neutral=new T.AmbientLight('#fffef9',basic?.58:.77);
+ const neutral=new T.AmbientLight('#fffef9',basic?.58:ceramic?.17:.77);
+ if(ceramic){sky.intensity=.57;key.intensity=.87;rim.intensity=.34;below.intensity=.52;}
  scene.add(sky,key,key.target,rim,below,neutral);
  const mode=E('render-mode');
  mode.hidden=false;
