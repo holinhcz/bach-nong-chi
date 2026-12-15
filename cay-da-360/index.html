@@ -42,12 +42,21 @@ label:has([hidden]){display:none}
 body[data-photo] #preview{height:calc(100% - 195px);top:130px;cursor:default}
 @media(max-width:480px){#tree-picker{top:53px;left:7px}#photo-notice{top:97px;left:7px}}
 @media(max-height:460px){body[data-photo] #preview{height:calc(100% - 150px);top:104px}#photo-notice{position:fixed;left:auto;right:54px;top:51px;max-width:50%}}
+#tree-variants{z-index:3;padding:4px;bottom:max(8px,env(safe-area-inset-bottom))}
+#tree-variants button{display:flex;align-items:center;gap:4px;padding:3px 7px;min-height:46px;line-height:1.1}
+#tree-variants img{width:37px;height:37px;object-fit:cover;border-radius:7px;border:1px solid #65754f38;background:#ebe5d3}
+#view-controls{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 61px)}
+body[data-photo] #preview{height:calc(100% - 164px);top:47px}
+#photo-notice{top:55px}
+@media(max-width:420px){#tree-variants button{font-size:11px;padding-inline:5px}#tree-variants img{width:31px;height:31px}#photo-notice{top:47px}}
+@media(max-width:359px){#tree-variants button{gap:3px;padding-inline:4px}#tree-variants img{width:24px;height:28px}}
+@media(max-height:420px){#tree-variants img{width:25px;height:25px}#tree-variants button{min-height:34px}#view-controls{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 49px)}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải mô hình…</div>
 <main hidden>
-<select id="tree-picker" aria-label="Chọn cây đa"><option value="da-lang">Đa làng</option><option value="da-ben">Đa bến nước</option><option value="da-rung">Đa rừng</option></select>
+<nav id="tree-variants" aria-label="Chọn mẫu cây đa"></nav>
 <p id="photo-notice" hidden>Chế độ ảnh · Trình duyệt này không có WebGL 2</p>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
@@ -55,7 +64,7 @@ body[data-photo] #preview{height:calc(100% - 195px);top:130px;cursor:default}
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 <button id="compare" aria-label="So sánh V6 và V7" aria-pressed="true">V7</button>
 </div>
-<nav aria-label="Góc nhìn">
+<nav id="view-controls" aria-label="Góc nhìn">
 <button data-view>Toàn cây</button><button data-view>Cận gốc</button><button data-view>Từ trên</button><button data-view>Soi lá</button><button id="auto" aria-pressed="false">Tự xoay</button>
 </nav>
 <aside>
@@ -78,5 +87,5 @@ body[data-photo] #preview{height:calc(100% - 195px);top:130px;cursor:default}
 </section>
 </main>
 <script src="./studio.js?v=da-7"></script>
-<script src="./viewer.js?v=da-7"></script>
+<script src="./viewer.js?v=da-bo-1"></script>
 </html>

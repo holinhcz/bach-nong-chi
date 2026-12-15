@@ -14,8 +14,17 @@ document.title=title+' · V7';
 const preview=$('#preview');
 preview.src='./stills/'+slug+'-v7-cay.jpg';
 preview.alt=title;
-$('#tree-picker').value=slug;
-$('#tree-picker').onchange=()=>{const u=new URL(location.href);u.searchParams.set('mon',$('#tree-picker').value);location.href=u.href};
+const nav=$('#tree-variants');
+for(const [code,name] of variants){
+ const button=document.createElement('button'),pic=document.createElement('img'),label=document.createElement('span');
+ button.type='button';button.dataset.tree=code;button.setAttribute('aria-pressed',String(code===slug));
+ pic.alt='';pic.src='../thu-vien-3d/anh/'+code+'.webp?v=da-7';label.textContent=name;
+ button.append(pic,label);nav.append(button);
+ button.onclick=()=>{if(code!==slug){const u=new URL(location.href);u.searchParams.set('mon',code);location.replace(u.href)}};
+}
+let announced=false;
+function announce(){if(!announced&&parent!==window){announced=true;parent.postMessage({type:'da-viet-picked',slug},location.origin)}}
+
 $('#full-glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=da-7';
 $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=da-7';
 $('#bank').parentElement.lastChild.textContent=['Cây dưới gốc','Đá và cỏ','Cây dưới gốc'][id];
@@ -46,14 +55,16 @@ function paint(now){
   const top=Math.abs(Math.sin(el));
   th=Math.max(th,top*[21.1,21.6,18.5][id]+Math.cos(el)*[5,4,6.2][id]);
  }
- const scale=Math.min(width*.90/tw,Math.max(1,height-56)*.90/th);
+ const controls=$('#view-controls');
+ const margin=Math.max(60,height-controls.getBoundingClientRect().top+6);
+ const scale=Math.min(width*.90/tw,Math.max(1,height-margin-10)*.90/th);
  const unit=scale*zoom,dist=view===3?(id===1?3.8:0):root?(id===1?1.8:0):v[6];
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Twigs'],roots:['Air','Ivy'],bank:['Bank','Herbs'],cloth:['Silk']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:view===3?[9.52,7.95,11.9][id]:root?[2.32,1.78,2.5][id]:v[3],
   dx:dx+dist*Math.cos(az)*unit/width,
-  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:26/height,hidden,pale:$('#bright').checked});
+  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:margin*.40/height,hidden,pale:$('#bright').checked});
  if(spin)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
@@ -82,7 +93,7 @@ function enterPhotoMode(){
  for(const k of ['auto','plus','minus','reset'])$('#'+k).hidden=true;
  all('[data-view]')[2].hidden=true;
  $('#settings').querySelectorAll('label').forEach(el=>el.hidden=true);
- reflect();preset(0);
+ reflect();preset(0);announce();
 }
 $('#compare').onclick=()=>loadTree(currentLevel,rev===7?6:7);
 async function loadTree(level=0,version=rev){
@@ -108,9 +119,10 @@ async function loadTree(level=0,version=rev){
   active=drawers.get(cache);rev=version;currentLevel=level;reflect();
   $('#roots').disabled=level===2;
   $('#bank').disabled=level===2&&id!==1;
+  $('main').hidden=false;
   paint(performance.now());
   preview.hidden=statusBox.hidden=true;
-  $('main').hidden=false;
+  announce();
   if(initial)preset(0);
  }catch(e){
   if(change!==seq)return;
