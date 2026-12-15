@@ -1,3 +1,7 @@
+GẠO VIỆT V3 · Lá chi tiết
+
+Chỉ cập nhật lá ở bản gần của Gạo non, Gạo trưởng thành, Gạo cổ thụ và Gạo linh thiêng. Vẫn giữ đúng 5 lá chét mỗi lá kép trong bản gần, nguyên điểm gắn và đầu lá; mép lá được chia thêm đoạn và uốn cong, gân chính và gân phụ nằm trong ảnh 512 px được đóng gói. Không cập nhật mẫu Gạo tháng ba vì mẫu này không có lá. Cả hai LOD xa và trung giữ nguyên V2. Gói ZIP V2 giữ để lưu trữ; dùng liên kết GLB và Blender theo từng mẫu cho V3.
+
 GẠO VIỆT V2 · Bombax ceiba
 
 Trong thư mục patch/thu-vien-3d/tep, mở tệp .blend bằng Blender 4.3 trở lên.
