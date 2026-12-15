@@ -1,13 +1,13 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["dua-non","Dừa non","Gốc thấp, lá chét bản rộng và hai đọt mới."],["dua-truong-thanh","Dừa trưởng thành","Thân cao cong nhẹ, hai buồng dừa xanh dưới tán."],["dua-sai-qua","Dừa sai quả","Bốn buồng với 24 quả xanh, vàng và nâu."],["dua-gia","Dừa già","Thân nghiêng về mép nước, ba tàu lá khô và quả rụng dưới gốc."],["dua-moc-cum","Dừa mọc cụm","Ba cây chung một cụm, mỗi cây một độ cao và hướng mọc."]];
+const variants=[["dua-non","Dừa non","Gốc thấp, tàu non còn liền phiến ở đầu lá."],["dua-truong-thanh","Dừa trưởng thành","Thân cao cong nhẹ, hai buồng dừa xanh dưới tán."],["dua-sai-qua","Dừa sai quả","Bốn buồng gọn, 24 quả chia nhiều cỡ."],["dua-gia","Dừa già","Thân nghiêng về mép nước, ba tàu lá khô và quả rụng dưới gốc."],["dua-moc-cum","Dừa mọc cụm","Ba cây chung một cụm, mỗi cây một độ cao và hướng mọc."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dua-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dua-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dua-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dua-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -21,6 +21,9 @@ function reflectSelection(){
  document.title=title+' · Dừa Việt';
  preview.src=thumb(slug);
  preview.alt=title;
+ $('#detail-photo').href='./stills/'+slug+'-detail.jpg';
+ $('#glb-full').href=asset(slug,0);
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=dua-3';
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#fruit').hidden=id===0||id===3;
  $('#base').disabled=$('#grass').disabled=level===2;
