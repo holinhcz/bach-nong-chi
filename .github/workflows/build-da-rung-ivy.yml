@@ -1,0 +1,28 @@
+name: Build Đa rừng ivy
+on:
+  push:
+    branches: [build/da-rung-ivy]
+    paths: ['tools/da-rung-ivy/**', '.github/workflows/build-da-rung-ivy.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            tools/da-rung-ivy/
+            thu-vien-3d/tep/da-rung.glb
+            thu-vien-3d/tep/da-rung.blend
+      - run: sudo apt-get update -qq && sudo apt-get install -y blender python3-numpy python3-scipy python3-pil
+      - run: |
+          mkdir -p /tmp/ivy-build
+          /usr/bin/python3 tools/da-rung-ivy/ivy.py thu-vien-3d/tep/da-rung.glb /tmp/ivy-build/da-rung.glb
+          blender --background --factory-startup --python-exit-code 1 --python tools/da-rung-ivy/blend.py -- "$PWD/thu-vien-3d/tep/da-rung.blend" /tmp/ivy-build/ivy-only.glb /tmp/ivy-build/da-rung.blend
+          cp /tmp/ivy-build/da-rung.{glb,blend} thu-vien-3d/tep/
+          git add thu-vien-3d/tep/da-rung.{glb,blend}
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Build detailed ivy blades for Đa rừng'
+          git push origin HEAD
