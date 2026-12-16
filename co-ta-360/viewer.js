@@ -7,8 +7,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
 $('#release').hidden=window.parent!==window;
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ct-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ct-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ct-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ct-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -19,7 +19,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' V1 · Cọ ta';
+ document.title=title+' V2 · Cọ ta';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -85,10 +85,10 @@ function paint(now){
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Veins','Rachis','Crown'],fruit:['Fruit'],scars:['Scars'],skirt:['Skirt'],spears:['Spears'],base:['Roots'],grass:['Boots']}))
   if(!$('#'+box).checked||(box==='scars'&&!$('#grass').checked))hidden.push(...names);
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,breeze:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
- if(spin)request();
+ if(spin||$("#wind").checked)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}

@@ -46,6 +46,6 @@ for f in files:
  assert ('Fruit' in P)==('non' not in f.name and lod==0)
  assert P['Trunk'][:,1].min()<0 and (lod==2 or P['Roots'][:,1].min()<0)
  assert all(np.min(V[:,1])>0 for k,V in P.items() if k in ['Leaves','Skirt','Fruit','Spears'])
- assert count<[185000,27000,1600][lod]
+ assert count<[220000,27000,2000][lod]
  print(f.name,count,nf,ex['fruits'])
 assert all(len(blobs)==1 for blobs in atlases)

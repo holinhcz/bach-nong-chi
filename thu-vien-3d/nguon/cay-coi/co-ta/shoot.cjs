@@ -16,6 +16,7 @@ const mode=process.argv[2]||'trial'
  for(let j of [0,1,2]){
  let variants=mode==='leaf'?[['leaf',.076,.19,6.6,0]]:mode==='base'?[['root',-.145,.145,1,0],['joint',.13,.047,1,0]]:mode==='trial'?[['trial',0,.282,1,0]]:mode==='lod'?[['mid',0,.282,1,1],['far',0,.282,1,2]]:[['front',0,.282,1,0],['high',-.39,1.033,1,0],['side',1.88,.26,1,0],['near',.076,.19,2.72,0]]
  if(mode==='all')variants=[['root',-.145,.145,1,0],...variants,['joint',.13,.047,1,0],['leaf',.076,.19,6.6,0],['mid',0,.282,1,1],['far',0,.282,1,2]]
+ if(mode==='all')variants.push(['low',-.24,-.63,1,0]);
  if(mode==='macro')variants=[['leaf',.076,.19,6.6,0],['near',.076,.19,2.72,0]];
  for(const [name,a,e,z,l] of variants){
  let photo=await p.evaluate(async([j,a,e,z,l,name])=>{
@@ -24,8 +25,9 @@ const mode=process.argv[2]||'trial'
  if(level!==l||id!==j)throw Error(statusBox.innerText)
  return await new Promise(resolve=>requestAnimationFrame(now=>{
  az=a;el=e;zoom=z;dx=dy=0;
- if(['near','leaf','root','joint'].includes(name)){
+ if(['near','leaf','root','joint','low'].includes(name)){
    const [mag,tx,ty]={
+    low:[[13,0,1.01],[8,-.23,3.9],[7.6,-.98,6.82]],
     root:[[19,0,.27],[13,0,.45],[12,0,.48]],
     joint:[[19,.01,.41],[9,0,3.06],[8,-1.03,6.16]],
     near:[[14,0,1.28],[12,0,2.85],[12,-1.06,5.84]],

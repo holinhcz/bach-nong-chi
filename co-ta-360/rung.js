@@ -5,7 +5,7 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['co-ta-non','co-ta-truong-thanh','co-ta-lau-nam','dau-truong-thanh','dau-moc-lech','dau-rung-gia','co-ta-non','co-ta-truong-thanh','co-ta-lau-nam'];
  const grove=await Promise.all(variants.map(async (name,i)=>{
-  const r=await fetch('../thu-vien-3d/tep/'+name+(i>=6?'-lod1.glb?v=ct-1':i<3?'-lod2.glb?v=ct-1':'-lod2.glb?v=dau-2'));
+  const r=await fetch('../thu-vien-3d/tep/'+name+(i>=6?'-lod1.glb?v=ct-2':i<3?'-lod2.glb?v=ct-2':'-lod2.glb?v=dau-2'));
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));
@@ -15,9 +15,9 @@ async function forest(){
  const road=z=>2.83*Math.sin(z*.176);
  function plant(index,x,z,scale){
   const a=random()*Math.PI*2;
-  const hue=(random()-.5)*.29+.05*Math.sin(x*.11-z*.045);
+  const hue=(random()-.5)*.18+.052*Math.sin(x*.11-z*.045);
   grove[index<3&&Math.hypot(x,z)<10.25?index+6:index].instances.push([x,0,z,scale,Math.cos(a),Math.sin(a),.84+random()*.41,hue]);
-  places.push({x,z,r:[1.06,1.78,1.87,2.2,2.2,2.2][index]*scale});
+  places.push({x,z,r:[1.07,1.97,2.12,2.2,2.2,2.2][index]*scale});
  }
  for(let i=0;i<24;i++){
   const a=(i%12)*Math.PI/6+(i<12?.4:.157);
@@ -26,9 +26,9 @@ async function forest(){
  }
  plant(2,-4.48,-1.78,.946);plant(1,3.66,.717,1.07);plant(0,-2.31,.14,.89);
  for(let i=0;i<173;i++){
-  const index=i%3;
+  const index=(i+Math.floor(random()*3))%3;
   const scale=.64+random()*.587;
-  const radius=[1.06,1.78,1.87][index]*scale;
+  const radius=[1.07,1.97,2.12][index]*scale;
   let x,z;
   for(let trial=0;trial<2000;trial++){
    x=(random()-.5)*43;z=(random()-.5)*43;
@@ -39,6 +39,7 @@ async function forest(){
  }
  const draw=studio(field,grove[0].bin,await readGrain(grove[0].bin),grove);
  let az,el,zoom,pending;
+ const wind=document.querySelector("#wind");wind.onchange=render;
  function render(){
   if(pending)return;
   pending=requestAnimationFrame(()=>{
@@ -46,8 +47,8 @@ async function forest(){
    const d=Math.min(devicePixelRatio,1.7,1560/Math.max(innerWidth,innerHeight));
    const w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
    if(field.width!==w||field.height!==h){field.width=w;field.height=h}
-   draw({az,el,zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:3.55,pale:true});
-   statusBox.hidden=true;
+   draw({az,el,breeze:wind.checked?performance.now()*.001:0,zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:3.55,pale:true});
+   statusBox.hidden=true;if(wind.checked)render();
    field.dataset.ready=grove.reduce((n,a)=>n+a.instances.length,0);
   })
  }

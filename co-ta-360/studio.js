@@ -116,14 +116,25 @@ function studio(canvas,bin,bitmap,grove=null){
  vec3 rot(vec3 p){return vec3(p.x*spin.x-p.z*spin.y,p.y,p.z*spin.x+p.x*spin.y);}
  vec3 inst(vec3 p){return rot(p)*place.w+place.xyz;}
  `:'';
- const depth=program(common+transform+`layout(location=0) in vec3 position;
+ // Both drawing passes use the same continuous deformation so leaf and stem stay together.
+ const windShader=`
+ uniform float breeze;
+ vec3 sway(vec3 p){
+   if(breeze==0.)return p;
+   float t=breeze*1.76+dot(p.xz,vec2(.61,.39));
+   float flex=smoothstep(.22,2.4,p.y)*(.52+.48*smoothstep(2.,8.,p.y));
+   float wave=sin(t)+.4*sin(1.92*t+p.z*1.12);
+   return p+flex*vec3(.066*wave,.041*sin(t*1.45+p.x*2.06),.036*cos(.87*t));
+ }
+ `;
+ const depth=program(common+transform+windShader+`layout(location=0) in vec3 position;
  layout(location=3) in vec2 tc;
  out vec2 t;
- void main(){t=tc;gl_Position=vec4(projectSun(${grove?'inst(position)':'position'}),1.);}`,`in vec2 t;
+ void main(){t=tc;gl_Position=vec4(projectSun(sway(${grove?'inst(position)':'position'})),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
  void main(){if(kind==2 && texture(surface,t).a<.34)discard;}`);
- const mesh=program(common+transform+`
+ const mesh=program(common+transform+windShader+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec4 color;
@@ -133,7 +144,7 @@ function studio(canvas,bin,bitmap,grove=null){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);':'P=position;N=normal;base=color.rgb;'}sun=projectSun(P)*.5+.5;
+  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);':'P=position;N=normal;base=color.rgb;'}P=sway(P);sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/${grove?'240.':'26.'},1.);
@@ -179,8 +190,13 @@ function studio(canvas,bin,bitmap,grove=null){
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
-    c*=mix(vec3(1.),vec3(1.26,1.12,.88),rib);
-    c*=1.09;
+    c*=mix(vec3(1.),vec3(1.19,1.096,.91),rib);
+    float cell=abs(fract(uv.x*40.)-.5);
+    float closeView=1.-smoothstep(.027,.12,fwidth(uv.x)*40.);
+    float midrib=1.-smoothstep(.008,.044,cell);
+    float lateral=.5+.5*cos(2199.115*uv.x+.42*sin(uv.y*66.));
+    c*=1.048+closeView*(.113*midrib+.084*(lateral-.5));
+    c=mix(c,c*vec3(1.24,1.09,.91),midrib*closeView*.63);
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -222,13 +238,16 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
-   if(!gl_FrontFacing)c=mix(c,vec3(.147,.249,.109),.178);
+   if(!gl_FrontFacing){
+    c=mix(c*vec3(1.07,1.025,1.16),vec3(.209,.274,.148),.23);
+    c*=1.+.12*smoothstep(.865,.98,texture(surface,uv).r);
+   }
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
    c*=(.88+.20*cluster)*(.94+.11*vein);
    c=mix(c,c*vec3(1.1,1.01,.9),smoothstep(.41,.96,cluster)*high);
-   lightness=.42+.083*high;
+   lightness=.46+.061*high;
    d=.16+.79*d;
   }
   if(kind==5){lightness=.69; d=.16+.74*d;}
@@ -246,7 +265,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==8){
    outC+=c*(.064+.102*s);
-   outC+=vec3(.94,.34,.071)*.046*rim;
+   outC+=vec3(.49,.49,.425)*.029*rim;
   }
   if(kind==3){
    float stain=noise(P.xz*3.9+P.y*1.81)*.67+noise(P.xy*28.+P.z*.95)*.33;
@@ -270,7 +289,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2 && gl_FrontFacing){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
-   outC+=vec3(.084,.114,.086)*sheen*(.17+.83*s);
+   outC+=vec3(.064,.079,.06)*sheen*(.17+.83*s);
   }
   outC*=1.095;
   ${grove?`if(kind==2){
@@ -349,11 +368,11 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],breeze=0,pale=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
-   gl.useProgram(p.pr);
+   gl.useProgram(p.pr);gl.uniform1f(p.u("breeze"),breeze);
    let prev=null;
    for(const {skin,copies,id,vao,count,componentType} of visible){
     if(skin!==prev){
@@ -367,7 +386,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+hidden.join();
+  const key='shadows'+breeze+'_'+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
