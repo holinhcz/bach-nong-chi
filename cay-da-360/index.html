@@ -2,8 +2,9 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cây đa · Thư viện 3D</title>
+<title>Cây đa V10 · Thư viện 3D</title>
 <style>
+:root{color-scheme:only light}
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
 canvas,#preview{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab}
@@ -36,58 +37,56 @@ label:has([hidden]){display:none}
 #settings{z-index:4}
 #status{z-index:5}
 @media(max-width:480px),(max-height:350px){#quality{top:7px;left:7px}#quality button{font-size:12px;padding:0 8px;min-height:32px}}
-#quality{max-width:calc(100% - 50px);flex-wrap:wrap}
-#tree-picker{position:fixed;top:64px;left:12px;z-index:3;color:#243526;background:#fffaf1;border:1px solid #6c7759;border-radius:8px;padding:6px 10px;min-height:38px;font:650 14px system-ui,sans-serif}
-#photo-notice{position:fixed;z-index:3;left:12px;top:109px;margin:0;padding:6px 9px;font-size:12px;background:#fffaf0ee;border-radius:5px}
-body[data-photo] #preview{height:calc(100% - 195px);top:130px;cursor:default}
-@media(max-width:480px){#tree-picker{top:53px;left:7px}#photo-notice{top:97px;left:7px}}
-@media(max-height:460px){body[data-photo] #preview{height:calc(100% - 150px);top:104px}#photo-notice{position:fixed;left:auto;right:54px;top:51px;max-width:50%}}
-#tree-variants{z-index:3;padding:4px;bottom:max(8px,env(safe-area-inset-bottom))}
-#tree-variants button{display:flex;align-items:center;gap:4px;padding:3px 7px;min-height:46px;line-height:1.1}
-#tree-variants img{width:37px;height:37px;object-fit:cover;border-radius:7px;border:1px solid #65754f38;background:#ebe5d3}
-#view-controls{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 61px)}
-body[data-photo] #preview{height:calc(100% - 164px);top:47px}
-#photo-notice{top:55px}
-@media(max-width:420px){#tree-variants button{font-size:11px;padding-inline:5px}#tree-variants img{width:31px;height:31px}#photo-notice{top:47px}}
-@media(max-width:359px){#tree-variants button{gap:3px;padding-inline:4px}#tree-variants img{width:24px;height:28px}}
-@media(max-height:420px){#tree-variants img{width:25px;height:25px}#tree-variants button{min-height:34px}#view-controls{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 49px)}}
-body[data-ivy] #view-controls{max-width:calc(100vw - 12px);width:max-content;flex-wrap:wrap;justify-content:center}
+#variants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:min(390px,calc(100% - 18px));padding:5px;gap:4px;white-space:normal;bottom:max(9px,env(safe-area-inset-bottom))}
+#variants button{min-width:0;font-size:13px;padding:2px 2px 5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.15}
+#variants img{width:100%;height:60px;background:#e7e1d0;object-fit:contain;object-position:center;border-radius:8px}
+#variants button[aria-busy=true]{opacity:.52}
+#variants span{display:grid;place-items:center;flex:1}
+#status{bottom:26%;white-space:normal;text-align:center}
+#preview{z-index:1;pointer-events:none}
+nav,aside,#quality{z-index:2}
+@media(max-width:530px){#variants button{font-size:clamp(11px,3vw,13px)}#variants span{height:2.3em;flex:none}#variants img{height:clamp(38px,11vw,50px)}}
+@media(max-height:465px){#variants img{display:none}#variants button{padding:2px;font-size:12px}#variants{bottom:3px}aside{max-height:calc(100% - 60px);overflow-y:auto}}
+@media(max-height:272px){aside{flex-direction:row;top:5px;right:5px}aside button{min-width:32px}}
+@media(max-width:530px){#variants span{height:2.42em;font-size:11px}}
+@media(max-height:465px){#variants span{height:auto}}
+#release{align-self:center;padding:4px 7px;margin:0 3px;color:#294a34;background:#dfebd6;border-radius:7px;font-size:12px;font-weight:750}
+@media(max-width:350px){#quality button{padding-inline:6px}}
 </style>
 <img id="preview" alt="">
-<canvas aria-label="Kéo để xoay cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
-<div id="status" role="status">Đang tải mô hình…</div>
+<canvas aria-label="Kéo để xoay cây đa, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
+<div id="status" role="status">Đang tải cây đa…</div>
 <main hidden>
-<nav id="tree-variants" aria-label="Chọn mẫu cây đa"></nav>
-<p id="photo-notice" hidden>Chế độ ảnh · Trình duyệt này không có WebGL 2</p>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
+<span id="release" hidden>V10</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
-<button id="compare" aria-label="Đổi bản xem V9, V8, V7, V6" aria-pressed="true">V9</button>
 </div>
-<nav id="view-controls" aria-label="Góc nhìn">
-<button data-view>Toàn cây</button><button data-view>Cận gốc</button><button data-view>Từ trên</button><button data-view>Soi lá</button><button id="auto" aria-pressed="false">Tự xoay</button>
-</nav>
+<nav id="variants" aria-label="Chọn mẫu đa"></nav>
 <aside>
+<button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
 <button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
 </aside>
 <section id="settings" hidden>
 <label><input type="checkbox" id="leaves" checked>Tán lá</label>
-<label><input type="checkbox" id="roots" checked>Rễ buông</label>
-<label><input type="checkbox" id="bank" checked>Cỏ và dây leo</label>
-<label><input type="checkbox" id="cloth" checked>Lụa đỏ</label>
+<label><input type="checkbox" id="air" checked>Rễ buông</label>
+<label><input type="checkbox" id="stone" checked>Đá rêu</label>
+<label><input type="checkbox" id="silk" checked>Lụa đỏ</label>
+<label><input type="checkbox" id="ivy" checked>Dây leo</label>
+<label><input type="checkbox" id="figs" checked>Quả đa</label>
+<label><input type="checkbox" id="candles" checked>Cành nhỏ</label>
+<label><input type="checkbox" id="base" checked>Rễ nhỏ</label>
+<label><input type="checkbox" id="grass" checked>Cỏ và lá rụng</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
-<strong id="model-label">Tải mô hình V8</strong>
-<small>Bản xem V9 làm rõ gân lá đa.</small>
-<a id="full-glb" download>GLB chi tiết</a>
-<a id="blend-file" download>Blender</a>
-<a href="./stills/phien-la-v8.jpg">So phiến lá V7 và V8</a>
-<a href="../tools/cay-da-v8/banyan.py" download>Mã dựng Python</a>
+<strong>Tải GLB cho game · V10</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V10.zip" target="_blank" rel="noopener">Tải trọn bộ <small>V10 · 3 mẫu</small></a>
+<a id="legacy" href="./v9.html" target="_blank" rel="noopener">So với bản cũ <small>V6 – V9</small></a>
 </section>
 </main>
-<script src="./studio.js?v=da-ivy-1"></script>
-<script src="./viewer.js?v=da-ivy-1"></script>
+<script src="./studio.js?v=da-10"></script>
+<script src="./viewer.js?v=da-10"></script>
 </html>

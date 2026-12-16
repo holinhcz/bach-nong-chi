@@ -1,23 +1,23 @@
 import bpy,os
-for name,title in [('da-lang','Đa làng'),('da-ben','Đa bến nước'),('da-rung','Đa rừng')]:
+names={'Silk':'Lụa đỏ','Ivy':'Dây leo','Petioles':'Cuống lá','Stone':'Đá rêu','AirRoots':'Rễ buông','Trunk':'Thân','Leaves':'Lá đa','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả đa','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
+for name,title,y,dist in [('da-lang', 'Đa làng', 5.5, 27), ('da-ben', 'Đa bến nước', 4.6, 26), ('da-rung', 'Đa rừng', 6.4, 26)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')
- assert len(bpy.data.objects)==6
+ count=len(bpy.context.scene.objects)
+ assert count>=6
  for ob in bpy.context.scene.objects:
   assert len(ob.data.color_attributes)>0
-  ob.name=title+' · '+dict(Ivy='Lá dây leo',Silk='Lụa',Bank='Đá bờ nước',Air='Rễ buông',Herbs='Cỏ',Leaves='Tán',Twigs='Nhánh',Wood='Thân')[ob.name]
-  ob.data.name=ob.name
+  ob.name=title+' · '+names[ob.name];ob.data.name=ob.name
  for area in bpy.context.screen.areas:
   if area.type=='VIEW_3D':
-   v=area.spaces.active;v.shading.color_type='VERTEX';v.shading.light='STUDIO';v.overlay.show_overlays=False
-   v.region_3d.view_distance=24;v.region_3d.view_location=(-4 if name=='da-ben' else 0,0,6);v.region_3d.view_rotation=(.77,.638,0,0)
- for img in bpy.data.images:
-  if img.type=='IMAGE' and img.has_data and not img.packed_file:img.pack()
+   v=area.spaces.active;v.shading.type='MATERIAL';v.shading.color_type='VERTEX';v.shading.light='STUDIO';v.overlay.show_overlays=False
+   v.region_3d.view_distance=dist;v.region_3d.view_location=(-1.45 if name=='da-ben' else 0,0,y);v.region_3d.view_rotation=(.77,.638,0,0)
  bpy.ops.object.select_all(action='DESELECT')
  bpy.context.preferences.filepaths.save_version=0
+ bpy.ops.file.pack_all()
  bpy.ops.wm.save_as_mainfile(filepath=path+'.blend',compress=True)
  bpy.ops.wm.open_mainfile(filepath=path+'.blend')
- assert len(bpy.data.objects)==6 and all(len(o.data.color_attributes)>0 for o in bpy.data.objects)
+ assert len(bpy.data.objects)==count and all(len(o.data.color_attributes)>0 and len(o.data.polygons)>0 for o in bpy.data.objects)
  assert any(img.packed_file and img.size[0]==512 for img in bpy.data.images)
- print('Verified',name,flush=True)
+ print('Verified',name,count,flush=True)

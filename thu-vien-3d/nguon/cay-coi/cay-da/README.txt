@@ -1,26 +1,34 @@
-CÂY ĐA · V4
-Đa làng (da-lang), Đa bến nước (da-ben), Đa rừng (da-rung).
+CÂY ĐA V10 · Thư viện 3D Lạc Việt
 
-Mỗi mẫu có bốn tệp trong patch/thu-vien-3d/tep.
-• .blend dành cho Blender 4.3 trở lên. Chọn Material Preview để xem vật liệu vỏ cây.
-• .glb là bản chi tiết với vân vỏ cây được nhúng trong tệp.
-• -lod1.glb dùng ở tầm trung, -lod2.glb dùng ở tầm xa. Hai bản này dùng màu đỉnh và đơn giản hóa hình học.
+Mở tệp .blend trong patch/thu-vien-3d/tep bằng Blender 4.3.2. Bật Material Preview để xem đúng đường viền phiến lá. Mô hình tĩnh, đơn vị mét. Thân, bạnh, chạc chính và các rễ chống trưởng thành nằm chung một lưới. Cuống, phiến, rễ nhỏ, rễ buông, quả và phụ kiện có thể sửa riêng.
 
-Đơn vị là mét. Cả ba mức chi tiết cùng gốc tọa độ, đã bỏ phần đế tròn. Đặt gốc cây ngang mặt đất. Với Đa bến nước, đặt phần rễ và đá nhô xuống phía mép bờ dốc. Có thể ẩn riêng nhóm đá Bank.
+Mã  Dáng              Tệp          Tam giác chi tiết / LOD 1 / LOD 2
+0   Đa làng           da-lang      216 672 / 44 852 / 9 550
+1   Đa bến nước       da-ben       207 917 / 42 262 / 8 435
+2   Đa rừng           da-rung      214 727 / 43 709 / 8 600
 
-Trong Unity, dùng trình nhập hỗ trợ glTF 2.0, màu đỉnh và vật liệu hai mặt cho lá. Ghép các mức bằng LOD Group và chọn ngưỡng chuyển theo camera thực tế. Ánh sáng xuyên tán và bóng đổ trên trang xem được tính khi hiển thị. Hãy bố trí ánh sáng riêng trong cảnh game.
+Xem trên máy khác
+Giải nén trọn gói rồi chạy lệnh sau từ thư mục có README.txt.
+  python -m http.server 3000 --bind 127.0.0.1 --directory patch
+  http://127.0.0.1:3000/cay-da-360/?mon=da-lang
+Ba mẫu V10 mở ở mức Chi tiết. Kéo để xoay, lăn chuột hoặc dùng hai ngón để phóng to. Giữ Shift khi kéo để dịch khung. Tùy chỉnh cho phép ẩn từng lớp. Mục so sánh V6 đến V9 cần mạng để đọc dữ liệu lưu trên GitHub.
 
-Muốn dựng lại, dùng Python 3, NumPy và SciPy trong thư mục đã giải nén. Lệnh python3 banyan.py 0 0 tạo Đa làng bản chi tiết. Đối số thứ nhất từ 0 đến 2 theo thứ tự cây ở trên, đối số thứ hai là mức chi tiết từ 0 đến 2. Lệnh blender -b --factory-startup -P separate.py tạo lại cả ba tệp Blender từ GLB chi tiết. Những lệnh này ghi đè các tệp tương ứng.
+Dựng lại bằng Python 3.12
+  python -m pip install numpy==2.3.5 scipy==1.17.0 vtk==9.3.1
+  python banyan.py 0 0
+Số thứ nhất là mã mẫu, số thứ hai là mức chi tiết từ 0 đến 2. Dựng lại cả chín GLB bằng lệnh sau.
+  python -c "import subprocess,sys; [subprocess.run([sys.executable,'banyan.py',str(i),str(j)],check=True) for i in range(3) for j in range(3)]"
+  python verify_da.py
+  blender -b --factory-startup --python-exit-code 1 -P separate.py
+Các lệnh ghi lại GLB và tệp Blender. Sao lưu bản sửa tay trước khi chạy. Để sửa hình dáng, chỉnh guides, oldwood, form và props. Các hàm silk, stonebank, climbers tạo riêng lụa, đá với rễ ôm và dây leo. Hàm flush dựng lá và cuống. Hàm atlas tạo vật liệu đóng gói trong từng GLB.
 
-So sánh V3 và V4 trong cảnh thử 240 cây
-Thử nghiệm dùng 80 cây mỗi loại, cùng vị trí và góc nhìn trên Chromium, WebGL 2 qua SwiftShader, 1280 × 800. Mỗi lượt vẽ theo nhóm bằng drawElementsInstanced với màu đỉnh và chiếu sáng đơn giản. Sau 2 khung khởi động, lấy trung vị của 8 khung có đọc lại một điểm ảnh để chờ GPU. Kết quả chỉ đo chi phí dựng hình của cây bằng phần mềm, chưa bao gồm địa hình, bóng đổ, quân hay logic của game.
+Trình xem WebGL dùng màu đỉnh, ánh sáng và đổ bóng riêng. Khi nhập vào game, bật vật liệu hai mặt và giữ màu đỉnh COLOR_0, UV, alpha clip 0,32 cho lá. LOD 1 giữ từng lá và cuống với ít đa giác hơn. LOD 2 dùng cụm lá cho tầm xa.
 
-Toàn cảnh xa (240 LOD 2)
-V3     1.650.560 tam giác     11 lệnh vẽ     408 ms/khung
-V4       583.840 tam giác      8 lệnh vẽ     192 ms/khung
-
-Cảnh hỗn hợp (3 bản chi tiết, 24 LOD 1, 213 LOD 2)
-V3     2.486.392 tam giác     43 lệnh vẽ     728 ms/khung
-V4     1.211.752 tam giác     40 lệnh vẽ     304 ms/khung
-
-Các phép thử dùng nhóm LOD cố định để so sánh, chưa đo chuyển mức tự động. LOD 2 dùng cho tầm rất xa. Khi phóng gần, tán sẽ lộ các mặt đa giác. Hãy chuyển sang LOD 1 hoặc bản chi tiết khi cây chiếm nhiều diện tích màn hình.
+Ảnh đi kèm
+Cay-da-V10.jpg          Ba mẫu nhìn chính diện
+Da-V10-doi-chieu.jpg    V9 và V10 ở mức Chi tiết, toàn cây và gốc
+Da-V10-can-la.jpg       Cận lá
+Da-V10-goc-re.jpg       Gốc, rễ và chạc
+Da-V10-goc-xem.jpg      Cận tán, góc chiến thuật và cạnh bên
+Da-V10-LOD.jpg          Chi tiết, LOD 1, LOD 2 theo hàng
+Có thể chụp lại từng góc trong Linux với Playwright và /usr/bin/chromium bằng lệnh node shoot.cjs all.

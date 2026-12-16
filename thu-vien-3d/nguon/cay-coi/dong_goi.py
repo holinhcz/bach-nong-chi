@@ -14,7 +14,7 @@ GROUPS = {
     'thong-viet': ('Thong-Viet-V2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
     'gao-viet': ('Gao-Viet-V2.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V2.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
-    'cay-da': ('Cay-da-V4.zip', ['da-lang', 'da-ben', 'da-rung']),
+    'cay-da': ('Cay-da-V10.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V3.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
     'cau-viet': ('Cau-Viet-3D-V3.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
 }
@@ -29,18 +29,21 @@ def package(group, destination):
         paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
     if group == 'bang-viet':
         paths = [p for p in paths if p.suffix == '.py' or p.name == 'README.txt' or '-V2.1.' in p.name or '-V2.1-' in p.name]
+    if group == 'cay-da':
+        paths = [p for p in paths if '-V10' in p.name or p.name in {'banyan.py', 'README.txt', 'shoot.cjs', 'verify_da.py', 'separate.py'}]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:
             entry = 'tep/' + model + suffix
             files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
-        if group != 'cay-da':
-            entry = 'anh/' + model + '.webp'
-            files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
-    if group != 'cay-da':
-        for viewer in ['index.html', 'studio.js', 'viewer.js']:
-            entry = group + '-360/' + viewer
-            files['patch/' + entry] = LIBRARY.parent / entry
+        entry = 'anh/' + model + '.webp'
+        files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
+    viewers = ['index.html', 'studio.js', 'viewer.js']
+    if group == 'cay-da':
+        viewers += ['v9.html', 'v9-studio.js', 'v9-viewer.js']
+    for viewer in viewers:
+        entry = group + '-360/' + viewer
+        files['patch/' + entry] = LIBRARY.parent / entry
     for path in files.values():
         if not path.is_file():
             raise FileNotFoundError(path)

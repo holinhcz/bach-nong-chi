@@ -2,11 +2,11 @@
 
 [Thư viện xoay 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh) · [Mở thư mục Blender và GLB](../../tep/)
 
-Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si có thêm trình xem, cảnh thử và danh sách việc cần kiểm tra trong game.
+Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Đa V10 dùng thêm vtk==9.3.1 khi dựng bằng Python. Xem hướng dẫn trong từng gói.
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
-| Đa V4 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V4.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Ba-cay-da-v4.jpg) |
+| Đa V10 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V10.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Cay-da-V10.jpg) · [Gốc](cay-da/Da-V10-goc-re.jpg) · [So với V9](cay-da/Da-V10-doi-chieu.jpg) |
 | Tre V3 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V3.zip) | [bamboo.py](tre-viet/bamboo.py) | [Rặng tre](tre-viet/Rang-tre-V3.jpg) |
 | Cau V3 · 5 mẫu | [ZIP Cau](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cau-Viet-3D-V3.zip) | [areca.py](cau-viet/areca.py) | [Gốc, bẹ và cuống lá](cau-viet/Cau-V3-kiem-tra-goc-va-be.jpg) |
 | Dừa V2 · 5 mẫu | [ZIP Dừa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V2.zip) | [coconut.py](dua-viet/coconut.py) | [Bến dừa](dua-viet/Ben-dua-V2.jpg) |
@@ -32,7 +32,7 @@ python yard.py
 ```
 
 4. Nếu cần xuất lại Blender từ GLB chi tiết, chạy `blender -b --factory-startup --python-exit-code 1 -P separate.py` trong thư mục vừa giải nén. **Lệnh này ghi đè tất cả tệp Blender của bộ đang sửa.** Lưu riêng các chỉnh sửa bằng tay trước khi chạy. Việc sửa trong Blender không tự cập nhật mã Python hay các mức LOD.
-5. Với tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
+5. Với đa, tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Đa](http://127.0.0.1:3000/cay-da-360/), [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
 
 ## Cập nhật từ bản sao Git
 
@@ -50,7 +50,7 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 
 ## Cảnh và ghi chú
 
-- [Đa V4](cay-da/README.txt) có kết quả thử 240 cây, ảnh và số liệu trong thư mục nguồn. Phép đo này chỉ bao gồm cây.
+- [Đa V10](cay-da/Viec-can-lam-Da-V10.md) có [ảnh cận lá](cay-da/Da-V10-can-la.jpg) và [ba dáng cây](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=da-lang). Các số liệu thử 240 cây cũ thuộc V4.
 - [Tre V3](tre-viet/Viec-can-lam-Tre-V3.md) có [cảnh 19 bụi](tre-viet/Rang-tre-V3.glb) tạo bởi `grove.py`. Mã dựng măng giữ riêng thông số mép bẹ của LOD 1 để khớp bản đã đăng.
 - [Cau V3](cau-viet/Viec-can-lam-Cau-V3.md) có [cảnh sân làng](cau-viet/San-lang-Cau-V3.glb) tạo bởi `yard.py`. Độ bám đất trên dốc và hiệu năng khi có 100 quân còn cần thử trong game.
 - [Dừa V2](dua-viet/Viec-can-lam-Dua-V2.md) có [cảnh bến sông](dua-viet/Ben-dua-V2.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-viet).
