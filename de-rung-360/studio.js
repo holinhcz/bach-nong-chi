@@ -101,7 +101,7 @@ function studio(canvas,bin,bitmap,grove=null){
  vec3 projectSun(vec3 p){
   vec3 r=normalize(cross(vec3(0,1,0),light));
   vec3 d=p-vec3(0,4,0);
-  return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*${grove?'.014':'.126'};
+  return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*${grove?'.014':'.11'};
  }
  `;
  const transform=grove?`
@@ -186,7 +186,12 @@ function studio(canvas,bin,bitmap,grove=null){
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
     c*=mix(vec3(1.),vec3(1.22,1.09,.95),rib);
-    c*=1.035;
+    if(uv.x<.5 && uv.y>.5){
+     float u=uv.x*4.-1.+.024*sin((1.-uv.y)*12.);
+     float mainVein=1.-smoothstep(.004,.031+fwidth(u),abs(u));
+     c=mix(c,c*vec3(1.72,1.31,.92),mainVein*.68);
+    }
+    c*=1.02;
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -217,7 +222,15 @@ function studio(canvas,bin,bitmap,grove=null){
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
    c*=.84+.31*vein; c*=bloom*(.90+.20*vein);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
-   lightness=.55;
+   vec2 st=vec2(P.x+.55*P.z,P.y);
+   float streak=noise(st*vec2(27.,2.4));
+   float fracture=noise(st*vec2(53.,5.)+vec2(1.7*streak+.4*film,0.));
+   float ridge=smoothstep(.66,.78,fracture+.11*vein);
+   c*=1.06-.38*ridge+.12*streak;
+   float lichen=.46*noise(st*14.)+.28*noise(st*35.)+.26*noise(st*82.);
+   c=mix(c,vec3(.394,.436,.282),smoothstep(.675,.754,lichen)*.46);
+   c=mix(c,vec3(.087,.141,.027),damp*smoothstep(.39,.71,tarnish+.07*film)*.48);
+   lightness=.57;
   }
   if(kind==6||kind==12){
    lightness=.58;
@@ -245,7 +258,11 @@ function studio(canvas,bin,bitmap,grove=null){
     vec3 tex=texture(surface,uv).rgb;
     c=tex.r-tex.b>.29 ? vec3(.98,.69,.089) : c*tex;
    }
-   lightness=.83; d=.23+.68*d;
+   if(uv.y<.5 && base.g<.08) {
+    c*=.82;
+    c+=vec3(.37,.29,.23)*pow(max(0.,dot(n,normalize(light+eye))),20.);
+   }
+   lightness=.64; d=.13+.77*d;
   }
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
@@ -315,7 +332,7 @@ function studio(canvas,bin,bitmap,grove=null){
   float glow=1.-smoothstep(.03,.85,length(v));
   vec3 color=mix(vec3(.019,.049,.066),vec3(.20,.298,.287),glow);
   color+=vec3(.072,.067,.033)*max(0.,1.-length(st-vec2(.24,.89))*1.62);
-  color=mix(color,vec3(.73,.71,.63)+glow*.206,pale);
+  color=mix(color,vec3(.754,.727,.647)+glow*.21,pale);
   vec2 d=(st-floorInfo.xy)/floorInfo.zw;
   float z=dot(d,d);
   color*=1.-.48*exp(-z*1.94)-.19*exp(-z*6.5);

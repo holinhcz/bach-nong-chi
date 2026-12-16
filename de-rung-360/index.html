@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dẻ rừng V1 · Thư viện 3D</title>
+<title>Dẻ rừng V2 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -17,9 +17,9 @@ input{width:17px;height:17px;accent-color:#2e543c}
 button{border:0;background:none;color:inherit;cursor:pointer;border-radius:10px;min-width:38px;min-height:38px;padding:0 12px;font:600 14px system-ui,sans-serif}
 aside button{font-size:22px;padding:0;line-height:1}
 button:hover{background:#e6e3d4}
-button[aria-pressed=true],button[aria-expanded=true]{background:#634180;color:white}
+button[aria-pressed=true],button[aria-expanded=true]{background:#36593d;color:white}
 #status{padding:12px;width:max-content;max-width:97vw;white-space:normal;align-items:center}
-#status button{background:#634180;color:white}
+#status button{background:#36593d;color:white}
 [hidden]{display:none!important}
 @media(max-width:470px){nav button{padding:0 7px;font-size:13px}aside{top:6px;right:6px}nav{bottom:8px}}
 @media(max-width:346px){nav button{font-size:12px;padding:0 4px}}
@@ -51,13 +51,15 @@ nav,aside,#quality{z-index:2}
 @media(max-height:465px){#variants span{height:auto}}
 #settings{max-height:calc(100dvh - 24px);overflow-y:auto}
 #release{align-self:center;padding:4px 7px;margin:0 3px;color:#294a34;background:#dfebd6;border-radius:7px;font-size:12px;font-weight:750}
+#forest{display:none}
+@media(max-width:530px) and (min-height:350px){#forest{display:grid;place-items:center;grid-column:3;grid-row:2;color:#36593d;border-radius:8px;background:#e3ecd9}aside{display:grid;grid-template-columns:repeat(3,36px);gap:2px;top:7px;right:7px}aside button{min-width:36px;min-height:36px}#reset{grid-row:1;grid-column:3}#plus,#minus{grid-row:2}#settings{top:91px;right:8px;max-height:calc(100dvh - 124px)}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây dẻ rừng, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây dẻ rừng…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V1</span>
+<span id="release" hidden>V2</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
@@ -67,15 +69,17 @@ nav,aside,#quality{z-index:2}
 <button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
 <button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
+<a id="forest" aria-label="Xem rừng dẻ 90 cây" title="Xem rừng dẻ 90 cây" href="./rung.html?v=de-2" target="_blank" rel="noopener"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 15C1 16 1 10 4 9C2 3 12 2 12 8C16 10 13 16 8 15ZM8 12V21M16 15C24 16 23 10 20 9C21 5 18 2 14 4M17 12V21M4 21H21"/></svg></a>
 </aside>
 <section id="settings" hidden>
 <label><input type="checkbox" id="leaves" checked>Lá dẻ rừng</label>
 <label><input type="checkbox" id="flowers" checked>Hoa và quả</label>
-<label><input type="checkbox" id="base" checked>Rễ nổi</label>
+<label><input type="checkbox" id="base" checked>Rễ phụ</label>
 <label><input type="checkbox" id="litter" checked>Lá rụng</label>
 <label><input type="checkbox" id="wind">Gió nhẹ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
 
+<a href="./rung.html?v=de-2" target="_blank" rel="noopener">Rừng dẻ <small>90 cây</small></a>
 <strong>Tải mẫu đang xem</strong>
 <a id="near-file">GLB <small>Bản chi tiết</small></a>
 <a id="blend-file">Blender <small>Tệp chỉnh sửa</small></a>
@@ -84,6 +88,6 @@ nav,aside,#quality{z-index:2}
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=de-1"></script>
-<script src="./viewer.js?v=de-1"></script>
+<script src="./studio.js?v=de-2"></script>
+<script src="./viewer.js?v=de-2"></script>
 </html>
