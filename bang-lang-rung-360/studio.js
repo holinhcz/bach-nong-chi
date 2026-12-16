@@ -30,7 +30,7 @@ async function readGrain(bin){
   return {width,height,pixels:new Uint8Array(data.buffer)};
  }finally{URL.revokeObjectURL(url)}
 }
-function studio(canvas,bin,bitmap){
+function studio(canvas,bin,bitmap,grove=null){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
@@ -47,9 +47,18 @@ function studio(canvas,bin,bitmap){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  gl.activeTexture(gl.TEXTURE0);
  const stem=g.meshes.find(m=>m.name==='Trunk');
- const groundWidth=stem ? Math.max(.75,Math.min(7.6,g.accessors[stem.primitives[0].attributes.POSITION].max[1]*.22)) : 2.74;
+ const groundWidth=grove?35:stem ? Math.max(.75,Math.min(7.6,g.accessors[stem.primitives[0].attributes.POSITION].max[1]*.22)) : 2.74;
  const buffers=[];
- const objects=g.meshes.map(m=>{
+ const objects=(grove||[{bin}]).flatMap(({bin,instances})=>{
+  const size=new DataView(bin).getUint32(12,true);
+  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
+  let transforms;
+  if(instances){
+   transforms=gl.createBuffer();buffers.push(transforms);
+   gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(instances.flat()),gl.STATIC_DRAW);
+  }
+  return g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   function bind(k,id,n){
@@ -62,8 +71,16 @@ function studio(canvas,bin,bitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  const id={Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Blossoms:p.attributes.TEXCOORD_0==null?5:9}[m.name];
-  return {vao,componentType,count,name:m.name,id};
+  if(instances){
+   gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
+   for(let j=0;j<2;j++){
+    gl.enableVertexAttribArray(4+j);
+    gl.vertexAttribPointer(4+j,4,gl.FLOAT,false,32,j*16);
+    gl.vertexAttribDivisor(4+j,1)
+   }
+  }
+  return {copies:instances?.length||0,vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Litter:6,Blossoms:p.attributes.TEXCOORD_0==null?5:9})[m.name]}
+ });
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -84,9 +101,15 @@ function studio(canvas,bin,bitmap){
  vec3 projectSun(vec3 p){
   vec3 r=normalize(cross(vec3(0,1,0),light));
   vec3 d=p-vec3(0,4,0);
-  return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*.126;
+  return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*${grove?'.014':'.126'};
  }
  `;
+ const transform=grove?`
+ layout(location=4) in vec4 place;
+ layout(location=5) in vec4 spin;
+ vec3 rot(vec3 p){return vec3(p.x*spin.x-p.z*spin.y,p.y,p.z*spin.x+p.x*spin.y);}
+ vec3 inst(vec3 p){return rot(p)*place.w+place.xyz;}
+ `:'';
  const windShader=`
  uniform float breeze;
  vec3 sway(vec3 p){
@@ -99,14 +122,14 @@ function studio(canvas,bin,bitmap){
   return p+flex*vec3(a*h-p.z*roll,-.7*(p.x*a+p.z*b),b*h+p.x*roll);
  }
  `;
- const depth=program(common+windShader+`layout(location=0) in vec3 position;
+ const depth=program(common+windShader+transform+`layout(location=0) in vec3 position;
  layout(location=3) in vec2 tc;
  out vec2 t;
- void main(){t=tc;gl_Position=vec4(projectSun(sway(position)),1.);}`,`in vec2 t;
+ void main(){t=tc;gl_Position=vec4(projectSun(sway(${grove?'inst(position)':'position'})),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
  void main(){if((kind==2||kind==9) && texture(surface,t).a<.32)discard;}`);
- const mesh=program(common+windShader+`
+ const mesh=program(common+windShader+transform+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec4 color;
@@ -116,10 +139,10 @@ function studio(canvas,bin,bitmap){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;P=position;N=normal;base=color.rgb;P=sway(P);sun=projectSun(P)*.5+.5;
+  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);':'P=position;N=normal;base=color.rgb;'}P=sway(P);sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
-  gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/63.,1.);
+  gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/${grove?'280.':'63.'},1.);
  }`,common+`
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
@@ -162,8 +185,8 @@ function studio(canvas,bin,bitmap){
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
-    c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
-    c*=1.09;
+    c*=mix(vec3(1.),vec3(1.22,1.09,.95),rib);
+    c*=1.035;
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -186,6 +209,9 @@ function studio(canvas,bin,bitmap){
    c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
    float furrow=noise(vec2((P.x+.73*P.z)*14.+film*.48,P.y*4.41));
    float peel=smoothstep(.79,.96,furrow+.11*spots);
+   float layer=noise(vec2(P.x+P.z*.87,P.y*.47)*8.+.37*film)+vein*.12+.17*spots;
+   c=mix(c,vec3(.69,.57,.404),.38*smoothstep(.71,.76,layer));
+   c*=1.-.22*(1.-smoothstep(.006,.034,abs(layer-.705)));
    c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
@@ -215,8 +241,11 @@ function studio(canvas,bin,bitmap){
    d=.16+.79*d;
   }
   if(kind==5||kind==9){
-   if(kind==9)c*=texture(surface,uv).rgb;
-   lightness=.84; d=.24+.68*d;
+   if(kind==9){
+    vec3 tex=texture(surface,uv).rgb;
+    c=tex.r-tex.b>.29 ? vec3(.98,.69,.089) : c*tex;
+   }
+   lightness=.83; d=.23+.68*d;
   }
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
@@ -238,15 +267,43 @@ function studio(canvas,bin,bitmap){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
    outC+=vec3(.084,.114,.086)*sheen*(.17+.83*s);
   }
-  outC*=1.095;
+  outC*=1.06;
+  ${grove?`if(kind==2){
+   outC*=.78+.24*smoothstep(3.,18.,P.y);
+   outC+=vec3(.013,.024,.013)*s*pow(max(n.y,0.),3.);
+  }
+  outC=mix(outC,vec3(.166,.238,.228),.079*smoothstep(4.,71.,-dot(P,eye)));`:''}
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
   pixel=vec4(pow(max(vec3(0),outC),vec3(.45455)),1.);
  }`);
+ const meadow=grove?`
+ float hash(vec2 p){
+  vec3 t=fract(vec3(p.xyx)*.1031); t+=dot(t,t.yzx+33.33);
+  return fract((t.x+t.y)*t.z);
+ }
+ float noise2(vec2 p){
+  vec2 q=floor(p),t=fract(p); t=t*t*(3.-2.*t);
+  return mix(mix(hash(q),hash(q+vec2(1,0)),t.x),mix(hash(q+vec2(0,1)),hash(q+1.),t.x),t.y);
+ }
+ `:'';
+ const grass=grove?`
+  vec2 p=floorXZ;
+  float tufts=noise2(p*2.7)*.45+noise2(p*6.2)*.37+noise2(p*13.)*.18;
+  float speckle=noise2(p*.31)*.38+noise2(p*.79)*.15+tufts*.47;
+  float distanceX=abs(p.x-3.2*sin(p.y*.17))+.59*(speckle-.5);
+  float road=1.-smoothstep(0.63,2.1,distanceX+1.7*(speckle-.5)+.65*(noise2(p*.092)-.5));
+  color=mix(vec3(.20,.27,.13),vec3(.58,.61,.31),.63*noise2(p*.1)+.37*speckle);
+  color=mix(color,vec3(.68,.54,.345),road);
+  color+=.324*(speckle-.5)+.124*(tufts-.5);
+  color+=vec3(.053,.039,.012)*smoothstep(.67,.83,tufts);
+  color*=.91+.15*noise2(p*.058);
+  color*=1.-.23*smoothstep(.29,.76,length(st-.5));
+ `:'';
  const bg=program(`out vec2 st;
  void main(){
   st=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
   gl_Position=vec4(st*2.-1.,.998,1.);
- }`,common+`in vec2 st;
+ }`,common+meadow+`in vec2 st;
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
  uniform vec4 floorAxes;
@@ -263,13 +320,13 @@ function studio(canvas,bin,bitmap){
   float z=dot(d,d);
   color*=1.-.48*exp(-z*1.94)-.19*exp(-z*6.5);
   vec2 floorXZ=vec2(dot(floorAxes.xy,d),dot(floorAxes.zw,d));
-
+  ${grass}
   vec3 sh=projectSun(vec3(floorXZ.x,-.005,floorXZ.y))*.5+.5;
   if(z<20. && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
    float direct=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
-    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.00086,0.));
-   color*=1.-.253*(1.-direct/9.)*(1.-smoothstep(1.,28.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
+    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*${grove?'.00049':'.00086'},0.));
+   color*=1.-${grove?'.43':'.253'}*(1.-direct/9.)*(1.-smoothstep(1.,28.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
   }
   vec3 q=fract(gl_FragCoord.xyx*.1031);
   q+=dot(q,q.yzx+33.33);
@@ -292,10 +349,11 @@ function studio(canvas,bin,bitmap){
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);gl.uniform1f(p.u('breeze'),breeze);
-   for(const {id,vao,count,componentType} of visible){
+   for(const {copies,id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    if(copies)gl.drawElementsInstanced(gl.TRIANGLES,count,componentType,0,copies);
+    else gl.drawElements(gl.TRIANGLES,count,componentType,0)
    }
    gl.bindVertexArray(null)
   };

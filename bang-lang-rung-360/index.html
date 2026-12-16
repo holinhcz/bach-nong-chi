@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bằng lăng rừng V1 · Thư viện 3D</title>
+<title>Bằng lăng rừng V2 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -57,7 +57,7 @@ nav,aside,#quality{z-index:2}
 <div id="status" role="status">Đang tải cây bằng lăng rừng…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V1</span>
+<span id="release" hidden>V2</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
@@ -71,9 +71,11 @@ nav,aside,#quality{z-index:2}
 <section id="settings" hidden>
 <label><input type="checkbox" id="leaves" checked>Lá bằng lăng rừng</label>
 <label><input type="checkbox" id="flowers" checked>Chùm hoa và nụ</label>
-<label><input type="checkbox" id="base" checked>Rễ nổi</label>
+<label><input type="checkbox" id="base" checked>Rễ phụ</label>
+<label><input type="checkbox" id="litter" checked>Lá rụng</label>
 <label><input type="checkbox" id="wind">Gió nhẹ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
+<a href="./rung.html?v=bl-2" target="_blank" rel="noopener">Rừng bằng lăng <small>90 cây</small></a>
 <strong>Tải mẫu đang xem</strong>
 <a id="near-file">GLB <small>Bản chi tiết</small></a>
 <a id="blend-file">Blender <small>Tệp chỉnh sửa</small></a>
@@ -82,6 +84,6 @@ nav,aside,#quality{z-index:2}
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=bl-1"></script>
-<script src="./viewer.js?v=bl-1"></script>
+<script src="./studio.js?v=bl-2"></script>
+<script src="./viewer.js?v=bl-2"></script>
 </html>
