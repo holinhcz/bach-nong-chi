@@ -1,15 +1,15 @@
-DẦU RÁI V1  ·  Dipterocarpus alatus
+DẦU RÁI V2  ·  Dipterocarpus alatus
 Thư viện 3D / Cây cối
 
 Mỗi mẫu có một tệp Blender chỉnh được và ba tệp glTF nhị phân trong patch/thu-vien-3d/tep.
 Ảnh so sánh tự căn khung từng cây. Mở rung.html để so sánh khi đặt chung trong rừng.
 
 Mã   Mẫu                 Tên tệp           Số lá LOD 0     Số tam giác LOD 0 / 1 / 2
-0    Dầu non             dau-non              2 227           65 616 / 15 667 / 2 833
-1    Dầu trưởng thành    dau-truong-thanh     3 023           98 923 / 19 483 / 3 231
-2    Dầu cổ thụ          dau-co-thu           3 899          129 742 / 22 098 / 3 608
-3    Dầu mọc lệch        dau-moc-lech         3 023          100 853 / 19 418 / 3 196
-4    Dầu rừng già        dau-rung-gia         3 023          113 037 / 21 913 / 3 535
+0    Dầu non             dau-non              2 316           67 751 / 15 523 / 2 718
+1    Dầu trưởng thành    dau-truong-thanh     3 052          100 395 / 19 645 / 3 140
+2    Dầu cổ thụ          dau-co-thu           3 797          127 670 / 22 290 / 3 499
+3    Dầu mọc lệch        dau-moc-lech         3 052          102 314 / 19 587 / 3 122
+4    Dầu rừng già        dau-rung-gia         3 052          113 427 / 21 985 / 3 487
 
 Xem trên máy
 Giải nén ZIP, vào thư mục chứa README.txt rồi chạy
@@ -17,6 +17,13 @@ python -m http.server 3000 --bind 127.0.0.1 --directory patch
 Mở http://127.0.0.1:3000/dau-rai-360/ hoặc http://127.0.0.1:3000/dau-rai-360/rung.html
 Dùng trình duyệt có WebGL 2. Kéo để xoay, cuộn chuột hoặc chụm hai ngón để thu phóng.
 Cảnh rừng dùng 40 bản sao của mỗi mẫu LOD 2, thay đổi hướng, sắc độ và tỉ lệ.
+
+Thay đổi trong V2
+- Cây non có lá nhỏ hơn, tán thoáng hơn. Cây mọc lệch đổi độ cong và vươn cành đối trọng.
+- Thân, bạnh gốc và chạc chính tạo thành một khối. Thêm rễ phụ chìm nổi, vỏ bong và rêu.
+- Tán có đọt đồng, lá già, lá khuyết, gân, cuống và vùng tối dưới các cụm nhánh.
+- Dây leo và cành khô riêng cho cây rừng già. LOD 2 dùng bốn kiểu cụm lá uốn theo cành.
+- Xem Dau-V2-doi-chieu.jpg để so sánh V1 và V2 với cùng hướng nhìn.
 
 Chỉnh tay
 Mở .blend trong Blender 4.3.2, bật Material Preview. Lưu bản sửa dưới tên khác.

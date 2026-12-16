@@ -11,13 +11,13 @@ const mode=process.argv[2]||'trial'
  if(fs.existsSync(path))return route.fulfill({path})
  return route.fulfill({status:204})
  })
- await p.goto(process.argv[2]||'https://local.test/dau-rai-360/rung.html?v=dau-1');
+ await p.goto(process.argv[2]||'https://local.test/dau-rai-360/rung.html?v=dau-2');
  await p.waitForSelector('canvas[data-ready="200"],output:not([hidden])',{timeout:40000});
  await p.waitForFunction(()=>document.querySelector('canvas').dataset.ready||!document.querySelector('output').textContent.includes('Đang tải'),null,{timeout:60000});
  if(!await p.locator('output').isHidden())throw Error(await p.locator('output').innerText());
  assert.equal(await p.locator('canvas').getAttribute('data-ready'),'200');
  const snap=async path=>p.screenshot({path,quality:95,timeout:60000});
- await snap(process.argv[2]?'forest-live.jpg':'Rung-dau-V1.jpg');
+ await snap(process.argv[2]?'forest-live.jpg':'Rung-dau-V2.jpg');
  await p.locator('#plus').click();
  await p.mouse.move(330,350);await p.mouse.down();await p.mouse.move(430,340);await p.mouse.up();
  await p.setViewportSize({width:390,height:813});

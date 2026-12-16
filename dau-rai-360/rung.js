@@ -5,19 +5,38 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['non','truong-thanh','co-thu','moc-lech','rung-gia'];
  const grove=await Promise.all(variants.map(async name=>{
-  const r=await fetch('../thu-vien-3d/tep/dau-'+name+'-lod2.glb?v=dau-1');
+  const r=await fetch('../thu-vien-3d/tep/dau-'+name+'-lod2.glb?v=dau-2');
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));
- const picks=Array.from({length:200},(_,i)=>i%5);
- for(let r=0;r<14;r++)for(let c=0;c<15;c++){
-  if((r===0||r===13)&&(c<3||c>12))continue;
-  const z=(r-6.5)*9.4+(random()-.5)*7.3;
-  const side=c<7?-1:c===7?(r%2?1:-1):1;
-  const x=side*(7+(Math.abs(c-7)-(side===(r%2?1:-1)?0:1))*9.1+random()*6)+8*Math.sin(z*.069);
-  const index=picks.splice(Math.floor(random()*picks.length),1)[0];
+ // Scatter the canopy around two clearings, then plant smaller trees at its edges.
+ const places=[];
+ const road=z=>8*Math.sin(z*.069);
+ for(let i=0;i<160;i++){
+  let x,z;
+  for(let trial=0;trial<5000;trial++){
+   x=random()*150-75;
+   z=random()*125-62.5;
+   if(Math.abs(x-road(z))<7.6+1.47*Math.cos(z*.21))continue;
+   if(Math.hypot(x+23,z-13)<11||Math.hypot(x-17,z+22)<13)continue;
+   if(places.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(6.25,8.49-trial*.003)))break;
+  }
+  places.push({x,z});
+ }
+ const picks=Array.from({length:160},(_,i)=>1+i%4);
+ function plant(index,x,z,scale){
   const a=random()*Math.PI*2;
-  grove[index].instances.push([x,0,z,.81+random()*.49,Math.cos(a),Math.sin(a),.81+random()*.39,1]);
+  const hue=(random()-.5)*.38+.13*Math.cos(x*.11-z*.045);
+  grove[index].instances.push([x,0,z,scale,Math.cos(a),Math.sin(a),.77+random()*.47,hue]);
+ }
+ for(const {x,z} of places){
+  const index=picks.splice(Math.floor(random()*picks.length),1)[0];
+  plant(index,x,z,.76+random()*.45);
+ }
+ for(let i=0;i<40;i++){
+  const z=(i%2?-1:1)*(5+Math.floor(i/2)*2.91)+random()*3;
+  const x=road(z)+(i%4<2?-1:1)*(4.74+random()*3.2);
+  plant(0,x,z,.51+random()*.94);
  }
  const draw=studio(field,grove[0].bin,await readGrain(grove[0].bin),grove);
  let az,el,zoom,pending;

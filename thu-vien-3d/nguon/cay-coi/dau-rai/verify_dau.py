@@ -1,5 +1,6 @@
 from pathlib import Path
 import json,struct,numpy as np
+shared_atlas=set()
 models=sorted(Path('patch/thu-vien-3d/tep').glob('dau-*.glb'))
 assert len(models)==15
 for f in models:
@@ -65,7 +66,20 @@ for f in models:
   u=np.clip((offsets*tangent).sum(-1)/(tangent*tangent).sum(-1),0,1)
   error=np.linalg.norm(offsets-tangent*u[:,:,None],axis=2).min(axis=1)
   assert error.max()<.00001,(f.name,error.max())
- else:assert nt<4100
+ else:
+  assert nt<3500
+  # Every LOD 2 shoot uses a folded strip of two quads and one of four atlas cells.
+  assert len(coords['Leaves'])==g['extras']['sprays']*6
+  leavesMesh=next(m for m in g['meshes'] if m['name']=='Leaves')
+  uv=read(leavesMesh['primitives'][0]['attributes']['TEXCOORD_0']).reshape(-1,6,2)
+  cells=(uv*np.array([4.,2.])).astype(int)
+  assert np.all(cells==cells[:,0:1]) and len(np.unique(cells[:,0],axis=0))==4
+  assert np.all(uv[:,:,0]<.5)
+ view=g['bufferViews'][g['images'][0]['bufferView']]
+ base=view['byteOffset']
+ size=768 if lod==0 else 512
+ assert struct.unpack_from('>II',data,base+16)==(size,size)
+ assert g['asset']['generator'].endswith('V2')
  print(f.name,nt,'triangles',leaves,'individual leaves')
  # The buttresses, primary fork and primary roots belong to the same wood surface.
  from scipy.sparse import coo_matrix
@@ -78,3 +92,6 @@ for f in models:
  assert np.all(np.linalg.norm(np.cross(v[F[:,1]]-v[F[:,0]],v[F[:,2]]-v[F[:,0]]),axis=1)>1.e-8)
  # The buttresses should terminate just below the ground.
  assert -.27 <= v[:,1].min() < 0.
+ if lod==2:shared_atlas.add(data[base:base+view['byteLength']])
+# WebGL shares this texture across all five batches of instances.
+assert len(shared_atlas)==1

@@ -127,7 +127,7 @@ function studio(canvas,bin,bitmap,grove=null){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z;':'P=position;N=normal;base=color.rgb;'}sun=projectSun(P)*.5+.5;
+  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);':'P=position;N=normal;base=color.rgb;'}sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/${grove?'240.':'26.'},1.);
@@ -168,13 +168,13 @@ function studio(canvas,bin,bitmap,grove=null){
   float lightness=.48;
   if(kind==1||kind==2||kind==7){
    float texel=texture(surface,uv).r;
-   vec2 pitch=vec2(.0021,0.);
+   vec2 pitch=vec2(1./float(textureSize(surface,0).x),0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
     c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
-    c*=1.076;
+    c*=1.09;
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -193,8 +193,11 @@ function studio(canvas,bin,bitmap,grove=null){
    c=mix(c,vec3(.38,.344,.21),patina*.32);
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
-   float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
-   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.31+.635*damp));
+   float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
+   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
+   float furrow=noise(vec2((P.x+.73*P.z)*20.+film*.48,P.y*1.83));
+   float peel=smoothstep(.79,.96,furrow+.11*spots);
+   c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
    c*=bloom*(.90+.20*vein);
@@ -213,7 +216,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
-   if(!gl_FrontFacing)c=mix(c,vec3(.162,.279,.092),.213);
+   if(!gl_FrontFacing)c=mix(c,vec3(.123,.237,.094),.111);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -227,13 +230,13 @@ function studio(canvas,bin,bitmap,grove=null){
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
-  outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.079:.055);
+  outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.23:.96);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.037:.055);
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
    outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
-   outC+=vec3(.053,.047,.006)*s*rim*through;
+   outC+=vec3(.024,.026,.009)*s*rim*through;
   }
   if(kind==8){
    outC+=c*(.064+.102*s);
@@ -261,9 +264,14 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2 && gl_FrontFacing){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
-   outC+=vec3(.129,.166,.139)*sheen*(.17+.83*s);
+   outC+=vec3(.084,.114,.086)*sheen*(.17+.83*s);
   }
   outC*=1.095;
+  ${grove?`if(kind==2){
+   outC*=.78+.24*smoothstep(3.,18.,P.y);
+   outC+=vec3(.013,.024,.013)*s*pow(max(n.y,0.),3.);
+  }
+  outC=mix(outC,vec3(.166,.238,.228),.079*smoothstep(4.,71.,-dot(P,eye)));`:''}
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
   pixel=vec4(pow(max(vec3(0),outC),vec3(.45455)),1.);
  }`);
@@ -285,7 +293,9 @@ function studio(canvas,bin,bitmap,grove=null){
   float road=1.-smoothstep(1.6,4.7,distanceX+3.8*(speckle-.5)+1.8*(noise2(p*.092)-.5));
   color=mix(vec3(.20,.27,.13),vec3(.58,.61,.31),.63*noise2(p*.1)+.37*speckle);
   color=mix(color,vec3(.68,.54,.345),road);
-  color+=.37*(speckle-.5)+.14*(tufts-.5);
+  color+=.324*(speckle-.5)+.124*(tufts-.5);
+  color+=vec3(.053,.039,.012)*smoothstep(.67,.83,tufts);
+  color*=.91+.15*noise2(p*.058);
   color*=1.-.23*smoothstep(.29,.76,length(st-.5));
  `:'';
  const bg=program(`out vec2 st;
@@ -314,8 +324,8 @@ function studio(canvas,bin,bitmap,grove=null){
   if(z<20. && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
    float direct=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
-    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.00086,0.));
-   color*=1.-${grove?'.49':'.253'}*(1.-direct/9.)*(1.-smoothstep(1.,18.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
+    direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*${grove?'.00049':'.00086'},0.));
+   color*=1.-${grove?'.43':'.253'}*(1.-direct/9.)*(1.-smoothstep(1.,18.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
   }
   vec3 q=fract(gl_FragCoord.xyx*.1031);
   q+=dot(q,q.yzx+33.33);
