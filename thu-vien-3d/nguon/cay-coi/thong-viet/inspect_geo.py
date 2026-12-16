@@ -50,18 +50,22 @@ for f in files:
  twigBvh=bvh('Twigs',np.vstack(tg[:twigCount]))
  result['twig']=[sum(not bvh('Twigs',t).overlap(limbs) for t in tg[:twigCount]),twigCount]
  result['spines']=[sum(not (bvh('Twigs',t).overlap(twigBvh) or bvh('Twigs',t).overlap(trunks)) for t in tg[twigCount:]),len(tg)-twigCount]
- nv=[56,30,20][lod]
- result['buds']=contact('Candles',[nv],'Twigs')
- # Each bud core is followed by its own spiral scales and green tips.
  pieces=parts('Candles')
- size=[25,18,11][lod]
- assert len(pieces)==size*result['buds'][1]
+ budcore=bvh('Candles',pieces[0])
+ assert len(pieces)==1+g['extras']['scalesPerBud']+g['extras']['shootsPerBud']
+ result['budScales']=[sum(not budcore.overlap(bvh('Candles',piece)) for piece in pieces[1:]),len(pieces)-1]
+ verts,faces=geo['Candles']
+ cap=verts[:[216,70,30][lod]]
+ matrices=[np.array(n['matrix']).reshape(4,4).T for n in g['nodes'] if n['name']=='Candles']
+ assert len(matrices)==g['extras']['buds']
  missed=0
- for first in range(0,len(pieces),size):
-  body=bvh('Candles',pieces[first])
-  for piece in pieces[first+1:first+size]:
-   missed+=not body.overlap(bvh('Candles',piece))
- result['budScales']=[missed,len(pieces)-result['buds'][1]]
+ spines=tree('Twigs')
+ for matrix in matrices:
+  transformed=cap@matrix[:3,:3].T+matrix[:3,3]
+  assert np.linalg.det(matrix[:3,:3])>0
+  test=BVHTree.FromPolygons(transformed.tolist(),pieces[0].tolist(),all_triangles=True)
+  missed+=not test.overlap(spines)
+ result['buds']=[missed,len(matrices)]
  if 'Cones' in geo:
   result['stem']=contact('Cones',[[12],[9],[9]][lod],'Twigs')
   pts=parts('Cones');bodies=[];miss=0;ns=0;bad=0

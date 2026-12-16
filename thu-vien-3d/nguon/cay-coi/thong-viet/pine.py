@@ -382,6 +382,7 @@ for idx in ([4,5] if var==4 else [var]):
  trunk()
  grow()
 # The needles share a short sheath. Older needles bend down while soft tips stand erect.
+buds=[]
 def shoot(start,end,size,key):
  Rng=np.random.default_rng(key)
  rn=Rng.uniform
@@ -394,67 +395,19 @@ def shoot(start,end,size,key):
  # Same bowed spine for each LOD. All three needles in a fascicle meet on this spine.
  rod('Twigs',[start,middle,end],[size*.014,size*.013,size*.006],rgb(0x8b552d),3)
  if fresh:
-  # Spring candle. Keep the same random stream for needles and the same centreline at all LODs.
+  # Continuous branch connector into the shared spring bud. All coordinates use metres.
   e=unit(d*.67+Z*.81)
   shootlen=rn(.224,.38)*size
-  rr=random.Random(int(key)+180099).uniform
-  A=unit(np.cross(e,X if abs(e[0])<.88 else Y));B=np.cross(e,A)
-  phase=rr(0,tau)
-  radius=size*rr(.026,.034)
-  bend=(A*cos(phase)+B*sin(phase))*radius*rr(.17,.62)
-  mature=rr(.06,.92)
-  def axis(t):return end+e*(shootlen*t)+bend*t*t
-  def width(t):return radius*(.48+.65*sin(pi*(.07+.86*t))**.7)*(1-.88*t**5)
-  m=[7,5,4][lod]
-  row=[[.045,.18,.43,.68,.835,.945,1],[.045,.24,.56,.83,1],[.045,.39,.76,1]][lod]
-  base=rgb(0x744025)
-  green=mix(rgb(0x9f803c),rgb(0x829338),mature)
-  new=mix(rgb(0xc9af69),rgb(0x9fb948),mature)
-  def tint(t):
-   return mix(base,green,min(1,t*2.16)) if t<.46 else mix(green,new,(t-.46)/.54)
-  rod('Candles',[mix(end,middle,.126)]+[axis(t) for t in row],[size*.003]+[.798*width(t) if t<1 else radius*.065 for t in row],np.repeat([base]+[tint(t)*.91 for t in row],m,0),m)
-  # Helical scales, each with its own keel, shaded overlap, curled margins and resinous point.
-  count=[19,13,7][lod]
-  for j in range(count):
-   stage=j/(count-1)
-   t=stage*.735+rr(-.009,.009)+.032
-   a=phase+j*2.399963+rr(-.065,.065)
-   radial=A*cos(a)+B*sin(a);side=B*cos(a)-A*sin(a)
-   span=rr(.28,.36)*(1-.36*stage)*[1.,1.09,1.24][lod]
-   W=width(t+.07)*[.852,.921,1.035][lod]*rr(.91,1.075)
-   flare=rr(.18,.52)*(1-.57*stage)
-   curl=rr(-.29,.29)
-   dark=mix(rgb(0x713919),green,stage)
-   face=mix(mix(rgb(0xb06730),green,.32),new,stage**1.6)*rr(.86,1.107)
-   rim=mix(rgb(0xe3ab67),rgb(0xe0d993),stage)
-   def point(s,r,b):
-    q=t+s*span
-    return axis(q)+radial*width(q)*r+side*W*(b+curl*s*s)
-   o=point(0,.22,0)
-   tip=point(1,1.09+flare,0)
-   if lod==0:
-    V=[o,point(.31,.77,-.86),point(.29,1.18,0),point(.31,.77,.86),point(.66,.94+flare*.28,-.71),point(.67,1.23+flare*.47,0),point(.66,.94+flare*.28,.71),tip]
-    F=[(0,2,1),(0,3,2),(1,2,4),(2,5,4),(2,3,6),(2,6,5),(4,5,7),(5,6,7)]
-    C=[dark,face*.79,face,face*.8,face*.89,mix(face,rim,.38),face*.90,rim]
-   else:
-    V=[o,point(.49,1.08,-.94),point(.49,1.08,.94),tip]
-    F=[(0,2,1),(1,2,3)]
-    C=[dark,face*.96,face*1.09,rim]
-    if lod==1:
-     V.append(point(.49,1.46+.29*flare,0));C.append(face*1.12)
-     F=[(0,4,1),(0,2,4),(1,4,3),(4,2,3)]
-   emit('Candles',V,F,C)
-  # Folded green primordia emerging in a tight bundle at the tip.
-  for j in range([5,4,3][lod]):
-   a=phase+j*2.399963
-   t=.64+.032*j
-   radial=A*cos(a)+B*sin(a);side=B*cos(a)-A*sin(a)
-   w=radius*rr(.21,.27)
-   root=axis(t)+radial*radius*.34
-   mid=axis(.862)+radial*radius*.85
-   tip=axis(rr(1.035,1.15))+radial*rr(.5,1.1)*radius
-   tint1=mix(rgb(0x7e9736),rgb(0x9fad46),rr(0.,1.))
-   emit('Candles',[root,mid-side*w,mid+side*w,tip],[(0,2,1),(1,2,3)],[green*.63,tint1,tint1*1.18,rgb(0xd8d673)])
+  a=unit(np.cross(e,X if abs(e[0])<.88 else Y))
+  b=np.cross(e,a)
+  phase=key*2.399963
+  u=a*cos(phase)+b*sin(phase)
+  # A glTF node is a rotation and a uniform scale, mapped from Z-up into Y-up.
+  Q=np.array([[1.,0.,0.],[0.,0.,1.],[0.,-1.,0.]])
+  mat=np.eye(4)
+  mat[:3,:3]=Q@np.column_stack([u,np.cross(e,u),e])@Q.T*(shootlen/3.62)
+  mat[:3,3]=Q@end
+  buds.append(mat.T.ravel().tolist())
  tone=rgb([0x5f8031,0x345f35,0x386755,0x3d5931,0x326139][var])
  high=np.clip((end[2]/height-.338)*1.32,0,1)
  tone=mix(tone,rgb(0x91aa3e),.146*high)
@@ -584,7 +537,55 @@ def floor_details():
    size=S*(.229+.043*sin(i*8))
    cone(p+Z*.196*size,vec(angle+1.425),size,782+i,2,True)
 floor_details()
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Thong Viet V3.1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+def build_bud():
+ # The original close-up candle, resampled for three viewing distances.
+ # A single shared mesh is attached at every live shoot tip in the glTF scene.
+ r=random.Random(781).uniform
+ def axis(t):return pt(.59*t*t,.103*sin(t*2.37),3.62*t)
+ def R(t):return .36*(.66+.54*sin(pi*t))*(1-.83*t**6)
+ rows=[18,10,6][lod];sides=[12,7,5][lod]
+ ts=np.linspace(0,1,rows)
+ rod('Candles',[axis(t) for t in ts],[R(t) for t in ts],np.repeat([mix(rgb(0x703117),rgb(0xa4ba45),t) for t in ts],sides,0),sides)
+ def grid(m,n):
+  t,q=np.mgrid[0:1:complex(m),-1:1:complex(n)]
+  return t[...,None],q[...,None]
+ def sheet(p,col):
+  m,n=p.shape[:2]
+  emit('Candles',p,quilt(m,n),col.reshape(-1,3))
+ scales=[60,40,18][lod]
+ sample=set(np.rint(np.linspace(0,59,scales)).astype(int))
+ for j in range(60):
+  a=j*2.399963+r(-.045,.045);d=vec(a);w=vec(a+pi*.5);t0=j/60*.93
+  span=r(.159,.246)*(1-.29*t0)*[1,1.16,1.53][lod]
+  flare=r(.09,.64);curl=r(-.085,.084)
+  early=mix(rgb(0x74361d),rgb(0xb64d22),r(0,1))
+  col=mix(early,rgb(0xb39c42),t0**1.92)
+  rim=mix(rgb(0xd8904d),rgb(0xe0db8a),t0)
+  # Keep the source random sequence when micro-hairs are below pixel size.
+  for _ in range(10):r(.028,.097);r(-.023,.023)
+  if j not in sample:continue
+  t,q=grid([8,5,3][lod],[5,3,3][lod])
+  b=t0+t*span
+  center=np.concatenate([.59*b*b,.103*np.sin(2.37*b),3.62*b],-1)
+  width=R(t0)*(.053+.756*np.sin(pi*t**.83)**.73)*[1,1.18,1.45][lod]
+  rad=R(t0)*(.55+.606*np.sin(t*pi*.72)+t**3*flare)
+  fine=np.cos(q*21+2*t)+.37*np.cos(q*44+t*4)
+  p=center+d*(rad+width*(.09*np.exp(-q*q*90)-.29*q*q+.024*fine))+w*(q*width+t**2*curl)
+  c=mix(col,rim,np.clip(.33*t+.71*t**5+.63*q**8,0,1))*(.51+.54*t+.055*fine+.088*np.exp(-q*q*66))
+  sheet(p,c)
+ shoots=set(np.rint(np.linspace(0,40,[41,21,9][lod])).astype(int))
+ for j in range(41):
+  a=j*2.399963;u=j/40;d=vec(a);w=vec(a+pi/2);o=axis(.75+u*.18)
+  g=unit(Z+d*(.12+.24*(1-u))+X*.3)
+  length=r(.91,1.69)*(1-.28*u);width=r(.044,.081)*[1,1.35,1.92][lod]
+  if j not in shoots:continue
+  t,q=grid([6,4,3][lod],[3,3,2][lod]);h=unit(np.cross(g,w))
+  p=o+g*t*length+w*q*width*(.005+np.sin(t**.91*pi)**.81)+h*(length*np.sin(t*pi)*.14+width*(.16*q*q+.09*np.exp(-q*q*87))*np.sin(t*pi))
+  c=mix(rgb(0x5f7929),rgb(0xc6ce5c),t)*(.94+.123*np.exp(-q*q*98)+.045*np.cos(q*28-t*5))
+  sheet(p[:,::-1],c[:,::-1])
+
+build_bud()
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Thong Viet V3.2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -657,8 +658,15 @@ triangles=0
 for name,pieces in groups.items():
  if not pieces:continue
  P,F,C,N=zip(*pieces)
- i=len(g['nodes']);g['scenes'][0]['nodes'].append(i)
- g['nodes'].append(dict(mesh=i,name=name))
+ i=len(g['meshes'])
+ if name=='Candles':
+  for k,mat in enumerate(buds):
+   g['scenes'][0]['nodes'].append(len(g['nodes']))
+   g['nodes'].append(dict(mesh=i,name='Candles',matrix=mat))
+  g['extras']=dict(buds=len(buds),scalesPerBud=[60,40,18][lod],shootsPerBud=[41,21,9][lod],revision='3.2')
+ else:
+  g['scenes'][0]['nodes'].append(len(g['nodes']))
+  g['nodes'].append(dict(mesh=i,name=name))
  offsets=np.cumsum([0]+list(map(len,P)))
  f=np.concatenate([x+o for x,o in zip(F,offsets)]).ravel()
  pos=np.vstack(P)[:,[0,2,1]];pos[:,2]*=-1
@@ -680,7 +688,7 @@ for name,pieces in groups.items():
   attrs['TEXCOORD_0']=acc(np.rint(texcoords*65535),'<u2','VEC2',5123,True) if name=='Leaves' else acc(texcoords,'<f4','VEC2',5126)
   g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':int(name=='Leaves')}
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
- triangles+=len(f)//3
+ triangles+=len(f)//3*(len(buds) if name=='Candles' else 1)
  print(name,len(f)//3,np.round(pos.min(0),1),np.round(pos.max(0),1))
 while len(data)%4:data.append(0)
 g['buffers']=[dict(byteLength=len(data))]

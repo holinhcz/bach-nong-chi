@@ -17,7 +17,7 @@ for f in models:
  assert len(g['images'])==2
  nt=0
  for mesh in g['meshes']:
-  p=mesh['primitives'][0];idx=read(p['indices']).ravel();nt+=len(idx)//3
+  p=mesh['primitives'][0];idx=read(p['indices']).ravel();nt+=len(idx)//3*sum(node['mesh']==g['meshes'].index(mesh) for node in g['nodes'])
   v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
   assert len(idx)%3==0 and idx.max()<len(v)==len(n)==len(c) and np.isfinite(v).all()
   assert np.max(abs(np.linalg.norm(n,axis=1)-1))<.001

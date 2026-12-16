@@ -1,7 +1,7 @@
-THÔNG VIỆT V3.1 • Thông ba lá Đà Lạt
+THÔNG VIỆT V3.2 • Thông ba lá Đà Lạt
 
-Mở các tệp trong patch/thu-vien-3d/tep bằng Blender. Mỗi mẫu có bản .blend chỉnh sửa được, bản .glb chi tiết và hai tệp -lod1.glb, -lod2.glb cho tầm trung và xa. Mở Material Preview để thấy vật liệu kết hợp ảnh bề mặt với màu đỉnh. Chọn Soi chồi để xoay quanh chồi đầu cành, bấm lại để xem toàn cây. Cảnh thử Doi-thong-V3.1.glb với 7 cây ở LOD 1 có thể dựng bằng python3 hill.py hoặc tải riêng để giảm dung lượng ZIP.
-https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/thong-viet/Doi-thong-V3.1.glb Đơn vị là mét.
+Mở các tệp trong patch/thu-vien-3d/tep bằng Blender. Mỗi mẫu có bản .blend chỉnh sửa được, bản .glb chi tiết và hai tệp -lod1.glb, -lod2.glb cho tầm trung và xa. Mở Material Preview để thấy vật liệu kết hợp ảnh bề mặt với màu đỉnh. Chồi là các bản sao dùng chung lưới Candles trong từng cây. Trong trình xem, chọn Soi chồi để xoay quanh chồi đầu cành, bấm lại để xem toàn cây. Cảnh thử Doi-thong-V3.2.glb với 7 cây ở LOD 1 có thể dựng bằng python3 hill.py hoặc tải riêng để giảm dung lượng ZIP.
+https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/thong-viet/Doi-thong-V3.2.glb Đơn vị là mét.
 
 Xem cả năm mẫu
 Từ thư mục giải nén, chạy python3 -m http.server 3000 --bind 127.0.0.1 --directory patch
@@ -21,4 +21,4 @@ python3 hill.py
 blender -b --factory-startup --python-exit-code 1 -P hill_test.py
 
 pine.py ở gốc là mã dựng chính. Cập nhật bản sao patch/thu-vien-3d/nguon/cay-coi/thong-viet/pine.py nếu đổi mã và muốn nút tải trong trình xem dùng cùng phiên bản.
-Đo tán bằng node mask.cjs và chụp các góc bằng node shoot.cjs. Hai lệnh cần Playwright và Chromium tại /usr/bin/chromium. Xem cách đọc kết quả trong Viec-can-lam-Thong-V3.1.md.
+Đo tán bằng node mask.cjs và chụp các góc bằng node shoot.cjs. Hai lệnh cần Playwright và Chromium tại /usr/bin/chromium. Xem cách đọc kết quả trong Viec-can-lam-Thong-V3.2.md.

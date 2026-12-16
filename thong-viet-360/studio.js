@@ -37,7 +37,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
  const stem=g.meshes.find(m=>m.name==='Trunk');
  const groundWidth=stem ? Math.max(.75,Math.min(3.65,g.accessors[stem.primitives[0].attributes.POSITION].max[1]*.22)) : 2.74;
  const buffers=[];
- const objects=g.meshes.map(m=>{
+ const objects=g.meshes.map((m,mi)=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   function bind(k,id,n){
@@ -50,7 +50,17 @@ function studio(canvas,bin,bitmap,leafBitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Candles:9,Twigs:6,Grass:4,Cones:8,Roots:1,Litter:6})[m.name]}
+  let instances=0;
+  if(m.name==='Candles'){
+   const nodes=g.nodes.filter(n=>n.mesh===mi);
+   instances=nodes.length;
+   const b=gl.createBuffer();buffers.push(b);gl.bindBuffer(gl.ARRAY_BUFFER,b);
+   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(nodes.flatMap(n=>n.matrix)),gl.STATIC_DRAW);
+   for(let j=0;j<4;j++){
+    gl.enableVertexAttribArray(4+j);gl.vertexAttribPointer(4+j,4,gl.FLOAT,false,64,j*16);gl.vertexAttribDivisor(4+j,1)
+   }
+  }
+  return {vao,componentType,count,instances,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Candles:9,Twigs:6,Grass:4,Cones:8,Roots:1,Litter:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -74,9 +84,14 @@ function studio(canvas,bin,bitmap,leafBitmap){
   return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*.061;
  }
  `;
- const depth=program(common+`layout(location=0) in vec3 position;
- void main(){gl_Position=vec4(projectSun(position),1.);}`,`void main(){}`);
- const mesh=program(common+`
+ const transforms=`
+ layout(location=4) in mat4 placement;
+ uniform bool attached;
+ vec3 world(vec3 p){return attached?(placement*vec4(p,1.)).xyz:p;}
+ `;
+ const depth=program(common+transforms+`layout(location=0) in vec3 position;
+ void main(){gl_Position=vec4(projectSun(world(position)),1.);}`,`void main(){}`);
+ const mesh=program(common+transforms+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
  layout(location=2) in vec4 color;
@@ -86,7 +101,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;P=position;N=normal;base=color.rgb;sun=projectSun(P)*.5+.5;
+  uv=grain;P=world(position);N=attached?normalize(mat3(placement)*normal):normal;base=color.rgb;sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/26.,1.);
@@ -270,10 +285,12 @@ function studio(canvas,bin,bitmap,leafBitmap){
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);
-   for(const {id,vao,count,componentType} of visible){
+   for(const {id,vao,count,componentType,instances} of visible){
     gl.bindVertexArray(vao);
     if(p===mesh)gl.uniform1i(p.u('kind'),id);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    gl.uniform1i(p.u('attached'),instances?1:0);
+    if(instances)gl.drawElementsInstanced(gl.TRIANGLES,count,componentType,0,instances);
+    else gl.drawElements(gl.TRIANGLES,count,componentType,0)
    }
    gl.bindVertexArray(null)
   };
