@@ -8,18 +8,6 @@ ids=['dua-non','dua-truong-thanh','dua-sai-qua','dua-gia','dua-moc-cum']
 places=[(4,-10.36,-1.86,.897,.91),(0,-7.54,2.45,1.05,-.3),(2,-3.21,.34,.856,-.19),(0,.24,-4.93,.79,.92),(3,3.95,1.85,.978,-1.96),(1,7.53,-3.31,.99,1.28),(0,9.49,2.01,1,.83)]
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
-for i,x,z,scale,ang in places:
- raw=Path('patch/thu-vien-3d/tep/'+ids[i]+'-lod1.glb').read_bytes()
- size=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+size]);data=raw[size+28:]
- def read(i):
-  a=g['accessors'][i];b=g['bufferViews'][a['bufferView']]
-  return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
- M=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
- gain=rng.uniform(.86,1.119)*np.array([rng.uniform(.85,1.15),1,rng.uniform(.87,1.11)])
- for mesh in g['meshes']:
-  p=mesh['primitives'][0];idx=read(p['indices']).ravel()
-  v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
-  groups[mesh['name']].append((v@M*scale+[x,0,z],idx,n@M,np.clip(c[:,:3]*gain,0,255)))
 N=225
 z,x=np.mgrid[-24:24:complex(N),-24:24:complex(N)]
 def noise(r):
@@ -90,7 +78,7 @@ for a,b in [(-6.,7.),(-2.,5.63),(3.,9.),(10.,7.43),(-11.,10.15)]:
   idx=np.array([[0,j+2,j+1] for j in range(12)]).ravel()
   c=np.array([46,97,22])*rng.uniform(.66,1.25)
   groups['Pads'].append((np.array(v),idx,np.tile([0.,1.,0.],(14,1)),np.array([c*.49]+[c]*13)))
-g=dict(asset=dict(version='2.0',generator='Dua Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Dua Viet V9 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -110,10 +98,40 @@ for name,parts in groups.items():
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.concatenate(c),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
+# Reuse the same five complete meshes and material sets for the 7 positions.
+trees=[]
+for slug in ids:
+ raw=Path('patch/thu-vien-3d/tep/'+slug+'-lod1.glb').read_bytes()
+ n=struct.unpack_from('<I',raw,12)[0]
+ tree=json.loads(raw[20:20+n])
+ while len(data)%4:data.append(0)
+ shift=len(data);data.extend(raw[28+n:])
+ offsets={k:len(g.setdefault(k,[])) for k in ('bufferViews','accessors','materials','meshes','textures','images')}
+ for view in tree['bufferViews']:view['byteOffset']+=shift
+ for a in tree['accessors']:a['bufferView']+=offsets['bufferViews']
+ for tex in tree['textures']:tex['source']+=offsets['images']
+ for img in tree['images']:img['bufferView']+=offsets['bufferViews']
+ for mat in tree['materials']:
+  mat['name']=slug+' '+mat['name']
+  if 'normalTexture' in mat:mat['normalTexture']['index']+=offsets['textures']
+  for key,v in mat['pbrMetallicRoughness'].items():
+   if key.endswith('Texture'):v['index']+=offsets['textures']
+ for m in tree['meshes']:
+  for p in m['primitives']:
+   p['indices']+=offsets['accessors'];p['material']+=offsets['materials']
+   for k in p['attributes']:p['attributes'][k]+=offsets['accessors']
+ for k in offsets:g[k].extend(tree[k])
+ trees.append(list(range(offsets['meshes'],len(g['meshes']))))
+for j,(i,x,z,scale,ang) in enumerate(places):
+ node=len(g['nodes'])
+ g['scenes'][0]['nodes'].append(node)
+ g['nodes'].append(dict(name=ids[i]+' '+str(j),translation=[x,-.021,z],scale=[scale]*3,rotation=[0,-sin(ang/2),0,cos(ang/2)],children=[node+1+k for k in range(len(trees[i]))]))
+ g['nodes'].extend(dict(mesh=m,name=g['meshes'][m]['name']) for m in trees[i])
 while len(data)%4:data.append(0)
+g['extras']=dict(lod=1,revision=9,palms=len(places))
 g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-dua-V8.glb').write_bytes(glb)
+Path('Ben-dua-V9.glb').write_bytes(glb)
 print(len(places),len(glb))

@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dừa Việt · Thư viện 3D</title>
+<title>Dừa Việt V9 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -49,13 +49,18 @@ nav,aside,#quality{z-index:2}
 @media(max-height:272px){aside{flex-direction:row;top:5px;right:5px}aside button{min-width:32px}}
 @media(max-width:530px){#variants span{height:3.36em;font-size:11px}}
 @media(max-height:465px){#variants span{height:auto}}
+.photo #quality,.photo aside button:not(#layers),.photo #settings label{display:none}
+.photo #preview{height:calc(100% - 140px)}
+.photo #status{bottom:117px;padding:5px 10px;font-size:12px}
+.photo #settings{z-index:6}
+@media(max-height:465px){.photo #preview{height:calc(100% - 77px)}.photo #status{bottom:47px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây dừa, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây dừa…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<button data-lod="0" aria-pressed="true">Chi tiết</button>
+<button data-lod="0" aria-pressed="true">V9 · Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
@@ -76,12 +81,13 @@ nav,aside,#quality{z-index:2}
 <a id="detail-photo" target="_blank" rel="noopener">Soi cận ảnh dựng từ mô hình</a>
 <a id="glb-full" download>Tải GLB chi tiết</a>
 <a id="blend-file" download>Tải Blender</a>
+<a href="../thu-vien-3d/nguon/cay-coi/dua-viet/coconut.py?v=dua-9" download>Tải mã dựng cây · Python</a>
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V8.zip" target="_blank" rel="noopener">Tải trọn bộ <small>ZIP · 5 mẫu</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V9.zip" target="_blank" rel="noopener">Tải trọn bộ <small>V9 · ZIP · 5 mẫu</small></a>
 </section>
 </main>
-<script src="./studio.js?v=dua-4"></script>
-<script src="./viewer.js?v=dua-8"></script>
+<script src="./studio.js?v=dua-9"></script>
+<script src="./viewer.js?v=dua-9"></script>
 </html>

@@ -5,10 +5,15 @@ async function readGrain(bin,index=0){
  if(!g.images?.[index])return null;
  const v=g.bufferViews[g.images[index].bufferView];
  const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
- try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
- catch{return null}
+ const blob=new Blob([bytes],{type:'image/png'});
+ try{return await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+ catch{
+  const url=URL.createObjectURL(blob);
+  try{const img=new Image();img.src=url;await img.decode();return img}
+  finally{URL.revokeObjectURL(url)}
+ }
 }
-function studio(canvas,bin,bitmap,leafBitmap){
+function studio(canvas,bin,bitmap,leafBitmap,normalBitmap){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
@@ -26,6 +31,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
   return tex;
  }
  const bark=grainTexture(bitmap,gl.TEXTURE1,232);
+ const relief=grainTexture(normalBitmap,gl.TEXTURE3,128);
  const leaf=grainTexture(leafBitmap,gl.TEXTURE2,255);
  gl.activeTexture(gl.TEXTURE0);
  const buffers=[];
@@ -86,7 +92,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
  precision highp sampler2DShadow;
  uniform sampler2DShadow shade;
  uniform sampler2D surface;
- uniform sampler2D leafSurface;
+ uniform sampler2D leafSurface,leafRelief;
  in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
@@ -105,6 +111,15 @@ function studio(canvas,bin,bitmap,leafBitmap){
  void main(){
   if((kind==11||kind==1||kind==4)&&P.y<-.008) discard;
   vec3 n=normalize(N);
+  if(kind==2){
+   vec3 px=dFdx(P),py=dFdy(P);
+   vec2 a=dFdx(uv),b=dFdy(uv);
+   float hand=sign(a.x*b.y-a.y*b.x);
+   vec3 U=hand*(px*b.y-py*a.y),V=hand*(py*a.x-px*b.x);
+   vec2 bump=(texture(leafRelief,uv).xy*255.-128.)/127.;
+   U-=n*dot(n,U); V-=n*dot(n,V);
+   n=normalize(n+.45*(bump.x*U/max(length(U),1e-8)+bump.y*V/max(length(V),1e-8)));
+  }
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
   float s=0.;
@@ -286,6 +301,8 @@ function studio(canvas,bin,bitmap,leafBitmap){
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);gl.uniform1i(mesh.u('surface'),1);
   gl.uniform1i(mesh.u('leafSurface'),2);
+  gl.uniform1i(mesh.u('leafRelief'),3);
+  gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,relief);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bark);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,leaf);
   gl.activeTexture(gl.TEXTURE0);
@@ -296,7 +313,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
   for(const b of buffers)gl.deleteBuffer(b);
   for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
   gl.deleteFramebuffer(fb);
-  gl.deleteTexture(tex);gl.deleteTexture(bark);gl.deleteTexture(leaf);
+  gl.deleteTexture(tex);gl.deleteTexture(bark);gl.deleteTexture(leaf);gl.deleteTexture(relief);
  };
  return draw;
 }

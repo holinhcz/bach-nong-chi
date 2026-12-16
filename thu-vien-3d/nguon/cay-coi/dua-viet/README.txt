@@ -1,13 +1,26 @@
-DỪA VIỆT · V8 | Nông Bách Chí
-5 mẫu: dừa non, dừa trưởng thành, dừa sai quả, dừa già và dừa mọc cụm.
-Mỗi mẫu có Blender và 3 mức GLB. V3 giữ dáng thân chính của V2, thêm phiến liền ở vài tàu non, thay đổi độ rủ/xoắn của lá chét, giảm kích thước quả và bó gọn buồng, gom rễ theo mảng và tách nhẹ ba gốc ở mẫu mọc cụm. V4 làm riêng lá chét xem cận: lưới dày hơn, sườn lá có gân nổi, phiến cong và bản đồ màu/normal cho mặt lá. Ba mức GLB giữ nguyên mọi phần ngoài lá; LOD1 và LOD2 giữ hình học cũ để chạy cảnh rộng.
-V5 trả hình dáng, kích cỡ và cách xếp buồng quả về V2; lá, thân, bẹ, rễ và địa hình giữ nguyên từ V4.
-V6 chỉ bổ sung 12 trái vào bốn buồng mẫu dừa sai quả (24 lên 36), cỡ trái vẫn theo V2. Các cây khác giữ nguyên file V5.
-V7 xếp lại 36 trái thành bốn quầy sít, mỗi quầy có chín trái nằm xen hai lớp; thu ngắn cuống trái, giữ nguyên cỡ trái, thân, lá và bốn mẫu dừa còn lại.
-V8 chỉ uốn lại cuống chính và cuống nhánh của bốn quầy. Cuống chuyển hướng liên tục từ bẹ xuống dưới thay cho khúc gập, 36 trái giữ nguyên vị trí.
-Xem https://holinhcz.github.io/bach-nong-chi/dua-viet-360/?v=dua-8
-Chỉnh sửa trong Blender bằng tệp .blend, bật Material Preview để xem bề mặt thân. LOD1 / LOD2 dùng để xem từ xa; LOD2 lược bỏ rễ và cỏ.
-Tạo lại với Python 3, NumPy, SciPy và Pillow: python coconut.py 2 0 (mẫu 0–4, LOD 0–2).
-blender -b --python-exit-code 1 -P verify_fruit.py
-blender -b --python-exit-code 1 -P separate.py
-python bank.py dựng lại cảnh Bến dừa minh họa từ 5 tệp LOD1. Cảnh này không phải bản tích hợp vào game.
+DỪA VIỆT V9 · HUYỀN SỬ LẠC VIỆT
+
+Bộ gồm dừa non (0), trưởng thành (1), sai quả (2), già nghiêng (3) và mọc cụm (4). Trong patch/thu-vien-3d/tep, mỗi mẫu có một tệp Blender đóng gói vật liệu và 3 GLB dùng mét, trục Y hướng lên. GLB không hậu tố là LOD 0. Bến dừa là cảnh mẫu dùng chung các mô hình LOD 1 ở 7 vị trí.
+
+Xem trên web
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-sai-qua&v=dua-9
+
+Xem tại máy bằng cách vào thư mục giải nén, chạy
+  python3 -m http.server 3000 --bind 127.0.0.1 --directory patch
+Mở http://127.0.0.1:3000/dua-viet-360/?mon=dua-sai-qua
+Dùng chuột hoặc cảm ứng xoay cây, thu phóng và đổi mẫu. Trong tùy chỉnh có thể tắt lá để xem cuống hoặc tắt cỏ để soi rễ. Khi thiếu WebGL 2, trang chuyển sang ảnh tĩnh.
+
+Dựng lại trong thư mục giải nén. Lưu riêng các chỉnh sửa thủ công vì các lệnh sau ghi đè tệp đầu ra. Sửa coconut.py ở thư mục gốc rồi chép bản mới vào patch/thu-vien-3d/nguon/cay-coi/dua-viet nếu cần đồng bộ nút tải mã. Blender 4.3.2 dùng Material Preview để xem vân lá và thân.
+  python3 -m pip install numpy scipy pillow
+  for lod in 0 1 2; do
+    for tree in 0 1 2 3 4; do
+      python3 coconut.py "$tree" "$lod" || exit 1
+    done
+  done
+  blender -b --factory-startup --python-exit-code 1 -P verify.py
+  blender -b --factory-startup --python-exit-code 1 -P verify_fruit.py
+  blender -b --factory-startup --python-exit-code 1 -P separate.py
+  python3 bank.py
+  blender -b --factory-startup --python-exit-code 1 -P bank_test.py
+
+Hai công cụ kiểm tra hiển thị dùng Node.js, Playwright và /usr/bin/chromium trên Linux. Chạy node shoot.cjs để chụp lại ảnh và node measure.cjs để đo độ phủ tán. Các ghi chú thử nghiệm trên bản đồ nằm trong Viec-can-lam-Dua-V9.md.
