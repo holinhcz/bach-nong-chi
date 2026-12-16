@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'co-ta': ('Co-ta-V1.zip', ['co-ta-non', 'co-ta-truong-thanh', 'co-ta-lau-nam']),
     'duong-xi-than-go': ('Duong-xi-V2.zip', ['duong-xi-non', 'duong-xi-truong-thanh', 'duong-xi-rung-gia']),
     'dau-rai': ('Dau-rai-V2.zip', ['dau-non', 'dau-truong-thanh', 'dau-co-thu', 'dau-moc-lech', 'dau-rung-gia']),
     'si-viet': ('Si-Viet-V2.zip', ['si-non', 'si-co-thu', 'si-om-da']),
@@ -47,11 +48,11 @@ def package(group, destination):
     viewers = ['index.html', 'studio.js', 'viewer.js']
     if group == 'cay-da':
         viewers += ['v9.html', 'v9-studio.js', 'v9-viewer.js']
-    if group == 'duong-xi-than-go':
+    if group in ('duong-xi-than-go', 'co-ta'):
         for tree in ['truong-thanh', 'moc-lech', 'rung-gia']:
             entry = 'tep/dau-' + tree + '-lod2.glb'
             files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
-    if group in ('dau-rai', 'duong-xi-than-go'):
+    if group in ('dau-rai', 'duong-xi-than-go', 'co-ta'):
         viewers += ['rung.html', 'rung.js']
     for viewer in viewers:
         entry = group + '-360/' + viewer
