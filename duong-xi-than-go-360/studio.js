@@ -85,7 +85,7 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  return {skin,copies:instances?.length||0,vao,componentType,count,name:m.name,id:({Trunk:1,Scars:6,Crown:6,Croziers:5,Rachis:6,Veins:6,Skirt:6,Leaves:2,Boughs:1,Twigs:6,Petioles:6,Roots:6,AirRoots:1,Ground:4,Ivy:4,Deadwood:6,Grass:4,Blossoms:5,Fruit:8,Litter:6})[m.name]}
+  return {skin,copies:instances?.length||0,vao,componentType,count,name:m.name,id:({Trunk:1,Scars:6,Sori:6,Crown:6,Croziers:5,Rachis:6,Veins:6,Skirt:6,Leaves:2,Boughs:1,Twigs:6,Petioles:6,Roots:6,AirRoots:1,Ground:4,Ivy:4,Deadwood:6,Grass:4,Blossoms:5,Fruit:8,Litter:6})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -179,7 +179,7 @@ function studio(canvas,bin,bitmap,grove=null){
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
-    c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
+    c*=mix(vec3(1.),vec3(1.26,1.12,.88),rib);
     c*=1.09;
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
@@ -196,17 +196,17 @@ function studio(canvas,bin,bitmap,grove=null){
    float spots=noise(P.xz*44.+P.y*21.);
    float bloom=.82+.19*film+.13*vein;
    float patina=smoothstep(.54,.82,film*.42+spots*.21+.37*noise(P.xz*8.+P.y*2.1));
-   c=mix(c,vec3(.38,.344,.21),patina*.32);
+   c=mix(c,vec3(.38,.344,.21),patina*.128);
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
-   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
+   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.12+.33*damp));
    float furrow=noise(vec2((P.x+.73*P.z)*20.+film*.48,P.y*1.83));
    float peel=smoothstep(.79,.96,furrow+.11*spots);
    c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
-   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
-   c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
-   c*=bloom*(.90+.20*vein);
+   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.132);
+   c=mix(c,vec3(.172,.092,.046),.28*(1.-smoothstep(.009,.123,P.y+film*.045)));
+   c*=bloom*(.764+.481*vein);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
   }
@@ -222,7 +222,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
-   if(!gl_FrontFacing)c=mix(c,vec3(.123,.237,.094),.111);
+   if(!gl_FrontFacing)c=mix(c,vec3(.147,.249,.109),.178);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -242,7 +242,7 @@ function studio(canvas,bin,bitmap,grove=null){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
    outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
-   outC+=vec3(.024,.026,.009)*s*rim*through;
+   outC+=vec3(.024,.024,.012)*s*rim*through;
   }
   if(kind==8){
    outC+=c*(.064+.102*s);
@@ -265,8 +265,8 @@ function studio(canvas,bin,bitmap,grove=null){
    outC+=s*gloss*vec3(.22,.26,.23)*wet;
   }
   if(kind==1){
-   outC+=vec3(.057,.065,.046)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
-   outC+=vec3(.021,.031,.015)*kick;
+   outC+=vec3(.024,.026,.017)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
+   outC+=vec3(.008,.014,.009)*kick;
   }
   if(kind==2 && gl_FrontFacing){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
@@ -377,7 +377,7 @@ function studio(canvas,bin,bitmap,grove=null){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),.5+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorInfo'),(el<0?-40:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);

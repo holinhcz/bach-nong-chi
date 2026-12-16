@@ -62,143 +62,183 @@ turn=2.39996323
 def centre(f):
  return pt([.023*f,.089*f+.045*sin(6*f),-.85*f+.244*sin(tau*f)][var],
            [.03*f,.065*sin(4*f),.26*sin(3*f)-.092*f][var],height*f)
-def width(f):
- return radius*(.862+.71*exp(-max(0,f)*height/radius*2.62)+.228*exp(-((f-.929)/.125)**2)+.031*sin(16*f))
-# The root mantle runs into the trunk. Its strands share the basal flare.
-seed(6232+var)
-rows=Q(46,23,10) if var else Q(20,11,5)
-sides=Q(32,16,9)
-ring=[];tones=[];uv=[]
-for f in np.linspace(-.046/height,1.012,rows):
- for a in np.linspace(0,tau,sides+1):
-  flute=.058*sin(a*9+f*3)+.029*cos(a*13-3*f)+.023*sin(31*f-7*a)
-  moss=max(0,cos(a*3+f*10)+sin(a*8-f*2)-.44)*.36
-  shade=.64+.29*sin(pi*f)+.11*cos(6*a+f)+flute*1.6
-  ring.append(centre(f)+vec(a)*width(f)*(1+flute))
-  tones.append(mix(rgb(0x79543a),rgb(0x617835),moss)*shade)
-  uv.append([.52+.464*a/tau,f*height*1.56])
-mesh('Trunk',ring,strip(rows,sides+1),tones,T=uv)
-# Interlocking teardrop-shaped remnants of old frond bases in a spiral.
-for j in range(Q([17,87,129][var],[10,47,68][var],[0,0,0][var])):
- seed(417+j*541+var)
- f=1.005-j*.94/Q([17,87,129][var],[10,47,68][var],1)
- a=j*turn-.43+R(-.078,.078)
- d=vec(a);b=vec(a+pi/2);w=width(f)
- z=radius*R(.89,1.29)*(.56 if not var else 1)
- out=.096+.191*f**5
- clr=mix(rgb(0x55412e),rgb(0xb17b45),R(.02,.76))
- if var==2 and f<.74 and sin(5*f+a*3)>.28:clr=mix(clr,rgb(0x587331),.58)
- V=[];C=[]
- for h,s,c,m in [(-.74,.08,-.12,.46),(-.22,.346,.03,.67),(.226,.42,out,1.01),(.419,.27,out+.013,1.36),(.481,.183,-.193,.63)]:
-  for k in [-1,0,1]:
-   t=f+h*z/height
-   V.append(centre(t)+d*width(t)*(1+c-abs(k)*.153)+b*w*s*k)
-   C.append(clr*m*(1-.193*abs(k)))
- mesh('Scars',V,strip(5,3),C)
-# A dense taper of aerial fibres, thick primary roots and branching tips.
-for j in range(Q(65,28,9)):
- seed(555+var*19+j*731)
- a=j*turn+.31;d=vec(a);b=vec(a+pi/2)
- h=R(.89,3.58)*radius*(.53 if not var else 1)
- span=R(1.35,3.17)*radius*(.71 if not var else 1)
- thick=radius*R(.035,.134)*(1.48 if lod else 1)
- wavy=R(-.67,.67);P=[];sink=R(.033,.067)
- for t in np.linspace(0,1,Q(12,8,5)):
-  z=h*(1-t)**3.73+.008*sin(11*t+a)*t-sink*t**6
-  f=z/height
-  x=width(f)*(.78+.26*min(1,t*5))+span*t**2.4
-  P.append(centre(f)+d*x+b*radius*(wavy*t*2.42+.084*sin(11*t+a)))
- color=mix(rgb(0x51351f),rgb(0x8e7141),R(.08,.75))
- tube('Roots',P,np.linspace(thick,.002,len(P)),Q(5,4,3),color,rough=.16)
- if lod==0 and j%3==0:
-  t=P[7]
-  tube('Roots',[t,t+d*radius*.32+b*.067,t+d*radius*.83+b*.089-Z*.015,t+d*radius*1.13+b*.074-Z*.051],thick*np.array([.55,.404,.26,.071]),4,color)
+# One sealed mantle from the buried flare to the apical dome. Its surface
+# carries the root buttresses and recessed petiole scars, even without fibres.
 top=centre(1)
-seed(581+var)
-tube('Crown',[centre(.86),centre(.953),top+Z*radius*.512,top+Z*radius*.84],radius*np.array([.921,1.056,.779,.39]),Q(17,9,6),rgb(0x805838),rough=.125,cap=True)
+seed(890+var)
+butts=[]
+for i in range([5,8,10][var]):
+ a=turn*i+R(-.19,.19)
+ butts.append((a,R(.149,.302),R(.48,1.46)*[.677,.91,1.0][var],R(.86,2.09),R(-.31,.31)))
+sides=Q(64,23,9)
+h=height/radius
+grid=np.r_[np.linspace(-.19,.91,Q(24,8,4),endpoint=False),
+           np.linspace(.91,h-.73,Q([25,86,118][var],[8,20,26][var],[3,7,7][var]),endpoint=False),
+           np.linspace(h-.73,h+.54,Q(17,7,3))]
+a=np.arange(sides)[None,:]*tau/sides
+z=grid[:,None]
+f=z/h
+dist=np.maximum(0,z)
+flute=np.sin(8*a+.67*z+np.cos(4*a))*.044+.024*np.cos(13*a+.45*z)+.014*np.cos(21*a-1.9*z)
+R0=.843+.045*np.sin(11*f)+.06*np.sin(6*f+2*a)+flute
+R0+=.42*np.exp(-dist*1.48)+.156*np.exp(-((z-h+.28)/.93)**2)
+R0+=.063*np.exp(-dist*.64)*np.sin(14*a+1.7*z+.59*np.sin(7*a-4*z))
+R0+=.053*np.exp(-((z-h)/.7)**2)*np.sin(9*a+3.2*z)
+R0-=.695*(np.maximum(0,z-h+.02)/.56)**1.86
+for angle,s,l,up,curve in butts:
+ phase=a-angle-curve*np.sin(1.1*dist)
+ ridge=np.exp(-(1-np.cos(phase))/(s*s))
+ R0+=l*ridge*(.57*np.exp(-dist*7.76)+.43*np.exp(-dist*2.36/up))
+# Depress the fibre bed locally. A raised lower rim surrounds each crescent.
+scar=np.zeros_like(R0);lip=scar.copy()
+for j in range([8,55,76][var]):
+ seed(6177+var+j*19)
+ centreZ=h-.18-j*(h-.89)/[8,55,76][var]
+ u=2*np.sin(.5*(a-j*turn-.37+R(-.14,.14)))/R(.235,.411)
+ v=(z-centreZ)/R(.278,.483)
+ rr=np.sqrt((u*(1-.17*np.tanh(v)))**2+(v+.31*u**2)**2)
+ weight=np.clip(dist*.8+.09,0,1)
+ scar=np.maximum(scar,weight*np.exp(-rr**4*2.4))
+ lip=np.maximum(lip,weight*np.exp(-((rr-.9)/.192)**2)*np.clip(.84-.36*v,.18,1))
+R0+=.072*lip-.117*scar
+def shell(t,theta):
+ row=np.clip(np.searchsorted(grid,t)-1,0,len(grid)-2)
+ y=np.clip((t-grid[row])/(grid[row+1]-grid[row]),0,1)
+ x=(theta/tau%1)*sides
+ j=int(x)%sides;k=(j+1)%sides
+ return mix(mix(R0[row,j],R0[row,k],x%1),mix(R0[row+1,j],R0[row+1,k],x%1),y)
+def surface(t,theta,offset=0.):
+ return centre(t/h)+vec(theta)*radius*(shell(t,theta)+offset)
+D=np.stack([np.cos(a),np.sin(a),np.zeros_like(a)],2)
+V=np.array([centre(t/h) for t in grid])[:,None,:]+D*radius*R0[:,:,None]
+fiber=a+.024*np.sin(2.3*z+6*a)+.049*np.cos(4*a+.85*z)
+velvet=np.clip(.18+.24*np.sin(3*a+1.7*z)+.26*np.sin(6*a+.8*z)+.322*np.exp(-.83*dist)+.127*np.cos(fiber*18+3*z),0,1)
+velvet*=np.clip((h-z)/1.37,0,1)
+wood=rgb([0x826042,0x78553b,0x674935][var])
+C=mix(wood,rgb(0x546329),velvet[:,:,None]*[.52,.77,.91][var])
+C=mix(C,rgb(0x432c1c),scar[:,:,None]*.71)
+C=mix(C,rgb(0xb28657),lip[:,:,None]*.52)
+C*=np.clip(.711+.292*np.tanh(3*dist)+flute*1.45+.116*np.sin(fiber*28)+.092*np.cos(15*fiber+z),.33,1.23)[:,:,None]
+uv=np.stack([.75+.23*np.sin(fiber*1.01),np.broadcast_to(z*.29+.03*np.sin(9*a+z),fiber.shape)],-1)
+F=strip(len(grid),sides,True)
+low=len(grid)*sides
+ends=np.arange(sides);nextE=(ends+1)%sides
+caps=np.vstack([np.stack([nextE,ends,np.full(sides,low)],1),np.stack([low-sides+ends,low-sides+nextE,np.full(sides,low+1)],1)])
+mesh('Trunk',np.vstack([V.reshape(-1,3),centre(grid[0]/h),centre(grid[-1]/h)]),np.vstack([F,caps]),np.vstack([C.reshape(-1,3),wood*.51,wood*.74]),T=np.vstack([uv.reshape(-1,2),[.74,0],[.74,1]]))
+# Smaller strands nest against the sampled surface and progressively disappear
+# into the soil. The woody primary flares above are continuous with the stem.
+rootCount=Q([24,42,55][var],[10,20,24][var],[4,5,6][var])
+for j in range(rootCount):
+ seed(317+j*991+var*49)
+ a0,s,l,up,curve=butts[j%len(butts)]
+ a0+=R(-.22,.22)
+ span=R(.43,1.6)*(.74 if not var else 1)
+ height0=R(.68,1.77)*up*(.5 if not var else 1)
+ depth=R(.126,.279)
+ thick=R(.038,.073)*radius*(1.18 if lod else 1)
+ drift=R(-.422,.422)
+ A=np.linspace(0,1,Q(14,8,3))
+ P=[]
+ for u in A:
+  t=height0*(1-u)**2.414-depth*u**5
+  theta=a0+curve*sin(1.1*t)+drift*u**2+.046*sin(9*u+j)
+  q=surface(max(t,0),theta,(-.157*exp(-7.7*u)-.028+.018*sin(12*u+a0)+span*u**4))
+  P.append(q+Z*min(0,t)*radius)
+ colors=mix(wood*.764,rgb(0x64472c),A[:,None])*(.81+.167*np.sin(A*pi))[:,None]
+ tube('Roots',P,thick*(.995-.951*A**1.55),Q(5,4,3),colors,rough=.087)
+ if not lod and j%3==0:
+  q=P[10];d=vec(a0+drift+R(-.83,.83))
+  tube('Roots',[q,q+d*.22*radius,q+d*.39*radius+vec(a0+1)*.093*radius-Z*.019,q+d*.61*radius-Z*.049],[thick*k for k in (.57,.46,.24,.06)],4,wood*.89)
+# Broken strands of the old basal fibres, with both ends inside the mantle.
 if lod<2:
- for j in range(Q(86,34,0)):
-  a=turn*j;d=vec(a);b=vec(a+pi/2)
-  p=centre(1-radius*R(.13,.86)/height)+d*radius*.79
-  L=radius*R(.46,1.22);tip=p+d*L*.41+Z*L
-  col=mix(rgb(0x80502e),rgb(0xce893e),R(.02,.9))
-  mesh('Crown',[p-b*radius*.12,p+b*radius*.12,p+d*L*.359+Z*L*.46,tip],[[0,1,2],[0,2,3],[1,3,2]],[col*.49,col*.72,col,col*1.29])
-# Circinate vernation. Match the spiral tangent to the rising stalk.
+ for j in range(Q([112,217,326][var],[12,39,54][var],0)):
+  seed(j*143+var+34);a0=turn*j
+  t0=R(.03,h-.32) if j%3 else R(.018,.69)
+  extent=min(h-.18-t0,R(.5,2.23))
+  drift=R(-.286,.286)
+  A=np.linspace(0,1,Q(8,4,3))
+  P=[surface(t0+extent*t,a0+drift*t+.058*sin(5*t+j),.007-.101*(2*t-1)**6) for t in A]
+  col=mix(wood,rgb(0x946538),R(-.41,.37))
+  tube('Scars',P,radius*R(.008,.022)*(.47+.56*np.sin(A*pi)),3,col)
+# Tight, asymmetric croziers with soft scales and pinnae unfolding in pairs.
 for j in range(curls):
  seed(711+j*47+var)
  a=[-.586,2.82,-2.13][j]+var*.095
  d=vec(a);b=vec(a+pi/2)
- L=size*([.697,.49,.356][j] if not var else [.616,.478][j])
- rr=size*([.069,.058,.045][j] if not var else [.049,.043][j])
- p=top+d*radius*.214-Z*radius*.361
+ L=size*[[.688,.451,.322],[.60,.505],[.61,.433]][var][j]
+ rr=size*[[.066,.052,.041],[.056,.042],[.049,.041]][var][j]
+ p=top+d*radius*.154-Z*radius*.23
  q=p+Z*L+d*size*[.148,.124,.113][j]+b*size*.029
- P=[mix(p,q,t)+d*(size*.029*sin(pi*t*1.92))+b*(.021*size*sin(pi*t)) for t in np.linspace(0,1,Q(15,9,5))]
- A=np.linspace(0,pi*2.39,Q(49,26,11))
- coil=[q+d*rr*(1-cos(t)*(1-.109*t))+Z*rr*sin(t)*(1-.109*t) for t in A]
- C=mix(rgb(0x65812c),rgb(0xc4cd49),np.linspace(0,1,len(P)+len(A)-1)[:,None])
- tube('Croziers',P[:-1]+coil,rr*np.r_[np.linspace(.26,.125,len(P)-1),np.linspace(.125,.154,len(coil))],Q(9,6,4),C,rough=.041,cap=True)
- if lod==0:
-  # Soft russet scales on the curved outside and folded green pinnae within.
-  for k in range(0,len(coil)-2,3):
-   m=coil[k];t=A[k]
-   v=cos(t)*d-Z*sin(t);u=sin(t)*d+Z*cos(t)
-   for sign in [-1,1]:
-    axis=unit(v*.76+b*sign)
-    mid=m+rr*(axis*.178+u*.058)
-    tip=m+rr*(axis*.201+u*.173)
-    spread=unit(np.cross(axis,u))*rr*.081
-    mesh('Croziers',[m,mid+spread,mid-spread,tip],[[0,1,2],[1,3,2]],rgb(0x8fb543)*R(.82,1.08))
-  for k in range(114):
+ roll=.214+.203*j-.122*var
+ steps=Q(16,9,5)
+ stalk=[mix(p,q,t)+d*(size*.022*sin(pi*t*1.898))+b*(.038*size*sin(pi*t)) for t in np.linspace(0,1,steps)]
+ end=pi*([2.36,2.59,2.92][j]+.146*var)
+ A=np.linspace(0,end,Q(53,27,11))
+ coil=[q+d*rr*(1-cos(t)*(1-.801*t/end))+Z*rr*(sin(t)*(1-.831*t/end)*(1.07-.14*var)+roll*(1-cos(t))*.46)+b*rr*.17*sin(.66*t) for t in A]
+ C=mix(rgb(0x557128),rgb([0xbaca45,0xaec849,0xb0993a][var]),np.linspace(0,1,steps+len(A)-1)[:,None])
+ tube('Croziers',stalk[:-1]+coil,rr*np.r_[np.linspace(.267,.139,steps-1),np.linspace(.139,.118,len(A))],Q(9,6,4),C,cap=True)
+ if lod<2:
+  for i in range(Q(32,14,0)):
+   t=(i+.16)/Q(32,14,1)
+   u=1.22*t-.34
+   m=interp(np.array(coil),u) if u>=0 else interp(np.array(stalk),1+u*.733)
+   theta=max(0,u)*end
+   along=d*sin(theta)+Z*cos(theta)
+   s=(-1)**i
+   side=unit(b*s*.92+cos(theta)*d*.68-Z*sin(theta)*.59)
+   length=rr*(.336+.696*(1-t)**4+.68*sin(pi*t)**2*(1-t)**2)*R(.86,1.19)
+   axis=unit(along*.55+side*.859)
+   cross=unit(np.cross(axis,side))
+   mid=m+axis*length*.57+side*length*.148
+   tip=m+axis*length+along*length*.18
+   w=length*.277
+   col=mix(rgb(0x769330),rgb(0xc2be52),t)
+   mesh('Croziers',[m,mid-w*cross,mid+side*w*.43,mid+w*cross,tip],[[0,1,2],[0,2,3],[1,4,2],[2,4,3]],[col*.61,col*.91,col*1.124,col*.79,col*1.08])
+ if not lod:
+  for k in range(163):
    i=int(R(0,len(coil)-2));t=A[i]
    m=mix(coil[i],coil[i+1],R(0,1))
-   axis=unit(-d*cos(t)+Z*sin(t)+b*R(-1.9,1.9));u=sin(t)*d+Z*cos(t)
-   mesh('Croziers',[m+axis*rr*.096,m+axis*rr*.11+u*.024*rr,m+rr*(axis*R(.16,.196)+u*.062)],[[0,1,2]],rgb(0xd99743))
- if lod<2:
-  for k in range(1,len(coil)-2):
-   t=A[k]
-   if t>5.67:break
-   m=coil[k];v=unit(-cos(t)*d+Z*sin(t));u=unit(sin(t)*d+Z*cos(t))
-   for side in [-1,1]:
-    c=m+b*rr*.124*side
-    tip=c+rr*(v*(.096+.029*sin(k*.92))+u*.145+b*.081*side)
-    mesh('Croziers',[m,c-u*rr*.103,c+u*rr*.103,c+v*rr*.087,tip],[[0,1,2],[1,3,2],[1,4,3],[2,3,4]],rgb(0xbe963f)*R(.71,1.06))
-  for k in range(3,len(P)-2):
-   t=P[k];v=vec(k*turn)
-   mesh('Croziers',[t,t+v*rr*.24+b*.029*rr,t+v*rr*.248+Z*.176*rr,t+Z*rr*.35],[[0,1,2],[0,2,3]],rgb(0xc78e44))
+   axis=unit(-d*cos(t)+Z*sin(t)+b*R(-1.92,1.91));u=sin(t)*d+Z*cos(t)
+   side=unit(np.cross(axis,u))
+   base=m+axis*rr*.054
+   mid=m+rr*(axis*.156+u*.036)
+   tip=mid+rr*(u*R(.038,.101)+axis*.056)
+   w=side*rr*.014
+   mesh('Croziers',[base,mid-w,mid+w,tip],[[0,1,2],[1,3,2]],rgb(0xbb8a42)*R(.63,1.23))
 # The mature fronds have a continuous rachis, two ranks of pinnae, and
 # individual pinnules. Attach each rank to the sampled centreline of its parent.
 def ribbon(name,P,B,w,c):
  mesh(name,np.stack([P-B*w,P+B*w],1),strip(len(P),2),c)
-nodes=[];count_blades=0
+nodes=[];count_blades=0;soriCount=0
 def envelope(t):
  return (.246+.811*sin(pi*t)**.64)*(1-.513*t**2.3)*(1-.81*t**9)
 for j in range(total):
  seed(3117+var*919+j*721)
  age=(j+.41)/total
- a=j*turn+R(-.106,.116)+[.487,1.252,.642][var]
+ a=j*turn+R(-.217,.243)+[.487,1.252,.642][var]
  d=vec(a);b=vec(a+pi/2)
- worn=age>.866 and var==2
- slant=1.47-.881*age+R(-.093,.091)
+ worn=age>.882 and var==2
+ slant=1.47-.912*age+R(-.127,.113)
  bend=.962+age*1.177+R(-.142,.129)
- if var==0:bend-=.27
- if worn:bend+=.71
- sizeF=size*R(.892,1.081)*(.726+.324*sin(age*2.391))
+ if var==0:bend-=.158
+ if worn:bend+=R(.62,.923);a+=.279;d=vec(a);b=vec(a+pi/2)
+ sizeF=size*R(.861,1.106)*(.726+.324*sin(age*2.391))
  if var==0 and age>.78:bend-=.29
- w=sizeF*R(.136,.168)
+ w=sizeF*R(.141,.173)
  base=centre(1-radius*(.09+.85*age)/height)+d*radius*(.18+.43*age)
  # Integrate tangent along arc length instead of fitting a parabola.
  t=np.linspace(0,1,129);m=(t[1:]+t[:-1])*.5
  angle=slant-bend*(m**1.16)+.06*np.sin(8*m+a)
- lean=R(-.083,.083);roll=R(-.263,.263)
+ lean=R(-.123,.123);roll=R(-.263,.263)
  V=d*np.cos(angle[:,None])+Z*np.sin(angle[:,None])
  path=np.vstack([base,base+np.cumsum(V*sizeF/128,axis=0)])+b*lean*sizeF*(t**2)[:,None]
  if path[-1,2]<.073:path[:,2]+=(.073-path[-1,2])*(t**2)
  pairs=R(15.8,19.7)
- tint=mix(rgb([0x8fbb38,0x72a737,0x66932d][var]),rgb([0x236d2d,0x165e32,0x1b4c2c][var]),min(1,age*1.38))
- tint=mix(tint,rgb(0xc9cd45),.349*max(0,1-age*6))
+ tint=mix(rgb([0x79a538,0x62943b,0x5e893b][var]),rgb([0x236d2d,0x165e32,0x1b4c2c][var]),min(1,age*1.38))
+ tint=mix(tint,rgb(0xc4b84a),.196*max(0,1-age*6))
  if age>.814:tint=mix(tint,rgb(0xb08a38),.24+.22*sin(a))
  if worn:tint=mix(tint,rgb(0x96632c),.78)
- tint*=R(.86,1.139)
+ tint*=R(.853,1.096)
  stalk=mix(rgb(0x69832b),rgb(0x974e22),age**2)
  stalkTop=mix(tint,rgb(0xc0c949),.393)
  sections=Q(33,19,10)
@@ -206,14 +246,44 @@ for j in range(total):
  P=interp(path,s)
  W=sizeF*(.0109*(1-s)**1.579+.00064+.009*np.exp(-s*15))
  tones=mix(stalk,stalkTop,s[:,None]**.71)
- if lod<2:
-  tube('Rachis',P,W,Q(7,4,3),tones,rough=(0 if lod==1 else .03))
- else:
-  tube('Rachis',P[:4],W[:4]*1.21,3,stalk)
  tangent=norm(np.gradient(P,axis=0))
  cross=norm(np.cross(tangent,b))
  B=norm(b+cross*(roll+.187*np.sin(s*6.4+j))[:,None])
  U=norm(np.cross(tangent,B))
+ rings=Q(10,5,3);rows=sections if lod<2 else 4
+ phi=np.arange(rings)*tau/rings
+ # Channel on the upper side of the stipe, transitioning from a wide,
+ # cupped foot to a narrow ridge. Re-centre each cross section on the rachis.
+ lateral=np.cos(phi);vertical=np.sin(phi)
+ vertical-=.409*np.maximum(vertical,0)**11 if not lod else 0.
+ vertical-=vertical.mean()
+ vv=vertical[None,:,None]*U[:rows,None,:];ee=lateral[None,:,None]*B[:rows,None,:]
+ ramp=np.exp(-(s[:rows]/.073)**2)
+ Ww=(W[:rows]*(1+.31*ramp)+radius*.079*ramp)[:,None,None]
+ V=P[:rows,None,:]+Ww*(ee+vv*.83)
+ colors=tones[:rows,None,:]*(.872+.193*vertical[None,:,None]+.108*abs(lateral)[None,:,None])
+ colors=mix(colors,rgb(0x83522a),ramp[:,None,None]*.673)
+ mesh('Rachis',V,strip(rows,rings,True),colors.reshape(-1,3),norm(ee+vv))
+ # Sheath edges hug the shaft instead of rising vertically between stipes.
+ # The base is embedded in the mantle; the narrow end closes inside the stalk.
+ rows2=Q(8,5,3);cols=Q(9,5,3)
+ V=[];C=[]
+ c0=centre(1-radius*(.09+.85*age)/height)
+ leafBase=mix(rgb(0x76652e),rgb(0x6f442c),age**.879)
+ for t in np.linspace(0,1,rows2):
+  heel=c0+radius*(d*(.721+.41*sin(pi*t))-Z*(.84*(1-t)**2))
+  f=.159*t**1.38
+  v=interp(P,f)
+  u=unit(interp(U,f));e=unit(interp(B,f))
+  outer=mix(heel,v,t**1.19)
+  for l in np.linspace(-1,1,cols):
+   span=(.419*(1-t)**.91+.032)*radius
+   ridge=radius*(.038*cos(l*8+t)*sin(pi*t)**2-.196*l*l*(1-t))
+   q=outer+e*l*span+d*ridge-u*radius*.166*sin(t*pi)
+   if t==1:q=v+e*l*interp(W,f)*.42
+   V.append(q)
+   C.append(mix(leafBase,interp(tones,f),t**1.43)*(.67+.296*t+.11*sin(t*pi)+.099*cos(8*l+t)))
+ mesh('Crown',V,strip(rows2,cols),C)
  if lod==2:
   V=[];N=[];C=[];uv=[]
   for f in np.linspace(0,1,10):
@@ -224,19 +294,19 @@ for j in range(total):
     N.append(unit(up+e*side*.38+.268*Z))
     C.append(tint*(.849+.26*f+.13*(1-abs(side))))
     uv.append([.25+.237*side,.012+.976*f])
-  mesh('Leaves',V,strip(10,3),C,N,uv)
+  mesh('Leaves',V,strip(10,3)[:,::-1],C,N,uv)
   nodes.append((j,0))
   continue
  for k in range(round(pairs)*2):
   seed(481+var*87001+j*131+k*7)
   side=(-1)**k
   t0=(k+.473+R(-.18,.18))/(round(pairs)*2)
-  if worn and R(0,1)<.36:continue
+  if (worn and R(0,1)<.43) or (age>.706 and k%17==j%7 and R(0,1)<.57):continue
   u=.186+.81*t0
   v=interp(P,u)
   along=unit(interp(tangent,u));lat=side*unit(interp(B,u));up=unit(interp(U,u))
   length=w*envelope(t0)*R(.887,1.102)
-  spread=sizeF*.0349*envelope(t0)**.59*R(.851,1.15)
+  spread=sizeF*.0355*envelope(t0)**.59*R(.851,1.15)
   if worn:length*=R(.517,1.026)
   e=unit(lat+along*(.265+t0**2*.974+R(-.051,.091))+up*R(-.174,.235))
   across=unit(np.cross(up,e));normal=unit(np.cross(e,across))
@@ -255,7 +325,7 @@ for j in range(total):
      N.append(unit(normal+.21*Z+.353*sn*ea))
      C.append(pinC*(.856+.248*f+.106*(1-abs(sn))))
      uv.append([.25+.237*sn,.012+.976*f])
-   mesh('Leaves',V,strip(n,3),C,N,uv)
+   mesh('Leaves',V,strip(n,3)[:,::-1],C,N,uv)
    continue
   ribbon('Veins',pin,vanes,np.linspace(.00148,.00034,n)[:,None]*sizeF,mix(pinC,rgb(0xdac871),.24))
   num=max(6,round(21*(length/w)**.627))
@@ -269,31 +339,66 @@ for j in range(total):
   length2=spread*(.626+.465*np.sin(pi*f)**.63-.17*f)[:,None]
   length2[-1]*=1.04
   wide=length/num*(1.267-.288*f)[:,None]
-  mid=o+length2*(.47*A+.078*N2)
-  end=o+length2*(A+N2*(.006+.1*np.sin(1.38*order+j))[:,None]+B2*(.061*np.sin(order*2.847))[:,None])
-  tip=mix(mid,end,.893)
-  V=np.stack([o-B2*wide*.54,o+B2*wide*.54,mid-B2*wide,mid+N2*wide*.149,mid+B2*wide,tip-B2*wide*.476,tip+B2*wide*.476,end],1)
-  F=np.array([[0,1,3],[1,4,3],[0,3,2],[2,3,5],[3,6,5],[3,4,6],[5,6,7]])+8*order[:,None,None]
-  C=pinC*(.945+.087*f[:,None]+.076*np.sin(order[:,None]*4.7+j))
-  C=C[:,None,:]*np.array([.826,.84,.972,1.09,1.026,1.05,1.143,1.151])[None,:,None]
-  N=norm(N2[:,None,:]+Z*.224+B2[:,None,:]*np.array([-.13,.13,-.267,0,.268,-.129,.13,0])[None,:,None])
-  uv=np.array([[-.54,0],[.54,0],[-1,.47],[0,.47],[1,.47],[-.476,.944],[.476,.944],[0,1.]])
-  mesh('Leaves',V,F,C.reshape(-1,3),N,np.tile(uv*[.237,.976]+[.25,.012],(num,1)))
+  # Each leaflet is built on a raised midrib, with side lobes that bend
+  # independently. The vertices along the tip taper into the terminal point.
+  length2*=1.053+.096*np.sin(2.19*order+j)[:,None]
+  wide*=(.966+.113*np.cos(1.94*order+k))[:,None]
+  phase=order[:,None]*1.84+j*.91+k
+  bend=.088+.051*np.cos(phase)
+  twist=.28*np.sin(phase*1.5)
+  tipDrop=-.092+.107*np.cos(phase*1.71)-(.323 if worn else 0.)
+  V=[];C=[];N=[];uv=[]
+  fertile=var and .38<age<.82 and k%9 in (0,2)
+  fade=(np.sin(phase*5.716)>.76)*(.186 if not worn else .63)
+  pigment=mix(pinC*(.91+.125*f[:,None]+.077*np.sin(phase)),rgb(0xad7e31),fade)
+  for t,scale,cols in [(0,.34,[-1,1]),(.249,.953,[-1,0,1]),(.516,1.,[-1,0,1]),(.79,.731,[-1,0,1]),(1,0,[0])]:
+   mid=o+length2*(t*A+N2*(bend*sin(pi*t)+tipDrop*t*t)+B2*(.067*np.sin(phase)*t*t))
+   angle=twist*(t-.21)
+   across=norm(B2+angle*N2)
+   up=norm(N2-angle*B2-A*(pi*bend*cos(pi*t)+tipDrop*2*t))
+   for side in cols:
+    x=scale*side
+    offset=.081*np.sin(phase+t*13.17)*side
+    V.append(mid+wide*(across*x+up*((1-abs(side))*.172+offset)*sin(pi*t)))
+    C.append(pigment*(.832+.202*t+.122*(1-abs(side))+.039*side))
+    N.append(norm(up+Z*.16+across*(side*.264-offset)))
+    uv.append([.25+.237*x,.012+.976*t])
+  F=np.vstack([[[0,1,3],[0,3,2],[1,4,3]],strip(3,3)+2,[[8,9,11],[9,10,11]]])
+  # Winding follows the upper normal of the blade.
+  V=np.stack(V,1)
+  mesh('Leaves',V,F[None,:,::-1]+12*order[:,None,None],np.stack(C,1).reshape(-1,3),np.stack(N,1),np.tile(uv,(num,1)))
   count_blades+=num
+  # Sori sit on the underside of selected mature pinnae. Place them
+  # barycentrically on the actual triangles and give the rims a shallow dome.
+  if fertile:
+   for sel in ([2,3,5],[3,4,6],[5,6,8],[6,7,9]):
+    x,y,z=V[:,sel].transpose(1,0,2)
+    centreS=.27*x+.39*y+.34*z
+    back=norm(np.cross(z-x,y-x))
+    back*=np.where(np.sum(back*N2,axis=1)<0,1.,-1.)[:,None]
+    u=norm(y-x);v=norm(np.cross(back,u))
+    angles=np.arange(5)*tau/5
+    radS=wide*.129
+    pts=centreS[:,None,:]+radS[:,None,:]*(np.cos(angles)[None,:,None]*u[:,None,:]+np.sin(angles)[None,:,None]*v[:,None,:]-back[:,None,:]*.081)
+    cap=centreS+radS*back*.642
+    ff=np.array([[i,(i+1)%5,5] for i in range(5)])
+    col=np.tile(np.vstack([np.tile(rgb(0x8c471c),(5,1)),rgb(0xd79334)]),(num,1))
+    mesh('Sori',np.concatenate((pts,cap[:,None,:]),1),ff[None,:,:]+6*order[:,None,None],col)
+    soriCount+=num
 # A skirt of broken basal stipes beneath the crown, hanging lower on old plants.
 if var:
- for j in range(Q(17,11,6)):
+ for j in range(Q(16,10,4)):
   seed(178+j*283+var)
   a=j*turn+.33;d=vec(a);b=vec(a+pi/2)
   length=radius*R(1.21,3.52)
-  if var==2 and j%3==1:length*=1.966
-  p=centre(1-radius*R(1.18,2.49)/height)+d*radius*.685
+  if var==2 and j%3==1:length*=1.856
+  p=centre(1-radius*R(.98,1.86)/height)+d*radius*.685
   short=j%2==1 and length<.654
   if short:length*=.47
   phase=R(-.37,.37)
   knots=np.linspace(0,1,Q(11,7,4))
-  P=np.array([p+d*(radius*1.068*(1-exp(-6*t))+length*.113*t)+b*(phase*length*t*t+.019*sin(t*9))+Z*(radius*2.18*t*exp(-4*t)-length*(.138*t+.72*t**1.44)) for t in knots])
-  tube('Skirt',P,np.linspace(.038,.006,len(P)),Q(6,4,3),rgb(0x84532e)*R(.729,1.197),rough=.136,cap=True)
+  P=np.array([p+d*(radius*.857*(1-exp(-6*t))+length*.173*sin(3.16*t))+b*(phase*length*t*t+.052*sin(t*5.46))+Z*(radius*2.18*t*exp(-4*t)-length*(.138*t+.72*t**1.44)) for t in knots])
+  tube('Skirt',P,np.linspace(.042,.006,len(P)),Q(6,4,3),rgb(0x79502e)*R(.73,1.147),rough=.121,cap=True)
   if not short and lod<2:
    for k in range(1,Q(21,10,0)):
     t=.283+.697*k/Q(21,10,1)
@@ -306,29 +411,47 @@ if var:
     tip=start+L*v-Z*L*.47
     w=unit(np.cross(d,v))*L*R(.079,.187)
     col=rgb(pick([0x8a5423,0x9e6e39,0xae843c,0x724c27,0x916532]))*R(.73,1.17)
-    mesh('Skirt',[start,mid-w,mid+w,tip,mid+w*.87+(tip-mid)*.66],[[0,1,2],[2,1,4],[1,3,4]],[col*.57,col*.9,col*1.13,col*.96,col*.84])
+    length0=R(.37,.84)
+    edge=mix(mid,tip,length0)
+    mesh('Skirt',[start,mid-w,mid+w,tip,edge+w*.45,edge-w*.62,edge+Z*.018,mid+d*.021],
+     [[0,1,7],[0,7,2],[1,5,7],[5,6,7],[7,6,2],[6,4,2],[4,3,6],[5,6,3]],
+     [col*.49,col*.82,col*1.07,col*.65,col*.78,col*.902,col*.924,col])
   if lod==0:
-   for i in range(4):
-    z=P[-1]+b*R(-.005,.005)
+   for i in range(3):
+    z=P[-1]*.62+P[-2]*.38
     tube('Skirt',[z,z+unit(P[-1]-P[-2])*R(.021,.093)+b*R(-.022,.024)],[.002,.00047],3,rgb(0xb68041))
-# Rosettes on the root mantle, tiny ferns and moss on the older trunk.
+# Small epiphytes use cupped, pointed leaves; on the old trunk each rhizome
+# is seated at an explicitly sampled point of the recessed stem.
 if lod<2:
- for j in range(Q([9,19,38][var],[4,8,14][var],0)):
-  seed(1439+j*187)
-  a=j*turn;d=vec(a)
-  if var==2 and j%2==0:
-   f=R(.18,.769);p=centre(f)+d*width(f)*.904
-  else:p=d*radius*R(1.24,3.16)-Z*.009
-  for i in range(Q(7,5,0)):
-   side=vec(a+i*turn);b=np.cross(Z,side)
-   l=radius*R(.446,1.316)
-   end=p+l*(side*.58+Z*R(.39,.889))
-   m=mix(p,end,.417)+Z*l*.195
-   w=b*l*R(.056,.171)
-   c=mix(rgb(0x357034),rgb(0xa6b53a),R(.02,.874))
-   mesh('Ground',[p,m-w,m+Z*.016,m+w,end],[[0,1,2],[0,2,3],[1,4,2],[2,4,3]],[c*.362,c*.88,c*1.07,c*.84,c*1.19])
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Duong xi V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
-g['extras']=dict(lod=lod,fronds=total,pinnae=len(nodes),pinnules=count_blades,fiddleheads=curls,heightToCrown=height)
+ for j in range(Q([5,9,19][var],[3,6,10][var],0)):
+  seed(j*149+810+var*314)
+  onTrunk=var==2 and j%2==1
+  a=turn*j+.76;d=vec(a);b=vec(a+pi/2)
+  if onTrunk:
+   t0=R(2.48,h-3.38)
+   p=surface(t0,a,-.083)
+   start=p+d*radius*.194
+   tube('Ground',[p,start+d*radius*.061],radius*np.array([.071,.044]),5,rgb(0x69702a))
+  else:
+   p=d*radius*R(1.75,3.216)-Z*.009
+   start=p
+  for i in range(Q(8,4,0)):
+   th=a+turn*i
+   e=unit(d+vec(th)*.875) if onTrunk else vec(th)
+   across=np.cross(Z,e)
+   L=R(.416,1.21)*radius
+   width0=L*R(.061,.136)
+   color=mix(rgb(0x24582a),rgb(0x92a637),R(.11,.84))
+   vv=[];cc=[]
+   tilt=R(.22,.91)
+   for t in np.linspace(0,1,Q(6,4,0)):
+    q=start+L*(e*t**1.62*.76+Z*(tilt*sin(1.996*t)+.135*t)+across*.085*sin(pi*t))
+    for side in [-1,0,1]:
+     vv.append(q+width0*((.032+sin(pi*t)**.77)*across*side+(.37*abs(side)*sin(pi*t))*Z))
+     cc.append(color*(.53+.59*t-.085*abs(side)))
+   mesh('Ground',vv,strip(len(vv)//3,3),cc)
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Duong xi V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g['extras']=dict(lod=lod,fronds=total,pinnae=len(nodes),pinnules=count_blades,fiddleheads=curls,heightToCrown=height,sori=soriCount,rootBundles=len(butts),fineRoots=rootCount)
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -348,42 +471,51 @@ def atlas():
  r=np.random.default_rng(97)
  def noise(a,b):
   return map_coordinates(r.normal(size=(b,a)),[y*b,x*a],order=3,mode='grid-wrap')
- ridges=noise(118,6)+.43*noise(186,24)
- bark=.781+.084*noise(29,4)+.092*ridges+.039*noise(171,175)
+ ridges=noise(103,8)+.42*noise(179,26)+.19*noise(251,84)
+ ridges+=.39*np.sin(339*x+.21*noise(17,7)+6*y)
+ bark=.87+.084*noise(29,4)+.092*ridges+.039*noise(171,175)
  bark+=.106*(np.roll(ridges,1,1)-np.roll(ridges,-1,1))
  if lod==0:
-  # Short asymmetrical lobes and vein pairs on each individual pinnule.
+  # Relief of the principal vein with oblique, bifurcating lateral veins.
   t=np.clip(v,0,1)
-  edge=(.371+.516*np.sin(t*pi)**.732)*(1-.71*t**10)
+  u=u+.017*np.sin(9*t)
   ax=abs(u)
-  phase=8.3*t-.614*ax+.14*np.sign(u)
-  edge*=1.-.159*(.5+.5*np.cos(tau*phase))**2
+  phase=6.82*t-.653*ax+.121*np.sign(u)-.11*ax**2
+  outline=np.interp(t,[0,.13,.249,.516,.79,1],[.287,.56,.816,.939,.608,0])
+  lobes=(.5+.5*np.cos(tau*phase))**1.74
+  edge=outline*(1-(.067+.143*np.sin(pi*t))*lobes)
+  edge*=1-.036*np.sin(phase*3.49+u*1.91)
   mask=(ax<edge)&(v>-.003)&(v<1.003)
-  light=.846+.073*t+.034*np.tanh(18*u)+.028*noise(147,143)
-  light+=.174*np.exp(-(u/.071)**2)+.099*np.exp(-(np.sin(pi*phase)/.226)**2)
-  light+=.079*np.exp(-((ax-edge)/.057)**2)
-  light-=.137*np.exp(-((ax-.331)/.076)**2)*np.exp(-(np.cos(pi*phase)/.57)**2)
+  light=.851+.047*t+.037*np.tanh(19*u)+.023*noise(163,198)
+  ridge=np.exp(-(u/(.062-.032*t))**2)
+  ribs=np.exp(-(np.sin(pi*phase)/.249)**2)
+  fork=np.exp(-(np.sin(pi*(phase+.86*(ax-.26)))/.173)**2)*np.clip((ax-.206)*6,0,1)
+  light+=.225*ridge+.114*ribs+.078*fork+.064*np.exp(-((ax-edge)/.038)**2)
+  light+=.031*np.sin(phase*tau)*np.clip(ax*6,0,1)
  else:
   # Silhouette derived from the same alternate branching pattern as the near mesh.
   mask=(abs(u)<.041)&(v>=0)&(v<=1)
   light=np.where(mask,1.,.864)
-  count=Q(0,19,34)
+  count=Q(0,19,36)
   for j in range(count):
-   t=(j+.37)/count
+   t=(j+.38+.117*sin(3.68*j))/count
    sl=np.s_[max(0,int((t-.06)*n)):min(n,int((t+.254)*n)),:n//2]
    length=(.652+.345*sin(t*pi)**.78-.181*t) if lod==1 else envelope(t)*.965
+   length*=.965+.056*cos(j*2.23)
    u0=u[sl]*(-1)**j
    f=u0/length
    k=(v[sl]-t-(.047+.053*t**3)*f+.011*np.sin(pi*f))*count
    a=np.clip(f,0,1)
-   breadth=(.534+.591*np.sin(pi*a)**.67)*(1-.6*a**8)
+   breadth=(.476+.574*np.sin(pi*a)**.64)*(1-.79*a**5)
    shade=.837+.088*a+.057*np.tanh(k*9)+.097*np.exp(-(k/.096)**2)
    if lod==1:
-    breadth*=.938-.206*(.5+.5*np.cos(tau*(f*7-.56*abs(k))))**2
+    breadth*=.932-.237*(.5+.5*np.cos(tau*(f*7-.56*abs(k))))**2
+    shade+=.068*np.exp(-(np.sin(pi*(f*7-.56*abs(k)))/.263)**2)
    if lod==2:
-    ripple=.5+.5*np.cos(tau*(a*8.5-.375*abs(k)+.241*np.sign(k)))
-    breadth*=.98-.31*ripple**3
-    shade+=.061*ripple
+    ripple=.5+.5*np.cos(tau*(a*(8.1+1.21*sin(j*7))-.47*abs(k)+.229*np.sign(k)))
+    breadth*=1.009-.693*ripple**2.48
+    shade+=.147*(.51-ripple)+.047*sin(j*4.88)
+    shade+=.116*np.exp(-(k/.081)**2)
    mk=(abs(k)<breadth)&(f>=-.02)&(f<=1)&(v[sl]<.994)&(v[sl]>0)
    mask[sl]|=mk
    light[sl][mk]=shade[mk]

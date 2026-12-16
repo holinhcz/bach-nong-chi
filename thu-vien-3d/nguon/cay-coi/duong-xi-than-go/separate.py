@@ -1,5 +1,5 @@
 import bpy,os
-names={'Trunk':'Thân sợi','Roots':'Rễ chùm','Leaves':'Lá chét','Scars':'Sẹo bẹ','Ground':'Cây phụ sinh','Crown':'Bẹ ngọn','Rachis':'Trục tàu lá','Veins':'Gân lá','Croziers':'Đọt cuộn','Skirt':'Bẹ khô'}
+names={'Trunk':'Thân sợi','Roots':'Rễ chùm','Leaves':'Lá chét','Scars':'Xơ thân','Sori':'Ổ túi bào tử','Ground':'Cây phụ sinh','Crown':'Bẹ ngọn','Rachis':'Trục tàu lá','Veins':'Gân lá','Croziers':'Đọt cuộn','Skirt':'Bẹ khô'}
 for name,title,y,dist in [('duong-xi-non', 'Dương xỉ non', 0.86, 4.8), ('duong-xi-truong-thanh', 'Dương xỉ trưởng thành', 2.1, 9.4), ('duong-xi-rung-gia', 'Dương xỉ rừng già', 3.02, 11)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)

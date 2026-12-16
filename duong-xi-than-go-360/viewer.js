@@ -7,8 +7,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
 $('#release').hidden=window.parent!==window;
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dx-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dx-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=dx-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dx-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -19,11 +19,12 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' V1 · Dương xỉ thân gỗ';
+ document.title=title+' V2 · Dương xỉ thân gỗ';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
 
+ $('#sori').closest('label').hidden=id===0||level!==0;
  $('#skirt').closest('label').hidden=id===0;
  $('#scars').closest('label').hidden=level===2;
  $('#grass').closest('label').hidden=level===2;
@@ -81,7 +82,7 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','Veins','Rachis'],scars:['Scars'],skirt:['Skirt'],curls:['Croziers'],base:['Roots'],grass:['Ground']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Veins','Rachis','Sori','Crown'],sori:['Sori'],scars:['Scars'],skirt:['Skirt'],curls:['Croziers'],base:['Roots'],grass:['Ground']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
@@ -147,13 +148,13 @@ $('#layers').onclick=()=>openTray(tray.hidden);
 document.addEventListener('pointerdown',e=>{if(!tray.contains(e.target)&&!$('#layers').contains(e.target))openTray(false)});
 function scale(f,x,y){
  const w=canvas.clientWidth,h=canvas.clientHeight;
- const next=cap(zoom*f,.43,16),ratio=next/zoom;
+ const next=cap(zoom*f,.43,38),ratio=next/zoom;
  const r=canvas.getBoundingClientRect();
  const fx=x==null?0:(x-r.left)/w-.5;
  const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-48)*.5/h;
  zoom=next;
- dx=cap(fx+(dx-fx)*ratio,-8,8);
- dy=cap(fy+(dy-fy)*ratio,-8,8);
+ dx=cap(fx+(dx-fx)*ratio,-20,20);
+ dy=cap(fy+(dy-fy)*ratio,-20,20);
  request();
 }
 $('#plus').onclick=()=>scale(1.22);
@@ -162,15 +163,15 @@ $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
 
 
-all('input').forEach(b=>b.onchange=()=>{request()});
+all('input').forEach(b=>b.onchange=()=>{$('#sori').disabled=!$('#leaves').checked;request()});
 const pointers=new Map();
 function fingers(){
  const [[x,y],[u,v]]=[...pointers.values()];
  return [(x+u)/2,(y+v)/2,Math.hypot(x-u,y-v)];
 }
 function pan(x,y){
- dx=cap(dx+x/canvas.clientWidth,-8,8);
- dy=cap(dy-y/canvas.clientHeight,-8,8);
+ dx=cap(dx+x/canvas.clientWidth,-20,20);
+ dy=cap(dy-y/canvas.clientHeight,-20,20);
 }
 canvas.onpointerdown=e=>{
  setSpin(false);canvas.setPointerCapture(e.pointerId);
@@ -187,7 +188,7 @@ canvas.onpointermove=e=>{
   if(old[2]>4&&p[2]>4)scale(p[2]/old[2],p[0],p[1]);
  }else if(pointers.size===1){
   if(e.shiftKey||e.buttons===2)pan(x-u,y-v);
-  else{az-=(x-u)*5.6/Math.min(canvas.clientWidth,960);el=cap(el+(y-v)*.006,-.24,1.52)}
+  else{az-=(x-u)*5.6/Math.min(canvas.clientWidth,960);el=cap(el+(y-v)*.006,-1.39,1.52)}
  }
  request();
 };
@@ -200,8 +201,8 @@ window.addEventListener('keydown',e=>{
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;
- else if(e.key==='ArrowUp')el=cap(el+.09,-.24,1.52);
- else if(e.key==='ArrowDown')el=cap(el-.09,-.24,1.52);
+ else if(e.key==='ArrowUp')el=cap(el+.09,-1.39,1.52);
+ else if(e.key==='ArrowDown')el=cap(el-.09,-1.39,1.52);
  else if(e.key==='+'||e.key==='=')scale(1.17);
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);

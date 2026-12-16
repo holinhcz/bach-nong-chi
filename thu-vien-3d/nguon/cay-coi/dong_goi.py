@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'duong-xi-than-go': ('Duong-xi-V1.zip', ['duong-xi-non', 'duong-xi-truong-thanh', 'duong-xi-rung-gia']),
+    'duong-xi-than-go': ('Duong-xi-V2.zip', ['duong-xi-non', 'duong-xi-truong-thanh', 'duong-xi-rung-gia']),
     'dau-rai': ('Dau-rai-V2.zip', ['dau-non', 'dau-truong-thanh', 'dau-co-thu', 'dau-moc-lech', 'dau-rung-gia']),
     'si-viet': ('Si-Viet-V2.zip', ['si-non', 'si-co-thu', 'si-om-da']),
     'lieu-viet': ('Lieu-Viet-V2.zip', ['lieu-non', 'lieu-ru', 'lieu-ben-nuoc']),
@@ -31,6 +31,8 @@ def package(group, destination):
         paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
     if group == 'bang-viet':
         paths = [p for p in paths if p.suffix == '.py' or p.name == 'README.txt' or '-V2.1.' in p.name or '-V2.1-' in p.name]
+    if group == 'duong-xi-than-go':
+        paths = [p for p in paths if '-V1' not in p.name]
     if group == 'dau-rai':
         paths = [p for p in paths if '-V1' not in p.name]
     if group == 'cay-da':
