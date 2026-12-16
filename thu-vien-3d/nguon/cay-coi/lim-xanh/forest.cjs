@@ -27,6 +27,15 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await p.setViewportSize({width:390,height:813});
  await snap('forest-phone.jpg');
  assert.equal(await p.locator('canvas').evaluate(c=>c.getContext('webgl2').getError()),0);
+ // Check both sides of the responsive breakpoint, including landscape phones.
+ for(const width of [320,390,620,621,640,643,720,721,820]){
+  await p.setViewportSize({width,height:width<600?760:390});
+  const boxes=await p.evaluate(()=>['header','#tools','nav'].map(id=>document.querySelector(id).getBoundingClientRect().toJSON()));
+  for(const [i,r] of boxes.entries()){
+   assert(r.left>=0 && r.right<=width,'Clipped controls at '+width);
+   for(const t of boxes.slice(0,i))assert(r.left>=t.right || r.right<=t.left || r.top>=t.bottom || r.bottom<=t.top,'Overlapping controls at '+width);
+  }
+ }
  console.log('90 OK');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
