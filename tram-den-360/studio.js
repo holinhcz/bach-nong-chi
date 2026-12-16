@@ -152,6 +152,7 @@ function studio(canvas,bin,bitmap,grove=null){
  uniform vec3 eye;
  uniform int kind;
  uniform float invSize;
+ uniform vec3 reveal;
  out vec4 pixel;
  float hash(vec2 p){
   vec3 q=fract(p.xyx*.1031);
@@ -165,6 +166,10 @@ function studio(canvas,bin,bitmap,grove=null){
  void main(){
   if((kind==11||kind==1||kind==4||kind==3)&&P.y<-.008) discard;
   if(kind==2 && texture(surface,uv).a<.32)discard;
+  if(kind==2 && reveal.z>0.){
+   float r=length(gl_FragCoord.xy-reveal.xy)/reveal.z;
+   if(r<1. && hash(floor(gl_FragCoord.xy))>smoothstep(.36,1.,r))discard;
+  }
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -205,8 +210,8 @@ function studio(canvas,bin,bitmap,grove=null){
    c=mix(c,vec3(.38,.344,.21),patina*.32);
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
-   float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
-   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
+   float damp=1.-smoothstep(.01,.59,P.y+.31*film-.31*noise(P.xz*4.+P.y));
+   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.055+.4*damp));
    float furrow=noise(vec2((P.x+.73*P.z)*14.+film*.48,P.y*4.41));
    float peel=smoothstep(.79,.96,furrow+.11*spots);
    c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
@@ -214,6 +219,9 @@ function studio(canvas,bin,bitmap,grove=null){
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
    c*=bloom*(.90+.20*vein);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
+   float lenticel=noise(vec2(q.x*67.+film*.61,q.y*262.));
+   c*=1.+.32*smoothstep(.79,.94,lenticel)*smoothstep(.25,.65,film);
+   c*=1.-.11*smoothstep(.84,.99,vein*.73+film*.42);
    lightness=.55;
   }
   if(kind==6||kind==12){
@@ -251,8 +259,12 @@ function studio(canvas,bin,bitmap,grove=null){
    outC+=vec3(.024,.026,.009)*s*rim*through;
   }
   if(kind==8){
+   float wax=noise(P.xz*112.+P.y*117.);
+   float pores=noise(P.xz*518.+P.y*609.);
+   outC*=.94+.086*wax+.038*pores;
+   outC+=vec3(.021,.024,.03)*smoothstep(.65,.92,pores)*wax;
    outC+=c*(.064+.102*s);
-   outC+=vec3(.46,.54,.85)*.036*rim+vec3(.15,.15,.18)*pow(max(0.,dot(n,normalize(light+eye))),42.)*s;
+   outC+=vec3(.49,.53,.61)*.021*rim+vec3(.081,.085,.102)*pow(max(0.,dot(n,normalize(light+eye))),42.)*s;
   }
   if(kind==3){
    float stain=noise(P.xz*3.9+P.y*1.81)*.67+noise(P.xy*28.+P.z*.95)*.33;
@@ -355,7 +367,7 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],breeze=0,pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],breeze=0,pale=false,reveal=null}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -383,6 +395,7 @@ function studio(canvas,bin,bitmap,grove=null){
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(mesh.pr);
+  gl.uniform3f(mesh.u('reveal'),reveal ? reveal[0]*w : 0,reveal ? (1-reveal[1])*h : 0,reveal ? .2*Math.min(w,h) : 0);
   gl.uniform3f(mesh.u('right'),C(az),0,-S(az));
   gl.uniform3f(mesh.u('up'),-S(el)*S(az),C(el),-S(el)*C(az));
   gl.uniform3f(mesh.u('eye'),S(az)*C(el),S(el),C(az)*C(el));

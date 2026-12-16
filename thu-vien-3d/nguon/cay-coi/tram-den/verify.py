@@ -105,7 +105,10 @@ for lod,ext in enumerate(['','-lod1','-lod2']):
             fp,ff=models['Fruit']
             connected(models)
             assert len(meta['fruitFaces'])==meta['fruitCount']>0
-            sections,sides=(5,6) if lod else (10,10)
+            sizes=meta['bunchSizes']
+            assert len(set(sizes))>=3 and sum(sizes)==meta['fruitCount']
+            assert min(sizes)>=3 and max(sizes)<=7
+            sections,sides=(6,5) if lod else (11,9)
             regions=[]
             for start,count in meta['fruitFaces']:
                 block=ff[start:start+count]
@@ -131,10 +134,17 @@ for lod,ext in enumerate(['','-lod1','-lod2']):
             start = stems[:,:2].mean(axis=1)
             end = stems[:,2:].mean(axis=1)
             leafLengths.extend(np.linalg.norm(end-start,axis=1))
-            leaf = models['Leaves'][0].reshape(-1,7,6,3)[:,:,:2].mean(axis=2)
-            t = np.array([.154,.166,.369,.381,.584,.596,.69])/.69
-            expected = start[:,None,:]+(end-start)[:,None,:]*t[None,:,None]
-            assert np.max(np.abs(leaf-expected))<.00001
+            leaf = models['Leaves'][0].reshape(-1,6,3)[:,:2].mean(axis=1)
+            counts=np.array(meta['leafletCounts'])
+            assert len(counts)==len(stems) and set(counts)=={5,7,9}
+            offset=np.cumsum(np.r_[0,counts[:-1]])
+            for size in (5,7,9):
+                pairs=(size-1)//2
+                mask=counts==size
+                t=np.array([.155+.444*j/(pairs-1)+sgn*.007 for j in range(pairs) for sgn in (-1,1)]+[.69])/.69
+                expected=start[mask,None,:]+(end-start)[mask,None,:]*t[None,:,None]
+                actual=leaf[offset[mask,None]+np.arange(size)]
+                assert np.max(np.abs(actual-expected))<.00001
 print('90 trees',total)
 for label,lengths in [('fruit',fruitLengths),('rachis',leafLengths)]:
     print(label,len(lengths),'min/median/max (cm)',np.percentile(lengths,[0,50,100])*100)

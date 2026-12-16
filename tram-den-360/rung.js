@@ -5,7 +5,7 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['than-thang','tan-rong','don-sang'];
  const grove=await Promise.all(variants.map(async name=>{
-  const r=await fetch('../thu-vien-3d/tep/tram-'+name+'-lod2.glb?v=tram-1');
+  const r=await fetch('../thu-vien-3d/tep/tram-'+name+'-lod2.glb?v=tram-2');
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));
@@ -33,13 +33,20 @@ async function forest(){
  const rest=[...Array(15).fill(0),...Array(30).fill(2),...Array(30).fill(1)];
  for(let i=0;i<places.length;i++){
   const index=i<15?0:rest.splice(Math.floor(random()*rest.length),1)[0];
-  grove[index].instances.push(places[i].transform);
+  const {x,z,transform}=places[i];
+  if(index===2 && Math.abs(x-road(z))<13){
+   // Tilt the long side of the crown away from the trail.
+   const heading=(x>road(z)?0:Math.PI)+.45*transform[5];
+   transform[4]=Math.cos(heading);
+   transform[5]=Math.sin(heading);
+  }
+  grove[index].instances.push(transform);
  }
  if(grove.some(item=>item.instances.length!==30))throw Error("Số lượng cây không đúng.");
  const bitmap=await readGrain(grove[0].bin);
  let draw;
  try{draw=studio(field,grove[0].bin,bitmap,grove)}finally{bitmap.close?.()}
- let az,el,zoom,pending;
+ let az,el,zoom,pending,tap,peek;
  const canopy=document.querySelector("#canopy");
  function render(){
   if(pending)return;
@@ -48,19 +55,21 @@ async function forest(){
    const d=Math.min(devicePixelRatio,1.7,1560/Math.max(innerWidth,innerHeight));
    const w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
    if(field.width!==w||field.height!==h){field.width=w;field.height=h}
-   draw({az,el,hidden:canopy.checked?[]:['Leaves'],zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:4.4,pale:true});
+   draw({az,el,reveal:peek,hidden:canopy.checked?[]:['Leaves'],zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:4.4,pale:true});
    statusBox.hidden=true;
    field.dataset.ready=grove.reduce((n,a)=>n+a.instances.length,0);
   })
  }
- function reset(){az=-.29;el=.77;zoom=.319;render()}
- function scale(factor){zoom=Math.max(.112,Math.min(1.41,zoom*factor));render()}
+ function reset(){peek=null;az=-.29;el=.77;zoom=.319;render()}
+ function scale(factor){peek=null;zoom=Math.max(.112,Math.min(1.41,zoom*factor));render()}
  const pts=new Map();
  const dist=()=>{const [a,b]=pts.values();return Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))};
- field.onpointerdown=e=>{field.setPointerCapture(e.pointerId);pts.set(e.pointerId,e)};
+ field.onpointerdown=e=>{field.setPointerCapture(e.pointerId);pts.set(e.pointerId,e);tap=pts.size===1?e:null};
  field.onpointermove=e=>{
   const p=pts.get(e.pointerId);
   if(!p)return;
+  if(tap && Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<6)return;
+  tap=peek=null;
   const old=pts.size===2?dist():0;
   pts.set(e.pointerId,e);
   if(old)scale(dist()/old);
@@ -70,13 +79,24 @@ async function forest(){
    render()
   }
  };
- field.onlostpointercapture=field.onpointercancel=field.onpointerup=e=>pts.delete(e.pointerId);
+ field.onpointerup=e=>{
+  if(tap && canopy.checked && pts.has(e.pointerId)){
+   const rect=field.getBoundingClientRect();
+   const x=(e.clientX-rect.left)/rect.width,y=(e.clientY-rect.top)/rect.height;
+   const close=peek && Math.hypot((peek[0]-x)*rect.width,(peek[1]-y)*rect.height)<.2*Math.min(rect.width,rect.height);
+   peek=close?null:[x,y];
+   render();
+  }
+  pts.delete(e.pointerId);
+  tap=null;
+ };
+ field.onlostpointercapture=field.onpointercancel=e=>{pts.delete(e.pointerId);tap=null};
  field.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0013))};
  document.querySelector('#minus').onclick=()=>scale(.79);
  document.querySelector('#plus').onclick=()=>scale(1/.79);
  document.querySelector('#reset').onclick=reset;
- document.querySelector('#tactical').onclick=()=>{az=-.52;el=56*Math.PI/180;zoom=.32;render()};
- canopy.onchange=render;
+ document.querySelector('#tactical').onclick=()=>{peek=null;az=-.52;el=56*Math.PI/180;zoom=.32;render()};
+ canopy.onchange=()=>{peek=null;render()};
  window.addEventListener('resize',render);
  reset()
 }
