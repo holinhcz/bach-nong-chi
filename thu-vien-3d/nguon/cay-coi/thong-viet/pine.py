@@ -394,15 +394,67 @@ def shoot(start,end,size,key):
  # Same bowed spine for each LOD. All three needles in a fascicle meet on this spine.
  rod('Twigs',[start,middle,end],[size*.014,size*.013,size*.006],rgb(0x8b552d),3)
  if fresh:
-  bright=rgb(0xeac96b)
-  m=[5,4,3][lod]
+  # Spring candle. Keep the same random stream for needles and the same centreline at all LODs.
   e=unit(d*.67+Z*.81)
   shootlen=rn(.224,.38)*size
-  rod('Candles',[mix(end,middle,.126),end+e*shootlen*.32,end+e*shootlen*.81,end+e*shootlen],[size*.003,size*.032,size*.021,size*.002],np.repeat([rgb(0xa37935),rgb(0xb8ae43),bright,rgb(0xe1d780)],m,0),m)
-  for j in range([6,4,2][lod]):
-   radial=vec(j*2.4+key)
-   o=end+e*(.166+j*.083)*shootlen
-   emit('Candles',[o,o+radial*.041*size+e*shootlen*.12,o+e*shootlen*.43+radial*.076*size],[(0,1,2)],[rgb(0x777529),rgb(0xbfc954),bright])
+  rr=random.Random(int(key)+180099).uniform
+  A=unit(np.cross(e,X if abs(e[0])<.88 else Y));B=np.cross(e,A)
+  phase=rr(0,tau)
+  radius=size*rr(.026,.034)
+  bend=(A*cos(phase)+B*sin(phase))*radius*rr(.17,.62)
+  mature=rr(.06,.92)
+  def axis(t):return end+e*(shootlen*t)+bend*t*t
+  def width(t):return radius*(.48+.65*sin(pi*(.07+.86*t))**.7)*(1-.88*t**5)
+  m=[7,5,4][lod]
+  row=[[.045,.18,.43,.68,.835,.945,1],[.045,.24,.56,.83,1],[.045,.39,.76,1]][lod]
+  base=rgb(0x744025)
+  green=mix(rgb(0x9f803c),rgb(0x829338),mature)
+  new=mix(rgb(0xc9af69),rgb(0x9fb948),mature)
+  def tint(t):
+   return mix(base,green,min(1,t*2.16)) if t<.46 else mix(green,new,(t-.46)/.54)
+  rod('Candles',[mix(end,middle,.126)]+[axis(t) for t in row],[size*.003]+[.798*width(t) if t<1 else radius*.065 for t in row],np.repeat([base]+[tint(t)*.91 for t in row],m,0),m)
+  # Helical scales, each with its own keel, shaded overlap, curled margins and resinous point.
+  count=[19,13,7][lod]
+  for j in range(count):
+   stage=j/(count-1)
+   t=stage*.735+rr(-.009,.009)+.032
+   a=phase+j*2.399963+rr(-.065,.065)
+   radial=A*cos(a)+B*sin(a);side=B*cos(a)-A*sin(a)
+   span=rr(.28,.36)*(1-.36*stage)*[1.,1.09,1.24][lod]
+   W=width(t+.07)*[.852,.921,1.035][lod]*rr(.91,1.075)
+   flare=rr(.18,.52)*(1-.57*stage)
+   curl=rr(-.29,.29)
+   dark=mix(rgb(0x713919),green,stage)
+   face=mix(mix(rgb(0xb06730),green,.32),new,stage**1.6)*rr(.86,1.107)
+   rim=mix(rgb(0xe3ab67),rgb(0xe0d993),stage)
+   def point(s,r,b):
+    q=t+s*span
+    return axis(q)+radial*width(q)*r+side*W*(b+curl*s*s)
+   o=point(0,.22,0)
+   tip=point(1,1.09+flare,0)
+   if lod==0:
+    V=[o,point(.31,.77,-.86),point(.29,1.18,0),point(.31,.77,.86),point(.66,.94+flare*.28,-.71),point(.67,1.23+flare*.47,0),point(.66,.94+flare*.28,.71),tip]
+    F=[(0,2,1),(0,3,2),(1,2,4),(2,5,4),(2,3,6),(2,6,5),(4,5,7),(5,6,7)]
+    C=[dark,face*.79,face,face*.8,face*.89,mix(face,rim,.38),face*.90,rim]
+   else:
+    V=[o,point(.49,1.08,-.94),point(.49,1.08,.94),tip]
+    F=[(0,2,1),(1,2,3)]
+    C=[dark,face*.96,face*1.09,rim]
+    if lod==1:
+     V.append(point(.49,1.46+.29*flare,0));C.append(face*1.12)
+     F=[(0,4,1),(0,2,4),(1,4,3),(4,2,3)]
+   emit('Candles',V,F,C)
+  # Folded green primordia emerging in a tight bundle at the tip.
+  for j in range([5,4,3][lod]):
+   a=phase+j*2.399963
+   t=.64+.032*j
+   radial=A*cos(a)+B*sin(a);side=B*cos(a)-A*sin(a)
+   w=radius*rr(.21,.27)
+   root=axis(t)+radial*radius*.34
+   mid=axis(.862)+radial*radius*.85
+   tip=axis(rr(1.035,1.15))+radial*rr(.5,1.1)*radius
+   tint1=mix(rgb(0x7e9736),rgb(0x9fad46),rr(0.,1.))
+   emit('Candles',[root,mid-side*w,mid+side*w,tip],[(0,2,1),(1,2,3)],[green*.63,tint1,tint1*1.18,rgb(0xd8d673)])
  tone=rgb([0x5f8031,0x345f35,0x386755,0x3d5931,0x326139][var])
  high=np.clip((end[2]/height-.338)*1.32,0,1)
  tone=mix(tone,rgb(0x91aa3e),.146*high)
@@ -532,7 +584,7 @@ def floor_details():
    size=S*(.229+.043*sin(i*8))
    cone(p+Z*.196*size,vec(angle+1.425),size,782+i,2,True)
 floor_details()
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Thong Viet V3'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Thong Viet V3.1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)

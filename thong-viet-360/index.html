@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thông Việt V3 · Thư viện 3D</title>
+<title>Thông Việt V3.1 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -54,15 +54,19 @@ nav,aside,#quality{z-index:2}
 .photo #status{bottom:117px;padding:5px 10px;font-size:12px}
 .photo #settings{z-index:6}
 @media(max-height:465px){.photo #preview{height:calc(100% - 77px)}.photo #status{bottom:47px}}
+#bud{border-left:1px solid #b4b091}
+@media(max-width:385px){#quality button{font-size:11px;padding:0 6px}}
+@media(max-width:333px){#quality button{font-size:10px;padding:0 4px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây thông, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây thông…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<button data-lod="0" aria-pressed="true">V3 · Chi tiết</button>
+<button data-lod="0" aria-pressed="true">V3.1 · Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
+<button id="bud" aria-pressed="false">Soi chồi</button>
 </div>
 <nav id="variants" aria-label="Chọn mẫu thông"></nav>
 <aside>
@@ -81,13 +85,13 @@ nav,aside,#quality{z-index:2}
 <a id="detail-photo" target="_blank" rel="noopener">Soi cận ảnh dựng từ mô hình</a>
 <a id="glb-full" download>Tải GLB chi tiết</a>
 <a id="blend-file" download>Tải Blender</a>
-<a href="../thu-vien-3d/nguon/cay-coi/thong-viet/pine.py?v=thong-3" download>Tải mã dựng cây · Python</a>
+<a href="../thu-vien-3d/nguon/cay-coi/thong-viet/pine.py?v=thong-31" download>Tải mã dựng cây · Python</a>
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Thong-Viet-V3.zip" target="_blank" rel="noopener">Tải trọn bộ <small>V3 · ZIP · 5 mẫu</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Thong-Viet-V3.1.zip" target="_blank" rel="noopener">Tải trọn bộ <small>V3.1 · ZIP · 5 mẫu</small></a>
 </section>
 </main>
-<script src="./studio.js?v=thong-3"></script>
-<script src="./viewer.js?v=thong-3"></script>
+<script src="./studio.js?v=thong-31"></script>
+<script src="./viewer.js?v=thong-31"></script>
 </html>

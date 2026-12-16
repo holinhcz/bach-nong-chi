@@ -50,7 +50,18 @@ for f in files:
  twigBvh=bvh('Twigs',np.vstack(tg[:twigCount]))
  result['twig']=[sum(not bvh('Twigs',t).overlap(limbs) for t in tg[:twigCount]),twigCount]
  result['spines']=[sum(not (bvh('Twigs',t).overlap(twigBvh) or bvh('Twigs',t).overlap(trunks)) for t in tg[twigCount:]),len(tg)-twigCount]
- result['buds']=contact('Candles',[[20],[16],[12]][lod],'Twigs')
+ nv=[56,30,20][lod]
+ result['buds']=contact('Candles',[nv],'Twigs')
+ # Each bud core is followed by its own spiral scales and green tips.
+ pieces=parts('Candles')
+ size=[25,18,11][lod]
+ assert len(pieces)==size*result['buds'][1]
+ missed=0
+ for first in range(0,len(pieces),size):
+  body=bvh('Candles',pieces[first])
+  for piece in pieces[first+1:first+size]:
+   missed+=not body.overlap(bvh('Candles',piece))
+ result['budScales']=[missed,len(pieces)-result['buds'][1]]
  if 'Cones' in geo:
   result['stem']=contact('Cones',[[12],[9],[9]][lod],'Twigs')
   pts=parts('Cones');bodies=[];miss=0;ns=0;bad=0
