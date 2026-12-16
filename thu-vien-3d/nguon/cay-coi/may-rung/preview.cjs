@@ -47,8 +47,9 @@ const url='https://local.test/may-rung-360/';
      if(!lod){
       const pts=await page.evaluate(()=>pointsOfInterest);
       await snap(slug+'-base.jpg',760,620,-.14,.23,'image/jpeg',[0,.15,0,.85]);
-      await snap(slug+'-sheath.jpg',760,620,-.26,.08,'image/jpeg',pts.sheath);
-      await snap(slug+'-blade.jpg',760,620,0,.48,'image/jpeg',pts.blade);
+      const [blade,angle]=await page.evaluate(i=>[leafViews[i],sheathAngles[i]],j);
+      await snap(slug+'-sheath.jpg',760,620,angle,.08,'image/jpeg',pts.sheath);
+      await snap(slug+'-blade.jpg',760,620,blade[4],blade[5],'image/jpeg',blade.slice(0,4));
       if(pts.whip)await snap(slug+'-whip.jpg',760,620,2.95,.16,'image/jpeg',[...pts.whip.slice(0,3),.29]);
       await snap(slug+'-side.jpg',600,630,1.54,.13,'image/jpeg');
       await snap(slug+'-back.jpg',600,630,3.2,.15,'image/jpeg');

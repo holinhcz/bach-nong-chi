@@ -17,7 +17,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const standalone=process.argv[2]==='standalone';
   const frame=standalone?page:page.frameLocator('iframe');
   const snap=name=>page.screenshot({path:(live?'live-':'test-')+name+'.jpg',quality:92});
-  await page.goto(site+(standalone?'may-rung-360/':'thu-vien-3d/?nhom=cay-xanh&mon=may-rung-bui-non&v=may-1'),{waitUntil:'domcontentloaded'});
+  await page.goto(site+(standalone?'may-rung-360/':'thu-vien-3d/?nhom=cay-xanh&mon=may-rung-bui-non&v=may-2'),{waitUntil:'domcontentloaded'});
   const btn=key=>frame.locator('#'+key);
   await btn('auto').waitFor();
   const ready=async()=>frame.locator('[aria-busy]').first().waitFor({state:'detached'});
@@ -28,7 +28,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
    await frame.locator('[data-tree="'+name+'"]').click();
    await ready();
    await page.waitForURL(new RegExp('mon='+name));
-   if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=may-1'));
+   if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=may-2'));
    await snap(id);
    assert(await btn('status').isHidden());
   }

@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=may-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=may-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=may-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=may-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Mây rừng V1';
+ document.title=title+' · Mây rừng V2';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#whip').disabled=!pointsOfInterest.whip||level===2;
@@ -29,7 +29,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=may-1';
+  const file=slug+'.'+ext,cache='?v=may-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -71,6 +71,12 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
+const leafViews=[
+ [.12,.31,.41,.64,-1.6,.92],
+ [-.91,.837,-.04,1.1,-.44,.94],
+ [.31,2.63,-.23,.97,-.17,.87]
+];
+const sheathAngles=[0,0,3.12];
 const poses=[[-.465,.35],[-.85,.32],[-.47,.255]];
 let spin=false,az=poses[id][0],el=poses[id][1],zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
@@ -195,11 +201,11 @@ function detail(point,angle,elevation){
 $('#foot').onclick=()=>detail([0,.15,0,.85],-.14,.23);
 $('#sheath').onclick=()=>{
  $('#spines').checked=true;
- detail(pointsOfInterest.sheath,-.26,.08);
+ detail(pointsOfInterest.sheath,sheathAngles[id],.08);
 };
 $('#blade').onclick=()=>{
  $('#leaves').checked=true;
- detail(pointsOfInterest.blade,0,.48);
+ detail(leafViews[id].slice(0,4),...leafViews[id].slice(4));
 };
 $('#whip').onclick=()=>{
  if(!pointsOfInterest.whip)return;
