@@ -6,6 +6,7 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
+$('#release').hidden=window.parent!==window;
 const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=lieu-2';
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=lieu-2';
 const picks=variants.map(([slug,title,desc],i)=>{
@@ -18,7 +19,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Liễu Việt';
+ document.title=title+' V2 · Liễu Việt';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
