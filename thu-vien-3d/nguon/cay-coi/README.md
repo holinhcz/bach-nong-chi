@@ -2,7 +2,7 @@
 
 [Thư viện xoay 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh) · [Mở thư mục Blender và GLB](../../tep/)
 
-Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Đa V10 dùng thêm vtk==9.3.1 khi dựng bằng Python. Xem hướng dẫn trong từng gói.
+Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Đa V10 và dầu rái V1 dùng thêm vtk==9.3.1 khi dựng bằng Python. Xem hướng dẫn trong từng gói.
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
@@ -17,6 +17,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Phượng vĩ V1.1 · 3 mẫu | [ZIP Phượng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Phuong-Vi-V1.1.zip) | [phuong.py](phuong-vi/phuong.py) | [Hàng phượng](phuong-vi/Hang-phuong-V1.jpg) · [Trước và sau khi sửa hiển thị lá](phuong-vi/Phuong-V1.1-web.jpg) |
 | Liễu V2 · 3 mẫu | [ZIP Liễu](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Lieu-Viet-V2.zip) | [lieu.py](lieu-viet/lieu.py) | [Ba dáng liễu](lieu-viet/Lieu-Viet-V2.jpg) · [So với V1](lieu-viet/Lieu-V2-doi-chieu.jpg) · [Bến liễu](lieu-viet/Ben-lieu-V2.jpg) |
 | Si V2 · 3 mẫu | [ZIP Si](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Si-Viet-V2.zip) | [si.py](si-viet/si.py) | [Ba dáng si](si-viet/Si-Viet-V2.jpg) · [Cận lá](si-viet/Si-V2-can-la.jpg) · [So với V1](si-viet/Si-V2-doi-chieu.jpg) · [Gốc si](si-viet/Goc-si-V2.jpg) |
+| Dầu rái V1 · 5 mẫu | [ZIP Dầu rái](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dau-rai-V1.zip) | [dau_rai.py](dau-rai/dau_rai.py) | [Năm mẫu](dau-rai/Dau-rai-V1.jpg) · [Rừng](dau-rai/Rung-dau-V1.jpg) |
 
 ## Sửa trên máy khác
 
@@ -32,7 +33,7 @@ python yard.py
 ```
 
 4. Nếu cần xuất lại Blender từ GLB chi tiết, chạy `blender -b --factory-startup --python-exit-code 1 -P separate.py` trong thư mục vừa giải nén. **Lệnh này ghi đè tất cả tệp Blender của bộ đang sửa.** Lưu riêng các chỉnh sửa bằng tay trước khi chạy. Việc sửa trong Blender không tự cập nhật mã Python hay các mức LOD.
-5. Với đa, tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Đa](http://127.0.0.1:3000/cay-da-360/), [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
+5. Với dầu rái, đa, tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Dầu rái](http://127.0.0.1:3000/dau-rai-360/), [Đa](http://127.0.0.1:3000/cay-da-360/), [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
 
 ## Cập nhật từ bản sao Git
 
@@ -61,3 +62,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Phượng vĩ V1](phuong-vi/Viec-can-lam-Phuong-V1.md) có [cảnh hàng phượng](phuong-vi/Hang-phuong-V1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=phuong-do).
 - [Liễu V2](lieu-viet/Viec-can-lam-Lieu-V2.md) có [cảnh bến liễu](lieu-viet/Ben-lieu-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=lieu-ru).
 - [Si V2](si-viet/Viec-can-lam-Si-V2.md) có [cảnh ven nước](si-viet/Goc-si-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=si-om-da).
+- [Dầu rái V1](dau-rai/Viec-can-lam-Dau-V1.md) · [5 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dau-co-thu) · [Rừng 200 cây](https://holinhcz.github.io/bach-nong-chi/dau-rai-360/rung.html?v=dau-1)

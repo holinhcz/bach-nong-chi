@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'dau-rai': ('Dau-rai-V1.zip', ['dau-non', 'dau-truong-thanh', 'dau-co-thu', 'dau-moc-lech', 'dau-rung-gia']),
     'si-viet': ('Si-Viet-V2.zip', ['si-non', 'si-co-thu', 'si-om-da']),
     'lieu-viet': ('Lieu-Viet-V2.zip', ['lieu-non', 'lieu-ru', 'lieu-ben-nuoc']),
     'phuong-vi': ('Phuong-Vi-V1.1.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
@@ -41,6 +42,8 @@ def package(group, destination):
     viewers = ['index.html', 'studio.js', 'viewer.js']
     if group == 'cay-da':
         viewers += ['v9.html', 'v9-studio.js', 'v9-viewer.js']
+    if group == 'dau-rai':
+        viewers += ['rung.html', 'rung.js']
     for viewer in viewers:
         entry = group + '-360/' + viewer
         files['patch/' + entry] = LIBRARY.parent / entry
