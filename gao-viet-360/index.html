@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gạo Việt V4 · Thư viện 3D</title>
+<title>Gạo Việt V5 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -50,12 +50,14 @@ nav,aside,#quality{z-index:2}
 @media(max-width:530px){#variants span{height:3.36em;font-size:11px}}
 @media(max-height:465px){#variants span{height:auto}}
 #settings{max-height:calc(100dvh - 24px);overflow-y:auto}
+#release{align-self:center;padding:4px 7px;margin:0 3px;color:#294a34;background:#dfebd6;border-radius:7px;font-size:12px;font-weight:750}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây gạo, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây gạo…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
+<span id="release" hidden>V5</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
@@ -80,9 +82,9 @@ nav,aside,#quality{z-index:2}
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Gao-Viet-V4.zip" target="_blank" rel="noopener">Tải bộ V4 <small>ZIP · 5 mẫu</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Gao-Viet-V5.zip" target="_blank" rel="noopener">Tải bộ V5 <small>ZIP · 5 mẫu</small></a>
 </section>
 </main>
-<script src="./studio.js?v=gao-4a"></script>
-<script src="./viewer.js?v=gao-4a"></script>
+<script src="./studio.js?v=gao-5"></script>
+<script src="./viewer.js?v=gao-5"></script>
 </html>

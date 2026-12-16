@@ -3,11 +3,13 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[["gao-non", "Gạo non", "Thân xanh xám có gai hình nón, tán thưa và lá kép chân vịt."], ["gao-truong-thanh", "Gạo trưởng thành", "Thân thẳng, cành vươn ngang thành từng tầng, lá tụ ở đầu cành."], ["gao-thang-ba", "Gạo tháng ba", "Hoa đỏ năm cánh, nhị vàng và nụ trên cành trụi lá. Hoa rụng quanh gốc."], ["gao-co-thu", "Gạo cổ thụ", "Rễ bạnh rộng, thân phủ rêu, các tầng cành vươn lệch về phía sáng."], ["gao-linh-thieng", "Gạo linh thiêng", "Thân xoắn có hốc sâu trên rễ bạnh, điểm hoa đỏ và lộc non."]];
 const key=new URLSearchParams(location.search).get('mon');
-let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
+let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
+if(![0,1,2].includes(level))level=0;
+$('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'gao-4a';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gao-4a';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'gao-5';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gao-5';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Gạo Việt V4';
+ document.title=title+' · Gạo Việt V5';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -30,7 +32,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'gao-4a';
+  const file=slug+'.'+ext,cache='?v='+'gao-5';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -39,7 +41,8 @@ function reflectSelection(){
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
  }
  const url=new URL(location.href);
- if(url.searchParams.get('mon')!==slug){
+ if(url.searchParams.get('mon')!==slug||Number(url.searchParams.get('lod'))!==level){
+  if(level)url.searchParams.set('lod',level);else url.searchParams.delete('lod');
   url.searchParams.set('mon',slug);
   history.replaceState(null,'',url);
  }
@@ -88,7 +91,7 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves'],spikes:['Prickles'],flowers:['Flowers','Petals','Stamens','Buds'],base:['Roots'],grass:['Grass','Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],spikes:['Prickles'],flowers:['Flowers','Petals','Stamens','Buds'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,breeze:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
@@ -123,7 +126,7 @@ async function loadTree(nextLevel=level,nextId=id){
    if(change!==seq){bitmap?.close();return}
    let next;
    try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
-   bounds=outline(buf);
+   if(!active||nextId!==id)bounds=outline(buf);
    active?.dispose();
    active=next;
    if(id!==nextId)resetCamera();

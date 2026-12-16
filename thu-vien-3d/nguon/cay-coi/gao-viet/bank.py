@@ -7,6 +7,8 @@ ids=['gao-non','gao-truong-thanh','gao-thang-ba','gao-co-thu','gao-linh-thieng']
 places=[(3,-12.03,-7.05,.674,.52),(2,-5.6,1.,.82,-.15),(0,-10.4,2.15,.958,.07),(4,6.09,-.23,.809,.33),(1,13.37,-4.23,.66,-.89)]
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
+uv=defaultdict(list)
+atlas=None
 for i,x,z,scale,ang in places:
  raw=Path('patch/thu-vien-3d/tep/'+ids[i]+'-lod1.glb').read_bytes()
  size=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+size]);data=raw[size+28:]
@@ -18,6 +20,12 @@ for i,x,z,scale,ang in places:
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel()
   v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
+  if mesh['name'] in ('Leaves','Petals'):
+   uv[mesh['name']].append(read(p['attributes']['TEXCOORD_0']))
+   view=g['bufferViews'][g['images'][1]['bufferView']]
+   image=data[view['byteOffset']:view['byteOffset']+view['byteLength']]
+   if atlas is None:atlas=image
+   assert image==atlas
   groups[mesh['name']].append((v@M*scale+[x,0,z],idx,n@M,np.clip(c[:,:3]*gain,0,255)))
 N=317
 z,x=np.mgrid[-34:34:complex(N),-34:34:complex(N)]
@@ -122,8 +130,11 @@ for a,b in [(-6.,7.),(-2.,5.63),(3.,9.),(10.,7.43),(-11.,10.15)]:
   idx=np.array([[0,j+2,j+1] for j in range(12)]).ravel()
   c=np.array([46,97,22])*rng.uniform(.66,1.25)
   groups['Pads'].append((np.array(v),idx,np.tile([0.,1.,0.],(14,1)),np.array([c*.49]+[c]*13)))
-g=dict(asset=dict(version='2.0',generator='Gao Viet V4 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
-data=bytearray()
+g=dict(asset=dict(version='2.0',generator='Gao Viet V5 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+data=bytearray(atlas)
+g['bufferViews'].append(dict(buffer=0,byteOffset=0,byteLength=len(atlas)))
+g['images']=[dict(bufferView=0,mimeType='image/png')]
+g['textures']=[dict(source=0)]
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
  vs=np.ascontiguousarray(vals,dtype=dtype)
@@ -141,11 +152,15 @@ for name,parts in groups.items():
  index=acc(np.concatenate([a+b for a,b in zip(f,off)]),'<u4','SCALAR',5125)
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.concatenate(c),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
+ if name in uv:
+  attrs['TEXCOORD_0']=acc(np.vstack(uv[name]),'<f4','VEC2',5126)
+  g['materials'][-1].update(alphaMode='MASK',alphaCutoff=.32)
+  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
 while len(data)%4:data.append(0)
 g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-gao-V4.glb').write_bytes(glb)
+Path('Ben-gao-V5.glb').write_bytes(glb)
 print(len(places),len(glb))

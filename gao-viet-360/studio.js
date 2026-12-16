@@ -6,7 +6,7 @@ async function readGrain(bin){
  const images=await Promise.all(g.images.slice(0,2).map(async image=>{
   const v=g.bufferViews[image.bufferView];
   const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
-  try{return await createImageBitmap(new Blob([bytes],{type:image.mimeType||'image/png'}))}
+  try{return await createImageBitmap(new Blob([bytes],{type:image.mimeType||'image/png'}),{premultiplyAlpha:'none'})}
   catch{return null}
  }));
  if(g.images[1]&&!images[1])throw Error('Chưa đọc được vân lá.');
@@ -50,7 +50,7 @@ function studio(canvas,bin,bitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Prickles:6,Twigs:6,Grass:4,Flowers:8,Petals:9,Stamens:5,Buds:8,Roots:1,Litter:8})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Petioles:6,Boughs:1,Prickles:6,Twigs:6,Grass:4,Flowers:8,Petals:9,Stamens:5,Buds:8,Roots:1,Litter:8})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -87,7 +87,12 @@ function studio(canvas,bin,bitmap){
  }
  `;
  const depth=program(common+windShader+`layout(location=0) in vec3 position;
- void main(){gl_Position=vec4(projectSun(sway(position)),1.);}`,`void main(){}`);
+ layout(location=3) in vec2 grain;
+ out vec2 uv;
+ void main(){uv=grain;gl_Position=vec4(projectSun(sway(position)),1.);}`,`in vec2 uv;
+ uniform sampler2D leafDetail;
+ uniform int clipped;
+ void main(){if(clipped==1 && texture(leafDetail,uv).a<.32)discard;}`);
  const mesh=program(common+windShader+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
@@ -107,6 +112,7 @@ function studio(canvas,bin,bitmap){
  uniform sampler2DShadow shade;
  uniform sampler2D surface, leafDetail;
  uniform int detailedLeaves;
+ uniform int clipped;
  in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
@@ -124,6 +130,7 @@ function studio(canvas,bin,bitmap){
  }
  void main(){
   if((kind==11||kind==1||kind==4)&&P.y<-.008) discard;
+  if(clipped==1 && texture(leafDetail,uv).a<.32)discard;
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -188,7 +195,7 @@ function studio(canvas,bin,bitmap){
    lightness=.447+.068*high;
    d=.16+.79*d;
   }
-  if(kind==9){
+  if(kind==9 && clipped==0){
    float x=uv.x-.5;
    float rib=abs(x-.017*sin(uv.y*5.));
    float fan=x*31.+.43*sin(uv.y*6.+x*5.)+noise(uv*vec2(17.,4.))*.42;
@@ -196,6 +203,10 @@ function studio(canvas,bin,bitmap){
    float grain=noise(uv*vec2(127.,33.));
    if(uv.y>0.)c*=1.+silk+.083*grain+.149*exp(-rib*49.);
    lightness=.61;d=.19+.685*d;
+  }
+  if(kind==9 && clipped==1){
+   lightness=.625; d=.18+.696*d;
+   c*=pow(texture(leafDetail,uv).rgb,vec3(2.2))*1.19;
   }
   if(kind==5)lightness=.85;
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
@@ -285,8 +296,10 @@ function studio(canvas,bin,bitmap){
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);gl.uniform1f(p.u("breeze"),breeze);
+   gl.uniform1i(p.u('leafDetail'),2);
    for(const {id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
+    gl.uniform1i(p.u('clipped'),g.extras.lod>0&&(id===2||id===9)?1:0);
     if(p===mesh)gl.uniform1i(p.u('kind'),id);
     gl.drawElements(gl.TRIANGLES,count,componentType,0)
    }

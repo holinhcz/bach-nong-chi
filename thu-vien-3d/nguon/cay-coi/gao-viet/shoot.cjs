@@ -16,12 +16,20 @@ const mode=process.argv[2]||'trial'
  for(let j of (mode==='trial'?[2,1,4]:[2,1,4,0,3])){
  let variants=[...require('./targets.json')[j],['high',-.65,.93,1,0,0]]
  if(mode==='all')variants.push(['front',-.055,.15,1,0,0],['root',.04,.2,[10,5,5,3.2,3.2][j],0,[.59,.94,.94,1.55,1.56][j]],['mid',-.65,.93,1,0,0],['far',-.65,.93,1,0,0])
+ if(mode==='lod'){
+  const focus=require('./targets.json')[j][0]
+  variants=[]
+  for(const level of [0,1,2]){
+   const pre=['near','mid','far'][level]
+   variants.push([pre,-.65,.93,1,0,0],[pre+'Front',-.055,.15,1,0,0],[pre+'Detail',focus[1],focus[2],focus[3]*.82,focus[4],focus[5]])
+  }
+ }
  for(const [name,a,e,z,x,y] of variants){
  const photo=await p.evaluate(async([j,name,a,e,z,x,y])=>{
-  const lod=name==='mid'?1:name==='far'?2:0; if(!active||id!==j||level!==lod)await loadTree(lod,j)
+  const lod=name.startsWith('mid')?1:name.startsWith('far')?2:0; if(!active||id!==j||level!==lod)await loadTree(lod,j)
   if(pending){cancelAnimationFrame(pending);pending=0}
   if(!active||id!==j||level!==lod) throw Error(statusBox.innerText)
-  if(['front','high','mid','far'].includes(name)){az=a;el=e;zoom=1;dx=dy=0;paint(performance.now())}
+  if(z===1){az=a;el=e;zoom=1;dx=dy=0;paint(performance.now())}
   else{
    canvas.width=864;canvas.height=720
    active({az:a,el:e,y:0,zoom:z,dx:-x*z/20.16,dy:-y*z/16.8,pale:true})
