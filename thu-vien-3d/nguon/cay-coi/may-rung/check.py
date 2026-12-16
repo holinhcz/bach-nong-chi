@@ -48,7 +48,7 @@ def junctions(parts,meta,lod):
   start+=length+3*[10,6,4][lod]
  assert start==len(line)
  path=np.concatenate(paths)
- roots=parts['Leaves'][0].reshape(-1,[17,6,4][lod],[7,3,2][lod],3)[:,0].mean(1)
+ roots=parts['Leaves'][0].reshape(-1,[17,8,6][lod],[7,3,2][lod],3)[:,0].mean(1)
  assert len(roots)==meta['counts']['Leaves']
  a=path[:,:-1].reshape(-1,3)
  d=path[:,1:].reshape(-1,3)-a

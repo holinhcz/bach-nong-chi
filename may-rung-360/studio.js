@@ -89,12 +89,21 @@ function studio(canvas,bin,bitmap){
  uniform float breeze;
  vec3 sway(vec3 p){
   if(breeze==0.)return p;
-  // Keep the same deformation across the crown, including the hooks and rachis.
-  float h=p.y+.25, flex=smoothstep(.02,1.6,p.y);
-  float a=.016*sin(1.24*breeze)+.0024*sin(3.28*breeze);
-  float b=.0034*sin(1.11*breeze)+.0015*sin(2.62*breeze);
-  float roll=.0087*sin(2.03*breeze);
-  return p+flex*vec3(a*h-p.z*roll,-.7*(p.x*a+p.z*b),b*h+p.x*roll);
+  // A continuous gust field keeps attachment points moving with the stem.
+  // Varying phase along each arch separates fronds at the same height.
+  float phase=dot(p,vec3(2.53,-.69,1.82));
+  float lift=dot(p,vec3(-1.43,1.17,3.81));
+  float height=smoothstep(.045,1.5,p.y);
+  float lean=.016*sin(1.24*breeze)+.0028*sin(3.26*breeze);
+  float wave=sin(2.47*breeze-phase);
+  float gust=sin(1.74*breeze+lift);
+  float outer=smoothstep(.19,1.24,length(p.xz))*smoothstep(.04,.38,p.y);
+  float tip=smoothstep(1.18,2.,length(p.xz))+.42*smoothstep(2.65,3.24,p.y);
+  float flick=smoothstep(.08,.65,p.y)*tip*sin(3.63*breeze-1.41*phase+.37*lift);
+  vec3 flow=height*vec3((p.y+.25)*lean,-.6*p.x*lean,.007*p.y*sin(1.41*breeze));
+  flow+=outer*vec3(.013*wave,.021*gust+.005*wave,.009*gust);
+  flow+=vec3(.012,.027,-.016)*flick;
+  return p+flow;
  }
  `;
  const depth=program(common+windShader+`layout(location=0) in vec3 position;
@@ -152,7 +161,9 @@ function studio(canvas,bin,bitmap){
   vec3 albedo=base;
   if(kind==2)albedo*=pow(material.rgb,vec3(1.56));
   else{
-   float fibre=noise(P.xz*880.+P.y*3.)*.5+noise(P.xz*375.-P.y*7.)*.5;
+   float fibre=noise(P.xz*860.+P.y*3.)*.5+noise(P.xz*390.-P.y*7.)*.5;
+   float scuff=noise(P.xy*vec2(215.,39.)+P.z*46.)*.7+noise(P.zx*48.)*.3;
+   albedo=mix(albedo,vec3(.17,.091,.036),.35*smoothstep(.64,.83,scuff));
    albedo*=.78+.37*fibre+.07*noise(P.xy*136.);
   }
   vec3 outC=albedo*(vec3(.34,.40,.44)+n.y*.093+s*vec3(1.25,1.19,1.)*max(0.,nd));
