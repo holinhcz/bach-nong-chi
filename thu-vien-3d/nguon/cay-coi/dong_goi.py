@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'sao-den': ('Sao-den-V1.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
     'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
     'co-ta': ('Co-ta-V2.zip', ['co-ta-non', 'co-ta-truong-thanh', 'co-ta-lau-nam']),
     'duong-xi-than-go': ('Duong-xi-V2.zip', ['duong-xi-non', 'duong-xi-truong-thanh', 'duong-xi-rung-gia']),
@@ -57,7 +58,7 @@ def package(group, destination):
         for tree in ['truong-thanh', 'moc-lech', 'rung-gia']:
             entry = 'tep/dau-' + tree + '-lod2.glb'
             files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
-    if group in ('cho-chi', 'dau-rai', 'duong-xi-than-go', 'co-ta'):
+    if group in ('sao-den', 'cho-chi', 'dau-rai', 'duong-xi-than-go', 'co-ta'):
         viewers += ['rung.html', 'rung.js']
     for viewer in viewers:
         entry = group + '-360/' + viewer
