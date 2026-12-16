@@ -1,12 +1,12 @@
 import bpy
 from pathlib import Path
-names={'Trunk':'Thân','Leaves':'Lá','Roots':'Rễ','Boughs':'Cành khung','Twigs':'Cành nhỏ','Blossoms':'Hoa và nụ'}
+names={'Litter':'Lá rụng','Trunk':'Thân','Leaves':'Lá','Roots':'Rễ','Boughs':'Cành khung','Twigs':'Cành nhỏ','Blossoms':'Hoa và nụ'}
 for name,title,y,dist in [('bang-lang-than-thang','Thân thẳng',4.5,14),('bang-lang-than-doi','Thân đôi',3.8,14),('bang-lang-than-nghieng','Thân nghiêng',3.9,14)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=str(Path(__file__).resolve().parents[3]/'tep'/name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')
  count=len(bpy.context.scene.objects)
- assert count>=6
+ assert count==len(names)
  for ob in bpy.context.scene.objects:
   assert len(ob.data.color_attributes)>0
   ob.name=title+' · '+names[ob.name];ob.data.name=ob.name
