@@ -5,7 +5,7 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['non','truong-thanh','co-thu'];
  const grove=await Promise.all(variants.map(async name=>{
-  const r=await fetch('../thu-vien-3d/tep/sao-'+name+'-lod2.glb?v=sao-1');
+  const r=await fetch('../thu-vien-3d/tep/sao-'+name+'-lod2.glb?v=sao-2');
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));
@@ -26,17 +26,42 @@ async function forest(){
  const picks=Array.from({length:60},(_,i)=>1+i%2);
  function plant(index,x,z,scale){
   const a=random()*Math.PI*2;
-  const hue=(random()-.5)*.38+.13*Math.cos(x*.11-z*.045);
+  const hue=(random()-.5)*.19+.158*Math.cos(x*.118-z*.065);
   grove[index].instances.push([x,0,z,scale,Math.cos(a),Math.sin(a),.77+random()*.47,hue]);
  }
  for(const {x,z} of places){
   const index=picks.splice(Math.floor(random()*picks.length),1)[0];
   plant(index,x*.773,z*.793,.856+random()*.429);
  }
- for(let i=0;i<30;i++){
-  const z=(i%2?-1:1)*(5+Math.floor(i/2)*5.63)+random()*3;
-  const x=road(z)+(i%4<2?-1:1)*(10.12+random()*2.51);
-  plant(0,x*.773,z*.793,.71+random()*.453);
+ // Seedlings occur in groups within canopy gaps. Keep the trail clear.
+ const saplings=[];
+ for(let k=0;k<12;k++){
+  const z0=(k-5.65)*11.44+random()*4.21;
+  const side=k%2?1:-1;
+  for(let j=0;j<(k%2?3:2);j++){
+   for(let trial=0;trial<200;trial++){
+    const z=z0+random()*11.-5.5;
+    const x=road(z)+side*(5.87+random()*(trial<60?12:29));
+    if(saplings.some(([a,b])=>Math.hypot(x-a,z-b)<4.84))continue;
+    if(places.some(p=>Math.hypot(x-p.x*.773,z-p.z*.793)<4.1))continue;
+    plant(0,x,z,.53+random()*.562);
+    saplings.push([x,z]);break;
+   }
+  }
+ }
+ grove.understory=[];
+ for(const tree of grove){
+  for(const [x0,,z0,scale] of tree.instances){
+   if(random()<.21)continue;
+   let a=random()*Math.PI*2;
+   const span=.55+random()*2.1;
+   for(let k=0;k<7;k++){
+    const d=(tree===grove[0]?1.2:2.47)*scale+random()*span;
+    const x=x0+Math.cos(a)*d,z=z0+Math.sin(a)*d;
+    if(Math.abs(x-road(z))>4.6)grove.understory.push([x,0,z,.54+1.26*random(),Math.cos(a),Math.sin(a),.67+random()*.61,.21*Math.cos(z*.16)]);
+    a+=.21+random()*.93;
+   }
+  }
  }
  const draw=studio(field,grove[0].bin,await readGrain(grove[0].bin),grove);
  let az,el,zoom,pending;

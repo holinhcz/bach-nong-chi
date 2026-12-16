@@ -82,6 +82,42 @@ function studio(canvas,bin,bitmap,grove=null){
   return {copies:instances?.length||0,vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Petioles:6,Roots:1,AirRoots:1,Ground:10,Fern:4,Ivy:4,Deadwood:6,Grass:4,Blossoms:5,Fruit:8,Litter:6})[m.name]}
  });
  });
+ // Fern-like understory in a separate instanced draw. Its roots sit below the ground.
+ if(grove){
+  const vao=gl.createVertexArray();
+  gl.bindVertexArray(vao);
+  const pos=[],normals=[],colors=[],uv=[],index=[];
+  for(let k=0;k<13;k++){
+   const a=k*2.39996, reach=.49+.44*Math.cos(k*1.33)**2, height=.57+.41*Math.sin(a*2.1)**2;
+   const x=Math.cos(a),z=Math.sin(a),slot=k%8;
+   for(let j=0;j<3;j++){
+    const t=j*.5, w=(.098+.138*Math.sin(t*2.8));
+    const i=pos.length/3;
+    for(const side of [-1,1]){
+     pos.push(x*reach*t-side*w*z, -0.026+height*(1.92*t-1.38*t*t)+side*w*.16,z*reach*t+side*w*x);
+     normals.push(x*.39,.91,z*.39);
+     const tone=.39+.67*t+.078*(k%3);
+     colors.push(.128*tone,.242*tone,.044*tone,1);
+     uv.push(.25*(slot%4)+.125+side*.12,.5*Math.floor(slot/4)+.012+.238*j);
+    }
+    if(j)index.push(i-2,i,i-1,i,i+1,i-1);
+   }
+  }
+  function buffer(target,arr){
+   const buf=gl.createBuffer();buffers.push(buf);gl.bindBuffer(target,buf);
+   gl.bufferData(target,arr,gl.STATIC_DRAW);
+  }
+  for(const [slot,arr,width] of [[0,pos,3],[1,normals,3],[2,colors,4],[3,uv,2]]){
+   buffer(gl.ARRAY_BUFFER,new Float32Array(arr));gl.enableVertexAttribArray(slot);
+   gl.vertexAttribPointer(slot,width,gl.FLOAT,false,0,0);
+  }
+  buffer(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(index));
+  buffer(gl.ARRAY_BUFFER,new Float32Array(grove.understory.flat()));
+  for(let j=0;j<2;j++){
+   gl.enableVertexAttribArray(j+4);gl.vertexAttribPointer(j+4,4,gl.FLOAT,false,32,j*16);gl.vertexAttribDivisor(j+4,1);
+  }
+  objects.push({copies:grove.understory.length,vao,id:2,name:'Understory',count:index.length,componentType:gl.UNSIGNED_SHORT});
+ }
  gl.bindVertexArray(null);
  function program(v,f){
   const pr=gl.createProgram();
@@ -115,11 +151,12 @@ function studio(canvas,bin,bitmap,grove=null){
  vec3 sway(vec3 p){
   if(breeze==0.)return p;
   // Keep the same deformation across the crown, including petioles and petals.
-  float h=p.y-8., flex=smoothstep(3.5,12.,p.y);
+  float h=p.y-3., flex=smoothstep(3.,12.,p.y);
   float a=.0061*sin(1.24*breeze)+.0024*sin(3.28*breeze);
   float b=.0034*sin(1.11*breeze)+.0015*sin(2.62*breeze);
   float roll=.0027*sin(2.03*breeze);
-  return p+flex*vec3(a*h-p.z*roll,-.7*(p.x*a+p.z*b),b*h+p.x*roll);
+  float gust=sin(dot(p.xz,vec2(.928,.614))+p.y*.82+breeze*2.31);
+  return p+flex*.026*gust*vec3(.76,.41,-.58)+flex*vec3(a*h-p.z*roll,-.7*(p.x*a+p.z*b),b*h+p.x*roll);
  }
  `;
  const depth=program(common+windShader+transform+`layout(location=0) in vec3 position;
@@ -128,7 +165,7 @@ function studio(canvas,bin,bitmap,grove=null){
  void main(){t=tc;gl_Position=vec4(projectSun(sway(${grove?'inst(position)':'position'})),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
- void main(){if(kind==2 && texture(surface,t).a<.32)discard;}`);
+ void main(){if(kind==2 && texture(surface,t,-.34).a<.32)discard;}`);
  const mesh=program(common+windShader+transform+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
@@ -164,7 +201,7 @@ function studio(canvas,bin,bitmap,grove=null){
  }
  void main(){
   if((kind==11||kind==1||kind==4||kind==3)&&P.y<-.008) discard;
-  if(kind==2 && texture(surface,uv).a<.32)discard;
+  if(kind==2 && texture(surface,uv,${g.extras.lod===2?"-1.05":"-.28"}).a<${g.extras.lod===2?".414":".32"})discard;
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -185,8 +222,8 @@ function studio(canvas,bin,bitmap,grove=null){
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
     float rib=smoothstep(.94,1.,texel);
-    c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
-    c*=1.09;
+    c*=mix(vec3(1.),vec3(1.12,1.07,.973),rib);
+    c*=1.053;
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -196,13 +233,14 @@ function studio(canvas,bin,bitmap,grove=null){
    }
   }
   if(kind==1){
+   c*=.65+.35*smoothstep(.02,.49,P.y);
    vec2 q=vec2(P.x*.81+P.z*.55,P.y);
    float vein=noise(q*vec2(117.,8.3));
    float film=noise(P.xz*23.+vec2(.85,1.47)*P.y);
    float spots=noise(P.xz*44.+P.y*21.);
    float bloom=.82+.19*film+.13*vein;
    float patina=smoothstep(.54,.82,film*.42+spots*.21+.37*noise(P.xz*8.+P.y*2.1));
-   c=mix(c,vec3(.38,.344,.21),patina*.32);
+   c=mix(c,vec3(.38,.344,.21),patina*.217);
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
@@ -210,9 +248,14 @@ function studio(canvas,bin,bitmap,grove=null){
    float furrow=noise(vec2((P.x+.73*P.z)*14.+film*.48,P.y*4.41));
    float peel=smoothstep(.79,.96,furrow+.11*spots);
    c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
-   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
+   c=mix(c,vec3(.32,.33,.237),smoothstep(.7,.88,1.-tarnish)*.25);
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
-   c*=bloom*(.90+.20*vein);
+   float drift=noise(P.xz*2.85+P.y*.337);
+   vec2 channel=P.xz*24.+drift*1.76+P.y*.253;
+   float crack=abs(noise(channel)-.484);
+   float cuts=(1.-smoothstep(.014,.073,crack))*smoothstep(.34,.69,film+.27*drift);
+   c*=bloom*(.89+.22*vein)*(1.-.28*cuts);
+   c*=.81+.19*smoothstep(.0,.36,P.y+spots*.14);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
   }
@@ -227,8 +270,11 @@ function studio(canvas,bin,bitmap,grove=null){
    lightness=.5;
   }
   if(kind==2){
+   ${g.extras.lod===2?`float salt=texture(surface,uv,-1.38).r;
+   c*=.594+.539*salt;
+   c*=.837+.304*noise(P.xz*3.2+P.y*2.58);`:''}
    float high=smoothstep(5.,29.,P.y);
-   if(dot(n,eye)<0.)c=mix(c*vec3(1.13,1.06,1.22),vec3(.184,.266,.097),.16);
+   if(dot(n,eye)<0.)c=mix(c*vec3(1.13,1.06,1.22),vec3(.177,.249,.113),.215);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -243,7 +289,7 @@ function studio(canvas,bin,bitmap,grove=null){
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.23:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.037:.055);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.016:.032);
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
@@ -252,7 +298,9 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==8){
    outC+=c*(.064+.102*s);
-   outC+=vec3(.94,.34,.071)*.046*rim;
+   float trans=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
+   outC+=c*vec3(.27,.204,.128)*trans*s;
+   outC+=vec3(.74,.52,.217)*.022*rim;
   }
   if(kind==3){
    float stain=noise(P.xz*3.9+P.y*1.81)*.67+noise(P.xy*28.+P.z*.95)*.33;
@@ -276,11 +324,11 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2 && gl_FrontFacing){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
-   outC+=vec3(.127,.158,.125)*sheen*(.17+.83*s);
+   outC+=vec3(.034,.044,.028)*sheen*(.17+.83*s);
   }
   outC*=1.095;
   ${grove?`if(kind==2){
-   outC*=.78+.24*smoothstep(3.,18.,P.y);
+   outC*=.78+.24*smoothstep(2.4,16.,P.y);
    outC+=vec3(.013,.024,.013)*s*pow(max(n.y,0.),3.);
   }
   outC=mix(outC,vec3(.166,.238,.228),.079*smoothstep(4.,71.,-dot(P,eye)));`:''}

@@ -1,4 +1,4 @@
-SAO ĐEN V1 · Hopea odorata
+SAO ĐEN V2 · Hopea odorata
 Ba dáng cây 3D cho góc nhìn dàn trận. Đơn vị mét.
 0  sao-non           Cành thấp, tán thon, lộc màu đồng, chưa có quả.
 1  sao-truong-thanh  Thân vươn thẳng, chùm quả hai cánh bên dưới vòm lá.
@@ -18,12 +18,12 @@ Trên hai mẫu lớn, chọn Quả hai cánh trong bảng tùy chọn để b�
 
 SỐ TAM GIÁC
                            LOD 0   LOD 1   LOD 2    Lá riêng    Quả ở mức 0 và 1
-Sao non                  196 616  54 100   3 828       6 942      0
-Sao trưởng thành         354 430  93 609   5 053      10 517    156
-Sao cổ thụ               373 294  99 268   5 620      11 941     88
+Sao non                  175 396  49 041   3 888       7 245      0
+Sao trưởng thành         295 945  81 547   5 093      10 495    156
+Sao cổ thụ               357 749  97 394   6 500      12 968    120
 
-Lá và quả được phóng đại có chủ ý cho góc nhìn từ trên cao. Chiều dài trung vị phiến lá lần lượt là 22,1 cm, 33,3 cm và 38,3 cm trên mô hình. Mức xa giữ 16 quả trên sao trưởng thành, 12 quả trên sao cổ thụ.
-LOD 0 và 1 giữ cuống và phiến riêng. LOD 2 dùng bốn kiểu cụm lá trên lưới cong, bỏ cỏ và dương xỉ nhỏ. Ba mẫu xa dùng chung một ảnh họa tiết. Gió là hiệu ứng của trình xem. GLB tĩnh, trục Y hướng lên. Khi nhập cần giữ COLOR_0, UV, mặt lá hai phía và alpha MASK với ngưỡng 0,32.
+V2 giảm kích thước lá và quả. Chiều dài trung vị phiến lá lần lượt là 19,1 cm, 27,1 cm và 30,7 cm. Các chi tiết vẫn được phóng đại để đọc rõ trên bản đồ dàn trận. Mức xa giữ 16 quả giản lược trên mẫu trưởng thành, 12 trên mẫu cổ thụ.
+LOD 0 và 1 giữ cuống và phiến riêng. LOD 2 dùng tám kiểu cụm lá trên lưới cong, giữ cụm cỏ thấp, bỏ lá rụng và dương xỉ nhỏ. Ba mẫu xa dùng chung một ảnh họa tiết. Cảnh rừng thêm tầng cây thấp bằng WebGL. Gió là hiệu ứng của trình xem. GLB tĩnh, trục Y hướng lên. Khi nhập cần giữ COLOR_0, UV, mặt lá hai phía và alpha MASK với ngưỡng 0,32. Trình xem dùng ngưỡng 0,414 và hiệu chỉnh mipmap ở mức xa để giảm dính lá. Có thể điều chỉnh theo camera trong game.
 
 DỰNG LẠI TỪ NGUỒN
 Đã dùng Python 3.12, numpy 2.3.5, scipy 1.17.0, vtk 9.3.1, Blender 4.3.2. Chạy trong bản sao thư mục giải nén bằng Bash

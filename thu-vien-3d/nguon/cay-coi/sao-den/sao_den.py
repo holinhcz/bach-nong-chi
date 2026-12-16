@@ -58,14 +58,14 @@ def wood(P,W,name='Boughs',n=9,main=False):
  m=max(3,[n,round(n*.64),round(n*.37)][lod])
  roots=name=='Roots'
  d=np.r_[0,np.linalg.norm(np.diff(P,axis=0),axis=1).cumsum()]
- if lod==0 and (main or (roots and var!=2) or (not roots and W[0]>.051)) and len(P)>4:
+ if lod==0 and (main or roots or (not roots and W[0]>.051)) and len(P)>4:
   amount=2 if main or roots or W[0]>.051 else 1
   steps=np.interp(np.arange((len(P)-1)*amount+1)/amount,np.arange(len(P)),d)
   P=CubicSpline(d,P,bc_type='natural')(steps)
   W=PchipInterpolator(d,W)(steps)
   d=steps
- if not main and not roots and lod==0:
-  W[:2]*=[1.16,1.025]
+ if not main and not roots and lod<2:
+  W[:2]*=[1.24,1.05]
  K=len(P)
  E=norm(np.gradient(P,axis=0))
  U=[]
@@ -99,7 +99,7 @@ def wood(P,W,name='Boughs',n=9,main=False):
  C=bark*(.96+wave[:,:,None]*1.19+N[:,:,2:]*.115)
  if aged or roots:
   patch=np.clip(.54+.42*np.sin(V[:,:,0]*4.2+V[:,:,1]*2.6+V[:,:,2]*1.9)+.22*np.cos(6*a+14*t),0,1)
-  C=mix(C,rgb(0x5a6931),patch[:,:,None]*np.maximum(N[:,:,2:],0)**1.7*(.79 if roots else .59))
+  C=mix(C,rgb(0x5a6931),patch[:,:,None]*np.maximum(N[:,:,2:],0)**1.7*(.49 if roots else .31))
  C*=np.clip(.68+1.17*V[:,:,2:],.41,1)
  uv=np.stack([np.broadcast_to(a/tau,(K,m+1)),np.broadcast_to(d[:,None]/max(.74,3.92*W[0]),(K,m+1))],-1)
  emit(name,V,quilt(K,m+1),C.reshape(-1,3),N,uv)
@@ -115,7 +115,7 @@ aged=var>0
 H=[10.85,21.68,26.9][var]
 r=[.233,.503,.949][var]
 S=size=[.848,1.368,1.67][var]
-bark=rgb([0x88735a,0x71604f,0x655648][var])
+bark=rgb([0x897661,0x7a6957,0x6b5a4a][var])
 guide=[
  [(0,0),(.055,-.037),(.161,-.041),(.14,-.02),(.056,.025),(-.07,.1),(-.143,.05),(-.055,.033),(.084,-.105)],
  [(0,0),(-.073,.03),(-.118,.1),(-.12,.07),(-.07,-.03),(.11,-.046),(.23,-.035),(.26,.091),(.428,.19)],
@@ -124,7 +124,7 @@ guide=[
 curve=CubicSpline(np.linspace(0,1,9),guide,bc_type='natural')
 rad=PchipInterpolator([0,.05,.155,.4,.54,.62,.76,.88,1],r*np.array([1.57,1.14,1.025,.921,.854,.773,.547,.35,.095]))
 def axis(t):return pt(*curve(t),t*H)
-step=quality(.029,.044,.064)*size
+step=quality(.029,.044,.054)*size
 extent=[3.32,5.23,7.24][var]
 origin=pt(-extent,-extent,-.53*size)
 dims=np.ceil((pt(extent,extent,H+.74*size)-origin)/step).astype(int)
@@ -160,38 +160,62 @@ def graft(path,width,blend=.08,stretch=(1,1,1),carve=False):
  if carve:A=-A
  edge=np.maximum(0,blend-abs(A-Q))**2/(4*blend)
  Q[:]=np.maximum(Q,A)+edge if carve else np.minimum(Q,A)-edge
-# Low fluted collar and spreading woody roots, with a fork on alternating toes.
+# Irregular load-bearing buttresses: wet grooves, high shoulders and buried ends.
 def flare(a,reach,h,idx):
- u=vec(a);v=vec(a+pi/2)
  rn=random.Random(1511+11*idx+var*79).uniform
- amp=rn(-.178,.179)
+ u=vec(a);v=vec(a+pi/2)
+ amp=rn(-.223,.219)
+ w=rn(.79,1.17)*(.79 if idx%3==1 else 1.05)
+ reach*=.74 if idx%3==1 else 1.09 if idx%3==0 else .966
  def loc(t,z):
-  return u*reach*t+v*reach*(amp*t*sin(t*4.3)+.028*t*sin(t*10+idx))+Z*r*z
- spine=[loc(t,z) for t,z in [(.07,3.43*h),(.17,1.85*h),(.257,1.06*h),(.36,.58*h),(.531,.339),(.726,.213),(.877,.112),(1.044,-.118)]]
- w=rn(.91,1.18)
- graft(spine,r*w*np.array([.571,.613,.698,.557,.405,.313,.205,.116]),.306*r)
+  bend=amp*t*sin(t*5.2)+.036*t*sin(t*12+idx)
+  return u*reach*t+v*reach*bend+Z*r*z
+ spine=[loc(t,z) for t,z in [(.085,3.99*h),(.172,2.57*h),(.25,1.59*h),(.315,.931*h),(.42,.533*h),(.52,.298),(.655,.181),(.76,.102),(.87,.016),(.959,-.123),(1.022,-.31)]]
+ graft(spine,r*w*np.array([.47,.445,.458,.508,.529,.454,.376,.295,.226,.158,.081]),.247*r,stretch=(1,1,1.25))
+ # Flared high ridge and an off-axis fork merge with the collar in the distance field.
+ sign=1 if idx%2 else -1
+ if idx%3!=1:
+  ledge=[loc(.13,4.12*h),loc(.224,2.11*h),loc(.276,1.49*h),loc(.36,1.03*h),loc(.448,.61),loc(.53,.461),loc(.648,.265)]
+  graft([p+v*sign*r*.144 for p in ledge],r*w*np.array([.23,.227,.267,.296,.276,.23,.174]),.219*r)
+ a1=spine[5]
+ toe=unit(spine[7]-a1+Z*.191*r+v*r*sign*rn(.62,1.13))
+ toe[2]=0
+ q=a1+toe*r*.683
+ graft([a1,q,q+toe*.58*r-Z*.149*r,q+toe*1.02*r-Z*.31*r,q+toe*r*1.26-Z*.55*r],r*w*np.array([.294,.299,.232,.164,.102]),.174*r)
+ # The fine roots leave the parent below its surface and duck back into the soil.
  for j in range(1 if lod==2 else 2):
-  direction=(1 if idx%2 else -1)*(1-2*j)
-  start=spine[4+j]
-  d=u*r*rn(1.48,2.37)+direction*v*r*rn(.812,1.94)
-  toe=[start]+[start+t*d+u*r*.24*sin(6*t)+Z*r*(.092*sin(8*t)-t*.5) for t in [.215,.438,.639,.831,1.14]]
-  girth=r*[.259,.151][j]*w
-  wood(toe,girth*np.array([.862,1,.691,.533,.27,.047]),'Roots',8)
+  start=spine[5 if lod==2 else 6+j]
+  side=sign*(1-2*j)
+  heading=unit(u+side*rn(.36,1.18)*v)
+  length=r*rn(1.68,2.83)
+  path=[]
+  for t in [0,.14,.28,.41,.56,.73,.88,1]:
+   z=r*(.078*sin(7.14*t+.18*idx)+.062*sin(12*t+j)-.147*t**3-.061*t)
+   path.append(start+length*(t*heading+v*side*.074*sin(pi*t*2.83))+Z*(z-start[2])*min(t*2.1,1))
+  path[-1][2]=-.211*r
+  girth=r*w*(.156 if not j else .118)
+  girths=girth*np.array([.44,.89,1,.917,.726,.556,.334,.069])
+  if lod==2:
+   keep=[0,2,4,6,7]
+   path=[path[i] for i in keep]
+   girths=girths[keep]
+  wood(path,girths,'Roots',7)
   if not lod:
-   o=toe[2]
-   wood([o,o+d*.13-u*.41*r,o+d*.242-u*.766*r-Z*.054*r,o+d*.51-u*.84*r-Z*.28*r],girth*np.array([.59,.317,.14,.01]),'Roots',5)
+   p=path[3]
+   d=heading+v*side*1.27
+   wood([p,p+d*r*.202-Z*r*.024,p+d*r*.35+Z*r*.029,p+(d*.44+v*side*.211)*r-Z*r*.072,p+d*r*.621-Z*r*.226],girth*np.array([.36,.461,.29,.18,.035]),'Roots',5)
 def build_trunk():
  ts=np.linspace(0,1,53)
  graft([axis(-.016)]+[axis(t) for t in ts],[r*1.53,*np.maximum(rad(ts),step*1.34)],.053*size)
  seed(963+var)
- for j,a in enumerate([[-145,-80,-24,41,122],[-173,-123,-61,6,53,107,151],[-158,-126,-81,-37,8,57,112,156]][var]):
-  flare(radians(a),r*R(3.73,5.62),R(.682,1.272),j)
+ for j,a in enumerate([[-158,-82,-27,33,134],[-170,-129,-62,2,69,102,140],[-165,-124,-78,-51,16,61,133,154]][var]):
+  flare(radians(a),r*R(3.69,5.42),R(.66,1.42),j)
  # Long, shallow ridges rise from the tapered collar and fade into the bole.
  for j in range([7,11,17][var]):
   a=j*2.399+var*.43
   t=R(.19,.56)
   graft([axis(f)+vec(a+.076*sin(f*18+a))*rad(f)*(.971-.109*(f/t)**3) for f in np.linspace(.007,t,14)],np.linspace(r*.144,r*.052,14),r*.102)
- for j in range(2+var):
+ for j in range(2+var if var or lod<2 else 0):
   t=[.248,.351,.39,.192][j]+.017*var
   w=rad(t);p=axis(t);d=vec([-1.203,2.89,-.39,-2.25][j])
   graft([p+d*w*.664,p+d*w*.949+Z*w*.257,p+d*w*1.106+Z*w*.405],[w*.314,w*.253,w*.184],.098*size)
@@ -203,6 +227,19 @@ form=[
  [(.445,163,4.631,.693),(.47,-6,4.971,.725),(.501,-98,4.632,.67),(.557,74,4.72,.737),(.574,-147,5.158,.775),(.603,-44,4.185,.798),(.645,119,4.291,.846),(.681,16,4.73,.88),(.703,-173,4.161,.862),(.743,-76,4.04,.924),(.768,67,3.95,.955),(.815,-19,3.214,.966),(.83,141,3.681,.973),(.891,-124,2.811,.997),(.914,31,1.865,1.014)],
  [(.321,178,8.26,.69),(.39,-35,7.283,.656),(.43,90,7.387,.732),(.488,-127,8.14,.764),(.509,31,8.17,.781),(.562,-84,7.181,.786),(.598,143,8.27,.855),(.64,-11,7.28,.845),(.696,-163,7.65,.883),(.714,83,6.58,.932),(.732,-51,5.781,.956),(.785,21,5.496,.923),(.801,134,6.77,.969),(.868,-115,4.932,.98),(.918,49,3.813,1.009),(.947,-175,3.417,1.014)]
 ][var]
+if var==0:
+ form[0:4]=[(.315,-153,1.69,.46),(.36,-37,2.63,.557),(.393,113,1.93,.615),(.509,-97,2.49,.646)]
+ form[4]=(.538,163,2.59,.732)
+if var==1:
+ form[3]=(.532,69,5.641,.769)
+ form[7]=(.653,21,5.18,.914)
+if var==2:
+ form.extend([(.476,121,6.98,.692),(.533,-13,8.91,.726),(.687,-114,7.35,.935),(.797,196,6.164,.945)])
+ # A torn lateral stump, weathered lip and a second older callus.
+ for t,a,scale in [(.293,-.897,.89),(.411,-2.26,.64)]:
+  d=vec(a);q=axis(t);w=rad(t)
+  graft([q,q+d*w*.977+Z*.237,q+d*w*1.33+Z*.454,q+d*w*1.486+Z*.712],w*scale*np.array([.471,.411,.318,.217]),.133)
+  graft([q+d*w*1.66+Z*.87,q+d*w*1.395+Z*.602],[.21*scale,.113*scale],.045,carve=True)
 limbs=[]
 for j,(t,angle,span,h) in enumerate(form):
  seed(7579+187*j+var*712)
@@ -211,18 +248,21 @@ for j,(t,angle,span,h) in enumerate(form):
  sway=R(-.257,.26)*span
  loft=R(-.082,.08)+[.039,.154,.184][var]
  twist=R(-.098,.098)
- drift=R(.014,.056)*(-1 if j%3 else 1)
+ drift=R(.008,.053)*(-1 if j%3 else 1)
  limb=[]
  for f in np.linspace(0,1,11):
-  run=span*(.453*f+.547*f**1.82)
-  z=(h*H-o[2])*(.75*f+.25*f**2)+span*(loft*sin(pi*f)+drift*sin(2*pi*f))+size*.072*sin(12*f)
+  run=span*(.523*f+.477*f**1.72)
+  z=(h*H-o[2])*(.75*f+.25*f**2)+span*(loft*sin(pi*f)+drift*sin(2*pi*f))+size*.066*sin(12*f)+size*(.04+.037*var)*sin(8.71*f+j)*sin(f*pi)
   limb.append(o+D*run+Z*z+B*(sway*sin(pi*f)+span*twist*sin(2*pi*f)+size*.063*sin(11*f)))
  w=min(rad(t)*R(.54,.78),span*R(.054,.074))
  W=w*np.array([1,.925,.817,.746,.604,.565,.42,.363,.224,.113,.046])
- graft(limb[:5],np.maximum(W[:5],step*1.616),min(.153*size,w*.67))
+ graft(limb[:5],np.maximum(W[:5],step*1.616),min(.181*size,w*.819))
+ if w>.193:
+  saddle=[o-Z*w*2.71+D*rad(t)*.8,o-Z*w*.86+D*rad(t)*.91,limb[1]-.5*w*Z,limb[2]-.46*w*Z,limb[3]]
+  graft(saddle,w*np.array([.372,.589,.748,.582,.417]),.36*w)
  # Recess the first ring inside the fused fork. The second ring flares into the collar.
  socket=W[3:].copy()
- socket[0]*=.36
+ socket[0]*=.27
  wood(limb[3:],socket,n=8)
  limbs.append(limb)
 # Short growth at the crown tip remains seated in all levels.
@@ -236,15 +276,19 @@ def anchor(z,a):
  return mix(P[i],P[i+1],np.clip(-vals[i]/max(1e-6,vals[i+1]-vals[i]),0,1))
 def fern(z,a,scale,ix):
  R0=random.Random(4987+ix).uniform
- p=anchor(z,a)-vec(a)*.047
+ p=anchor(z,a)-vec(a)*(.012*scale+.004)
  # Small fibrous root mat, wet humus and hanging root hairs.
  M=random.Random(1879+ix).uniform
  d=vec(a);e=vec(a+pi/2)
  for j in range(11 if not lod else 4):
-  q=p+e*scale*M(-.104,.104)+d*.076*scale
+  q=p+e*scale*M(-.162,.162)+d*.081*scale
   mid=q+e*M(-.084,.084)*scale+d*.04-Z*.102*scale
   end=mid-Z*M(.071,.241)*scale+e*.044-d*.061
   rod('Fern',[p-d*.031,q,mid,end],np.array([.061,.049,.023,.002])*scale,rgb(pick([0x43351c,0x5a4a2a,0x565425,0x485526])),quality(5,3,3))
+ for j in range(17 if not lod else 6):
+  angle=M(0,tau)
+  q=p+(e*cos(angle)+Z*sin(angle))*scale*M(.034,.164)
+  rod('Fern',[p-d*.072*scale,q+d*.044*scale,q+d*.082*scale],scale*np.array([.064,.056,.008]),rgb(pick([0x53452b,0x535922,0x6a7029,0x4d5125])),4)
  for j in range(8 if not lod else 4):
   A=a+R0(-1.41,1.41)
   D=vec(A);B=vec(A+pi/2)
@@ -265,7 +309,7 @@ def fern(z,a,scale,ix):
     V=[x,mix(x,E,.45)-W*T,mix(x,E,.59)+W*T,E,mix(x,E,.58)+Z*W*.446]
     emit('Fern',V,[(0,1,4),(0,4,2),(4,1,3),(2,4,3)],col*np.array([.64,.92,.78,1.26,1.14])[:,None])
 if lod<2:
- places=[[(.183,-1.823,.262),(.253,.537,.251)],[(.31,-.62,.472),(.544,2.83,.51),(1.96,-2.037,.393)],[(.27,-1.905,.681),(.327,-.418,.559),(1.214,2.172,.774),(3.156,-1.756,.616),(5.37,.238,.77),(.639,.79,.491)]][var]
+ places=[[(.183,-1.823,.262),(.253,.537,.251)],[(.345,-.53,.501),(.544,2.83,.51),(1.96,-2.037,.393)],[(.27,-1.905,.681),(.327,-.418,.559),(1.214,2.172,.774),(3.156,-1.756,.616),(5.37,.238,.77),(.639,.79,.491)]][var]
  for ix,(z,a,m) in enumerate(places):fern(z,a,m,ix)
 def extract():
  from scipy.ndimage import gaussian_filter
@@ -277,15 +321,24 @@ def extract():
   if height<-.138:continue
   xy=np.arange(dims[0])*step+origin[0]
   d=np.hypot(xy[:,None],xy[None,:])
-  cap=np.maximum(height+.052,.0+d-1.672*r)
+  cap=np.maximum(height+.052,.0+d-1.21*r)
   field[:,:,k]=np.minimum(field[:,:,k],cap)
  field[:]=np.maximum(field,(-.086-origin[2]-step*np.arange(dims[2]))[None,None,:])
+ # Give each buttress a solid underside down to the soil line.
+ cut=int((.75*r-origin[2])/step)
+ low=field[:,:,:cut]
+ extentMask=np.minimum.accumulate(low[:,:,::-1],axis=2)[:,:,::-1]
+ low[:]=np.maximum(extentMask,(-.086-origin[2]-step*np.arange(cut))[None,None,:])
+ from scipy.ndimage import binary_fill_holes
+ for layer in low.transpose(2,0,1):
+  inside=layer<0
+  layer[binary_fill_holes(inside)&~inside]=-step*.36
  # Flying edges expects x to vary fastest in memory.
  im=vtkImageData();im.SetDimensions(*dims);im.SetOrigin(*origin);im.SetSpacing(step,step,step)
  scalars=numpy_to_vtk((-field).ravel(order='F'),deep=True)
  im.GetPointData().SetScalars(scalars)
  mc=vtkFlyingEdges3D();mc.SetInputData(im);mc.SetValue(0,0);mc.ComputeNormalsOff();mc.Update()
- target=quality([11800,16500,23000][var],[3480,4560,6120][var],[770,986,1380][var])
+ target=quality([11800,16500,24100][var],[3630,4880,6810][var],[845,1100,1480][var])
  q=vtkQuadricDecimation();q.SetInputConnection(mc.GetOutputPort())
  q.SetTargetReduction(max(.05,1-target/mc.GetOutput().GetNumberOfCells()));q.VolumePreservationOn()
  filt=vtkWindowedSincPolyDataFilter();filt.SetInputConnection(q.GetOutputPort());filt.SetNumberOfIterations(12);filt.SetPassBand(.24);filt.NormalizeCoordinatesOn();filt.Update()
@@ -326,23 +379,35 @@ def extract():
  stain=.48+.23*np.sin(x*4.4+z*3.1+np.sin(6*y))+.18*np.cos(7*y+z*4.41)+.18*np.cos(z*11+x*7)
  channel=np.sin(4*x+3*y+np.sin(3*z+1.3*x))*.65+np.cos(x*2.8-2.39*y+z*.73)*.35
  wet=np.clip((size*.47-z)*.57+N[:,2]*.41+.84*stain-.341+.27*channel+.129*np.sin(2.14*z+y*4.56),0,.89)
- wet=wet*wet*(3-2*wet)
+ wet=wet*wet*(3-2*wet)*np.clip(.47+.47*channel+.43*stain,.04,.81)
  tint=mix(bark,mix(rgb(0x434d20),rgb(0x889046),stain[:,None]),wet[:,None])
  # Pale grey lichen colonies, concentrated on the weathered side.
  lichen=np.clip((np.sin(x*5+z*.91)+np.cos(y*3-z*2)+.4*channel+.54*stain-1.952)*2,0,1)
  tint=mix(tint,rgb(0xa89e82),.49*lichen[:,None])
 
  # Patches of dark bark run up the shaft; on older specimens the feet bear moss.
- stripe=2.38*x-2.56*y+.139*np.sin(1.473*z+x*2.3)+.055*np.cos(z*2.7+y)
+ # Follow the prevailing grain, projecting around the actual curved centreline.
+ centre=curve(np.clip(z/H,0,1))
+ Xc=x-centre[:,0];Yc=y-centre[:,1]
+ theta=np.arctan2(Yc,Xc)
+ ripple=.158*np.sin(5*theta+.41*z)+.074*np.cos(z*1.57+theta*8)
+ stripe=theta+ripple*.22
+ weather=np.clip(.339+var*.238+.217*np.cos(4*theta+z*.9),0,1)
+ tint*=1-(.186*weather*np.maximum(0,np.sin(28*stripe+.66*np.sin(z*2.1)))**7)[:,None]
  channel=.53*channel+.47*np.sin(5*stripe)
  C=tint*(cavity*(.97+.103*channel+.103*N[:,2]))[:,None]
 
- uv=np.stack([.5+.476*np.sin(stripe*.576),.327*z+.041*x-.059*y],1)
+ # A folded angular coordinate is continuous around the entire bole.
+ rise=np.hypot(Xc,Yc)
+ ground=np.clip(1.-z/(2.15*r),0,1)**2
+ along=z*.495-.481*rise*ground
+ u=.5+.94*np.arcsin(np.sin(stripe*([1,2,3][var])))/pi
+ uv=np.stack([u,along+.028*np.sin(theta*4+.66*z)],1)
  emit('Trunk',V,F,C,N,uv)
 extract()
 buds=[]
 def shoot(P,w):
- if lod==0:rod('Twigs',P,np.linspace(w,.214*w,len(P)),bark*1.094,3)
+ if lod==0:rod('Twigs',P,np.linspace(w,.214*w,len(P)),bark*.9,3)
  else:
   d=unit(P[-1]-P[0]);v=unit(np.cross(d,Y if abs(d[1])<.88 else Z))
   W=v*np.linspace(w*1.33,w*.29,len(P))[:,None]
@@ -360,8 +425,8 @@ def fan(base,a,scale,key):
   if i==4:spread*=.55;height+=.46*scale
   if i==3:height-=.23*scale
   if var==0:spread*=.884;height*=.91
-  bend=R(-.215,.217)*spread
-  P=[base+d*spread*t+b*bend*sin(pi*t)+Z*(t*height+.129*scale*sin(pi*t)) for t in (0,.37,.71,1.)]
+  bend=R(-.161,.164)*spread
+  P=[base+d*spread*t+b*bend*sin(pi*t)+Z*(t*height+.105*scale*sin(pi*t)) for t in (0,.37,.71,1.)]
   if lod!=2 or i!=3 or key%3==2:
    buds.append((P,ang,scale,key*13+i))
   if lod!=2 and (key+3*i)%10<7:
@@ -371,11 +436,11 @@ def fan(base,a,scale,key):
    q0=P[1 if i%3 else 2]
    u0=vec(g0)*rn(.34,.74)+Z*rn(-.28,.375)
    q=[q0+scale*(u0*t+Z*.096*sin(t*pi)+d*.061*sin(t*2*pi)) for t in (0,.37,.71,1.)]
-   shoot(q,size*.008)
+   shoot(q,size*.006)
    buds.append((q,g0,scale*.68,100000000+key*13+i))
   if lod==2:
-   if i==0 and key%2:shoot([P[0],P[2]],.018*size)
-  else:shoot(P,.0128*size)
+   if i==0 and key%7==2:shoot([P[0],P[2]],.018*size)
+  else:shoot(P,.0097*size)
 
 for j,((t,angle,span,h),limb) in enumerate(zip(form,limbs)):
  a=radians(angle);D=vec(a)
@@ -390,9 +455,11 @@ for j,((t,angle,span,h),limb) in enumerate(zip(form,limbs)):
   reach=R(.589,1.427)*size*(1 if k<9 else .65)*(.9 if not var else 1)
   gain=(R(.236,1.076) if k<9 else R(-.17,.491))*size
   points=[start+(e*f+.261*(D-e)*f*(1-f))*reach+Z*(gain*f+.134*size*sin(f*5.9)) for f in [0,.25,.51,.77,1]]
-  w=min(W[k]*.704,.068*size)
+  w=min(W[k]*.66,.062*size)
   if k==10:w*=.51
-  if lod==2:shoot([start,points[2],points[4]],w)
+  if lod==2:
+   carries=k==7 or k==5 and j%3==0 or k==9 and j%2==0
+   shoot([start,points[2],points[4]] if carries else [start,points[4]],w)
   elif lod or w<.03:shoot(points,w)
   else:wood(points,w*np.array([1,.753,.613,.38,.155]),n=6)
   fan(points[-1],ang,size*R(.748,1.194),731+103*j+k*1010)
@@ -409,30 +476,30 @@ def panicle(start,ang,key):
  global fruitCount
  rr=random.Random(17383+key).uniform
  d=vec(ang+rr(-.36,.36));b=vec(ang+pi/2)
- length=rr(.41,.74)*size
+ length=rr(.377,.66)*size
  path=[start+length*(d*(.45*t+.136*sin(pi*t))+b*.099*sin(4*t)-Z*t**1.14) for t in [0,.23,.48,.781,1]]
  if lod==2:
   rod('Fruit',[path[0],path[2],path[4]],[.025,.016,.007],rgb(0x967344),3)
  else:rod('Fruit',path,[.016,.013,.011,.008,.004],rgb(0x826537),quality(5,3,3))
- tone=rr(0.,.941)
+ tone=rr(0.,1.)
  for h in range(1,5):
   side=(-1)**h
   tangent=unit(-Z+b*side*rr(.21,.643)+d*rr(-.26,.247))
   q=path[h]+tangent*size*rr(.115,.204)
-  radius=rr(.029,.039)*size
+  radius=rr(.019,.026)*size
   fruitAxis=unit(tangent-Z)
   angle=ang+rr(-1.3,1.3)
   span=unit(np.cross(fruitAxis,vec(angle)))
   normal=unit(np.cross(fruitAxis,span))
-  hue=mix(rgb(0xd2994b),rgb(0xa33e21),tone)
-  if key%11==0:hue=rgb(0xb4ac48)
+  hue=mix(rgb(0xb69455),rgb(0x88462a),tone)
+  if key%7 in (1,3):hue=mix(rgb(0x708844),rgb(0xb9a65a),tone)
   mature=rr(.77,1.18)
-  L=radius*rr(4.6,6.077)
+  L=radius*rr(5.13,6.4)
   if lod==2 and h%2:continue
   fruitCount+=1
   if lod<2:
    rod('Fruit',[path[h],q],[.007,.005],rgb(0x947438),3)
-   rod('Fruit',[q+fruitAxis*radius*f for f in [-.21,.027,.331,.648,.923,1.231,1.463]],radius*np.array([.183,.531,.749,.788,.702,.439,.058]),rgb(0x9c5528),quality(10,5,3))
+   rod('Fruit',[q+fruitAxis*radius*f for f in [-.21,.027,.331,.648,.923,1.231,1.463]],radius*np.array([.183,.531,.749,.788,.702,.439,.058]),hue*.729,quality(13,4,3))
    if not lod:
     for angle0 in [0,2.1,4.2]:
      E=cos(angle0)*span+sin(angle0)*normal
@@ -441,22 +508,24 @@ def panicle(start,ang,key):
      middle=q+radius*(.55*fruitAxis+.881*E)
      emit('Fruit',[q,middle-F*radius*.336,middle+F*radius*.336,tip],[(0,1,2),(2,1,3)],hue*.726)
   else:q=path[h]
+  opening=rr(.531,1.06)
   for sign in [-1,1]:
-   D=unit(-fruitAxis*.948+sign*.806*span+.149*normal)
+   roll=rr(.26,1.04)*sign
+   D=unit(-fruitAxis*.948+sign*opening*rr(.77,1.22)*span+rr(-.19,.31)*normal)
    W=unit(np.cross(D,span*.482+normal*.854))
    N=np.cross(D,W)
    l=L*(1.171 if sign==1 else 1.013)
    ts=([0,.18,.412,.68,.861,.97,1] if not lod else [0,.54,.89,1] if lod==1 else [0,.63,1])
-   cols=[-1,-.72,-.52,-.381,-.096,0,.096,.381,.52,.72,1] if not lod else [-1,1]
+   cols=[-1,-.52,0,.52,1] if not lod else [-1,1]
    V=[];C=[]
    for t in ts:
-    center=q+l*(D*t+N*.133*sin(pi*t)+W*sign*.047*sin(t*pi*1.5))
-    across=W*cos(t*.73)+N*sign*sin(t*.73)
-    width=l*(.017+.137*sin(pi*t**1.47)**.54)*(1.18 if lod==2 else 1)
+    center=q+l*(D*t+N*.085*sin(pi*t)+W*sign*.074*sin(t*pi*1.5))
+    across=W*cos(t*roll)+N*sin(t*roll)
+    width=l*(.013+.119*sin(pi*t**1.47)**.54)*(1.18 if lod==2 else 1)
     for c in cols:
-     V.append(center+across*width*c+N*width*(.141*(1-abs(c))+.049*(abs(c) in (0,.52))))
-     color=mix(hue*.683,rgb(0xf4ba63),.13+.69*t)
-     C.append(color*mature*(1.36 if c==0 else 1.21 if abs(c)==.52 else .83 if abs(c)<.95 else 1.13))
+     V.append(center+across*width*c+N*width*(.074*(1-abs(c))+.016*(abs(c) in (0,.52))))
+     color=mix(hue*.694,hue*.65+rgb(0xe6c783)*.47,.12+.85*t)
+     C.append(color*mature*(1.155 if c==0 else .917 if abs(c)==.52 else 1.056))
    emit('Fruit',V,quilt(len(ts),len(cols)),C)
 if var:
  for i,(P,ang,scale,key) in enumerate(buds):
@@ -476,37 +545,37 @@ def flush(P,a,scale,key):
  global leafCount
  seed(key)
  fac=R(.77,1.12)
- m=max(6,round(([8.34,10.27,11.01][var] if key<100000000 else [6.58,8.33,8.86][var])*fac))
+ m=max(6,round(([8.89,10.29,9.87][var] if key<100000000 else [6.75,8.25,7.61][var])*fac))
  d=vec(a);tangent=unit(P[-1]-P[0])
- hue=mix(rgb([0x1b5739,0x0f432b,0x173d27][var]),rgb([0x85a63c,0x659537,0x648333][var]),R(.067,.931))
+ hue=mix(rgb([0x214e33,0x17462e,0x1c422f][var]),rgb([0x88a644,0x6b9543,0x738d45][var]),R(.067,.931))
  bright=np.clip(.833+.226*P[-1][2]/H+.056*sin(P[-1][0]*2.7+P[-1][1]),.76,1.189)
  hue*=bright*(1.096-.46*shade[key])
  if key%19==2:hue=mix(hue,rgb(0x979238),.34)
  if lod==2:
-  # A bent spray follows this shoot. Four silhouettes share one atlas.
+  # A bent spray follows this shoot. Eight silhouettes share one atlas.
   lateral=vec(a+pi/2)
   side=unit(np.cross(tangent,lateral))
-  angle=R(-.93,.93)
+  angle=R(-.72,.72)
   B=unit(lateral*cos(angle)+side*sin(angle))
   U=unit(np.cross(tangent,B))
-  factor=[.677,.769,.721][var]
-  slot=key%4
-  width=size*R(.329,.461)*factor
+  factor=[.881,.843,.711][var]
+  slot=key%8
+  width=size*R(.352,.521)*factor
   end=P[3]+tangent*size*.378*factor
   V=[];N=[];C=[];uv=[]
   for j,centre in enumerate([P[0],mix(P[1],P[2],.56)+Z*size*.082,end-Z*.079*size]):
    for sign in [-1,1]:
     edge=sign*B+U*(sign*.295*(j-1))
     V.append(centre+width*edge*(.78 if j==0 else 1))
-    N.append(unit(.58*Z+.48*d+.41*U+sign*.259*B+(1-j)*.28*Z))
-    C.append((hue*[1.057,.994,1.0])*([.71,.991,1.11][j])*(1+sign*.07))
-    uv.append([.25*(slot%2)+.125+sign*.12,.5*(slot//2)+.012+.238*j])
+    N.append(unit(.73*Z+.274*d+.309*U+sign*.268*B+(1-j)*.17*Z))
+    C.append((mix(hue,rgb(0x668844),.204)*[1.102,1.036,1.03])*([.79,.983,1.031][j])*(1+sign*.07))
+    uv.append([.25*(slot%4)+.125+sign*.12,.5*(slot//4)+.012+.238*j])
   emit('Leaves',V,quilt(3,2)[:,::-1],C,N,uv)
   return
  # Each blade is carried by a separate petiole, with an alternating left/right
  # pattern around a slightly rotating shoot. The youngest leaves are folded.
  order=np.arange(m)[:,None]
- t=np.clip(np.linspace(.124,.995,m)[:,None]+rg.uniform(-.14,.14,(m,1))/m,.09,1)
+ t=np.clip(np.linspace(.124,.995,m)[:,None]+rg.uniform(-.205,.205,(m,1))/m,.09,1)
  start=np.column_stack([np.interp(t.ravel(),[0,.37,.71,1],np.array(P)[:,j]) for j in range(3)])
  forward=norm(np.diff(P,axis=0))[np.searchsorted([.37,.71],t.ravel())]
  lateral=norm(np.cross(Z,forward))
@@ -518,14 +587,14 @@ def flush(P,a,scale,key):
  folded=tip*float(flushTip)
 
 
- ext=rg.uniform(.264,.409,(m,1))*[.717,1.081,1.24][var]*(.92 if key>=100000000 else 1.)*(1-.31*t**7)
- width=ext*rg.uniform(.192,.249,(m,1))*(1-.35*folded)*(1.016 if lod else 1.)
+ ext=rg.uniform(.244,.389,(m,1))*[.661,.937,1.063][var]*(.92 if key>=100000000 else 1.)*(1-.31*t**7)
+ width=ext*rg.uniform(.196,.263,(m,1))*(1-.35*folded)*(1.016 if lod else 1.)
  D=norm(out+forward*(rg.uniform(.28,.87,(m,1))+.63*t+1.07*tip)+Z*(rg.uniform(-.967,.085,(m,1))+.31*t+.81*folded))
  B=norm(np.cross(Z,D));U=norm(np.cross(D,B))
  # Give petioles a slightly steeper angle than the mature blades.
  stalk=norm(D+.23*Z+.16*out)
- base=start+stalk*ext*rg.uniform(.138,.237,(m,1))
- radius=ext*rg.uniform(.009,.013,(m,1))
+ base=start+stalk*ext*rg.uniform(.114,.195,(m,1))
+ radius=ext*rg.uniform(.008,.011,(m,1))
  b=norm(np.cross(Z,stalk));w=np.cross(stalk,b)
  if not lod:
   k=3
@@ -538,22 +607,25 @@ def flush(P,a,scale,key):
   faces=quilt(2,k)
  stalkV=np.concatenate([start[:,None,:]+ns*radius[:,None,:],base[:,None,:]+ns*radius[:,None,:]*.73],1)
  stalkN=np.concatenate([ns,ns],1) if not lod else np.repeat(w[:,None,:],4,1)
- stalkC=mix(rgb(0x62652e),rgb(0xb7b94d),t**1.63)
- emit('Petioles',stalkV,faces[None,:,:]+k*2*np.arange(m)[:,None,None],np.repeat(stalkC,2*k,0),stalkN)
+ stalkC=mix(rgb(0x535430),rgb(0x899844),t**1.63)
+ if lod:
+  emit('Petioles',np.concatenate([stalkV[:,:2],base[:,None,:]],1),np.arange(3*m).reshape(m,3),np.repeat(stalkC,3,0),stalkN[:,:3])
+ else:
+  emit('Petioles',stalkV,faces[None,:,:]+k*2*np.arange(m)[:,None,None],np.repeat(stalkC,2*k,0),stalkN)
  # Keep the raised centre line continuous from the stalk to the acuminate tip.
- tilt=rg.uniform(-.84,.84,(m,1))
+ tilt=rg.uniform(-.776,.776,(m,1))
  twist=rg.uniform(-.6,.6,(m,1))
- arch=rg.uniform(.052,.186,(m,1))*(1-.72*folded)
- bend=rg.uniform(-.091,.091,(m,1))
- fold=rg.uniform(-.247,-.088,(m,1))+.916*folded
- young=t**(4.37 if not var else 7.5)
- warm=(key%3!=1 if not var else key%11==3)
- pigment=mix(hue*rg.uniform(.91,1.13,(m,1)),rgb(0xd58046 if warm else 0xadb745),young*(.91 if flushTip else (.665 if not var else .371)))
+ arch=rg.uniform(.043,.141,(m,1))*(1-.72*folded)
+ bend=rg.uniform(-.125,.125,(m,1))
+ fold=rg.uniform(-.2,-.057,(m,1))+.717*folded
+ young=t**(6.48 if not var else 8.36)
+ warm=(key%5 in (1,4) if not var else key%11==3)
+ pigment=mix(hue*rg.uniform(.91,1.13,(m,1)),rgb(0xb67743 if warm else 0x9ba94b),young*(.91 if flushTip else (.451 if not var else .317)))
  if key%9==1 or key%37==4:pigment[0]=mix(pigment[0],rgb(0xb3943c if key%2 else 0x9e5b2a),.86)
  worn=((np.arange(m)+key)%13==0)&(t.ravel()<.69)
  pigment[worn]=mix(pigment[worn],rgb(0xa29940),.36)
  V=[];C=[];N=[];uv=[]
- rows=[(0,.51),(.232,.966),(.52,1.11),(.796,1.002),(1,.357)] if not lod else [(0,.719),(.53,1.34),(1,.73)]
+ rows=[(0,.67),(.333,1.114),(.661,1.13),(1,.437)] if not lod else [(0,.719),(.53,1.34),(1,.73)]
  cols=[-1,0,1] if not lod else [-1,1]
  for f,s in rows:
   sl=sin(pi*f);cl=cos(pi*f)
@@ -579,17 +651,19 @@ def flush(P,a,scale,key):
 for x in buds:flush(*x)
 if lod<2:
  R0=max(.23,r)
- for j in range([48,73,82][var]):
+ for j in range([44,62,76][var]):
   seed(29732+var+j*79)
   a=R(0,tau)
-  origin=vec(a)*R0*R(1.94,5.69)-Z*.009
+  clump=j%[8,13,16][var]
+  a=clump*2.399+R(-.144,.163)
+  origin=vec(a)*R0*(3.73+.994*sin(clump*7.4)+R(-.673,.873))-Z*.012
   for i in range(int(R(4,10)) if not lod else 3):
    u=vec(R(0,tau));v=np.cross(Z,u);h=R(.081,.273)*S
    foot=origin+u*R(.012,.128)*S
-   w=h*R(.024,.057)
-   tip=foot+h*(u*R(.458,.952)+Z*R(.42,1.14))
+   w=h*R(.048,.116)
+   tip=foot+h*(u*R(.431,1.125)+Z*R(.42,1.14))
    mid=mix(foot,tip,.44)+Z*h*.29
-   tone=rgb(pick([0x757f31,0x596715,0x526236,0xa2843c,0x8c8234]))
+   tone=rgb(pick([0x738634,0x667d36,0x466338,0x956c38,0x868a48]))
    if not lod:
     curve=np.linspace(0,1,5)[:,None]
     center=foot+(tip-foot)*curve**1.52+Z*h*.32*np.sin(pi*curve)
@@ -603,9 +677,26 @@ if lod<2:
   o=piles[j%9]+vec(R(0,tau))*R(.06,.639)*S+Z*.002
   d=vec(R(0,tau))*R(.109,.259)*S
   b=np.cross(Z,d)*(.23)
-  col=rgb(pick([0x9a7a28,0xa79a46,0x9f8836,0x7c913a]))
-  emit('Litter',[o,o+d*.54-b,o+d*.91-b*.723+Z*.008,o+d+Z*.014,o+d*.94+b*.71+Z*.011,o+d*.53+b,o+d*.58+Z*.003],[[6,i,(i+1)%6] for i in range(6)],col)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Sao den V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+  col=rgb(pick([0x85552b,0xa37a46,0x926832,0x75733c]))
+  curl=Z*R(.018,.079)*S
+  mid=o+d*.51+Z*.006
+  emit('Litter',[o,mid-b+curl*.28,o+d*.79-b*.68+curl*.38,o+d+curl,mid+d*.23+b*.674+curl*.78,mid+b+curl*.46,mid],[[6,i,(i+1)%6] for i in range(6)],col*np.array([.61,1.11,1.,.88,.98,.84,.76])[:,None])
+else:
+ # A few folded blades break up the ground contact even at the map distance.
+ for cluster in range(12):
+  seed(29732+var+cluster*79)
+  a=cluster*2.399+R(-.11,.11)
+  o=vec(a)*r*(3.46+.923*sin(cluster*7.4)+R(-.46,.31))-Z*.009
+  for k in range(5):
+   u=vec(k*2.4+a+R(-.42,.42));b=np.cross(Z,u)
+   h=R(.142,.296)*S
+   p=o+u*h*.176
+   w=b*h*.121
+   m=p+u*h*.28+Z*h*.584
+   t=p+u*h*R(.57,1.01)+Z*h*R(.58,1.12)
+   col=rgb(pick([0x566631,0x788e3c,0x626a32,0x898346]))
+   emit('Grass',[p-w*.31,p+w*.31,m-w,m+w,t],[(0,1,2),(2,1,3),(2,3,4)],col*np.array([.4,.48,.86,.95,1.26])[:,None])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Sao den V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 g['extras']={'wingedFruits':fruitCount,'sprays':len(buds),'individualLeaves':leafCount,'lod':lod}
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
@@ -621,7 +712,7 @@ from scipy.ndimage import gaussian_filter, map_coordinates
 def atlas():
  from scipy.ndimage import map_coordinates
  import zlib
- n=1024 if lod==0 else 512
+ n=512 if lod==1 else 1024
  v,u=np.mgrid[:n,:n]/n
  rg=np.random.default_rng(28173+var)
  def noise(x,y,uv=u):
@@ -641,15 +732,19 @@ def atlas():
  # Bark scales, with a dark lip and sunlit raised edge.
  scale=noise(28,10,drift)+.32*noise(56,17,drift)
  lip=np.clip(1.-abs(scale-.41)*3.09,0,1)*np.clip(noise(11,4)+.31,0,1)
- light=light*.91+.09+(.8 if not var else 1.1)*(.163*np.roll(lip,2,1)-.316*lip-.096*fissure)
+ light=light*.91+.09+(.8 if not var else 1.1)*(.094*np.roll(lip,2,1)-.316*lip-.096*fissure)
  plates=noise(35,19,drift)+.217*noise(79,55,drift)+.118*noise(158,72)
  crack=np.clip(1-abs(plates+.16)*3.61,0,1)*np.clip(.75*noise(18,12)+.61,0,1)
  light+=.187*np.roll(crack,-2,axis=0)-.334*crack-.086*np.clip(plates,0,1)
  # Long broken black furrows, highlighted edges, and fine pores in the cork.
  long=noise(45,5,drift)+.156*noise(88,19,drift)+.074*noise(192,37,drift)
  split=np.clip((.24-abs(long-.47))*5,0,1)*np.clip(.859+noise(29,4)*.476,0,1)
- light+=(.79 if not aged else 1.14)*(.241*np.roll(split,2,1)-.482*split)
- light+=.032*noise(241,153)
+ light+=(.54 if not aged else .83)*(.241*np.roll(split,2,1)-.482*split)
+ # Shallow overlapping scales instead of continuous parallel scratches.
+ broken=noise(32,13,drift)+.244*noise(88,37,drift)
+ grooves=np.clip(1.-abs(broken)*3.1,0,1)*np.clip(.54+noise(15,7),0,1)
+ light+=.053*noise(241,153)+.143*np.roll(grooves,1,1)-.238*grooves
+ light=.32+.68*light
  lichen=np.clip(.53*lichen+.68*np.clip(noise(16,20)+.38*noise(96,88)-1.172,0,1),0,1)
  light=np.clip(light,.23,1.22)
  img=light[:,:,None]*np.array([1,1,.985])*(1-lichen[:,:,None]*np.array([.36,.062,.27]))
@@ -661,72 +756,83 @@ def atlas():
   t=np.clip(y,0.,1.)
   profile=(4*t*(1-t))**.574*(1.08-.184*t)*(1-.979*t**5.31)
   profile+=.035*(1-t)**18
-  xp=x-.043*np.sin(t*pi*1.71)
+  xp=x-.056*np.sin(t*pi*1.71)+.024*np.sin(t*pi*3.14)
   ax=abs(xp)
-  edge=profile-ax+.013*np.sin(43*t+xp*3)*np.sin(pi*t)+.006*np.cos(117*t+xp*1.3)*np.sin(pi*t)
+  edge=profile*(1+.045*np.sin(t*pi*3.1+np.sign(xp)))-ax+.013*np.sin(43*t+xp*3)*np.sin(pi*t)+.006*np.cos(117*t+xp*1.3)*np.sin(pi*t)
   for cx,cy,radius in [(-.97,.539,.19),(-.94,.486,.118),(.828,.24,.216),(.601,.807,.116),(.497,.29,.052)]:
    edge=np.where(u<.25,edge,np.minimum(edge,np.hypot(xp-cx,(y-cy)*3.88)-radius))
   alpha=np.clip(.51+edge*75,0,1)*((y>=-.003)&(y<=1.001))
-  primary=np.exp(-(xp/(.045-.027*t))**2)
+  primary=np.exp(-(xp/(.034-.021*t))**2)
   secondary=0.;fine=0.
   for i,at in enumerate([.071,.175,.297,.429,.542,.657,.762,.862]):
-   start=at+(.013+.009*cos(1.69*i))*np.sign(xp)*(-1)**i
-   k=(.157+.083*(1-at)+.017*cos(i*2.303))
+   start=at+(.018+.013*cos(1.69*i))*np.sign(xp)*(-1)**i
+   k=(.128+.103*(1-at)+.033*cos(i*2.303))
    path=start+k*ax+.063*ax**3+.007*np.sin(7*ax+i)*ax
    taper=np.clip((profile-ax)*4,0.,1.)*(1-.39*ax)
-   secondary=np.maximum(secondary,np.exp(-((y-path)/(.0073-.0033*np.minimum(ax,1)))**2)*taper)
+   secondary=np.maximum(secondary,np.exp(-((y-path)/(.0062-.0029*np.minimum(ax,1)))**2)*taper)
    for j in range(1,4):
     z=ax-j*.196-.04*sin(i*1.83+j)
     line=path+(.059+.013*sin(i*2+j))*np.sin(z*(5+.84*cos(j)))
     fine=np.maximum(fine,np.exp(-((y-line)/.0028)**2)*np.clip(6*z,0,1)*taper)
-  light=.875+.036*np.tanh(xp*17)+.011*noise(33,45)+.009*noise(146,194)
-  light+=.221*primary+.168*secondary+.134*fine+.057*np.exp(-(edge/.024)**2)
+  light=.889+.036*np.tanh(xp*17)+.025*noise(33,45)+.017*noise(146,194)
+  light+=.172*primary+.132*secondary+.138*fine+.057*np.exp(-(edge/.024)**2)
   light+=.021*np.sin(69*y-8*ax-4*ax**3)+.028*np.exp(-(xp/.156)**2)
   cells=np.sin(ax*83+6*np.sin(y*52+xp*6))+np.sin(y*219-17*ax+2*np.cos(ax*26))
-  light+=.043*np.clip(cells-1.14,0,1)*np.clip(2.6*edge,0,1)
+  light+=.066*np.clip(cells-1.14,0,1)*np.clip(2.6*edge,0,1)
   light-=.091*np.clip(noise(114,227)+.49*noise(33,67)-1.72,0,1)
  else:
-  # Four miniature foliage sprays, each with distinct alternating leaflets.
-  # Work tile-by-tile to keep generation small and deterministic.
+  # Eight true-to-scale terminal sprays. Discrete, pointed blades on petioles.
+  # The eight tiles are shared by every LOD 2 instance in the forest.
   alpha=np.zeros_like(x)
-  light=np.full_like(x,.879)
-  for slot in range(4):
-   a=slot%2*n//4;b=slot//2*n//2
+  light=np.full_like(x,.833)
+  for slot in range(8):
+   a=slot%4*n//4;b=slot//4*n//2
    sl=np.s_[b:b+n//2,a:a+n//4]
-   xx=(u[sl]-.125-.25*(slot%2))/.12
-   yy=(v[sl]-.012-.5*(slot//2))/.476
-   branch=.129*np.sin(pi*yy)*(1 if slot%2 else -1)
+   xx=(u[sl]-.125-.25*(slot%4))/.12
+   yy=(v[sl]-.012-.5*(slot//4))/.476*1.87
    A=alpha[sl];L=light[sl]
-   stem=(abs(xx-branch)<.034-.019*yy)&(yy<.83)&(yy>=0)
-   A[stem]=1;L[stem]=.66
-   rr=random.Random(142+slot*74).uniform
-   for i in range(21):
-    side=1 if i%2 else -1
-    t=.036+.039*i
-    bx=.129*sin(pi*t)*(1 if slot%2 else -1)
-    # Alternate between a central shoot and secondary leaflets on a lateral rachis.
-    if i%4<2 and t<.75:
-     shift=side*rr(.211,.443)*(1-.44*t)
-     shaft=xx-bx
-     line=(abs(yy-t-.18*shaft/shift)<.006)&(shaft/shift>=0)&(shaft/shift<1.05)
-     A[line]=1;L[line]=.76
-     bx+=shift;t+=.18
-    tx=side*rr(.48,.97)*(1-.34*t**3)-bx*.78
-    ty=rr(.088,.203)
-    if i in (4,9,13,15):tx*=.39;ty=.246
-    ty=max(.014,min(.959-t,ty))
-    x0=xx-bx;y0=(yy-t)*1.77
-    l=tx*tx+(1.77*ty)**2
-    f=(x0*tx+y0*1.77*ty)/l
-    w=(x0*1.77*ty-y0*tx)/sqrt(l)+.031*np.sin(pi*f)
-    shape=(np.maximum(0,4*f*(1-f))**.69)*(rr(.105,.162) if i%4>=2 else rr(.091,.121))
-    mask=(abs(w)<shape)&(yy<.985)&(f>0)&(f<1)&(abs(xx)<.985)
-    A[mask]=1.
-    lum=rr(.72,.889)+.104*f+.042*np.tanh(w*44)+.116*np.exp(-(w/.012)**2)
-    L[mask]=lum[mask]
+   rr=random.Random(1242+slot*57).uniform
+   def twig(X,Y,X1,Y1,R0):
+    vx=X1-X;vy=Y1-Y
+    p=np.clip(((xx-X)*vx+(yy-Y)*vy)/(vx*vx+vy*vy),0.,1.)
+    cut=(xx-X-p*vx)**2+(yy-Y-p*vy)**2<(R0*(1-.45*p))**2
+    A[cut]=1;L[cut]=.576
+   def blade(bx,by,az,length,width):
+    dx=cos(az);dy=sin(az)
+    ox=bx+.057*dx;oy=by+.057*dy
+    twig(bx,by,ox+.016*dx,oy+.016*dy,.009)
+    X=xx-ox;Y=yy-oy
+    f=(X*dx+Y*dy)/length
+    w=X*dy-Y*dx+rr(-.044,.044)*np.sin(np.clip(f,0.,1.)*pi)
+    profile=np.maximum(0,4*f*(1-f))**.62*width*(1.1-.18*f)*(1-.83*np.clip(f,0,1)**5.1)
+    edge=profile-abs(w)
+    mask=(edge>0)&(abs(xx)<.994)&(yy<1.866)&(yy>=0.)
+    A[mask]=np.maximum(.5,np.clip(edge[mask]*108+.5,0,1))
+    tone=rr(.69,.912)+.105*f+.049*np.tanh(w*57)+.133*np.exp(-(w/.009)**2)
+    tone+=.038*np.maximum(0,np.cos(49*(f-abs(w)*1.74)))**6
+    L[mask]=tone[mask]
+   skew=rr(-.136,.136)
+   def span(t):return skew*t+.087*sin(t*3.78+slot)*t
+   for t in np.linspace(0,1.41,9)[:-1]:
+    twig(span(t),t,span(t+.177),t+.177,.022-.008*t)
+   for side in (-1,1):
+    y0=rr(.204,.52)
+    x0=span(y0)
+    end=side*rr(.448,.664)
+    lift=rr(.52,.81)
+    twig(x0,y0,end,y0+lift,.016)
+    for i in range(6):
+     f=.22+.153*i
+     az=rr(.19,.76) if i%2 else rr(1.47,2.07)
+     blade(x0+(end-x0)*f,y0+lift*f,az if side>0 else pi-az,rr(.237,.364),rr(.06,.096))
+   for i in range(13):
+    t=.155+i*.098+rr(-.025,.025)
+    az=rr(.32,.85) if i<10 else rr(.64,1.27)
+    blade(span(t),t,az if i%2 else pi-az,rr(.364,.526)*(1-.17*(i>9)),rr(.08,.112))
+   blade(span(1.41),1.41,pi/2+skew,.376,.093)
  img=np.where((u<.5)[:,:,None],light[:,:,None]*[.99,1.,.965],img)
- if lod==2:img=np.where((u>=.5)[:,:,None],.92,img)
- img=np.concatenate([img,np.where(u<.5,alpha,1.)[:,:,None]],axis=2)
+ if lod==2:img=light[:,:,None]*[.99,1.,.965]
+ img=np.concatenate([img,np.where((u<.5)|(lod==2),alpha,1.)[:,:,None]],axis=2)
  img=np.round(np.clip(img*255,0,255)).astype('uint8')
  def chunk(t,d):
   return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d))
@@ -734,7 +840,7 @@ def atlas():
  return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,8))+chunk(b'IEND',b'')
 if len(buds):
  packed=atlas()
- g['images']=[dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Vo va la sao den V1')]
+ g['images']=[dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Vo va la sao den V2')]
  g['textures']=[dict(source=0)]
  g['bufferViews'].append(dict(buffer=0,byteOffset=0,byteLength=len(packed)))
  data.extend(packed)
@@ -748,6 +854,13 @@ for name,pieces in groups.items():
  offsets=np.cumsum([0]+list(map(len,P)))
  f=np.concatenate([x+o for x,o in zip(F,offsets)]).ravel()
  pos=np.vstack(P)[:,[0,2,1]];pos[:,2]*=-1
+ if lod==2 and name in ('Roots','Trunk'):
+  # Sink the broad tips of distant buttresses where simplification loses fine roots.
+  theta=np.arctan2(pos[:,2],pos[:,0])
+  radius=np.hypot(pos[:,0],pos[:,2])/r
+  fall=np.clip((radius-1.34)/2.06,0,1)
+  cover=fall**1.36*(.103+.065*np.cos(3*theta+.68)+.077*np.sin(5*theta)**2)
+  pos[:,1]-=r*cover*np.clip(1.-pos[:,1]/(2*r),0.,1.)
  col=np.vstack(C)
  nor=np.vstack(N)[:,[0,2,1]];nor[:,2]*=-1
  nor[np.linalg.norm(nor,axis=1)<.01]=[0,1,0]
@@ -759,8 +872,8 @@ for name,pieces in groups.items():
  index=acc(f,'<u4','SCALAR',5125) if len(pos)>65535 else acc(f,'<u2','SCALAR',5123)
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  if name=='Leaves':g['materials'][-1].update(alphaMode='MASK',alphaCutoff=.32)
- if name=='Leaves':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.326
- if name=='Fruit':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.64
+ if name=='Leaves':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.584
+ if name=='Fruit':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.778
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .93
  if name in uvs:
   attrs['TEXCOORD_0']=acc(np.vstack(uvs[name]),'<f4','VEC2',5126)

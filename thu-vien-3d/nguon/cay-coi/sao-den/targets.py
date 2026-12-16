@@ -21,16 +21,16 @@ for idx,slug in enumerate(ids):
   target.append([name,float(az),float(el),zoom,float(u[k]),float(v[k])])
  print(slug,flush=True)
 
- p=xyz('Leaves').reshape(-1,15,3)[:,7]
- focus('leaf',p,[18.1,14.8,13.6][idx],az=-.79,el=.74)
+ p=xyz('Leaves').reshape(-1,12,3)[:,7]
+ focus('leaf',p,[19.1,16.8,15.2][idx],az=-.79,el=.74)
  focus('spray',p,[9.2,7.21,6.88][idx],az=2.39,el=.45)
  focus('fern',xyz('Fern'),[12.9,8.,6.5][idx],az=-.22,el=.21)
  if idx:
   # Score panicles by foreground clearance, projected wing width and separation.
-  fruit=xyz('Fruit').reshape(-1,26+4*244,3)[:,26:].reshape(-1,4,244,3)
-  nuts=fruit[:,:,7:78].mean(2)
-  wings=fruit[:,:,90:].reshape(-1,4,2,7,11,3)
-  tip=wings[:,:,:,-1,5]
+  fruit=xyz('Fruit').reshape(-1,26+4*181,3)[:,26:].reshape(-1,4,181,3)
+  nuts=fruit[:,:,7:99].mean(2)
+  wings=fruit[:,:,111:].reshape(-1,4,2,7,5,3)
+  tip=wings[:,:,:,-1,2]
   center=nuts.mean(1)*.64+tip.mean((1,2))*.36
   points=n.vstack((p,xyz('Boughs')[::3],xyz('Trunk')[::4]))
   choices=[]

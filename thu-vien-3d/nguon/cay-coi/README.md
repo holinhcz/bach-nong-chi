@@ -2,7 +2,7 @@
 
 [Thư viện xoay 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh) · [Mở thư mục Blender và GLB](../../tep/)
 
-Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Đa V10, sao đen V1, chò chỉ V2 và dầu rái V2 dùng thêm vtk==9.3.1 khi dựng bằng Python. Xem hướng dẫn trong từng gói.
+Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Python, tệp Blender, mô hình GLB ở ba mức chi tiết, hướng dẫn và ảnh tham chiếu. Đa V10, sao đen V2, chò chỉ V2 và dầu rái V2 dùng thêm vtk==9.3.1 khi dựng bằng Python. Xem hướng dẫn trong từng gói.
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Si V2 · 3 mẫu | [ZIP Si](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Si-Viet-V2.zip) | [si.py](si-viet/si.py) | [Ba dáng si](si-viet/Si-Viet-V2.jpg) · [Cận lá](si-viet/Si-V2-can-la.jpg) · [So với V1](si-viet/Si-V2-doi-chieu.jpg) · [Gốc si](si-viet/Goc-si-V2.jpg) |
 | Dầu rái V2 · 5 mẫu | [ZIP Dầu rái](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dau-rai-V2.zip) | [dau_rai.py](dau-rai/dau_rai.py) | [Năm mẫu](dau-rai/Dau-rai-V2.jpg) · [So V1 và V2](dau-rai/Dau-V2-doi-chieu.jpg) · [Rừng](dau-rai/Rung-dau-V2.jpg) |
 | Dương xỉ thân gỗ V2 · 3 mẫu | [ZIP Dương xỉ](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Duong-xi-V2.zip) | [duong_xi.py](duong-xi-than-go/duong_xi.py) | [Ba mẫu](duong-xi-than-go/Duong-xi-V2.jpg) · [Đối chiếu V1 và V2](duong-xi-than-go/Duong-xi-V2-doi-chieu.jpg) · [Mặt dưới](duong-xi-than-go/Duong-xi-V2-mat-duoi.jpg) · [Cận lá](duong-xi-than-go/Duong-xi-V2-can-la.jpg) |
-| Sao đen V1 · 3 mẫu | [ZIP Sao đen](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Sao-den-V1.zip) | [sao_den.py](sao-den/sao_den.py) | [Ba mẫu](sao-den/Sao-den-V1.jpg) · [Lá](sao-den/Sao-den-V1-la.jpg) · [Quả](sao-den/Sao-den-V1-qua.jpg) · [Rễ](sao-den/Sao-den-V1-goc.jpg) |
+| Sao đen V2 · 3 mẫu | [ZIP Sao đen](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Sao-den-V2.zip) | [sao_den.py](sao-den/sao_den.py) | [Ba mẫu](sao-den/Sao-den-V2.jpg) · [Lá](sao-den/Sao-den-V2-la.jpg) · [Quả](sao-den/Sao-den-V2-qua.jpg) · [Rễ](sao-den/Sao-den-V2-goc.jpg) |
 | Chò chỉ V2 · 3 mẫu | [ZIP Chò chỉ](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cho-chi-V2.zip) | [cho_chi.py](cho-chi/cho_chi.py) | [Ba mẫu](cho-chi/Cho-chi-V2.jpg) · [Cận lá](cho-chi/Cho-chi-V2-la.jpg) · [Bạnh rễ](cho-chi/Cho-chi-V2-goc.jpg) · [V1 và V2](cho-chi/Cho-chi-V2-doi-chieu.jpg) |
 | Cọ ta V2 · 3 mẫu | [ZIP Cọ ta](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Co-ta-V2.zip) | [co_ta.py](co-ta/co_ta.py) | [Ba mẫu](co-ta/Co-ta-V2.jpg) · [Cận lá](co-ta/Co-ta-V2-can-la.jpg) · [So sánh V1 và V2](co-ta/Co-ta-V2-doi-chieu.jpg) · [Mặt dưới](co-ta/Co-ta-V2-mat-duoi.jpg) |
 
@@ -68,6 +68,6 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Si V2](si-viet/Viec-can-lam-Si-V2.md) có [cảnh ven nước](si-viet/Goc-si-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=si-om-da).
 - [Dầu rái V2](dau-rai/Viec-can-lam-Dau-V2.md) · [5 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dau-co-thu) · [Rừng 200 cây](https://holinhcz.github.io/bach-nong-chi/dau-rai-360/rung.html?v=dau-2)
 - [Dương xỉ thân gỗ V2](duong-xi-than-go/Viec-can-lam-Duong-xi-V2.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=duong-xi-truong-thanh) · [Dưới tán dầu rái](https://holinhcz.github.io/bach-nong-chi/duong-xi-than-go-360/rung.html?v=dx-2)
-- [Sao đen V1](sao-den/Viec-can-lam-Sao-den-V1.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=sao-truong-thanh) · [Rừng sao đen](https://holinhcz.github.io/bach-nong-chi/sao-den-360/rung.html?v=sao-1)
+- [Sao đen V2](sao-den/Viec-can-lam-Sao-den-V2.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=sao-truong-thanh) · [Rừng sao đen](https://holinhcz.github.io/bach-nong-chi/sao-den-360/rung.html?v=sao-2)
 - [Chò chỉ V2](cho-chi/Viec-can-lam-Cho-chi-V2.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=cho-ngan-nam) · [Rừng chò](https://holinhcz.github.io/bach-nong-chi/cho-chi-360/rung.html?v=cho-2)
 - [Cọ ta V2](co-ta/Viec-can-lam-Co-ta-V2.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=co-ta-truong-thanh) · [Đồi cọ](https://holinhcz.github.io/bach-nong-chi/co-ta-360/rung.html?v=ct-2)

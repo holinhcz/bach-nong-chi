@@ -15,7 +15,7 @@ for f in models:
  assert ('Petioles' in names)==('lod2' not in f.name)
  assert ('Fern' in names)==('lod2' not in f.name)
  assert ('Fruit' in names)==(g['extras']['wingedFruits']>0)==('sao-non' not in f.name)
- assert ('Litter' in names)==('Grass' in names)==('lod2' not in f.name)
+ assert 'Grass' in names and ('Litter' in names)==('lod2' not in f.name)
  assert g['images'] and g['asset']['version']=='2.0'
  nt=0;coords={}
  for mesh in g['meshes']:
@@ -32,7 +32,7 @@ for f in models:
  lod=g['extras']['lod']
  leaves=g['extras']['individualLeaves']
  if lod!=2:
-  assert len(coords['Leaves'])==leaves*[15,6][lod]
+  assert len(coords['Leaves'])==leaves*[12,6][lod]
   assert coords['Leaves'][:,1].min()>=0
   assert nt < (450000 if lod==0 else 125000)
   # Centerlines are stored by ring. Use the indexed topology to recover each twig.
@@ -51,7 +51,10 @@ for f in models:
    if lod==0 and len(pts)==13:stems.append(pts[:-1].reshape(-1,3,3).mean(axis=1))
    if lod==1 and len(pts)==8:stems.append(pts.reshape(-1,2,3).mean(axis=1))
   stemsPerRow=3 if lod==0 else 2
-  connectors=coords['Petioles'].reshape(leaves,2,stemsPerRow,3).mean(axis=2)
+  if lod==1:
+   strip=coords['Petioles'].reshape(leaves,3,3)
+   connectors=np.stack([strip[:,:2].mean(axis=1),strip[:,2]],axis=1)
+  else:connectors=coords['Petioles'].reshape(leaves,2,stemsPerRow,3).mean(axis=2)
   starts=connectors[:,0]
   blades=coords['Leaves'].reshape(leaves,-1,stemsPerRow,3)
   insertion=blades[:,0].mean(axis=1)
@@ -71,18 +74,18 @@ for f in models:
   assert error.max()<.00001,(f.name,error.max())
  else:
   assert nt<6600
-  # Every LOD 2 shoot uses a folded strip of two quads and one of four atlas cells.
+  # Every LOD 2 shoot uses a folded strip of two quads and one of eight atlas cells.
   assert len(coords['Leaves'])==g['extras']['sprays']*6
   leavesMesh=next(m for m in g['meshes'] if m['name']=='Leaves')
   uv=read(leavesMesh['primitives'][0]['attributes']['TEXCOORD_0']).reshape(-1,6,2)
   cells=(uv*np.array([4.,2.])).astype(int)
-  assert np.all(cells==cells[:,0:1]) and len(np.unique(cells[:,0],axis=0))==4
-  assert np.all(uv[:,:,0]<.5)
+  assert np.all(cells==cells[:,0:1]) and len(np.unique(cells[:,0],axis=0))==8
+  assert np.all(uv[:,:,0]<1.)
  view=g['bufferViews'][g['images'][0]['bufferView']]
  base=view['byteOffset']
- size=1024 if lod==0 else 512
+ size=512 if lod==1 else 1024
  assert struct.unpack_from('>II',data,base+16)==(size,size)
- assert g['asset']['generator'].endswith('V1')
+ assert g['asset']['generator'].endswith('V2')
  print(f.name,nt,'triangles',leaves,'individual leaves',g['extras']['wingedFruits'],'fruits')
  # The buttresses, primary fork and primary roots belong to the same wood surface.
  from scipy.sparse import coo_matrix
