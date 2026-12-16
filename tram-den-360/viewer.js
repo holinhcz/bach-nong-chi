@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=tram-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tram-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=tram-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tram-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Trám đen tầm trung V1';
+ document.title=title+' · Trám đen tầm trung V2';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#base').disabled=level===2;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=tram-1';
+  const file=slug+'.'+ext,cache='?v=tram-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -56,6 +56,12 @@ function outline(buffer){
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
+  if(mesh.name==='Leaves'){
+   let front=-Infinity;
+   for(let i=0;i<v.length;i+=3)if(v[i+2]>front){
+    front=v[i+2];leafPoint=[v[i],v[i+1],front];
+   }
+  }
   if(mesh.name==='Fruit'){
    let best=-Infinity;
    for(let i=0;i<v.length;i+=3){
@@ -71,7 +77,7 @@ function outline(buffer){
  }
  return new Float32Array(points);
 }
-let bounds,fruitPoint,focus=null;
+let bounds,fruitPoint,leafPoint,focus=null;
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -202,6 +208,10 @@ function detail(point,angle,elevation){
 }
 $('#foot').onclick=()=>detail([0,.52,0,3.4],.31,.2);
 $('#fork').onclick=()=>detail([[.1,4.25,0,3.7],[0,2.69,0,3.5],[1.36,3.82,0,3.8]][id],-.11,.09);
+$('#blade').onclick=()=>{
+ $('#leaves').checked=true;
+ detail([...leafPoint,.82],0,0);
+};
 $('#pod').onclick=()=>{
  if(!fruitPoint)return;
  $('#fruit').checked=true;

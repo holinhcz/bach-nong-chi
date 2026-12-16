@@ -8,7 +8,7 @@ from vtkmodules.vtkCommonDataModel import vtkImageData
 from vtkmodules.vtkFiltersCore import vtkFlyingEdges3D, vtkQuadricDecimation, vtkWindowedSincPolyDataFilter
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 
-def sculpt(axes, lod, scars):
+def sculpt(axes, lod, scars, collars):
     step = .018
     points = np.vstack([p for p, _, _ in axes])
     origin = points.min(0) - .66
@@ -73,29 +73,59 @@ def sculpt(axes, lod, scars):
     shift += .0027*np.sin(32*theta+2*z+.58*np.sin(7*z))*np.exp(-.47*z)*np.clip(np.hypot(x,y)*3,0,1)
     P[:,0] += shift*np.cos(theta)
     P[:,1] += shift*np.sin(theta)
+    # Below the shoulder the lateral roots flatten, bend and disappear under soil.
+    r = np.hypot(x,y)
+    weight = np.clip((r-.21)/.46,0,1)*np.clip(1.2-z*2.25,0,1)
+    P[:,2] = z*(1-weight*.34) + weight*(.014*np.sin(x*13+y*6)-.01)
+    # Slight swelling and compressed bark folds on the lower scaffold limbs.
+    for base,axis,width in collars:
+        rel = P-base
+        depth = rel@axis
+        radial = rel-depth[:,None]*axis
+        distance = np.linalg.norm(radial,axis=1)
+        u = depth + .28*radial[:,2] - width*.08*np.sin(radial[:,0]*41+radial[:,1]*18)
+        taper = np.exp(-((distance-width)/(.72*width))**2)
+        shoulder = np.exp(-((u-.026)/.067)**2)
+        wrinkle = np.exp(-((u-.05)/.104)**2)*np.cos(78*u)
+        P += radial * (taper*(.105*shoulder+.033*wrinkle))[:,None]
     if lod:
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)/'wood.npz'
             np.savez(path, points=P, faces=faces)
             subprocess.run(['blender', '-b', '-t', '1', '--factory-startup',
                             '--python-exit-code', '1', '-P', Path(__file__).with_name('simplify.py'),
-                            '--', path, str(5900 if lod==1 else 1480)], check=True)
+                            '--', path, str(5900 if lod==1 else 1670)], check=True)
             with np.load(path) as result:
                 P,faces = result['points'],result['faces']
     x,y,z=P.T.copy()
     # Continuous growth stripes and lichen across fork boundaries.
     grain=np.sin(16*x+2.6*z+2*np.sin(7*y))*.5+np.cos(11*y+2.4*z-.7*np.sin(13*x))*.4
     tint=np.clip(.98+.078*grain+.045*np.sin(34*x-25*y+3*z),.78,1.09)
-    moss=np.clip(.61-z+grain*.27+.12*np.sin(17*y+9*z),0,.83)
+    damp=.32+.23*np.sin(5*x+4*y-2*z)+.16*np.sin(15*y-4*x+9*z)
+    moss=np.clip((damp-z+.14*grain)*1.16,0,.68)*(.67+.26*np.cos(6*x-3*y))
+    tint*=1+.048*np.sin(44*x+15*y+1.7*z+grain)
     C=tint[:,None]*[165,156,142]*(1-moss[:,None]*[.54,.31,.53])
+    flow= .62*z-.12*y+.04*np.sin(3*x)
+    cross=1.29*x+.94*y+.067*np.sin(2.7*z+y)
+    for base,axis,width in collars:
+        rel=P-base
+        along=rel@axis
+        radial=rel-along[:,None]*axis
+        distance=np.linalg.norm(radial,axis=1)
+        mask=np.exp(-((distance-width)/(.73*width))**2 - ((along-.05)/.23)**2)
+        line=along+.28*radial[:,2]+.011*np.sin(18*y+27*x)
+        fine=np.cos(78*line)*np.exp(-(line/.134)**2)
+        C *= (1+mask*(.179*fine-.132*np.exp(-((line+.06)/.025)**2)))[:,None]
+        flow+=mask*(.08*along+.014*fine)
+        cross+=mask*(.19*radial[:,2]-.066*along)
     for origin,axis in scars:
         rel = P-origin
         radial = np.linalg.norm(np.cross(rel,axis),axis=1)
         u = rel@axis
         band = np.clip((u+.02)*18,0,1)*np.clip((.153-u)*31,0,1)
-        rim = np.exp(-((radial-.054)/.014)**2)
+        rim = np.exp(-((radial-.052-.006*np.sin(51*rel[:,2]+12*rel[:,1]))/.012)**2)
         core = np.exp(-(radial/.044)**2)
-        C *= 1+band[:,None]*(rim[:,None]*[.29,.18,.09]-core[:,None]*[.37,.55,.64])
+        C *= 1+band[:,None]*(rim[:,None]*[.29,.18,.09]-core[:,None]*[.51,.64,.72])
     # The left half of the atlas holds bark. Fold the horizontal projection at the margins.
-    uv=np.stack([.018+.46*np.abs((1.29*x+.94*y+.067*np.sin(2.7*z+y))%2-1),.62*z-.12*y+.04*np.sin(3*x)],1)
+    uv=np.stack([.018+.46*np.abs(cross%2-1),flow],1)
     return P,faces,C,uv
