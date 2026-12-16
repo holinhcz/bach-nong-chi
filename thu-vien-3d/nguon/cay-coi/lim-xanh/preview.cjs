@@ -59,7 +59,7 @@ const url='https://local.test/lim-xanh-360/';
         if(p[i+2]>front){front=p[i+2];point=[p[i],p[i+1],p[i+2]]}
        }
        if(part==='Fruit')point=await page.evaluate(()=>fruitPoint);
-       await snap(slug+'-'+part+'.jpg',760,620,0,part==='Fruit'?-.273:0,'image/jpeg',[...point,part==='Fruit'?2.35:2.25]);
+       await snap(slug+'-'+part+'.jpg',760,620,0,part==='Fruit'?-.273:0,'image/jpeg',[...point,part==='Fruit'?1.76:1.86]);
       }
       await snap(slug+'-side.jpg',600,630,1.54,.13,'image/jpeg');
       await snap(slug+'-back.jpg',600,630,3.2,.15,'image/jpeg');

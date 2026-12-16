@@ -8,7 +8,7 @@ from vtkmodules.vtkCommonDataModel import vtkImageData
 from vtkmodules.vtkFiltersCore import vtkFlyingEdges3D, vtkQuadricDecimation, vtkWindowedSincPolyDataFilter
 from vtkmodules.util.numpy_support import numpy_to_vtk, vtk_to_numpy
 
-def sculpt(axes, lod):
+def sculpt(axes, lod, scars):
     step = .018
     points = np.vstack([p for p, _, _ in axes])
     origin = points.min(0) - .66
@@ -59,7 +59,7 @@ def sculpt(axes, lod):
     dec=vtkQuadricDecimation()
     dec.SetInputConnection(smooth.GetOutputPort())
     dec.VolumePreservationOn()
-    dec.SetTargetReduction(1-27800/smooth.GetOutput().GetNumberOfPolys())
+    dec.SetTargetReduction(1-33600/smooth.GetOutput().GetNumberOfPolys())
     dec.Update()
     mesh=dec.GetOutput()
     P=vtk_to_numpy(mesh.GetPoints().GetData()).astype(float)
@@ -69,6 +69,8 @@ def sculpt(axes, lod):
     theta = np.arctan2(y,x)
     wave = np.sin(11*theta+.7*z+np.sin(5*theta)) + .54*np.cos(26*theta-1.9*z)
     shift = .012*np.exp(-np.maximum(z,0)*.74)*np.clip(np.hypot(x,y)*4,0,1)*wave
+    # Broad raised ridges and a finer set of broken flutes along the trunk.
+    shift += .004*np.sin(32*theta+2*z+.58*np.sin(7*z))*np.exp(-.47*z)*np.clip(np.hypot(x,y)*3,0,1)
     P[:,0] += shift*np.cos(theta)
     P[:,1] += shift*np.sin(theta)
     if lod:
@@ -86,6 +88,14 @@ def sculpt(axes, lod):
     tint=np.clip(.98+.078*grain+.045*np.sin(34*x-25*y+3*z),.78,1.09)
     moss=np.clip(.61-z+grain*.27+.12*np.sin(17*y+9*z),0,.83)
     C=tint[:,None]*[172,147,126]*(1-moss[:,None]*[.54,.31,.53])
+    for origin,axis in scars:
+        rel = P-origin
+        radial = np.linalg.norm(np.cross(rel,axis),axis=1)
+        u = rel@axis
+        band = np.clip((u+.02)*18,0,1)*np.clip((.153-u)*31,0,1)
+        rim = np.exp(-((radial-.054)/.014)**2)
+        core = np.exp(-(radial/.044)**2)
+        C *= 1+band[:,None]*(rim[:,None]*[.29,.18,.09]-core[:,None]*[.37,.55,.64])
     # The left half of the atlas holds bark. Fold the horizontal projection at the margins.
     uv=np.stack([.018+.46*np.abs((1.29*x+.94*y+.067*np.sin(2.7*z+y))%2-1),.62*z-.12*y+.04*np.sin(3*x)],1)
     return P,faces,C,uv
