@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rừng kè V1 · 90 cây</title>
+<style>
+body{margin:0;background:#263526;color:#fcf4d9;font:15px system-ui}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,nav,output{position:fixed;display:flex;align-items:center;background:#14241df2;box-shadow:0 4px 24px #14241d40;border:1px solid #f4daa352;border-radius:16px}
+header{top:max(14px,env(safe-area-inset-top));left:14px;padding:5px 14px 5px 0;gap:12px;font-weight:650}
+a{color:#f1d69a;text-decoration:none;padding:11px 14px;border-right:1px solid #ffffff42}
+nav{right:14px;bottom:max(14px,env(safe-area-inset-bottom));padding:2px;overflow:hidden}
+nav span{padding:0 14px 0 12px;font-size:13px;color:#ede5ca}
+button{font:23px system-ui;background:none;color:inherit;border:0;cursor:pointer;width:46px;height:46px}
+button:hover,a:hover{background:#fff2}output{top:45%;left:50%;transform:translate(-50%,-50%);padding:16px}output[hidden]{display:none}
+@media(max-width:570px){nav span{font-size:12px}header{font-size:13px}nav{right:50%;transform:translateX(50%);white-space:nowrap}}
+</style>
+<canvas aria-label="Rừng 3D, kéo để xoay, lăn chuột hoặc chụm hai ngón để thu phóng"></canvas>
+<header><a href="./?mon=ke-rung-hoa&amp;v=ke-1">‹ Kè rừng V1</a>90 cây · 3 dáng · LOD 2</header>
+<nav><span>Kéo xoay · Thu phóng</span><button id="minus" aria-label="Thu nhỏ">−</button><button id="plus" aria-label="Phóng to">+</button><button id="reset" aria-label="Góc ban đầu">↺</button></nav>
+<output>Đang tải rừng kè…</output>
+<script src="studio.js?v=ke-1"></script>
+<script src="rung.js?v=ke-1"></script>
+</html>
+
