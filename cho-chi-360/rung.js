@@ -38,7 +38,10 @@ async function forest(){
   const x=road(z)+(i%4<2?-1:1)*(10.12+random()*2.51);
   plant(0,x,z,.45+random()*.45);
  }
- const draw=studio(field,grove[0].bin,await readGrain(grove[0].bin),grove);
+ const bitmap=await readGrain(grove[0].bin);
+ let draw;
+ try{draw=studio(field,grove[0].bin,bitmap,grove)}
+ finally{bitmap.close?.()}
  let az,el,zoom,pending;
  function render(){
   if(pending)return;
