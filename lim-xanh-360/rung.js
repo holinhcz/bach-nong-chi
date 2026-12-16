@@ -5,16 +5,16 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['than-tru','tan-o','song-than'];
  const grove=await Promise.all(variants.map(async name=>{
-  const r=await fetch('../thu-vien-3d/tep/lim-'+name+'-lod2.glb?v=lim-1');
+  const r=await fetch('../thu-vien-3d/tep/lim-'+name+'-lod2.glb?v=lim-2');
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));
  // Keep a winding footpath open and vary plant spacing on both banks.
  const road=z=>8*Math.sin(z*.069);
  const places=[];
- const picks=Array.from({length:90},(_,i)=>i%3);
+
  for(let i=0;i<90;i++){
-  const index=picks.splice(Math.floor(random()*picks.length),1)[0];
+  const jitter=random();
   const scale=.76+.37*random();
   const angle=random()*Math.PI*2;
   const hue=(random()-.5)*.3;
@@ -25,14 +25,22 @@ async function forest(){
    if(Math.abs(x-road(z))<16.4+1.55*Math.sin(z*.32))continue;
    if(places.every(p=>Math.hypot(x-p.x,z-p.z)>Math.max(17.3,23.5-trial*.029)))break;
   }
-  places.push({x,z});
-  grove[index].instances.push([x,0,z,scale,Math.cos(angle),Math.sin(angle),.84+random()*.27,hue]);
+  places.push({x,z,score:Math.abs(x-road(z))+jitter*43,
+   transform:[x,0,z,scale,Math.cos(angle),Math.sin(angle),.84+random()*.27,hue]});
+ }
+ // Tall clear boles border the trail. Mix the remaining trees beyond the first row.
+ places.sort((a,b)=>a.score-b.score);
+ const rest=[...Array(15).fill(0),...Array(30).fill(2),...Array(30).fill(1)];
+ for(let i=0;i<places.length;i++){
+  const index=i<15?0:rest.splice(Math.floor(random()*rest.length),1)[0];
+  grove[index].instances.push(places[i].transform);
  }
  if(grove.some(item=>item.instances.length!==30))throw Error("Số lượng cây không đúng.");
  const bitmap=await readGrain(grove[0].bin);
  let draw;
  try{draw=studio(field,grove[0].bin,bitmap,grove)}finally{bitmap.close?.()}
  let az,el,zoom,pending;
+ const canopy=document.querySelector("#canopy");
  function render(){
   if(pending)return;
   pending=requestAnimationFrame(()=>{
@@ -40,7 +48,7 @@ async function forest(){
    const d=Math.min(devicePixelRatio,1.7,1560/Math.max(innerWidth,innerHeight));
    const w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
    if(field.width!==w||field.height!==h){field.width=w;field.height=h}
-   draw({az,el,zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:12.5,pale:true});
+   draw({az,el,hidden:canopy.checked?[]:['Leaves'],zoom:zoom*Math.max(h/16.8,w/20.1)/Math.min(h/16.8,w/20.1),y:12.5,pale:true});
    statusBox.hidden=true;
    field.dataset.ready=grove.reduce((n,a)=>n+a.instances.length,0);
   })
@@ -67,6 +75,8 @@ async function forest(){
  document.querySelector('#minus').onclick=()=>scale(.79);
  document.querySelector('#plus').onclick=()=>scale(1/.79);
  document.querySelector('#reset').onclick=reset;
+ document.querySelector('#tactical').onclick=()=>{az=-.52;el=56*Math.PI/180;zoom=.11;render()};
+ canopy.onchange=render;
  window.addEventListener('resize',render);
  reset()
 }
