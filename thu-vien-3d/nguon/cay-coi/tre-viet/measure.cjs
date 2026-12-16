@@ -17,7 +17,7 @@ const fs=require('fs'),{chromium}=require('playwright');
  for(let i=Number(process.argv[3]||0);i<5;i++){
  if(!all[i])all[i]=[]
  for(let l=process.argv[2]?2:0;l<3;l++)all[i][l]=await page.evaluate(async([i,l])=>{
- await loadTree(l,i,5)
+ await loadTree(l,i)
  if(pending)cancelAnimationFrame(pending);pending=0
  if(photoMode||level!==l||id!==i)throw Error('Render')
  const [slug,title,n,y,w,h,d]=variants[i]

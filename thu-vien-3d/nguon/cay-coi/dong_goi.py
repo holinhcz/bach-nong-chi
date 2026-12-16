@@ -45,7 +45,7 @@ def package(group, destination):
     if group == 'gao-viet':
         paths = [p for p in paths if p.name in ['bombax.py', 'poses.json', 'lod1.json', 'blossoms.json', 'geometry.py', 'separate.py', 'bank.py', 'shoot.cjs', 'targets.json', 'targets.py', 'README.txt', 'Viec-can-lam-Gao-V5.md']]
     if group == 'tre-viet':
-        paths = [p for p in paths if '-V3' not in p.name and '-V4' not in p.name]
+        paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V5' in p.name]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:

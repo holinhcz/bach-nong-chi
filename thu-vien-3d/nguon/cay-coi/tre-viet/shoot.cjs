@@ -8,7 +8,7 @@ const fs=require('fs'),{chromium}=require('playwright');
  await page.waitForFunction(()=>!!active,null,{timeout:90000})
  for(let i=0;i<5;i++) for(let l=0;l<3;l++){
  const shots=await page.evaluate(async([i,l])=>{
- await loadTree(l,i,5);
+ await loadTree(l,i);
  if(pending)cancelAnimationFrame(pending);pending=0
  if(photoMode||level!==l||id!==i)throw Error('Render')
  const [slug,title,n,y,w,h,d]=variants[i]

@@ -1,6 +1,6 @@
 # Tre Việt V5
 
-[Toàn bộ năm mẫu](Bo-tre-Viet-V5.jpg) · [Lá](Tre-V5-close.jpg) · [Gốc](Tre-V5-root.jpg) · [Ba mức chi tiết](Tre-V5-high.jpg) · [Đối chiếu V4 và V5](Tre-V5-doi-chieu.jpg)
+[Toàn bộ năm mẫu](Bo-tre-Viet-V5.jpg) · [Lá](Tre-V5-close.jpg) · [Gốc](Tre-V5-root.jpg) · [Ba mức chi tiết](Tre-V5-high.jpg)
 
 Đã sửa điểm gắn lá vào cành, độ cong phiến, gân và màu lá, mắt đốt, gai móc, bẹ măng và rễ con. LOD 1 dùng cùng điểm gắn và số lá với bản chi tiết. LOD 2 thay từng nhóm lá bằng một cụm cong có mặt nạ alpha, giữ nhánh đỡ và thảm gốc, lược măng nhỏ.
 

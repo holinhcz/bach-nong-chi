@@ -4,7 +4,7 @@ Trong patch/thu-vien-3d/tep, mỗi mẫu gồm một GLB chi tiết, hai GLB gi�
 Xem nhanh trong trình duyệt bằng cách chạy lệnh sau từ thư mục đã giải nén
   python3 -m http.server 3000 --bind 127.0.0.1 --directory patch
 Mở http://127.0.0.1:3000/tre-viet-360/?mon=tre-lang
-Chọn mẫu ở dưới, đổi mức chi tiết ở trên, bấm Soi lá để xem gần. Nút so V4 và V3 hoạt động trên thư viện trực tuyến. ZIP chỉ chứa V5.
+Chọn mẫu ở dưới, đổi mức chi tiết ở trên, bấm Soi lá để xem gần.
 
 DỰNG LẠI
 Chạy trong một bản sao của thư mục giải nén. Các lệnh dưới đây ghi đè kết quả dựng. Đã thử với Python 3, NumPy 2.3.5, SciPy 1.17.0, Pillow 13.0.0 và Blender 4.3.2.
