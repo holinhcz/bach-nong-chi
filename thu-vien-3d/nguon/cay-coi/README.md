@@ -18,6 +18,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Liễu V2 · 3 mẫu | [ZIP Liễu](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Lieu-Viet-V2.zip) | [lieu.py](lieu-viet/lieu.py) | [Ba dáng liễu](lieu-viet/Lieu-Viet-V2.jpg) · [So với V1](lieu-viet/Lieu-V2-doi-chieu.jpg) · [Bến liễu](lieu-viet/Ben-lieu-V2.jpg) |
 | Si V2 · 3 mẫu | [ZIP Si](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Si-Viet-V2.zip) | [si.py](si-viet/si.py) | [Ba dáng si](si-viet/Si-Viet-V2.jpg) · [Cận lá](si-viet/Si-V2-can-la.jpg) · [So với V1](si-viet/Si-V2-doi-chieu.jpg) · [Gốc si](si-viet/Goc-si-V2.jpg) |
 | Dầu rái V2 · 5 mẫu | [ZIP Dầu rái](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dau-rai-V2.zip) | [dau_rai.py](dau-rai/dau_rai.py) | [Năm mẫu](dau-rai/Dau-rai-V2.jpg) · [So V1 và V2](dau-rai/Dau-V2-doi-chieu.jpg) · [Rừng](dau-rai/Rung-dau-V2.jpg) |
+| Dương xỉ thân gỗ V1 · 3 mẫu | [ZIP Dương xỉ](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Duong-xi-V1.zip) | [duong_xi.py](duong-xi-than-go/duong_xi.py) | [Ba mẫu](duong-xi-than-go/Duong-xi-V1.jpg) · [Cận lá](duong-xi-than-go/Duong-xi-V1-can-la.jpg) |
 
 ## Sửa trên máy khác
 
@@ -33,7 +34,7 @@ python yard.py
 ```
 
 4. Nếu cần xuất lại Blender từ GLB chi tiết, chạy `blender -b --factory-startup --python-exit-code 1 -P separate.py` trong thư mục vừa giải nén. **Lệnh này ghi đè tất cả tệp Blender của bộ đang sửa.** Lưu riêng các chỉnh sửa bằng tay trước khi chạy. Việc sửa trong Blender không tự cập nhật mã Python hay các mức LOD.
-5. Với dầu rái, đa, tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Dầu rái](http://127.0.0.1:3000/dau-rai-360/), [Đa](http://127.0.0.1:3000/cay-da-360/), [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
+5. Với dương xỉ thân gỗ, dầu rái, đa, tre, cau, dừa, gạo, thông, chuối, bàng, phượng, liễu và si, chạy `python -m http.server 3000 --bind 127.0.0.1 --directory patch`, rồi mở [Dương xỉ thân gỗ](http://127.0.0.1:3000/duong-xi-than-go-360/), [Dầu rái](http://127.0.0.1:3000/dau-rai-360/), [Đa](http://127.0.0.1:3000/cay-da-360/), [Tre Việt](http://127.0.0.1:3000/tre-viet-360/), [Dừa Việt](http://127.0.0.1:3000/dua-viet-360/), [Gạo Việt](http://127.0.0.1:3000/gao-viet-360/), [Thông Việt](http://127.0.0.1:3000/thong-viet-360/), [Chuối Việt](http://127.0.0.1:3000/chuoi-viet-360/), [Bàng Việt](http://127.0.0.1:3000/bang-viet-360/), [Phượng vĩ](http://127.0.0.1:3000/phuong-vi-360/), [Liễu](http://127.0.0.1:3000/lieu-viet-360/), [Si](http://127.0.0.1:3000/si-viet-360/) hoặc [Cau Việt](http://127.0.0.1:3000/cau-viet-360/).
 
 ## Cập nhật từ bản sao Git
 
@@ -63,3 +64,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Liễu V2](lieu-viet/Viec-can-lam-Lieu-V2.md) có [cảnh bến liễu](lieu-viet/Ben-lieu-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=lieu-ru).
 - [Si V2](si-viet/Viec-can-lam-Si-V2.md) có [cảnh ven nước](si-viet/Goc-si-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=si-om-da).
 - [Dầu rái V2](dau-rai/Viec-can-lam-Dau-V2.md) · [5 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dau-co-thu) · [Rừng 200 cây](https://holinhcz.github.io/bach-nong-chi/dau-rai-360/rung.html?v=dau-2)
+- [Dương xỉ thân gỗ V1](duong-xi-than-go/Viec-can-lam-Duong-xi-V1.md) · [3 dáng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=duong-xi-truong-thanh) · [Dưới tán dầu rái](https://holinhcz.github.io/bach-nong-chi/duong-xi-than-go-360/rung.html?v=dx-1)
