@@ -52,13 +52,18 @@ function studio(canvas,bin,bitmap,grove=null){
  const objects=(grove||[{bin}]).flatMap(({bin,instances})=>{
   const size=new DataView(bin).getUint32(12,true);
   const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
-  let transforms;
-  if(instances){
-   transforms=gl.createBuffer();buffers.push(transforms);
-   gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
-   gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(instances.flat()),gl.STATIC_DRAW);
-  }
-  return g.meshes.map(m=>{
+  return g.meshes.map((m,index)=>{
+  const instancesHere=instances||[[0,0,0,1,1,0,1,0]];
+  const parts=g.nodes.filter(node=>node.mesh===index);
+  const placements=instancesHere.flatMap(([x,y,z,scale,c,s,tone,hue])=>parts.map(node=>{
+    const [a,b,d]=node.translation||[0,0,0];
+    const [,r,,w]=node.rotation||[0,0,0,1];
+    const u=1-2*r*r,v=-2*r*w;
+    return [x+scale*(c*a-s*d),y+scale*b,z+scale*(s*a+c*d),scale*(node.scale?.[0]||1),c*u-s*v,c*v+s*u,tone,hue];
+  }));
+  const transforms=gl.createBuffer();buffers.push(transforms);
+  gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(placements.flat()),gl.STATIC_DRAW);
   const p=m.primitives[0],vao=gl.createVertexArray();
   gl.bindVertexArray(vao);
   function bind(k,id,n){
@@ -71,7 +76,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  if(instances){
+  {
    gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
    for(let j=0;j<2;j++){
     gl.enableVertexAttribArray(4+j);
@@ -79,7 +84,7 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  return {copies:instances?.length||0,vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Litter:2,Blossoms:p.attributes.TEXCOORD_0==null?5:9})[m.name]}
+  return {hero:m.extras?.hero,copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Litter:2,Blossoms:p.attributes.TEXCOORD_0==null?5:9})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -104,12 +109,13 @@ function studio(canvas,bin,bitmap,grove=null){
   return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*${grove?'.014':'.11'};
  }
  `;
- const transform=grove?`
+ const transform=`
+ uniform bool isolate;
  layout(location=4) in vec4 place;
  layout(location=5) in vec4 spin;
- vec3 rot(vec3 p){return vec3(p.x*spin.x-p.z*spin.y,p.y,p.z*spin.x+p.x*spin.y);}
- vec3 inst(vec3 p){return rot(p)*place.w+place.xyz;}
- `:'';
+ vec3 rot(vec3 p){if(isolate)return p;return vec3(p.x*spin.x-p.z*spin.y,p.y,p.z*spin.x+p.x*spin.y);}
+ vec3 inst(vec3 p){if(isolate)return p*18.+vec3(0.,4.,0.);return rot(p)*place.w+place.xyz;}
+ `;
  const windShader=`
  uniform float breeze;
  vec3 sway(vec3 p){
@@ -125,7 +131,7 @@ function studio(canvas,bin,bitmap,grove=null){
  const depth=program(common+windShader+transform+`layout(location=0) in vec3 position;
  layout(location=3) in vec2 tc;
  out vec2 t;
- void main(){t=tc;gl_Position=vec4(projectSun(sway(${grove?'inst(position)':'position'})),1.);}`,`in vec2 t;
+ void main(){t=tc;gl_Position=vec4(projectSun(sway(inst(position))),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
  void main(){if((kind==2||kind==9) && texture(surface,t).a<.32)discard;}`);
@@ -139,7 +145,7 @@ function studio(canvas,bin,bitmap,grove=null){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;${grove?'P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);':'P=position;N=normal;base=color.rgb;'}P=sway(P);sun=projectSun(P)*.5+.5;
+  uv=grain;P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);P=sway(P);sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/${grove?'280.':'63.'},1.);
@@ -258,11 +264,11 @@ function studio(canvas,bin,bitmap,grove=null){
     vec3 tex=texture(surface,uv).rgb;
     c=tex.r-tex.b>.29 ? vec3(.98,.69,.089) : c*tex;
    }
-   if(uv.y<.5 && base.g<.08) {
-    c*=.82;
-    c+=vec3(.37,.29,.23)*pow(max(0.,dot(n,normalize(light+eye))),20.);
+   if(base.r>base.g*3.6 && base.g<.08) {
+    c*=.91;
+    c+=vec3(.12,.083,.069)*pow(max(0.,dot(n,normalize(light+eye))),20.);
    }
-   lightness=.64; d=.13+.77*d;
+   lightness=.60; d=.105+.70*d;
   }
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
@@ -279,6 +285,14 @@ function studio(canvas,bin,bitmap,grove=null){
   if(kind==1){
    outC+=vec3(.057,.065,.046)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
    outC+=vec3(.021,.031,.015)*kick;
+  }
+  if(kind==5){
+   outC*=.91+.11*noise(P.xy*47.+P.z*34.);
+   if(base.r>3.6*base.g && base.g<.08){
+    float h=max(0.,dot(n,normalize(light+eye)));
+    outC+=vec3(.36,.29,.21)*pow(h,87.)*(.15+.85*s);
+    outC+=vec3(.15,.081,.04)*rim*kick;
+   } else if(base.b>.34)outC+=vec3(.094,.083,.05)*kick;
   }
   if(kind==2 && gl_FrontFacing){
    float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
@@ -361,11 +375,11 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],breeze=0,pale=false}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false}={}){
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>isolate?a.hero:!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
-   gl.useProgram(p.pr);gl.uniform1f(p.u('breeze'),breeze);
+   gl.useProgram(p.pr);gl.uniform1i(p.u('isolate'),isolate?1:0);gl.uniform1f(p.u('breeze'),breeze);
    for(const {copies,id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
@@ -374,7 +388,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+breeze+hidden.join();
+  const key='shadows'+isolate+breeze+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -384,7 +398,7 @@ function studio(canvas,bin,bitmap,grove=null){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),(el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorInfo'),(isolate||el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);

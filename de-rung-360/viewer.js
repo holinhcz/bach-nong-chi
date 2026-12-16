@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=de-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=de-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=de-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=de-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Dẻ rừng V2';
+ document.title=title+' · Dẻ rừng V3';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=de-2';
+  const file=slug+'.'+ext,cache='?v=de-3';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -47,20 +47,36 @@ function reflectSelection(){
  if(parent!==window)parent.postMessage({type:'de-rung-picked',slug},location.origin);
 }
 // Track the projected outline of the tree, including asymmetric crowns.
-function outline(buffer){
+function outline(buffer,close=false){
  const bytes=new DataView(buffer),len=bytes.getUint32(12,true);
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
  const points=[];
  for(const mesh of model.meshes){
+  if(close?!mesh.extras?.hero:mesh.extras?.botany)continue;
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
   const stride=3*Math.max(1,Math.floor(a.count/4600));
-  for(let j=0;j<v.length;j+=stride)points.push(v[j],v[j+1],v[j+2]);
+  for(let j=0;j<v.length;j+=stride)close?points.push(18*v[j],18*v[j+1]+4,18*v[j+2]):points.push(v[j],v[j+1],v[j+2]);
  }
  return new Float32Array(points);
 }
-let bounds;
+let bounds,treeBounds,detailBounds,isolate=false;
+const macro=$('#macro');
+function toggleDetail(on){
+ isolate=!!(on&&detailBounds.length&&id>0&&level===0);
+ bounds=isolate?detailBounds:treeBounds;
+ macro.hidden=id===0||level!==0;
+ macro.textContent=isolate?'Xem toàn cây':id===1?'Cận cảnh hoa':'Cận cảnh quả';
+ macro.setAttribute('aria-pressed',String(isolate));
+ for(const box of ['base','flowers','leaves','litter','wind'])$('#'+box).closest('label').hidden=isolate;
+ const url=new URL(location.href);
+ if(isolate)url.searchParams.set('can','1');else url.searchParams.delete('can');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ resetCamera();
+}
+macro.onclick=()=>toggleDetail(!isolate);
+
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -71,7 +87,7 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
-let spin=false,az=-.055,el=.13,zoom=1,dx=0,dy=0;
+let spin=false,az=isolate?-.12:-.055,el=.13,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
 function paint(now){
@@ -86,20 +102,21 @@ function paint(now){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
  const [tw,th,cx,cy]=framing(az,el);
- const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
+ const top=width<=530&&height>350?94:48;
+ const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],flowers:['Blossoms'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,breeze:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,breeze:!isolate&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
-  dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
- if(spin||$("#wind").checked)request();
+  dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
+ if(spin||(!isolate&&$("#wind").checked))request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- zoom=1;dx=dy=0;az=-.055;el=.13;
+ zoom=1;dx=dy=0;az=isolate?-.12:-.055;el=.13;
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -120,6 +137,7 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===nextLevel));
  try{
   if(!canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false}))throw Error('WebGL2');
+  if(active&&nextLevel===level&&nextId===id&&isolate)toggleDetail(false);
   if(!active||nextLevel!==level||nextId!==id){
    const res=await fetch(asset(variants[nextId][0],nextLevel),{signal:controller.signal});
    if(!res.ok)throw Error('GLB');
@@ -131,13 +149,14 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
     if(change!==seq)return;
     next=studio(canvas,buf,bitmap);
    }finally{bitmap.close?.()}
-   if(!active||nextId!==id)bounds=outline(buf);
+   const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
+   treeBounds=outline(buf);detailBounds=outline(buf,true);
    active?.dispose();
    active=next;
    if(id!==nextId)resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
-   reflectSelection();
+   reflectSelection();toggleDetail(startClose);
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));
    preview.hidden=statusBox.hidden=true;
    request();
@@ -168,7 +187,7 @@ function scale(f,x,y){
  const next=cap(zoom*f,.43,55),ratio=next/zoom;
  const r=canvas.getBoundingClientRect();
  const fx=x==null?0:(x-r.left)/w-.5;
- const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-48)*.5/h;
+ const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-(w<=530&&h>350?94:48))*.5/h;
  zoom=next;
  dx=panLimit(fx+(dx-fx)*ratio);
  dy=panLimit(fy+(dy-fy)*ratio);
@@ -214,7 +233,7 @@ canvas.ondblclick=()=>resetCamera();
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape')openTray(false);
+ if(e.key==='Escape'){if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;
