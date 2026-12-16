@@ -84,7 +84,7 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  return {hero:m.name==="ShowLeaf"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,ShowLeaf:2,ShowStalk:7,Petiole:7,Fibres:6,Roots:1,Litter:6,Specimen:5,Cluster:5})[m.name]}
+  return {hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,ShowLeaf:2,ShowStalk:7,Petiole:7,Fibres:6,Roots:1,Litter:6,Specimen:5,Cluster:5,Detail:5})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -194,7 +194,9 @@ function studio(canvas,bin,bitmap,grove=null){
     c*=mix(vec3(1.),vec3(1.22,1.09,.95),rib);
     float line=abs(fract(uv.x)-.5);
     c*=1.+.13*(1.-smoothstep(.01,.046,line));
-    c*=1.02;
+    float speck=noise(P.xz*325.+P.y*219.);
+    float freckle=smoothstep(.775,.864,speck)*smoothstep(.74,.965,uv.y);
+    c=mix(c,vec3(.19,.073,.023),freckle*.72);
    }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
@@ -204,35 +206,11 @@ function studio(canvas,bin,bitmap,grove=null){
    }
   }
   if(kind==1){
-   vec2 q=vec2(P.x*.81+P.z*.55,P.y);
-   float vein=noise(q*vec2(108.,14.4));
-   float film=noise(P.xz*23.+vec2(.85,1.47)*P.y);
-   float spots=noise(P.xz*44.+P.y*21.);
-   float bloom=.82+.19*film+.13*vein;
-   float patina=smoothstep(.54,.82,film*.42+spots*.21+.37*noise(P.xz*8.+P.y*2.1));
-   c=mix(c,vec3(.38,.344,.21),patina*.32);
-   c*=.81+.19*smoothstep(0.,.55,P.y);
-   float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
-   float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
-   c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
-   float furrow=noise(vec2((P.x+.73*P.z)*14.+film*.48,P.y*4.41));
-   float peel=smoothstep(.79,.96,furrow+.11*spots);
-   float layer=noise(vec2(P.x+P.z*.87,P.y*.47)*8.+.37*film)+vein*.12+.17*spots;
-   c=mix(c,vec3(.69,.57,.404),.14*smoothstep(.59,.88,layer));
-   c*=1.-.22*(1.-smoothstep(.006,.034,abs(layer-.705)));
-   c*=1.-peel*.19+.062*smoothstep(.68,.75,furrow);
-   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.19);
-   c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
-   c*=.84+.31*vein; c*=bloom*(.90+.20*vein);
-   c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
-   vec2 st=vec2(P.x+.55*P.z,P.y);
-   float streak=noise(st*vec2(27.,2.4));
-   float fracture=noise(st*vec2(53.,5.)+vec2(1.7*streak+.4*film,0.));
-   float ridge=smoothstep(.66,.78,fracture+.11*vein);
-   c*=1.06-.38*ridge+.12*streak;
-   float lichen=.46*noise(st*14.)+.28*noise(st*35.)+.26*noise(st*82.);
-   c=mix(c,vec3(.394,.436,.282),smoothstep(.675,.754,lichen)*.46);
-   c=mix(c,vec3(.087,.141,.027),damp*smoothstep(.39,.71,tarnish+.07*film)*.48);
+   vec2 strips=vec2(uv.x*98.,uv.y*42.);
+   float fibres=noise(strips+P.y*3.);
+   c*=.87+.28*fibres;
+   float damp=(1.-smoothstep(.012,.23,P.y))*.35;
+   c=mix(c,vec3(.09,.084,.033),damp);
    lightness=.57;
   }
   if(kind==6||kind==12){
@@ -247,7 +225,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2){
    float high=smoothstep(.26,2.57,P.y);
-   if(dot(n,eye)<0.)c=mix(c*vec3(1.13,1.06,1.22),vec3(.128,.225,.069),.1);
+   if(dot(n,eye)<0.)c=mix(c*vec3(1.16,1.09,1.35),vec3(.215,.288,.119),.21);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -263,7 +241,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    if(base.r>base.g*2. && base.g<.34) {
     c*=.91;
-    c+=vec3(.12,.083,.069)*pow(max(0.,dot(n,normalize(light+eye))),20.);
+    c+=vec3(.034,.024,.012)*pow(max(0.,dot(n,normalize(light+eye))),20.);
    }
    lightness=.60; d=.105+.70*d;
   }
@@ -284,11 +262,11 @@ function studio(canvas,bin,bitmap,grove=null){
    outC+=vec3(.021,.031,.015)*kick;
   }
   if(kind==5){
-   outC*=.91+.11*noise(P.xy*47.+P.z*34.);
+   outC*=.84+.27*noise(P.xy*564.+P.z*433.);
    if(base.r>2.*base.g && base.g<.34){
     float h=max(0.,dot(n,normalize(light+eye)));
-    outC+=vec3(.36,.29,.21)*pow(h,87.)*(.15+.85*s);
-    outC+=vec3(.15,.081,.04)*rim*kick;
+    outC+=vec3(.072,.061,.034)*pow(h,87.)*(.15+.85*s);
+    outC+=vec3(.048,.026,.021)*rim*kick;
    } else if(base.b>.34)outC+=vec3(.094,.083,.05)*kick;
   }
   if(kind==2 && gl_FrontFacing){
@@ -372,8 +350,8 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>isolate?a.hero:!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false,twig=false}={}){
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>isolate?(twig?a.name==='Detail':a.hero):!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);gl.uniform1i(p.u('isolate'),isolate?1:0);gl.uniform1f(p.u('breeze'),breeze);
@@ -385,7 +363,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+isolate+breeze+hidden.join();
+  const key='shadows'+isolate+twig+breeze+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
