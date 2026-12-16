@@ -7,8 +7,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
 $('#release').hidden=window.parent!==window;
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=si-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=si-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=si-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=si-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -19,7 +19,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' V1 · Si Việt';
+ document.title=title+' V2 · Si Việt';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -74,7 +74,7 @@ function paint(now){
  last=now;
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
- const density=Math.min(devicePixelRatio||1,2,Math.sqrt(3500000/(width*height)));
+ const density=Math.min(Math.max(devicePixelRatio||1,1.3),2,Math.sqrt(3500000/(width*height)));
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
@@ -82,7 +82,7 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves'],air:['AirRoots'],stone:['Stone'],figs:['Fruit'],candles:['Twigs'],base:['Roots'],grass:['Grass','Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],air:['AirRoots'],stone:['Stone'],figs:['Fruit'],candles:['Twigs'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,

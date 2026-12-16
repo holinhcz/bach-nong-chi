@@ -1,5 +1,5 @@
 import bpy,os
-names={'Stone':'Đá rêu','AirRoots':'Rễ buông','Trunk':'Thân','Leaves':'Lá si','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả si','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
+names={'Petioles':'Cuống lá','Stone':'Đá rêu','AirRoots':'Rễ buông','Trunk':'Thân','Leaves':'Lá si','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả si','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
 for name,title,y,dist in [('si-non', 'Si non', 1.52, 6.9), ('si-co-thu', 'Si cổ thụ', 3.73, 20.6), ('si-om-da', 'Si ôm đá', 3.34, 14.7)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)

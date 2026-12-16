@@ -444,22 +444,35 @@ for j in range(4):
  fan(q,a,size*.93,13303+j)
 leafCount=0
 rg=np.random.default_rng(8483+var)
-def fig(o,base):
- col=rgb(pick([0xb54e2d,0xcc6927,0x962f20,0xb08c34,0x998431]))
- radius=base*R(.036,.053)
- c=o-Z*(radius*.78)
- a=tau*np.arange(6)/6
- ring=np.stack([np.cos(a),np.sin(a),a*0],1)
- normals=np.vstack([Z,ring*.868+Z*.497,ring*.809-Z*.588,-Z])
- faces=np.vstack([np.column_stack([np.zeros(6),np.arange(1,7),np.roll(np.arange(1,7),-1)]),rings(2,6)+1,np.column_stack([np.full(6,13),np.roll(np.arange(7,13),-1),np.arange(7,13)])])
- emit('Fruit',c+normals*radius,faces,col*(.92+.169*normals[:,2:]),normals)
+def fig(origin,out,base):
+ # Short fruit stalk, swollen neck, speckled skin and a recessed ostiole.
+ rad=R(.036,.051)*base
+ axis=unit(.56*out-Z)
+ side=unit(np.cross(axis,X));up=np.cross(axis,side)
+ col=rgb(pick([0x9d4328,0xc46827,0xa32019,0xa69132,0x98a33c]))
+ top=origin+axis*rad*.82
+ lower=top+axis*rad*.30
+ rod('Fruit',[origin,lower],[rad*.111,rad*.15],rgb(0x77783a),3)
+ n=8 if not lod else 5
+ a=tau*np.arange(n)/n
+ ring=np.cos(a)[:,None]*side+np.sin(a)[:,None]*up
+ profile=[(.03,.05),(.24,.59),(.73,.955),(1.29,.93),(1.77,.607),(1.91,.206),(1.79,.074)] if not lod else [(0,.06),(.59,.92),(1.47,.86),(1.89,.17)]
+ V=[];N=[];C=[]
+ for i,(z,w) in enumerate(profile):
+  V.extend(top+rad*(ring*w+axis*z))
+  N.extend(norm(ring*w+axis*(z-.98)))
+  C.extend((col if i<len(profile)-1 else rgb(0x552c1c))*rg.uniform(.862,1.14,(n,1))*(1.14-.127*z))
+ k=len(profile);j=(k-1)*n
+ V.append(top+axis*1.82*rad);N.append(axis);C.append(rgb(0x3e1e11))
+ faces=np.vstack([rings(k,n),[[j+h,j+(h+1)%n,k*n] for h in range(n)]])
+ emit('Fruit',V,faces,C,N)
 def flush(P,a,scale,key):
  global leafCount
  seed(key)
  fac=R(.77,1.12)
- m=(max(10,round([16,18,20][var]*fac)) if not lod else max(5,round([8,10,10][var]*fac)))
+ m=(max(6,round([8,9,9][var]*fac)) if not lod else max(4,round(5.7*fac)))
  d=vec(a);tangent=unit(P[-1]-P[0])
- hue=mix(rgb([0x367338,0x215939,0x225a3b][var]),rgb([0x91b74b,0x689346,0x709442][var]),R(.067,.931))
+ hue=mix(rgb([0x2f6838,0x1b5034,0x1d5638][var]),rgb([0x85b448,0x629748,0x659747][var]),R(.067,.931))
  bright=np.clip(.833+.226*P[-1][2]/H+.056*sin(P[-1][0]*2.7+P[-1][1]),.76,1.189)
  hue*=bright
  if lod==2:
@@ -475,42 +488,74 @@ def flush(P,a,scale,key):
    V=[mid+L*span*f+across*width*u for f,u in [(-1,-1),(-1,1),(1,-1),(1,1)]]
    emit('Leaves',V,[[0,2,1],[1,2,3]],hue*np.array([[.8],[.94],[1.06],[1.2]]),np.tile(unit(.74*Z+.54*d+.25*up),(4,1)),[[.02,.01],[.48,.01],[.02,.99],[.48,.99]])
   return
- if var and key%11==1:
-  fig(P[1],size);fig(P[2],size)
- # Alternate leaves grow from exact points on the twig, opening around the shoot.
- t=np.linspace(.168,.994,m)[:,None]+rg.uniform(-.26,.26,(m,1))/m
- t=np.clip(t,.08,1)
- stemPts=np.column_stack([np.interp(t.ravel(),[0,.37,.71,1],np.array(P)[:,j]) for j in range(3)])
- roll=np.arange(m)[:,None]*2.398+key*.164+rg.uniform(-.48,.48,(m,1))
- h=rg.uniform(-.48,.61,(m,1))+.43*t-.18
- out=np.hstack([np.cos(roll),np.sin(roll),h])
- direction=norm(out+tangent*(.464+.32*t))
- side=norm(np.cross(Z,direction))
- up=norm(np.cross(direction,side))
- incline=rg.uniform(-.937,.913,(m,1))
- twist=rg.uniform(-.53,.54,(m,1))
- extent=rg.uniform(.266,.463,(m,1))*[.549,1,.893][var]*quality(1,1.255,1)*(1-.29*t**9)
- width=extent*rg.uniform(.205,.281,(m,1))*quality(1,1.26,1)
- color=hue*rg.uniform(.891,1.102,(m,1))
- fresh=rgb(0xc87a3e if key%9==0 else 0xb1c553)
- color=mix(color,fresh,((.844 if key%9==0 else .628)*t**9))
- curl=rg.uniform(.104,.231,(m,1))
+ # Each blade is carried by a separate petiole, with an alternating left/right
+ # pattern around a slightly rotating shoot. The youngest leaves are folded.
+ order=np.arange(m)[:,None]
+ t=np.clip(np.linspace(.124,.995,m)[:,None]+rg.uniform(-.14,.14,(m,1))/m,.09,1)
+ start=np.column_stack([np.interp(t.ravel(),[0,.37,.71,1],np.array(P)[:,j]) for j in range(3)])
+ forward=norm(np.diff(P,axis=0))[np.searchsorted([.37,.71],t.ravel())]
+ lateral=norm(np.cross(Z,forward))
+ vertical=norm(np.cross(forward,lateral))
+ angle=R(-.72,.72)+order*pi+(t-.5)*R(-1.45,1.45)+rg.uniform(-.21,.21,(m,1))
+ out=lateral*np.cos(angle)+vertical*np.sin(angle)
+ tip=(order==m-1)
+ flushTip=(key%5==1 or key%11==9)
+ folded=tip*float(flushTip)
+ if var and key%19==1:
+  fig(start[1],out[1],size)
+  if key%3:fig(start[1],-out[1],size*.92)
+ ext=rg.uniform(.335,.444,(m,1))*[.507,1.,.868][var]*(1.23 if lod else 1.)*(1-.39*t**7)
+ width=ext*rg.uniform(.232,.284,(m,1))*(1-.35*folded)*(1.09 if lod else 1.)
+ D=norm(out+forward*(rg.uniform(.28,.87,(m,1))+.63*t+1.07*tip)+Z*(rg.uniform(-.47,.17,(m,1))+.31*t+.81*folded))
+ B=norm(np.cross(Z,D));U=norm(np.cross(D,B))
+ # Give petioles a slightly steeper angle than the mature blades.
+ stalk=norm(D+.23*Z+.16*out)
+ base=start+stalk*ext*rg.uniform(.138,.237,(m,1))
+ radius=ext*rg.uniform(.010,.016,(m,1))
+ b=norm(np.cross(Z,stalk));w=np.cross(stalk,b)
  if not lod:
-  params=[(0,0),(.266,-.854),(.266,.854),(.691,-1),(.691,1),(1,0)]
-  faces=[[0,1,2],[1,3,2],[2,3,4],[3,5,4]]
+  k=3
+  theta=(tau*np.arange(3)/3)[None,:,None]
+  ns=b[:,None,:]*np.cos(theta)+w[:,None,:]*np.sin(theta)
+  faces=rings(2,k)
  else:
-  params=[(0,0),(.497,-1.081),(.497,1.081),(1,0)]
-  faces=[[0,1,2],[1,3,2]]
+  k=2
+  ns=np.stack([-b,b],1)
+  faces=quilt(2,k)
+ stalkV=np.concatenate([start[:,None,:]+ns*radius[:,None,:],base[:,None,:]+ns*radius[:,None,:]*.73],1)
+ stalkN=np.concatenate([ns,ns],1) if not lod else np.repeat(w[:,None,:],4,1)
+ stalkC=mix(rgb(0x62652e),rgb(0xb7b94d),t**1.63)
+ emit('Petioles',stalkV,faces[None,:,:]+k*2*np.arange(m)[:,None,None],np.repeat(stalkC,2*k,0),stalkN)
+ # Keep the raised centre line continuous from the stalk to the acuminate tip.
+ tilt=rg.uniform(-.84,.84,(m,1))
+ twist=rg.uniform(-.44,.44,(m,1))
+ arch=rg.uniform(.053,.138,(m,1))*(1-.72*folded)
+ bend=rg.uniform(-.058,.058,(m,1))
+ fold=rg.uniform(-.247,-.088,(m,1))+.916*folded
+ young=t**8
+ warm=(key%11==9)
+ pigment=mix(hue*rg.uniform(.91,1.13,(m,1)),rgb(0xcf743d if warm else 0xb3c958),young*(.93 if flushTip else .53))
+ if key%17==1:pigment[0]=mix(pigment[0],rgb(0xa18d36),.77)
  V=[];C=[];N=[];uv=[]
- for f,w in params:
-  tilt=incline+twist*f
-  across=side*np.cos(tilt)+up*np.sin(tilt)
-  normal=up*np.cos(tilt)-side*np.sin(tilt)
-  V.append(stemPts+direction*extent*f+across*width*w+up*extent*curl*sin(pi*f))
-  N.append(norm(.481*normal+.51*Z+.296*d+.213*out+.226*across*w+direction*(f-.5)*.761))
-  C.append(color*(.77+.31*f+.079*w+.087*sin(pi*f)))
-  uv.append([.25+w*.194,.033+.932*f])
- F=np.array(faces)[None,:,:]+len(V)*np.arange(m)[:,None,None]
+ rows=[(0,.51),(.232,.966),(.52,1.11),(.796,1.002),(1,.357)] if not lod else [(0,.719),(.53,1.34),(1,.73)]
+ cols=[-1,0,1] if not lod else [-1,1]
+ for f,s in rows:
+  sl=sin(pi*f);cl=cos(pi*f)
+  center=base+ext*(D*f+U*arch*sl+B*bend*sl)
+  tangent=norm(D+pi*cl*(U*arch+B*bend))
+  cross=norm(np.cross(U,tangent))
+  theta=tilt+twist*(f-.5)
+  across=norm(cross*np.cos(theta)+np.cross(tangent,cross)*np.sin(theta))
+  normal=norm(np.cross(tangent,across))
+  for side in cols:
+   x=side*s
+   rib=fold*abs(x)*sl
+   V.append(center+width*(across*x+normal*rib))
+   N.append(norm(normal-across*fold*side*1.74+.24*Z+.108*D+.08*d))
+   C.append(pigment*(.861+.149*f+.069*sl+.058*(1-abs(side))))
+   uv.append([.25+x*.171,.03+.94*f])
+ count=len(rows)*len(cols)
+ F=quilt(len(rows),len(cols))[:,::-1][None,:,:]+count*np.arange(m)[:,None,None]
  emit('Leaves',np.stack(V,1),F,np.stack(C,1).reshape(-1,3),np.stack(N,1),np.tile(uv,(m,1)))
  leafCount+=m
 for x in buds:flush(*x)
@@ -542,7 +587,7 @@ if lod<2:
   b=np.cross(Z,d)*(.23)
   col=rgb(pick([0x9a7a28,0xa79a46,0x9f8836,0x7c913a]))
   emit('Litter',[o,o+d*.54-b,o+d*.91-b*.723+Z*.008,o+d+Z*.014,o+d*.94+b*.71+Z*.011,o+d*.53+b,o+d*.58+Z*.003],[[6,i,(i+1)%6] for i in range(6)],col)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Si Viet V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Si Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 g['extras']={'sprays':len(buds),'individualLeaves':leafCount,'lod':lod}
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
@@ -577,26 +622,52 @@ def atlas():
  light=np.clip(light,.31,1.18)
  if var==0:light=.17+.83*light
  img=light[:,:,None]*np.array([1,1,.985])*(1-lichen[:,:,None]*np.array([.32,.01,.32]))
- # A vein down the detailed leaf. The last LOD uses two different curved sprays.
- x=(u-.25)/.193
+ # Smooth oval margins with a short point, asymmetric secondary veins
+ # and finer branches. UV follows the three-dimensional centre rib.
+ x=(u-.25)/.171
  y=(v-.03)/.94
  if lod!=2:
-  alpha=np.ones_like(x)
-  light=.935+.12*np.exp(-(x/.044)**2)-.031*abs(x)+.038*np.cos(48*y-6*abs(x)-1.74*x*x)**8+.039*np.tanh(22*x)
+  t=np.clip(y,0.,1.)
+  profile=(4*t*(1-t))**.538*(.873+.218*t)*(1-.72*t**8)
+  profile+=.035*(1-t)**18
+  xp=x-.018*np.sin(t*pi*2)
+  ax=abs(xp)
+  edge=profile-ax+.0045*np.sin(44*t+xp)*np.sin(pi*t)
+  alpha=np.clip(.51+edge*75,0,1)*((y>=-.003)&(y<=1.001))
+  primary=np.exp(-(xp/(.045-.027*t))**2)
+  secondary=0.;fine=0.
+  for i,at in enumerate([.068,.167,.284,.411,.541,.675,.798,.888]):
+   start=at+.017*np.sign(xp)*(-1)**i
+   k=(.119+.061*(1-at))
+   path=start+k*ax+.108*ax**3+.007*np.sin(7*ax+i)*ax
+   taper=np.clip((profile-ax)*4,0.,1.)*(1-.39*ax)
+   secondary=np.maximum(secondary,np.exp(-((y-path)/(.0073-.0033*np.minimum(ax,1)))**2)*taper)
+   for j in range(1,4):
+    z=ax-j*.192
+    line=path+.062*np.sin(z*5)
+    fine=np.maximum(fine,np.exp(-((y-line)/.0028)**2)*np.clip(6*z,0,1)*taper)
+  light=.875+.036*np.tanh(xp*17)+.011*noise(33,45)+.009*noise(146,194)
+  light+=.192*primary+.136*secondary+.071*fine+.057*np.exp(-(edge/.024)**2)
+  light+=.024*np.sin(57*y-9*ax-6*ax**3)+.028*np.exp(-(xp/.156)**2)
  else:
-  # Far view: an irregular group of overlapping oval blades.
+  # The distant version keeps separate leaf tips and a continuous twig.
   alpha=np.zeros_like(x)
-  light=.927+0*x
-  for k in range(42):
-   a=k*2.4
-   rad=.71*sqrt(k/42)
-   X=x*.867-rad*cos(a)
-   Y=(v-.5)*2.16-rad*sin(a)
-   z=(X*cos(a)+Y*sin(a))/.31
-   w=(-X*sin(a)+Y*cos(a))/.147
-   mask=np.clip((1.-z*z-w*w)*23,0,1)
+  light=.89+0*x
+  xx=(u-.25)/.23
+  yy=(v-.01)/.98
+  alpha[(abs(xx)<.037)&(yy>.03)&(yy<.83)]=1
+  for i in range(11):
+   k=i%2*2-1
+   a=.29+.08*sin(3*i)
+   b=.153+.021*cos(i)
+   ox=xx-k*(.31+.065*sin(i*1.51))
+   oy=(yy-(.21+.061*i))*1.62
+   tilt=k*(.48+.35*sin(i*1.3))
+   X=ox*cos(tilt)+oy*sin(tilt)
+   Y=oy*cos(tilt)-ox*sin(tilt)
+   mask=np.clip((1-(X/(a*1.71))**2-(Y/b)**2)*24,0,1)
    alpha=np.maximum(alpha,mask)
-   light=np.where(mask>0,.878+.063*sin(19*k)+.052*z+.024*np.sign(w),light)
+   light=np.where(mask>0,.886+.061*sin(6.91*i)+.052*k*X+.054*np.tanh(55*Y),light)
  img=np.where((u<.5)[:,:,None],light[:,:,None]*[.99,1.,.965],img)
  if lod:img=np.where((u>=.5)[:,:,None],.92,img)
  img=np.concatenate([img,np.where(u<.5,alpha,1.)[:,:,None]],axis=2)
@@ -607,7 +678,7 @@ def atlas():
  return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(raw,8))+chunk(b'IEND',b'')
 if len(buds):
  packed=atlas()
- g['images']=[dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Vo va la lieu')]
+ g['images']=[dict(bufferView=len(g['bufferViews']),mimeType='image/png',name='Vo va la si V2')]
  g['textures']=[dict(source=0)]
  g['bufferViews'].append(dict(buffer=0,byteOffset=0,byteLength=len(packed)))
  data.extend(packed)
@@ -631,8 +702,8 @@ for name,pieces in groups.items():
  attrs=dict(POSITION=acc(pos,'<f4','VEC3',5126,bounds=True),NORMAL=acc(norm(nor),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((colors,np.full(len(colors),255))),'u1','VEC4',5121,True))
  index=acc(f,'<u4','SCALAR',5125) if len(pos)>65535 else acc(f,'<u2','SCALAR',5123)
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
- if name=='Leaves' and lod==2:g['materials'][-1].update(alphaMode='MASK',alphaCutoff=.32)
- if name=='Leaves':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.531
+ if name=='Leaves':g['materials'][-1].update(alphaMode='MASK',alphaCutoff=.32)
+ if name=='Leaves':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.397
  if name=='Fruit':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.64
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .93
  if name in uvs:

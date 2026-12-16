@@ -120,7 +120,7 @@ for xx in [-11.8,-8.,-1.86,2.3,6.66,10.4]:
    V=np.array([center,mid-B*.068,tip,mid+B*.068])
    groups['Petals'].append((land*V,np.array([0,1,2,0,2,3]),np.tile([0.,1.,0],(4,1)),np.array([[212,46,51],[249,114,145],[250,205,198],[251,96,117]])))
 src=g
-g=dict(asset=dict(version='2.0',generator='Si Viet V1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Si Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 im=src['bufferViews'][src['images'][0]['bufferView']]
 atlas=data[im.get('byteOffset',0):im.get('byteOffset',0)+im['byteLength']]
 data=bytearray(atlas)
@@ -146,6 +146,7 @@ for name,parts in groups.items():
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.clip(np.concatenate(c),0,255),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  if name=='Leaves':
+  g['materials'][i].update(alphaMode='MASK',alphaCutoff=.32)
   attrs['TEXCOORD_0']=acc(np.vstack(leafUV),'<f4','VEC2',5126)
   g['materials'][i]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
 
@@ -155,5 +156,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Goc-si-V1.glb').write_bytes(glb)
+Path('Goc-si-V2.glb').write_bytes(glb)
 print(len(places),len(glb))

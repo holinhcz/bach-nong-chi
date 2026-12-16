@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'si-viet': ('Si-Viet-V1.zip', ['si-non', 'si-co-thu', 'si-om-da']),
+    'si-viet': ('Si-Viet-V2.zip', ['si-non', 'si-co-thu', 'si-om-da']),
     'lieu-viet': ('Lieu-Viet-V2.zip', ['lieu-non', 'lieu-ru', 'lieu-ben-nuoc']),
     'phuong-vi': ('Phuong-Vi-V1.1.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
     'bang-viet': ('Bang-Viet-V2.1.zip', ['bang-non', 'bang-truong-thanh', 'bang-la-do']),
@@ -25,7 +25,7 @@ def package(group, destination):
                    if p.is_file() and p.suffix in {'.py', '.md', '.txt', '.glb', '.jpg', '.json', '.cjs'})
     if group in ('dua-viet', 'gao-viet', 'thong-viet', 'chuoi-viet', 'bang-viet'):
         paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
-    if group == 'lieu-viet':
+    if group in ('lieu-viet', 'si-viet'):
         paths = [p for p in paths if '-V1.' not in p.name and '-V1-' not in p.name]
     if group == 'bang-viet':
         paths = [p for p in paths if p.suffix == '.py' or p.name == 'README.txt' or '-V2.1.' in p.name or '-V2.1-' in p.name]
