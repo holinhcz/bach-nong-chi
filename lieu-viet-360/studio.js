@@ -184,6 +184,7 @@ function studio(canvas,bin,bitmap){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
+   if(!gl_FrontFacing)c=mix(c,vec3(.237,.424,.287),.24);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);

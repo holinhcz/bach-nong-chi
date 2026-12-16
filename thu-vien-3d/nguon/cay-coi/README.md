@@ -15,7 +15,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Chuối V2 · 5 mẫu | [ZIP Chuối](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V2.zip) | [banana.py](chuoi-viet/banana.py) | [Vườn chuối](chuoi-viet/Vuon-chuoi-V2.jpg) |
 | Bàng V2.1 · 3 mẫu | [ZIP Bàng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bang-Viet-V2.1.zip) | [bang.py](bang-viet/bang.py) | [Hàng bàng](bang-viet/Hang-bang-V2.1.jpg) |
 | Phượng vĩ V1.1 · 3 mẫu | [ZIP Phượng](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Phuong-Vi-V1.1.zip) | [phuong.py](phuong-vi/phuong.py) | [Hàng phượng](phuong-vi/Hang-phuong-V1.jpg) · [Trước và sau khi sửa hiển thị lá](phuong-vi/Phuong-V1.1-web.jpg) |
-| Liễu V1 · 3 mẫu | [ZIP Liễu](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Lieu-Viet-V1.zip) | [lieu.py](lieu-viet/lieu.py) | [Ba dáng liễu](lieu-viet/Lieu-Viet-V1.jpg) · [Bến liễu](lieu-viet/Ben-lieu-V1.jpg) |
+| Liễu V2 · 3 mẫu | [ZIP Liễu](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Lieu-Viet-V2.zip) | [lieu.py](lieu-viet/lieu.py) | [Ba dáng liễu](lieu-viet/Lieu-Viet-V2.jpg) · [So với V1](lieu-viet/Lieu-V2-doi-chieu.jpg) · [Bến liễu](lieu-viet/Ben-lieu-V2.jpg) |
 
 ## Sửa trên máy khác
 
@@ -58,4 +58,4 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 - [Chuối V2](chuoi-viet/Viec-can-lam-Chuoi-V2.md) có [cảnh vườn chuối](chuoi-viet/Vuon-chuoi-V2.glb). Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=chuoi-triu-buong).
 - [Bàng V2.1](bang-viet/Viec-can-lam-Bang-V2.1.md) có [cảnh hàng bàng](bang-viet/Hang-bang-V2.1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bang-truong-thanh).
 - [Phượng vĩ V1](phuong-vi/Viec-can-lam-Phuong-V1.md) có [cảnh hàng phượng](phuong-vi/Hang-phuong-V1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=phuong-do).
-- [Liễu V1](lieu-viet/Viec-can-lam-Lieu-V1.md) có [cảnh bến liễu](lieu-viet/Ben-lieu-V1.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=lieu-ru).
+- [Liễu V2](lieu-viet/Viec-can-lam-Lieu-V2.md) có [cảnh bến liễu](lieu-viet/Ben-lieu-V2.glb). Xem [thư viện 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=lieu-ru).

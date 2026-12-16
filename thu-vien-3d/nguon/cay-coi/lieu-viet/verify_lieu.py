@@ -13,7 +13,7 @@ for f in models:
  assert {'Trunk','Roots','Boughs','Twigs','Leaves'}.issubset(names)
  assert 'Fruit' not in names and 'Blossoms' not in names
  assert ('Litter' in names)==('Grass' in names)==('lod2' not in f.name)
- assert g['images']
+ assert g['images'] and g['asset']['version']=='2.0'
  nt=0;coords={}
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel();nt+=len(idx)//3
@@ -29,7 +29,33 @@ for f in models:
  lod=g['extras']['lod']
  leaves=g['extras']['individualLeaves']
  if lod!=2:
-  assert len(coords['Leaves'])==leaves*[8,4][lod]
+  assert len(coords['Leaves'])==leaves*[6,4][lod]
   assert coords['Leaves'][:,1].min()>=0
+  assert nt < (100000 if lod==0 else 24000)
+  # Centerlines are stored by ring. Use the indexed topology to recover each twig.
+  from scipy.spatial import cKDTree
+  from scipy.sparse import coo_matrix
+  from scipy.sparse.csgraph import connected_components
+  twigs=coords['Twigs']
+  mesh=next(m for m in g['meshes'] if m['name']=='Twigs')
+  faces=read(mesh['primitives'][0]['indices']).reshape(-1,3)
+  a=faces.ravel()
+  b=np.roll(faces,-1,axis=1).ravel()
+  _,label=connected_components(coo_matrix((np.ones(len(a)),(a,b)),shape=(len(twigs),)*2),directed=False)
+  parts=np.split(twigs,np.where(np.diff(label)!=0)[0]+1)
+  stems=[]
+  for pts in parts:
+   if lod==0 and len(pts) in (25,31):stems.append(pts[:-1].reshape(-1,3,3).mean(axis=1))
+   if lod==1 and len(pts)==12:stems.append(pts.reshape(-1,2,3).mean(axis=1))
+  starts=coords['Leaves'][::[6,4][lod]]
+  # Identify the nearest segment of the hanging shoots for each petiole.
+  A=np.vstack([p[:-1] for p in stems])
+  D=np.vstack([np.diff(p,axis=0) for p in stems])
+  near=cKDTree(A+D*.5).query(starts,k=48)[1]
+  offsets=starts[:,None,:]-A[near]
+  tangent=D[near]
+  u=np.clip((offsets*tangent).sum(-1)/(tangent*tangent).sum(-1),0,1)
+  error=np.linalg.norm(offsets-tangent*u[:,:,None],axis=2).min(axis=1)
+  assert error.max()<.00001,(f.name,error.max())
  else:assert nt<6500
  print(f.name,nt,'triangles',leaves,'individual leaves')
