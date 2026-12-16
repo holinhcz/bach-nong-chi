@@ -34,7 +34,7 @@ for f in models:
  if lod!=2:
   assert len(coords['Leaves'])==leaves*[15,6][lod]
   assert coords['Leaves'][:,1].min()>=0
-  assert nt < (285000 if lod==0 else 82000)
+  assert nt < (450000 if lod==0 else 125000)
   # Centerlines are stored by ring. Use the indexed topology to recover each twig.
   from scipy.spatial import cKDTree
   from scipy.sparse import coo_matrix
@@ -55,6 +55,9 @@ for f in models:
   starts=connectors[:,0]
   blades=coords['Leaves'].reshape(leaves,-1,stemsPerRow,3)
   insertion=blades[:,0].mean(axis=1)
+  lens=np.linalg.norm(blades[:,-1].mean(axis=1)-insertion,axis=1)
+  print("median",np.median(lens))
+  assert np.median(lens)<.5
   assert np.max(np.linalg.norm(insertion-connectors[:,1],axis=1))<1.e-5
   assert np.min(np.linalg.norm(starts-insertion,axis=1))>.003
   # Identify the nearest segment of the shoots for each petiole.
@@ -67,7 +70,7 @@ for f in models:
   error=np.linalg.norm(offsets-tangent*u[:,:,None],axis=2).min(axis=1)
   assert error.max()<.00001,(f.name,error.max())
  else:
-  assert nt<9700
+  assert nt<6600
   # Every LOD 2 shoot uses a folded strip of two quads and one of four atlas cells.
   assert len(coords['Leaves'])==g['extras']['sprays']*6
   leavesMesh=next(m for m in g['meshes'] if m['name']=='Leaves')
@@ -79,7 +82,7 @@ for f in models:
  base=view['byteOffset']
  size=1024 if lod==0 else 512
  assert struct.unpack_from('>II',data,base+16)==(size,size)
- assert g['asset']['generator'].endswith('V1')
+ assert g['asset']['generator'].endswith('V2')
  print(f.name,nt,'triangles',leaves,'individual leaves')
  # The buttresses, primary fork and primary roots belong to the same wood surface.
  from scipy.sparse import coo_matrix

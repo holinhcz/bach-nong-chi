@@ -22,8 +22,8 @@ for idx,slug in enumerate(ids):
  print(slug,flush=True)
 
  p=xyz('Leaves').reshape(-1,15,3)[:,7]
- focus('leaf',p,[10.2,7.25,7.6][idx],az=-.79,el=.74)
- focus('spray',p,[5.61,4.2,4.1][idx],az=2.39,el=.45)
+ focus('leaf',p,[14.5,11.83,11.93][idx],az=-.79,el=.74)
+ focus('spray',p,[7.2,6.2,6.1][idx],az=2.39,el=.45)
  focus('fern',xyz('Fern'),[6.,4.43,4.18][idx],az=-.22,el=.21)
  targets.append(target)
 Path('targets.json').write_text(json.dumps(targets))

@@ -53,3 +53,21 @@ for file in sorted(Path('patch/thu-vien-3d/tep').glob('cho-*.glb')):
    assert count>0,(file,k)
    print(k,count,end=' ')
  print()
+ # Check each component individually, including indirect connections through the parent.
+ # The wood builder emits each branch as a tube and its own matching end cap.
+ for k in ['Boughs','Roots']:
+  if k not in M:continue
+  p,q=geo(k)
+  cum=np.maximum.accumulate(q.max(axis=1))
+  comp=np.cumsum(np.r_[True,cum[:-1]<q[1:].min(axis=1)])
+  if k=='Boughs':comp=(comp+1)//2
+  tree=BV(p,q)
+  hits=set(comp[i] for i,j in tree.overlap(s))
+  connections={ (comp[i],comp[j]) for i,j in tree.overlap(tree) if comp[i]!=comp[j]}
+  while True:
+   more={a for a,b in connections if b in hits}-hits
+   if not more:break
+   hits.update(more)
+  missing=set(comp)-hits
+  print(k,'attached',len(hits),'of',int(comp.max()))
+  assert not missing,(file,k,missing)

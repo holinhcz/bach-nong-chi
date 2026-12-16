@@ -20,6 +20,7 @@ const mode=process.argv[2]||'trial'
  for(const [name,a,e,z,l,x,y] of variants){
  let photo=await p.evaluate(async([j,a,e,z,l,name,x,y])=>{
  if(!active||level!==l||id!==j)await loadTree(l,j);
+ if(l>0&&!window.pinned?.[j]){window.pinned??={};window.pinned[j]=true;bounds=outline(await (await fetch(asset(variants[j][0],0))).arrayBuffer());}
  if(pending){cancelAnimationFrame(pending);pending=0}
  if(level!==l||id!==j)throw Error(statusBox.innerText)
  return await new Promise(resolve=>requestAnimationFrame(now=>{

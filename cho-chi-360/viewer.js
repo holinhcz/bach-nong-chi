@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["cho-truong-thanh", "Chò trưởng thành", "Thân vươn thẳng, tán cao cân đối, xen đọt non vàng lục."], ["cho-dai-thu", "Chò đại thụ", "Bạnh rễ vươn xa, các tầng cành đỡ vòm lá rộng."], ["cho-ngan-nam", "Chò ngàn năm", "Thân lệch có hốc sâu, chạc gãy, rêu, dây leo và dương xỉ."]];
+const variants=[["cho-truong-thanh", "Chò trưởng thành", "Thân uốn nhẹ, ngọn vươn cao với lộc non xanh nhạt."], ["cho-dai-thu", "Chò đại thụ", "Bạnh rễ phân nhánh, cành toả rộng thành vòm lớn."], ["cho-ngan-nam", "Chò ngàn năm", "Tán lệch bên chạc gãy, hốc gỗ già, dây leo và dương xỉ."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'cho-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cho-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'cho-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cho-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chò chỉ V1';
+ document.title=title+' · Chò chỉ V2';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -31,7 +31,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'cho-1';
+  const file=slug+'.'+ext,cache='?v='+'cho-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }

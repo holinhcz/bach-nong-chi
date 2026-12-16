@@ -179,7 +179,7 @@ function studio(canvas,bin,bitmap,grove=null){
   vec3 c=base;
   float lightness=.48;
   if(kind==1||kind==2||kind==7){
-   float texel=texture(surface,uv).r;
+   vec3 tex=texture(surface,uv).rgb; float texel=tex.r; if(kind==1)c*=mix(vec3(1.),tex/max(tex.r,.26),.65);
    vec2 pitch=vec2(1./float(textureSize(surface,0).x),0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
@@ -197,7 +197,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==1){
    vec2 q=vec2(P.x*.81+P.z*.55,P.y);
-   float vein=noise(q*vec2(166.,5.4));
+   float vein=noise(q*vec2(108.,14.4));
    float film=noise(P.xz*23.+vec2(.85,1.47)*P.y);
    float spots=noise(P.xz*44.+P.y*21.);
    float bloom=.82+.19*film+.13*vein;
@@ -207,7 +207,7 @@ function studio(canvas,bin,bitmap,grove=null){
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.28,P.y+.27*film-.39*noise(P.xz*2.+P.y));
    c=mix(c,vec3(.071,.116,.038),smoothstep(.49,.82,tarnish+.13*damp)*(.15+.6*damp));
-   float furrow=noise(vec2((P.x+.73*P.z)*20.+film*.48,P.y*1.83));
+   float furrow=noise(vec2((P.x+.73*P.z)*14.+film*.48,P.y*4.41));
    float peel=smoothstep(.79,.96,furrow+.11*spots);
    c*=1.-peel*.31+.062*smoothstep(.68,.75,furrow);
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
@@ -228,7 +228,7 @@ function studio(canvas,bin,bitmap,grove=null){
   }
   if(kind==2){
    float high=smoothstep(11.,34.,P.y);
-   if(!gl_FrontFacing)c=mix(c,vec3(.123,.237,.094),.111);
+   if(dot(n,eye)<0.)c=mix(c*vec3(1.13,1.06,1.22),vec3(.184,.266,.097),.16);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
