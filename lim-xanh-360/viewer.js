@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["lim-than-tru", "Thân trụ", "Thân cao vượt tầng, cành thấp lệch trục và các cụm lá phân tầng."], ["lim-tan-o", "Tán ô", "Gốc bè, cành lớn xòe ngang thành vòm rộng, rễ nổi quanh chân."], ["lim-song-than", "Song thân", "Hai thân tách thấp, hai ngọn cao thấp lệch nhau, khoảng mở ở giữa tán."]];
+const variants=[["lim-than-tru", "Thân trụ", "Thân cao vượt tầng, cành thấp lệch trục và các cụm lá phân tầng."], ["lim-tan-o", "Tán ô", "Gốc bè, cành lớn xòe ngang thành vòm rộng, rễ nổi quanh chân."], ["lim-song-than", "Song thân", "Hai thân tách thấp, cành đan xen thành một vòm lá lệch cao thấp."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=lim-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=lim-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=lim-21';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=lim-21';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Lim xanh đại thụ V2';
+ document.title=title+' · Lim xanh đại thụ V2.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#base').disabled=level===2;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=lim-2';
+  const file=slug+'.'+ext,cache='?v=lim-21';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }

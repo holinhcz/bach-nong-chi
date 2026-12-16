@@ -89,6 +89,13 @@ for lod,ext in enumerate(['','-lod1','-lod2']):
         assert meta['form']==key and meta['level']==lod
         if atlas is None:atlas=tex
         assert tex==atlas
+        if key=='lim-song-than':
+            # Prevent the central slit from returning as detail changes.
+            # Each 3 m tier must carry foliage across the middle of the fork.
+            x,y,_ = models['Leaves'][0].T
+            for bottom in (19,22,25):
+                centre=(np.abs(x)<.8) & (y>=bottom) & (y<bottom+3)
+                assert centre.mean()>.01, ('sparse centre',lod,bottom)
         p,f = models['Trunk']
         edges = np.sort(np.vstack([f[:,[0,1]],f[:,[1,2]],f[:,[2,0]]]),axis=1)
         counts = np.unique(edges,axis=0,return_counts=True)[1]

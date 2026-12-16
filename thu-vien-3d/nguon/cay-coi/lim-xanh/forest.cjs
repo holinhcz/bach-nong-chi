@@ -10,13 +10,13 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  if(fs.existsSync(path))return route.fulfill({path})
  return route.fulfill({status:204})
  })
- await p.goto(process.argv[2]||'https://local.test/lim-xanh-360/rung.html?v=lim-2');
+ await p.goto(process.argv[2]||'https://local.test/lim-xanh-360/rung.html?v=lim-21');
  await p.waitForSelector('canvas[data-ready="90"],output:not([hidden])',{timeout:40000});
  await p.waitForFunction(()=>document.querySelector('canvas').dataset.ready||!document.querySelector('output').textContent.includes('Đang tải'),null,{timeout:60000});
  if(!await p.locator('output').isHidden())throw Error(await p.locator('output').innerText());
  assert.equal(await p.locator('canvas').getAttribute('data-ready'),'90');
  const snap=async path=>p.screenshot({path,quality:95,timeout:60000});
- await snap(process.argv[2]?'forest-live.jpg':'Rung-lim-xanh-V2.jpg');
+ await snap(process.argv[2]?'forest-live.jpg':'Rung-lim-xanh-V2.1.jpg');
  await p.locator('#tactical').click();
  await snap('tactical.jpg');
  await p.locator('#canopy').uncheck();

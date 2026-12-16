@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rừng lim xanh V2 · 90 cây</title>
+<title>Rừng lim xanh V2.1 · 90 cây</title>
 <style>
 body{margin:0;background:#263526;color:#fcf4d9;font:15px system-ui}
 canvas{display:block;width:100vw;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
@@ -19,12 +19,13 @@ button:hover,a:hover{background:#fff2}output{top:45%;left:50%;transform:translat
 #tools button{border-right:1px solid #ffffff42}
 #tools input{width:17px;height:17px;margin:0 6px 0 0;accent-color:#467b47}
 @media(max-width:720px){#tools{top:auto;bottom:calc(76px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%);white-space:nowrap}#tools button{height:38px}header{white-space:nowrap;gap:7px;padding-right:10px;font-size:12px}header a{padding:9px}}
+@media(max-width:360px){header a span{display:none}}
 </style>
 <canvas aria-label="Rừng 3D, kéo để xoay, lăn chuột hoặc chụm hai ngón để thu phóng"></canvas>
-<header><a href="./?mon=lim-tan-o&amp;v=lim-2">‹ Lim xanh đại thụ V2</a>90 cây · 3 dáng · LOD 2</header>
+<header><a href="./?mon=lim-tan-o&amp;v=lim-21">‹ Lim xanh<span> đại thụ</span> V2.1</a>90 cây · 3 dáng · LOD 2</header>
 <div id="tools"><button id="tactical">Góc dàn trận 56°</button><label><input id="canopy" type="checkbox" checked>Tán lá</label></div>
 <nav><span>Kéo xoay · Thu phóng</span><button id="minus" aria-label="Thu nhỏ">−</button><button id="plus" aria-label="Phóng to">+</button><button id="reset" aria-label="Góc ban đầu">↺</button></nav>
 <output>Đang tải rừng lim xanh…</output>
-<script src="studio.js?v=lim-2"></script>
-<script src="rung.js?v=lim-2"></script>
+<script src="studio.js?v=lim-21"></script>
+<script src="rung.js?v=lim-21"></script>
 </html>
