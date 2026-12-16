@@ -21,7 +21,7 @@ GROUPS = {
     'dua-viet': ('Dua-Viet-V2.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V10.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V5.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
-    'cau-viet': ('Cau-Viet-3D-V3.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
+    'cau-viet': ('Cau-Viet-3D-V5.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
 }
 
 def package(group, destination):
@@ -44,7 +44,7 @@ def package(group, destination):
         paths = [p for p in paths if '-V10' in p.name or p.name in {'banyan.py', 'README.txt', 'shoot.cjs', 'verify_da.py', 'separate.py'}]
     if group == 'gao-viet':
         paths = [p for p in paths if p.name in ['bombax.py', 'poses.json', 'lod1.json', 'blossoms.json', 'geometry.py', 'separate.py', 'bank.py', 'shoot.cjs', 'targets.json', 'targets.py', 'README.txt', 'Viec-can-lam-Gao-V5.md']]
-    if group == 'tre-viet':
+    if group in ('tre-viet','cau-viet'):
         paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V5' in p.name]
     files = {p.name: p for p in paths}
     for model in models:
@@ -64,6 +64,9 @@ def package(group, destination):
         viewers += ['rung.html', 'rung.js']
     if group == 'tre-viet':
         files['patch/thu-vien-3d/nguon/cay-coi/tre-viet/bamboo.py'] = HERE / group / 'bamboo.py'
+        viewers += ['stills/' + model + '-v5-' + shot + '.jpg' for model in models for shot in ('cay', 'la')]
+    if group == 'cau-viet':
+        files['patch/thu-vien-3d/nguon/cay-coi/cau-viet/areca.py'] = HERE / group / 'areca.py'
         viewers += ['stills/' + model + '-v5-' + shot + '.jpg' for model in models for shot in ('cay', 'la')]
     for viewer in viewers:
         entry = group + '-360/' + viewer

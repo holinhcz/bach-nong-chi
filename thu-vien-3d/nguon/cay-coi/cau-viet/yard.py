@@ -8,18 +8,6 @@ ids=['cau-non','cau-truong-thanh','cau-sai-qua','cau-gia','cau-moc-cum']
 places=[(4,-12.25,1.1,.91,.62),(1,-8.4,1.19,.805,1.25),(0,-5.9,2.1,.84,-.98),(2,-3.66,1.16,.935,.22),(3,3.72,1.18,.87,.08),(1,8.41,1.22,.99,-1.335),(4,12.46,1.49,.82,-.65)]
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
-for i,x,z,scale,ang in places:
- raw=Path('patch/thu-vien-3d/tep/'+ids[i]+'-lod1.glb').read_bytes()
- size=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+size]);data=raw[size+28:]
- def read(i):
-  a=g['accessors'][i];b=g['bufferViews'][a['bufferView']]
-  return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
- M=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
- gain=rng.uniform(.83,1.1)*np.array([rng.uniform(.9,1.12),1,rng.uniform(.87,1.11)])
- for mesh in g['meshes']:
-  p=mesh['primitives'][0];idx=read(p['indices']).ravel()
-  v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
-  groups[mesh['name']].append((v@M*scale+[x,0,z],idx,n@M,np.clip(c[:,:3]*gain,0,255)))
 N=271
 z,x=np.mgrid[-24:24:complex(N),-24:24:complex(N)]
 def noise(r):
@@ -101,10 +89,19 @@ for j in range(15):
    face([(x0,b,z0),(x0,b-.051,z0),(x0+.263,b-.051,z0),(x0+.263,b,z0)],c*.32)
    face([(x0,b,z0),(x0+.062,b+.043,z0),(x0+.062,b+.18+.023*d,z0-.36),(x0,b+.142+.023*d,z0-.36)],c*1.16)
 
-g=dict(asset=dict(version='2.0',generator='Cau Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Cau Viet V5 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
-source=Path('areca.py').read_text()
-exec(source[source.index('def acc('):source.index('from scipy.ndimage')])
+
+def acc(vals,dtype,typ,ct,normal=False,bounds=False):
+ while len(data)%4:data.append(0)
+ vs=np.ascontiguousarray(vals,dtype=dtype)
+ a=dict(bufferView=len(g['bufferViews']),componentType=ct,count=len(vs),type=typ)
+ if normal:a['normalized']=True
+ if bounds:a.update(min=vs.min(0).tolist(),max=vs.max(0).tolist())
+ g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=vs.nbytes))
+ data.extend(vs.tobytes());g['accessors'].append(a)
+ return len(g['accessors'])-1
+
 for name,parts in groups.items():
  v,f,n,c=zip(*parts);p=np.concatenate(v)
  i=len(g['nodes']);g['scenes'][0]['nodes'].append(i)
@@ -114,6 +111,39 @@ for name,parts in groups.items():
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.concatenate(c),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
-exec(source[source.index('while len(data)%4:',source.index("print(name,len(f)")):source.index('pathlib.Path(')])
-Path('San-lang-Cau-V3.glb').write_bytes(glb)
+# Reuse the same five complete meshes and material sets for the 7 positions.
+trees=[]
+for slug in ids:
+ raw=Path('patch/thu-vien-3d/tep/'+slug+'-lod1.glb').read_bytes()
+ n=struct.unpack_from('<I',raw,12)[0]
+ tree=json.loads(raw[20:20+n])
+ while len(data)%4:data.append(0)
+ shift=len(data);data.extend(raw[28+n:])
+ offsets={k:len(g.setdefault(k,[])) for k in ('bufferViews','accessors','materials','meshes','textures','images')}
+ for view in tree['bufferViews']:view['byteOffset']+=shift
+ for a in tree['accessors']:a['bufferView']+=offsets['bufferViews']
+ for tex in tree['textures']:tex['source']+=offsets['images']
+ for img in tree['images']:img['bufferView']+=offsets['bufferViews']
+ for mat in tree['materials']:
+  mat['name']=slug+' '+mat['name']
+  for key,v in mat['pbrMetallicRoughness'].items():
+   if key.endswith('Texture'):v['index']+=offsets['textures']
+ for m in tree['meshes']:
+  for p in m['primitives']:
+   p['indices']+=offsets['accessors'];p['material']+=offsets['materials']
+   for k in p['attributes']:p['attributes'][k]+=offsets['accessors']
+ for k in offsets:g[k].extend(tree[k])
+ trees.append(list(range(offsets['meshes'],len(g['meshes']))))
+for j,(i,x,z,scale,ang) in enumerate(places):
+ node=len(g['nodes'])
+ g['scenes'][0]['nodes'].append(node)
+ g['nodes'].append(dict(name=ids[i]+' '+str(j),translation=[x,-.021,z],scale=[scale]*3,rotation=[0,-sin(ang/2),0,cos(ang/2)],children=[node+1+k for k in range(len(trees[i]))]))
+ g['nodes'].extend(dict(mesh=m,name=g['meshes'][m]['name']) for m in trees[i])
+while len(data)%4:data.append(0)
+g['extras']=dict(lod=1,revision=5,palms=len(places))
+g['buffers']=[dict(byteLength=len(data))]
+head=json.dumps(g,separators=(',',':')).encode()
+head+=b' '*(-len(head)%4)
+glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
+Path('San-lang-Cau-V5.glb').write_bytes(glb)
 print(len(places),len(glb))

@@ -3,11 +3,11 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[["cau-non","Cau non","Thân ngắn, bẹ xanh và tàu lá rộng.",1.91,5.31,4.09,-0.052],["cau-truong-thanh","Cau trưởng thành","Thân thẳng, sẹo lá vòng quanh thân, tán xòe.",5.28,8.49,11,0.165],["cau-sai-qua","Cau sai quả","Hai buồng quả xanh và vàng cam dưới tán.",5.17,8.26,10.78,-0.1],["cau-gia","Cau già","Thân cong bạc màu, tàu lá khô rủ xuống.",5.32,8.01,11,-0.88],["cau-moc-cum","Cau mọc cụm","Ba gốc cao thấp khác nhau, mỗi cây có tán riêng.",5.1,8.7,10.66,0]];
 const key=new URLSearchParams(location.search).get('mon');
-let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
+let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=[1,2].includes(+new URLSearchParams(location.search).get('lod'))?+new URLSearchParams(location.search).get('lod'):0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-4';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-4';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=cau-5';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=cau-5';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,26 +18,27 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Cau Việt';
+ document.title=title+' · Cau Việt V5';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#full-glb').href=asset(slug,0);
- $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend';
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=cau-5';
  $('#fruit').hidden=id!==2;
- $('#base').disabled=$('#grass').disabled=level===2;
+ $('#fruit').parentElement.hidden=id!==2;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
  }
  const url=new URL(location.href);
- if(url.searchParams.get('mon')!==slug){
+ if(url.searchParams.get('mon')!==slug||Number(url.searchParams.get('lod'))!==level){
+  if(level)url.searchParams.set('lod',level);else url.searchParams.delete('lod');
   url.searchParams.set('mon',slug);
   history.replaceState(null,'',url);
  }
  if(parent!==window)parent.postMessage({type:'cau-viet-picked',slug},location.origin);
 }
-let closeLeaves=false,detailed=true,photoMode=false;
+let closeLeaves=false,photoMode=false;
 let spin=false,az=-.055,el=.13,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -62,7 +63,7 @@ function paint(now){
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:center,
   dx:dx+dist*Math.cos(az)*unit/width,
-  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked,detailed});
+  dy:dy-dist*Math.sin(az)*Math.sin(el)*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
  if(spin)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
@@ -77,7 +78,7 @@ let seq=0,errTimer,controller;
 qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,id));
 function showPhoto(){
  const [slug,title]=variants[id];
- preview.src='./stills/'+slug+(closeLeaves?(detailed?'-v4-la':'-v3-la'):'-v4-cay')+'.jpg';
+ preview.src='./stills/'+slug+(closeLeaves?'-v5-la':'-v5-cay')+'.jpg';
  preview.alt=title+(closeLeaves?' · Cận lá':' · Toàn cây');
  preview.hidden=false;
 }
@@ -108,9 +109,9 @@ async function loadTree(nextLevel=level,nextId=id){
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
    const [bitmap,foliage]=await Promise.all(['Trunk','Leaves'].map(n=>readSurface(buf,n)));
-   if(change!==seq){bitmap?.close();foliage?.close();return}
+   if(change!==seq){bitmap?.close?.();foliage?.close?.();return}
    let next;
-   try{ next=studio(canvas,buf,bitmap,foliage) }finally{bitmap?.close();foliage?.close()}
+   try{ next=studio(canvas,buf,bitmap,foliage) }finally{bitmap?.close?.();foliage?.close?.()}
    active?.dispose();
    active=next;
    id=nextId;level=nextLevel;
@@ -154,11 +155,6 @@ $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
-$('#leaf-finish').onclick=()=>{
- detailed=!detailed;
- $('#leaf-finish').textContent=detailed?'Lá V4':'Lá V3';
- $('#leaf-finish').setAttribute('aria-pressed',String(detailed));if(photoMode){closeLeaves=true;$('#leaf-view').setAttribute('aria-pressed','true');showPhoto();return}request();
-};
 $('#leaf-view').onclick=()=>{
  if(photoMode){closeLeaves=!closeLeaves;$('#leaf-view').setAttribute('aria-pressed',String(closeLeaves));showPhoto();return}
  if(closeLeaves){resetCamera();return}
