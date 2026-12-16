@@ -1,6 +1,11 @@
-# Thông Việt V3
+# Thông Việt V3.1
 
-[Góc dàn trận](Thong-V3-high.jpg) · [Lá kim](Thong-V3-leaf.jpg) · [Cành và đọt](Thong-V3-bare.jpg) · [Gốc và rễ](Thong-V3-root.jpg) · [Đồi thông 3D](Doi-thong-V3.glb)
+[Góc dàn trận](Thong-V3.1-high.jpg) · [Lá kim](Thong-V3.1-leaf.jpg) · [Cành và đọt](Thong-V3.1-bare.jpg) · [Gốc và rễ](Thong-V3.1-root.jpg) · [Đồi thông 3D](Doi-thong-V3.1.glb)
+
+## Soi chồi
+Chọn Soi chồi để xem lớp vảy xoắn và đọt xanh mọc từ đầu cành, sau đó chuyển mức chi tiết hoặc xoay. Chồi của thông là chồi sinh trưởng. Mẫu gần có 19 vảy và 5 lá non trên mỗi chồi. Mẫu trung và xa lần lượt có 13 và 7 vảy, 4 và 3 lá non. Kiểm tra tiếp xúc riêng từng vảy và lá non với lõi cho 761 chồi mỗi mức bằng inspect_geo.py.
+
+Trong cảnh đồi, hoa dại có thân cong và lá nhỏ, đài, nhụy vàng và 8–12 cánh màu kem hoặc vàng. Dựng cảnh riêng bằng hill.py sau khi giải nén bộ cây. Cảnh GLB được lưu riêng trên GitHub để giữ gói tải dưới 100 MiB.
 
 ## Chi tiết đã sửa
 
@@ -16,11 +21,11 @@ Kiểm tra giao nhau bằng Blender trên 15 GLB. Cả 92.394 lá ở mỗi mứ
 
 | Mẫu | LOD 0 | LOD 1 | LOD 2 |
 |---|---:|---:|---:|
-| Non | 74.777 | 38.830 | 17.958 |
-| Trưởng thành | 124.334 | 64.269 | 30.529 |
-| Đón gió | 111.419 | 56.944 | 26.354 |
-| Cổ thụ | 111.131 | 56.607 | 26.362 |
-| Song đôi | 142.728 | 73.511 | 35.320 |
+| Non | 98.261 | 47.482 | 21.460 |
+| Trưởng thành | 163.550 | 78.717 | 36.377 |
+| Đón gió | 144.707 | 69.208 | 31.318 |
+| Cổ thụ | 142.823 | 68.283 | 31.088 |
+| Song đôi | 188.556 | 90.395 | 42.154 |
 
 ## Việc còn lại khi tích hợp vào Unity
 

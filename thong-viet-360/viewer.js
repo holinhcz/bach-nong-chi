@@ -6,7 +6,7 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=[1,2].includes(+new URLSearchParams(location.search).get('lod'))?+new URLSearchParams(location.search).get('lod'):0;
 const preview=$('#preview');
 const nav=$('#variants');
-const versionOf=()=>'thong-3';
+const versionOf=()=>'thong-31';
 const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+versionOf(slug);
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v='+versionOf(slug);
 const picks=variants.map(([slug,title,desc],i)=>{
@@ -19,11 +19,11 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Thông Việt V3';
+ document.title=title+' · Thông Việt V3.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#detail-photo').href='./stills/'+slug+'-detail.jpg?v='+versionOf(slug);
- $('#leaf-macro').href='./stills/'+slug+'-leaf.jpg?v=thong-3';
+ $('#leaf-macro').href='./stills/'+slug+'-leaf.jpg?v=thong-31';
  $('#glb-full').href=asset(slug,0);
  $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v='+versionOf(slug);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -55,7 +55,33 @@ function outline(buffer){
  }
  return new Float32Array(points);
 }
-let bounds;
+let bounds,bud,closeUp=false;
+function focusBud(bin,lod,tree){
+ const n=new DataView(bin).getUint32(12,true);
+ const m=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,n)));
+ const a=m.accessors[m.meshes.find(ob=>ob.name==='Candles').primitives[0].attributes.POSITION];
+ const v=new Float32Array(bin,28+n+m.bufferViews[a.bufferView].byteOffset,a.count*3);
+ const sides=[7,5,4][lod],rows=[8,6,5][lod],step=3*[228,111,60][lod];
+ function center(i){
+  let x=0,y=0,z=0;
+  for(let j=0;j<sides;j++){x+=v[i++];y+=v[i++];z+=v[i++]}
+  return [x/sides,y/sides,z/sides];
+ }
+ let winner,score=-Infinity;
+ for(let i=0;i<v.length;i+=step){
+  const [a,b,c]=center(i+3*sides),[x,y,z]=center(i+3*sides*(rows-1));
+  const size=Math.hypot(x-a,y-b,z-c);
+  const s=(i===step*[100,88,129,111,59][tree]?1000:0)+z+.15*y-.17*Math.abs(x)+.45*(y-b)/size;
+  if(s>score){winner=[(a+x)/2,(b+y)/2,(c+z)/2,size];score=s}
+ }
+ return winner;
+}
+$('#bud').onclick=()=>{
+ if(closeUp){resetCamera();return}
+ resetCamera();closeUp=true;az=0;el=.17;
+ $('#candles').checked=true;$('#bud').setAttribute('aria-pressed','true');
+ request();
+};
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -80,9 +106,15 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
- const [tw,th,cx,cy]=framing(az,el);
+ let [tw,th,cx,cy]=framing(az,el);
  const scale=Math.min(width*.88/tw,Math.max(1,height-bottom-48)*.908/th);
- const unit=scale*zoom;
+ let unit=scale*zoom;
+ if(closeUp&&bud){
+  const [x,y,z,len]=bud;
+  cx=x*Math.cos(az)-z*Math.sin(az);
+  cy=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
+  unit=.55*Math.min(width,height-bottom-40)*zoom/len;
+ }
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],candles:['Candles'],cones:['Cones'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
@@ -94,6 +126,7 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
+ closeUp=false;$('#bud').setAttribute('aria-pressed','false');
  zoom=1;dx=dy=0;az=-.055;el=.13;
  setSpin(false);
 }
@@ -119,10 +152,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(change!==seq){maps.forEach(x=>x?.close?.());return}
    let next;
    try{ next=studio(canvas,buf,...maps) }finally{maps.forEach(x=>x?.close?.())}
-   bounds=outline(buf);
+   bounds=outline(buf);bud=focusBud(buf,nextLevel,nextId);
    active?.dispose();
    active=next;
-   if(id!==nextId)resetCamera();
+   if(id!==nextId&&!closeUp)resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    reflectSelection();
@@ -140,7 +173,7 @@ async function loadTree(nextLevel=level,nextId=id){
    reflectSelection();
    $('main').hidden=false;
    document.body.classList.add('photo');
-   preview.src='./stills/'+variants[id][0]+'-full.jpg?v=thong-3';
+   preview.src='./stills/'+variants[id][0]+'-full.jpg?v=thong-31';
    preview.hidden=false;
    const retry=document.createElement('button');
    retry.textContent='Thử lại';retry.onclick=()=>loadTree(nextLevel,nextId);

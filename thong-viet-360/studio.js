@@ -50,7 +50,7 @@ function studio(canvas,bin,bitmap,leafBitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Candles:6,Twigs:6,Grass:4,Cones:8,Roots:1,Litter:6})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Candles:9,Twigs:6,Grass:4,Cones:8,Roots:1,Litter:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -175,6 +175,13 @@ function studio(canvas,bin,bitmap,leafBitmap){
    c=mix(c,c*vec3(1.1,1.01,.9),smoothstep(.41,.96,cluster)*high);
    lightness=.465+.078*high;
    d=.16+.79*d;
+  }
+  if(kind==9){
+   float fleck=noise(P.xz*452.+P.y*257.);
+   float fibre=noise(P.xz*vec2(303.,287.)+P.y*61.);
+   float close=1.-smoothstep(.001,.007,length(fwidth(P)));
+   c*=1.+close*(.14*(fleck-.5)+.175*(fibre-.5));
+   lightness=.61;
   }
   if(kind==5)lightness=.97;
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);

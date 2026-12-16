@@ -40,9 +40,25 @@ P=points[I]
 a=rng.random(len(I))*tau
 D=np.stack([np.cos(a),np.zeros_like(a),np.sin(a)],1)
 H=rng.uniform(.08,.33,(len(I),1))
-V=np.stack([P-D*.05,P+D*.05,P+H*(.57*D+[0,1,0]),P-D*.16,P+H*(-.78*D+[0,.81,0]),P+D*.11],1).reshape(-1,3)
-t=np.repeat(color.reshape(-1,3)[I],6,axis=0)*np.tile([.5,.7,1.88,.74,1.64,.61],len(I))[:,None]
-groups['Grass'].append((V,np.arange(len(V)),np.repeat(normals[I],6,axis=0),t))
+# Narrow, bent grass blades. Keep their bases below the slope.
+small=np.random.default_rng(735)
+for j in range(5):
+ angle=a+2.4*j+small.uniform(-.19,.19,len(P))
+ D=np.stack([np.cos(angle),np.zeros_like(angle),np.sin(angle)],1)
+ S=np.cross(D,[0.,1.,0.])
+ h=H*small.uniform(.51,.91,H.shape)
+ base=P+D*h*.08-[0,.027,0]
+ w=S*small.uniform(.004,.009,H.shape)
+ mid=base+h*(D*.24+[0,.71,0])
+ tip=base+h*(D*small.uniform(.41,1.02,H.shape)+[0,1.,0])
+ V=np.stack([base-w,base+w,mid-w*.75,mid+w*.75,tip],1).reshape(-1,3)
+ F=(np.arange(len(P))[:,None]*5+np.array([0,1,2,2,1,3,2,3,4])).ravel()
+ tint=small.uniform(.7,1.12,H.shape)*ao.reshape(-1,1)[I]
+ C=(tint[:,:,None]*np.array([[13,25,4],[21,35,5],[34,65,12],[51,83,12],[91,115,24]])).reshape(-1,3)
+ G=np.stack([mid-base,mid-base,tip-base,tip-base,tip-mid],1)
+ Nrm=np.cross(S[:,None,:],G).reshape(-1,3)
+ Nrm/=np.linalg.norm(Nrm,axis=1,keepdims=True)
+ groups['Grass'].append((V,F,Nrm,C))
 # Low granite outcrops and small yellow flowers on both sides of the trail.
 from scipy.spatial import ConvexHull
 for cx,cz in [(-3.81,7.21),(6.,-3.8),(-14.7,-1.5),(13.8,6.1),(7.14,9.12),(-8.,-8.),(2.,-12.87),(-12.,9.3),(15.7,-6.64)]:
@@ -68,14 +84,75 @@ for j in range(95):
   h=height[iz,ix]-.067
   top=h+rng.uniform(.203,.461)
   r=rng.uniform(.046,.089)
-  V=[[rx-.019,h,rz],[rx+.019,h,rz],[rx,top,rz]]
-  C=[[47,68,21],[61,83,37],[107,126,24]]
-  for k in range(6):
-   a=k*tau/6
-   V.extend([[rx,top,rz],[rx+cos(a+.39)*r,top+.03,rz+sin(a+.39)*r],[rx+cos(a-.39)*r,top+.03,rz+sin(a-.39)*r]])
-   C.extend([[194,71,12],[243,171,26],[238,132,15]])
-  groups['Wild'].append((np.asarray(V),np.arange(len(V)),np.tile([0.,1.,0.],(len(V),1)),np.asarray(C)))
-g=dict(asset=dict(version='2.0',generator='Thong Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+  # A distinct seed keeps all tufts and flower locations stable.
+  flower=np.random.default_rng(12000+12*j+i)
+  yaw=flower.uniform(0,tau)
+  topv=np.array([rx,top,rz])
+  lean=np.array([cos(yaw),0,sin(yaw)])
+  up=np.array([0.,1.,0.])
+  normal=up+lean*flower.uniform(.13,.55)
+  normal/=np.linalg.norm(normal)
+  U=np.cross(lean,up);W=np.cross(normal,U)
+  V=[];F=[];C=[];flowerNormals=[]
+  def vertex(pos,col,n):
+   V.append(pos);C.append(col);flowerNormals.append(n/np.linalg.norm(n))
+   return len(V)-1
+  def ray(t):return U*cos(t)+W*sin(t)
+  def band(a,b):
+   for k in range(len(a)):
+    n=(k+1)%len(a)
+    F.extend([(a[k],a[n],b[n]),(b[n],b[k],a[k])])
+  prev=None
+  for t in [0,.55,1.]:
+   center=topv-up*(1-t)*(top-h)-lean*r*.47*sin(pi*t)
+   ring=[vertex(center+r*.067*ray(k*tau/3),[28,53+42*t,12],ray(k*tau/3)) for k in range(3)]
+   if prev:band(prev,ring)
+   prev=ring
+  for sign in [-1,1]:
+   a=topv-up*(top-h)*.45-lean*r*.47
+   b=a+r*(U*sign*.84+up*.71)
+   v=vertex(a,[14,31,8],up)
+   vertex(b+W*r*.24,[31,72,10],up+W)
+   vertex(b-W*r*.24,[47,89,14],up-W)
+   vertex(a+r*(U*sign*1.63+up*.83),[75,114,18],up)
+   F.extend([(v,v+1,v+2),(v+2,v+1,v+3)])
+  # Raised pollen disk with a russet centre, golden florets and olive calyx.
+  for t,w,color in [(-.03,.27,[47,71,11]),(.102,.316,[177,72,3]),(.23,.20,[247,155,8])]:
+   ring=[vertex(topv+r*(normal*t+ray(k*tau/9)*w),np.array(color)*flower.uniform(.87,1.06),ray(k*tau/9)+normal*(t+.045)*5) for k in range(9)]
+   if len(prev)==len(ring):band(prev,ring)
+   else:
+    for k in range(9):F.append((prev[k//3],ring[k],ring[(k+1)%9]))
+    for k in range(3):F.append((prev[k],prev[(k+1)%3],ring[(k*3+3)%9]))
+   prev=ring
+  crown=vertex(topv+normal*r*.26,[175,62,1],normal)
+  for k in range(9):F.append((crown,prev[k],prev[(k+1)%9]))
+  # Small pollen tufts rise out of the disk.
+  for k in range(15):
+   angle=k*2.399963
+   D=ray(angle);T=ray(angle+pi/2)
+   spread=sqrt((k+.3)/15)*.245
+   pore=topv+r*(spread*D+normal*(.235-.071*(spread/.245)**3))
+   v=vertex(pore-T*.045*r,[159,62,3],normal-T*.54)
+   vertex(pore+T*.045*r,[207,85,2],normal+T*.54)
+   vertex(pore+normal*r*.08,[255,196,15],normal)
+   vertex(pore+D*r*.065,[210,91,3],normal+D*.69)
+   F.extend([(v,v+1,v+2),(v+1,v+3,v+2),(v+3,v,v+2)])
+  petals=int(flower.integers(8,13))
+  pale=flower.uniform()<.56
+  for k in range(petals):
+   theta=k*tau/petals+flower.uniform(-.051,.051)
+   D=ray(theta);T=ray(theta+pi*.5)
+   lift=flower.uniform(-.136,.34)
+   length=flower.uniform(.83,1.055)
+   tone=np.array([233,224,190] if pale else [250,157,12])*flower.uniform(.89,1.)
+   def petal(s,w,bend,c):
+    return vertex(topv+r*(D*length*s+T*w+normal*(.056+lift*s*s+bend)),c,normal-D*lift*s*1.85-T*w*1.76)
+   v=petal(.182,0,0,[156,86,14])
+   petal(.57,-.176,.059,tone*.81);petal(.58,0,-.016,tone*.93);petal(.57,.176,.068,tone*.88)
+   petal(.91,-.139,.038,tone);petal(.991,0,.008,tone*1.022);petal(.93,.151,.05,tone)
+   F.extend([(v+x,v+y,v+z) for x,y,z in [(0,1,2),(0,2,3),(1,4,2),(2,4,5),(2,5,6),(2,6,3)]])
+  groups['Wild'].append((np.asarray(V),np.asarray(F).ravel(),np.asarray(flowerNormals),np.asarray(C)))
+g=dict(asset=dict(version='2.0',generator='Thong Viet V3.1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -131,10 +208,10 @@ for j,(i,x,z,scale,ang) in enumerate(places):
  g['nodes'].append(dict(name=ids[i]+' '+str(j),translation=[x,relief(x,z)-.036,z],scale=[scale]*3,rotation=[0,-sin(ang/2),0,cos(ang/2)],children=[node+1+k for k in range(len(trees[i]))]))
  g['nodes'].extend(dict(mesh=m,name=g['meshes'][m]['name']) for m in trees[i])
 while len(data)%4:data.append(0)
-g['extras']=dict(lod=1,revision=3,pines=len(places))
+g['extras']=dict(lod=1,revision='3.1',pines=len(places))
 g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Doi-thong-V3.glb').write_bytes(glb)
+Path('Doi-thong-V3.1.glb').write_bytes(glb)
 print(len(places),len(glb))
