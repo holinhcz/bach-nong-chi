@@ -91,7 +91,13 @@ for name,parts in groups.items():
  i=len(g['nodes']);g['scenes'][0]['nodes'].append(i)
  g['nodes'].append(dict(mesh=i,name=name))
  off=np.cumsum([0]+list(map(len,v)))
- index=acc(np.concatenate([a+b for a,b in zip(f,off)]),'<u4','SCALAR',5125)
+ faces=np.concatenate([a+b for a,b in zip(f,off)]).reshape(-1,3)
+ # ConvexHull simplices and grass blades can be listed in either winding.
+ a,b,d=p.astype(np.float32)[faces].transpose(1,0,2)
+ dot=(np.cross(b-a,d-a)*np.concatenate(n).astype(np.float32)[faces].mean(1)).sum(1)
+ flip=dot<0
+ faces[flip]=faces[flip][:,[0,2,1]]
+ index=acc(faces.ravel(),'<u4','SCALAR',5125)
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.concatenate(c),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))

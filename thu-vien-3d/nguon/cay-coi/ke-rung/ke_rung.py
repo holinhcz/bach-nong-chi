@@ -1,6 +1,5 @@
 from math import *
-import random as R
-import json, struct, io, sys
+import random as R, json, struct, io, sys
 import numpy as np
 from pathlib import Path
 from PIL import Image
@@ -9,6 +8,7 @@ from scipy.ndimage import gaussian_filter
 OUT = Path(__file__).resolve().parent / "build"
 OUT.mkdir(exist_ok=True)
 names = ["ke-rung-non", "ke-rung-hoa", "ke-rung-qua"]
+
 Y = np.array([0.0, 1.0, 0.0])
 
 
@@ -86,6 +86,7 @@ def atlas():
         + 33 * np.exp(-(((np.minimum(x, 1 - x)) / 0.03) ** 2))
     )
     leaf -= np.clip(13 * (noise(3, 2) - 1), 0, 37)
+    leaf -= np.clip(57 * (noise(1.75, 1.2) - 2.26), 0, 97)
     pixels = np.round(np.vstack([wood, leaf]).clip(65, 255) / 4) * 4
     f = io.BytesIO()
     Image.fromarray(np.uint8(pixels.clip(65, 255))).save(f, format="PNG")
@@ -176,24 +177,28 @@ def fan(layer, p, az, el, span, angle, green, seed, dry=0, young=False, roll=0):
     f = d * cos(el) + Y * sin(el)
     side = ray(az + pi / 2) * cos(roll) + (Y * cos(el) - d * sin(el)) * sin(roll)
     up = unit(cross(side, f))
-    count = rng.choice([7, 8, 9]) if young else rng.choice([10, 11, 12, 13])
+    count = (
+        3
+        if angle < 0.6
+        else rng.choice([7, 8, 9]) if young else rng.choice([12, 13, 15, 16])
+    )
     weights = [u(0.7, 1.16) for j in range(count)]
     weights[count // 2] *= 1.32
     if young:
         weights[count // 2] *= 1.45
     total = sum(weights)
     start = -angle * 0.5
-    curl = u(0.15, 0.34) + dry * 0.24
-    torque = u(-0.12, 0.12)
+    curl = u(0.09, 0.295) + dry * 0.27
+    torque = u(-0.25, 0.25)
     # Each segment fans out into individually folded ribs, with irregular clefts at the tips.
     for j, w in enumerate(weights):
         v = R.Random(seed * 331 + 17 * j).uniform
         step = angle * w / total
         mid = start + step * 0.5
         end = start + step
-        length = span * (1 - 0.28 * abs(mid / (angle * 0.5)) ** 1.65) * v(0.95, 1.03)
-        gap = v(0.03, 0.117) + 0.05 * dry
-        full = max(2, round(step * 10.4))
+        length = span * (1 - 0.19 * abs(mid / (angle * 0.5)) ** 1.65) * v(0.894, 1.054)
+        gap = (v(0.045, 0.175) + 0.23 * dry) if angle > 0.6 else 0.006
+        full = max(2, round(step * 8.3))
         pleats = [full, max(2, round(full * 0.53)), 1][lod]
         strips = 2 * pleats
         rows = (
@@ -201,15 +206,29 @@ def fan(layer, p, az, el, span, angle, green, seed, dry=0, young=False, roll=0):
             [0.006, 0.28, 0.61, 0.84, 1],
             [0.006, 0.52, 1],
         )[lod]
-        tilt = v(-0.06, 0.075)
-        bend = v(-0.14, 0.115)
-        tint = v(0.84, 1.12)
-        aged = dry or v(0, 1) < 0.09
+        tilt = v(-0.085, 0.105)
+        bend = v(-0.18, 0.165)
+        tint = v(0.87, 1.13)
+        aged = dry or v(0, 1) < 0.16
+        skew = v(-0.048, 0.048)
+        tear = v(0, 1) < (0.48 if dry else 0.17)
+        cut = 1 + 2 * int(v(0, pleats))
+        depth = v(0.13, 0.39)
         tips = [
-            v(0.95, 1.024) if i % 2 == 0 else v(0.875, 0.977) for i in range(strips + 1)
+            1
+            + skew * (i / strips - 0.5)
+            + v(-0.008, 0.008)
+            - (v(0.007, 0.044) if i % 2 else 0)
+            for i in range(strips + 1)
         ]
-        if dry or v(0, 1) < 0.19:
-            tips[int(v(0, pleats)) * 2 + 1] = v(0.66, 0.86)
+        if tear:
+            tips[cut] = 1 - depth
+        if dry:
+            dv = R.Random(seed + 61 * j).uniform
+            length *= dv(0.68, 1.18)
+            tilt *= 2.8
+            bend *= 1.78
+            tips[cut] = dv(0.54, 0.82)
         xy = []
         co = []
         for row, t in enumerate(rows):
@@ -218,32 +237,39 @@ def fan(layer, p, az, el, span, angle, green, seed, dry=0, young=False, roll=0):
                 theta = (
                     mid
                     + (z - 0.5) * step * (1 - gap * t**0.71)
-                    + torque * t * 0.27
-                    + tilt * t * 0.27
+                    + torque * t * 0.34
+                    + tilt * t * 0.42
                 )
                 k = t * (1 + (tips[i] - 1) * t**5)
                 spoke = f * cos(theta) + side * sin(theta)
                 ridge = 1 if i % 2 else -1
-                amp = step / pleats * (0.177 if not lod else 0.106) * ridge
-                arch = (0.185 + 0.07 * sin(mid * 3) + tilt) * sin(k * pi * 0.9)
-                fold = 0.21 * (1 - cos(theta)) * k + 0.039 * k * sin(3 * theta + seed)
+                amp = step / pleats * (0.199 if not lod else 0.14) * ridge
+                arch = (0.105 + 0.046 * sin(mid * 3) + tilt * 0.64) * sin(k * pi * 0.87)
+                fold = (
+                    0.115 * (1 - cos(theta)) * k
+                    + 0.061 * k * sin(3 * theta + seed)
+                    + 0.155 * (z - 0.5) * sin(seed + mid * 3) * k * k
+                )
                 pt = p + length * (
-                    spoke * (k - 0.057 * k**3)
+                    spoke * (k - 0.035 * k**3 - 0.04 * (z - 0.5) ** 2 * k**4)
                     + up * (fold + amp * k**0.78 + arch)
                     + side * bend * k * k * 0.45
                     - Y * (curl + bend * 0.5) * k**3
                 )
+                if pt[1] < 0.045:
+                    pt[1] = 0.009 + 0.036 * exp((pt[1] - 0.045) / 0.036)
                 xy.append(pt)
                 col = (
                     green
                     * tint
                     * (0.7 + 0.29 * k + 0.095 * ridge + 0.02 * sin(i * 3.5))
                 )
-                if aged and t > 0.91:
-                    col = col * (1 - 0.49 * t**7) + color((172, 114, 46)) * 0.49 * t**7
+                if aged or (tear and abs(i - cut) < 2):
+                    wear = (0.34 + 0.56 * sin(2.65 * i + j) ** 2) * t**18
+                    col = col * (1 - wear) + color((167, 112, 49)) * wear
                 if not dry:
                     col = col + color((86, 88, 20)) * (1 - k) ** 6
-                co.append((col, i * 0.5, 0.516 + 0.46 * t))
+                co.append((col, i * 0.5 + 2 * j + 0.041 * seed % 1, 0.516 + 0.46 * t))
         a = len(m.verts)
         width = strips + 1
         for r in range(len(rows)):
@@ -273,7 +299,7 @@ def petiole(p, az, el, L, shade, scale, layer, old, seed):
     B = end + L * (
         -d * 0.29 + Y * (0.18 - 0.44 * sin(el)) + crosswise * rng(-0.068, 0.068)
     )
-    r = scale * 0.016
+    r = scale * 0.0115
     ts = np.linspace(0, 1, [15, 8, 4][lod])
     c0 = color((99, 65, 31)) if old else color((108, 114, 41))
     path = [curve(p, A, B, end, t) for t in ts]
@@ -287,17 +313,17 @@ def petiole(p, az, el, L, shade, scale, layer, old, seed):
         uv=True,
     )
     if not lod:
-        for j in range(15):
+        for j in range(19):
             for side in (-1, 1):
-                t = 0.065 + 0.035 * j + rng(-0.014, 0.014)
+                t = 0.048 + 0.034 * j + rng(-0.012, 0.012)
                 q = curve(p, A, B, end, t)
                 base = q + crosswise * r * side * (1.01 - 0.54 * t)
                 vec = unit(curve(p, A, B, end, t + 0.01) - q)
                 point(
                     layer,
                     base,
-                    base + r * rng(0.61, 1.19) * (side * crosswise - vec * 0.59),
-                    r * 0.25,
+                    base + r * rng(0.81, 1.63) * (side * crosswise - vec * 0.66),
+                    r * 0.36,
                     color((143, 113, 46)),
                     color((72, 42, 19)),
                 )
@@ -306,29 +332,29 @@ def petiole(p, az, el, L, shade, scale, layer, old, seed):
 
 def stem(P, h, lean, dia, seed):
     v = R.Random(seed).uniform
-    wood = color((118, 80, 46))
-    ash = color((144, 117, 77))
+    wood = color((126, 92, 61))
+    ash = color((188, 157, 103))
 
     def center(t):
         return (
             P
             + Y * h * t
             + lean * (1.39 * t - 0.39 * t * t)
-            + ray(seed) * sin(t * pi) * 0.057 * h
+            + ray(seed) * sin(t * pi) * 0.032 * h
         )
 
     def radius(t):
         return dia * (
-            1 + 0.64 * exp(-max(0, t) * 11) + 0.36 * t**6 + 0.045 * sin(t * 13)
+            1 + 0.65 * exp(-max(0, t) * 14) + 0.44 * t**8 + 0.031 * sin(t * 13)
         )
 
-    rings = max(4, round(h / 0.071))
+    rings = max(4, round(h / 0.054))
     ps = []
     rs = []
     cs = []
     for j in range(rings):
         for dt, f, c in (
-            [(0, 1, 0.76), (0.17, 1.046, 1.28), (0.31, 1, 0.93), (0.78, 0.98, 0.82)]
+            [(0, 1, 0.76), (0.17, 1.077, 1.54), (0.31, 1, 0.82), (0.78, 0.98, 0.82)]
             if lod == 0
             else [(0, 1, 0.76), (0.31, 1.03, 1)] if lod == 1 else [(0, 1, 0.85)]
         ):
@@ -344,14 +370,20 @@ def stem(P, h, lean, dia, seed):
     cs.append(wood)
     tube("Trunk", ps, rs, [17, 10, 6][lod], cs)
     # Old petiole bases, their dry fibres, and fresh overlapping sheaths.
-    for j in range([19, 11, 4][lod]):
+    for j in range([26, 12, 4][lod] if h > 0.52 else [13, 6, 3][lod]):
         a = j * 2.39996 + seed
         direction = ray(a)
         s = ray(a + 1.571)
-        t = max(0.038, 1 - (j + 1) / ([20, 12, 5][lod]) * min(0.95, 0.63 / h))
+        t = max(
+            0.038,
+            1
+            - (j + 1)
+            / ([27, 13, 5][lod] if h > 0.52 else [14, 7, 4][lod])
+            * min(0.92, 0.83 / h),
+        )
         b = center(t)
         r = radius(t)
-        l = v(0.88, 1.65) * dia
+        l = v(1.45, 3.15) * dia
         col = R.Random(j + seed).choice(
             [color((116, 69, 31)), color((147, 103, 58)), color((84, 60, 36))]
         )
@@ -359,103 +391,153 @@ def stem(P, h, lean, dia, seed):
             col = color((116, 117, 43))
         curve1 = [
             b + direction * r * 0.55,
-            b + direction * r * 0.92 + Y * l * 0.56,
-            b + direction * r * 1.38 + Y * l,
+            b + direction * r * 1.02 + Y * l * 0.56,
+            b + direction * r * 1.44 + Y * l + s * 0.23 * r,
         ]
         tube(
             "Trunk",
             curve1,
-            [0.58 * r, 0.5 * r, 0.29 * r],
+            [0.73 * r, 0.61 * r, 0.26 * r],
             [8, 5, 3][lod],
             [col * 0.6, col, col * 1.32],
             0.45,
         )
         if not lod:
-            for k in range(4):
-                q = curve1[1] + s * v(-0.43, 0.43) * r
+            for k in range(5):
+                # Crossed strands follow the sheath before breaking away from the trunk.
+                q = curve1[1] + s * v(-0.48, 0.48) * r
+                e = direction * v(0.24, 0.78) * r + s * v(-0.87, 0.87) * r
+                cord = [
+                    q,
+                    q + e * 0.45 + Y * v(0.18, 0.62) * l,
+                    q + e - Y * v(0.12, 1.13) * l,
+                ]
                 tube(
                     "Fibres",
-                    [
-                        q,
-                        q + direction * 0.4 * r + Y * v(0.12, 0.64) * l,
-                        q
-                        + direction * v(0.5, 1.14) * r
-                        + s * v(-0.3, 0.34) * r
-                        - Y * v(-0.32, 1.38) * l,
-                    ],
-                    [0.0028, 0.0016, 0.00033],
+                    cord,
+                    [0.00163, 0.001, 0.00023],
                     3,
-                    [col, col * 1.25, ash],
+                    [col * 0.83, col * 1.35, ash * 0.74],
                     cap=False,
                 )
     if lod < 2:
-        for j in range([23, 9][lod]):
+        for j in range([18, 6][lod]):
             a = j * 2.4
             d = ray(a)
-            r = dia * v(0.12, 0.275)
-            l = dia * v(1.54, 2.81)
+            r = dia * v(0.085, 0.22)
+            l = dia * v(2.21, 4.9)
+            offset = ray(a + 1.57) * v(-0.023, 0.023)
+            path = [
+                P + Y * dia * v(0.93, 1.76),
+                P + d * dia * 1.14 + Y * dia * 0.62,
+                P + d * l * 0.68 + Y * 0.008 + offset,
+                P + d * l * 0.9 + Y * 0.003 + offset * 0.46,
+                P + d * l - Y * 0.009,
+            ]
             tube(
                 "Roots",
-                [
-                    P + Y * dia * v(0.93, 1.76),
-                    P + d * dia * 1.14 + Y * dia * 0.61,
-                    P + d * l * 0.93 + Y * 0.008,
-                    P + d * l + ray(a + 0.98) * 0.032 - Y * 0.018,
-                ],
-                [r, r * 0.82, r * 0.55, r * 0.18],
-                5,
-                [wood * 0.71, wood, wood * 0.68, ash * 0.5],
+                path,
+                [r, r * 0.87, r * 0.65, r * 0.43, r * 0.23],
+                4,
+                [wood * 0.61, wood, wood * 0.68, ash * 0.5, wood * 0.45],
             )
     return center(1)
 
 
-def floret(layer, p, v, r, open_bud):
-    a, b = axis(v)
-    cream = color((255, 238, 179))
-    if not open_bud or lod:
+def flower(layer, p, w, r, phase):
+    a, b = axis(w)
+    cream = color((255, 239, 189))
+    if phase < 0 or lod:
         orb(
             layer,
             p,
-            v,
-            r * 0.74,
-            r,
-            cream if open_bud else color((211, 205, 128)),
-            5 if not lod else 3,
-            3 if not lod else 2,
+            w,
+            r * 0.67,
+            r * 1.04,
+            color((212, 211, 143)) if phase < 0 else cream,
+            (9 if layer == "Detail" else 5) if not lod else 3,
+            (6 if layer == "Detail" else 3) if not lod else 2,
         )
         return
-    gold = color((245, 179, 42))
-    orb(layer, p, v, r * 0.53, r * 0.66, color((213, 169, 65)), 6, 3)
+    honey = color((239, 175, 51))
+    old = phase > 1
+    if old:
+        cream = color((193, 145, 72))
+    orb(
+        layer,
+        p,
+        w,
+        r * 0.55,
+        r * 0.62,
+        honey,
+        8 if layer == "Detail" else 5,
+        4 if layer == "Detail" else 2,
+    )
+    if layer == "Detail":
+        orb(layer, p + w * r * 0.76, w, r * 0.22, r * 0.31, color((228, 199, 95)), 8, 4)
     m = meshes[layer]
+    # Three short outer tepals, three cupped inner petals, filaments and anthers.
     for j in range(6):
         theta = j * pi / 3
         u = a * cos(theta) + b * sin(theta)
-        s = cross(v, u)
-        l = r * (1.32 if j % 2 else 1.12)
-        start = len(m.verts)
-        for k, (x, y, w) in enumerate(
-            [
-                (0.18, -0.36, 0.1),
-                (0.71, 0.25, 0.39),
-                (0.96, 0.53, 0.27),
-                (1.08, 0.63, 0.04),
-            ]
-        ):
-            for side in [-1, 0, 1]:
-                q = p + l * (x * u + (y + 0.084 * abs(side)) * v + side * w * s)
+        s = cross(w, u)
+        L = r * (1.19 if j % 2 else 0.76)
+        opening = 0.66 + 0.34 * phase
+        k = len(m.verts)
+        if layer == "Detail":
+            for ring, (x, y, width) in enumerate(
+                [
+                    (0.04, -0.21, 0.1),
+                    (0.48, 0.11, 0.44),
+                    (0.84, 0.31, 0.39),
+                    (1.04, 0.53, 0.27),
+                    (1.11, 0.63, 0.06),
+                ]
+            ):
+                for offset in [-1, 0, 1]:
+                    q = p + L * (
+                        x * opening * u
+                        + (y + (1 - opening) * x + 0.12 * abs(offset)) * w
+                        + width * offset * s
+                    )
+                    m.add(
+                        q,
+                        unit(w - u * (0.91 - 0.6 * x) - s * offset * 0.4),
+                        cream * (0.63 + 0.36 * x),
+                    )
+                    if ring and offset != -1:
+                        idx = len(m.verts) - 1
+                        m.quad(idx - 4, idx - 1, idx, idx - 3)
+        else:
+            for x, y, z in [
+                (0, -0.33, 0),
+                (0.46, 0.15, -0.46),
+                (0.46, 0.15, 0.46),
+                (0.96, 0.6, -0.29),
+                (0.96, 0.6, 0.29),
+                (1.08, 0.71, 0),
+            ]:
+                q = p + L * (x * opening * u + (y + (1 - opening) * x) * w + z * s)
                 m.add(
                     q,
-                    unit(v - u * (0.92 - 0.2 * k) - side * s * 0.34),
-                    cream * (0.57 + k * 0.16),
-                    0,
-                    0,
+                    unit(w - u * (0.95 - 0.65 * x) - s * z * 0.71),
+                    cream * (0.65 + 0.39 * x),
                 )
-                if k and side != -1:
-                    end = len(m.verts) - 1
-                    m.quad(end - 4, end - 1, end, end - 3)
-        tip = p + (v * 1.08 + u * 0.54) * r
-        tube(layer, [p, tip], [0.00059, 0.00027], 3, [gold, cream], cap=False)
-        orb(layer, tip, v, 0.0011, 0.00133, gold, 4, 2)
+            for i in [0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]:
+                m.idx.append(k + i)
+        if not old:
+            tip = p + (w * (1.12 + 0.11 * cos(j * 3)) + u * 0.55) * r
+            point(layer, p + u * r * 0.19, tip, r * 0.096, cream, honey)
+            orb(
+                layer,
+                tip,
+                w,
+                r * 0.137,
+                r * 0.184,
+                honey,
+                6 if layer == "Detail" else 3,
+                4 if layer == "Detail" else 2,
+            )
 
 
 def inflorescence(origin, az, length, fruit, seed, hero):
@@ -463,131 +545,200 @@ def inflorescence(origin, az, length, fruit, seed, hero):
     v = R.Random(seed).uniform
     d = ray(az)
     s = ray(az + pi / 2)
-    bark = color((137, 99, 35)) if fruit else color((120, 148, 52))
-    ochre = color((198, 118, 35)) if fruit else color((192, 188, 87))
-    A = origin + length * (d * 0.37 + Y * (0.35 if fruit else 0.48))
-    B = origin + length * (d * 0.92 + Y * (0.29 if fruit else 0.41) - s * 0.14)
-    end = origin + length * (d + Y * (-0.35 if fruit else -0.236) + s * 0.16)
+    bark = color((140, 104, 34)) if fruit else color((124, 148, 59))
+    ochre = color((187, 126, 47)) if fruit else color((194, 193, 112))
+    A = origin + length * (d * 0.36 + Y * (0.46 if fruit else 0.8))
+    B = origin + length * (d * 0.95 + Y * (0.09 if fruit else 1.03) - s * 0.16)
+    end = origin + length * (d + Y * (-0.62 if fruit else 0.89) + s * 0.21)
 
     def rach(t):
         return curve(origin, A, B, end, t)
 
-    ts = np.linspace(0, 1, [23, 11, 6][lod])
+    ts = np.linspace(0, 1, [26, 14, 8][lod])
     tube(
         layer,
         [rach(t) for t in ts],
-        [0.013 * (1 - 0.89 * t) for t in ts],
-        [9, 5, 3][lod],
+        [0.0096 * (1 - 0.91 * t) for t in ts],
+        [8, 5, 3][lod],
         [bark * (1 - t) + ochre * t for t in ts],
     )
-    # Narrow tapering papery bracts at the joints of the branching rachis.
-    n = 8 if fruit else 13
+    n = (12 if hero else 8) if fruit else (13 if hero else 9)
     for j in range(n):
-        t = (0.39 if fruit else 0.34) + (0.56 if fruit else 0.63) * j / (n - 1)
+        layer = ("Detail" if j == 5 and not lod else "Specimen") if hero else "Cluster"
+        t = 0.37 + 0.61 * j / (n - 1) + v(-0.011, 0.011)
         p = rach(t)
         if lod < 2:
             point(
-                layer,
+                "Specimen" if hero else layer,
                 p,
-                p + unit(rach(t + 0.012) - p) * 0.084 + s * 0.021 * (-1) ** j,
-                0.009 * (1 - t) + 0.002,
+                p + unit(rach(t + 0.012) - p) * 0.049 + s * 0.016 * (-1) ** j,
+                0.007 * (1 - t) + 0.001,
                 bark,
-                color((171, 124, 44)),
+                color((167, 118, 41)),
             )
-        a = j * 2.3999 + seed
+        a = j * 2.3999 + seed + v(-0.34, 0.34)
         out = ray(a)
-        L = v(0.174, 0.276) * (1.25 - 0.67 * t)
-        R1 = p + L * (out * 0.49 + Y * (0.19 if not fruit else -0.035))
-        R2 = p + L * (out * 0.8 + Y * (0.13 if not fruit else -0.54))
-        R3 = p + L * (out * 0.86 + Y * (v(-0.18, 0.25) if not fruit else -1.1))
+        side = ray(a + pi / 2)
+        L = v(0.164, 0.239) * (1.36 - 0.69 * t) * (1 if hero else 0.89)
+        R1 = p + L * (out * 0.48 + Y * (-0.11 if fruit else 0.04))
+        R2 = p + L * (out * 0.78 + Y * (-0.52 if fruit else 0.43))
+        R3 = p + L * (
+            out * 0.81
+            + Y * (v(-1.11, -0.84) if fruit else v(0.29, 0.72))
+            + s * v(-0.18, 0.19)
+        )
 
         def arm(k):
             return curve(p, R1, R2, R3, k)
 
-        ts = np.linspace(0, 1, [9, 5, 3][lod])
-        tube(
-            layer,
-            [arm(k) for k in ts],
-            [0.0039 * (1 - 0.72 * k) for k in ts],
-            [5, 3, 3][lod],
-            [ochre * (0.83 + 0.24 * k) for k in ts],
-            cap=False,
-        )
-        for i in range([11, 9, 5][lod] if fruit else [15, 10, 5][lod]):
-            N = [11, 9, 5][lod] if fruit else [15, 10, 5][lod]
-            k = 0.15 + 0.83 * (i + v(0.02, 0.74)) / N
-            u = unit(arm(k + 0.01) - arm(k))
-            left, right = axis(u)
-            phi = i * 2.4 + a
-            direction = unit(
-                left * cos(phi)
-                + right * sin(phi)
-                + u * 0.34
-                - Y * (0.32 if fruit else -0.14)
+        def branch(fn, r, count):
+            ts = np.linspace(0, 1, count)
+            tube(
+                layer,
+                [fn(x) for x in ts],
+                [r * (1 - 0.76 * x) for x in ts],
+                [5, 3, 3][lod],
+                [ochre * (0.79 + 0.31 * x) for x in ts],
+                cap=False,
             )
-            scale = v(0.84, 1.13)
-            r = (0.0173 if fruit else 0.0113) * scale
-            base = arm(k)
-            q = base + r * direction * (1.36 if fruit else 1.52)
-            if lod == 2:
+
+        branch(arm, 0.0034, [15, 5, 4][lod])
+        if not fruit and not lod:
+            flower(layer, arm(1), unit(arm(1) - arm(0.97)), 0.0032, -1)
+        if lod == 2:
+            for k in (0.31, 0.61, 0.89):
                 orb(
                     layer,
-                    base + direction * 0.53 * r,
-                    direction,
-                    r * 1.34,
-                    r * 1.48,
-                    color((231, 73, 24)) if fruit else color((252, 231, 157)),
+                    arm(k),
+                    Y,
+                    0.011,
+                    0.023,
+                    color((207, 84, 24)) if fruit else color((241, 224, 165)),
                     3,
                     2,
                 )
-                continue
-            tube(layer, [base, q], [0.0022, 0.0012], 3, [ochre, bark], cap=False)
-            if fruit:
-                # Ripeness varies by raceme. The calyx cups the pedicel end.
-                val = 0.36 + 0.41 * sin(a) + v(-0.11, 0.23) - k * 0.13
-                c = color(
-                    (129, 155, 51)
-                    if val < 0.02
-                    else (
-                        (239, 151, 23)
-                        if val < 0.24
-                        else (229, 71, 16) if val < 0.51 else (190, 30, 13)
+            continue
+        ripe = 0.82 - 0.53 * t + 0.34 * sin(a) + v(-0.14, 0.14)
+        for l in range(5 if hero else 3):
+            v2 = R.Random(seed * 121 + j * 71 + l).uniform
+            t2 = ((0.145, 0.34, 0.56, 0.725, 0.883) if hero else (0.27, 0.58, 0.86))[
+                l
+            ] + v2(-0.04, 0.04)
+            q = arm(t2)
+            D = unit(side * (-1) ** l + out * v2(0.28, 1.14))
+            g = v2(0.071, 0.112) * (1.26 - 0.46 * t)
+            F = q + g * (D * 0.52 + Y * (-0.13 if fruit else 0.29))
+            G = q + g * (D * 0.71 + Y * (-0.56 if fruit else 0.55))
+            H = q + g * (D * 0.78 + Y * (-1.06 if fruit else v2(0.34, 0.96)))
+
+            def sprig(k):
+                return curve(q, F, G, H, k)
+
+            branch(sprig, 0.00153, [6, 3][lod])
+            N = round(g * (155 if fruit else 153))
+            for i in range(N):
+                k = (i + v2(0.26, 0.9)) / N
+                u = unit(sprig(k + 0.01) - sprig(k))
+                left, right = axis(u)
+                phi = i * 2.4 + a
+                base = sprig(k)
+                size = v2(0.00536, 0.00652) if fruit else v2(0.00304, 0.00408)
+                tone = ripe + v2(-0.081, 0.081) - 0.14 * k + 0.04 * l
+                phase = v2(-0.12, 1.29) - 0.8 * k**4 - 0.2 * t
+                if hero and j == 5:
+                    tone = 0.51 + 0.094 * l - 0.25 * k + 0.15 * sin(i * 1.92 + l)
+                    if k < 0.72:
+                        phase = max(phase, 0.33 + 0.51 * sin(i + j) ** 2)
+                if lod and i % 3:
+                    continue
+                # Try alternate pedicel angles and radial offsets before discarding a crowded fruit.
+                for attempt in range(7):
+                    angle = phi + attempt * 2.37
+                    direction = unit(
+                        left * cos(angle)
+                        + right * sin(angle)
+                        + u * 0.29
+                        - Y * (0.31 if fruit else -0.09)
                     )
-                )
+                    centre = base + size * direction * (
+                        (1.66 + 0.084 * attempt) if fruit else 1.53
+                    )
+                    if not fruit or free(centre, size):
+                        break
+                else:
+                    continue
+                if fruit:
+                    berries.append((centre, size))
+                if lod == 0:
+                    tube(
+                        layer,
+                        [base, centre],
+                        [0.00084, 0.00052],
+                        3,
+                        [ochre, bark],
+                        cap=False,
+                    )
+                else:
+                    point(layer, base, centre, 0.0013, ochre, bark)
+                if not fruit:
+                    flower(layer, centre, direction, size, phase)
+                    continue
+                palette = [
+                    (109, 134, 51),
+                    (189, 157, 37),
+                    (222, 117, 27),
+                    (208, 70, 23),
+                    (185, 47, 19),
+                    (138, 36, 18),
+                ]
+                index = max(0, min(5, int(tone * 6.1)))
+                c = color(palette[index]) * (0.94 + 0.11 * sin(j + i + l))
                 orb(
                     layer,
-                    q,
+                    centre,
                     direction,
-                    r,
-                    r * 1.08,
+                    size,
+                    size * 1.012,
                     c,
-                    [11, 6][lod],
-                    [7, 4][lod],
-                    0.046,
+                    (16 if layer == "Detail" else 8) if not lod else 4,
+                    (10 if layer == "Detail" else 5) if not lod else 2,
+                    0.04,
                 )
                 if not lod:
                     orb(
                         layer,
-                        q + direction * r * 1.065,
+                        centre + direction * size,
                         direction,
-                        r * 0.11,
-                        r * 0.072,
-                        color((92, 53, 24)),
-                        5,
-                        3,
+                        size * 0.11,
+                        size * 0.057,
+                        color((82, 41, 24)),
+                        4,
+                        2,
                     )
                     for o in range(3):
-                        e = left * cos(phi + o * 2.094) + right * sin(phi + o * 2.094)
+                        e = left * cos(angle + o * 2.094) + right * sin(
+                            angle + o * 2.094
+                        )
                         point(
                             layer,
-                            q - direction * r * 1.13,
-                            q - direction * r * 0.72 + e * r * 0.8,
-                            r * 0.31,
-                            color((103, 52, 19)),
+                            centre - direction * size * 1.09,
+                            centre - direction * size * 0.82 + e * size * 0.71,
+                            size * 0.28,
+                            color((108, 61, 18)),
                             ochre,
                         )
-            else:
-                floret(layer, q, direction, r, v(0, 1) > 0.23 and k < 0.95)
+
+
+def free(p, r):
+    # Reserve a sphere around every fruit including the style scar.
+    for q, s in berries:
+        if (
+            abs(p[1] - q[1]) < 0.015
+            and abs(p[0] - q[0]) < 0.015
+            and np.linalg.norm(p - q) < 1.08 * (s + r)
+        ):
+            return False
+    return True
 
 
 def palm(base, h, lean, dia, scale, n, seed, style, main=False):
@@ -598,21 +749,27 @@ def palm(base, h, lean, dia, scale, n, seed, style, main=False):
         v = rand.uniform
         az = seed * 0.37 + i * 2.39996 + v(-0.17, 0.17)
         t = i / (n - 1)
-        el = 1.33 - 1.55 * t + v(-0.11, 0.11)
+        el = 1.28 - 1.61 * t + v(-0.13, 0.13)
         if style == 0:
-            el += 0.61 * t
+            el += 0.64 * t
+            az += 0.52 * sin(az + 0.2)
         elif not main:
-            el += 0.24 * t
+            el += (0.66 if h < 0.5 else 0.27) * t
         if main and style and abs(sin(az) - 1) < 0.23 and t > 0.58:
             el += 0.27
-        L = scale * v(0.74, 0.97) * (1 - 0.21 * t)
-        Rleaf = scale * v(0.415, 0.582)
+        L = (
+            scale
+            * v(0.77, 1.095)
+            * (1 - 0.18 * t)
+            * (1 - 0.22 * cos(az) if style == 0 else 1)
+        )
+        Rleaf = scale * v(0.385, 0.509)
         if style == 0:
-            Rleaf *= 1.23
+            Rleaf *= 1.26
         else:
             Rleaf *= 1.18
         shade = color((153, 176, 57) if i <= 1 else (98, 137, 47))
-        root = crown - Y * dia * (0.51 + t * 1.05) + ray(az) * dia * 0.32
+        root = crown - Y * dia * (0.36 + t * 1.72) + ray(az) * dia * 0.26
         layer = "Petiole"
         hero = main and style == 0 and i == 2
         if hero:
@@ -628,15 +785,15 @@ def palm(base, h, lean, dia, scale, n, seed, style, main=False):
         if i == n - 1:
             c = (121, 128, 36)
         green = color(c) * (1.02 - 0.16 * t)
-        angle = v(3.48, 4.25) if style != 0 else v(3.10, 3.81)
+        angle = v(4.39, 5.46) if style != 0 else v(3.46, 4.63)
         if i == 0:
-            angle *= 0.73
-        slant = v(-0.27, 0.27)
+            angle *= 0.57
+        slant = v(-0.39, 0.39)
         fan(
             "ShowLeaf" if hero else "Leaves",
             p,
             az,
-            el + v(-0.23, 0.21),
+            el + v(-0.19, 0.3),
             Rleaf,
             angle,
             green,
@@ -658,30 +815,31 @@ def palm(base, h, lean, dia, scale, n, seed, style, main=False):
         "Leaves",
         tip - Y * scale * 0.18,
         seed,
-        1.31,
-        scale * 0.37,
-        0.23,
+        1.36,
+        scale * 0.44,
+        0.36,
         color((182, 197, 68)),
         seed,
         young=True,
     )
     if main and style > 0:
-        for j, a in enumerate(([0.95, 3.4] if style == 1 else [1.83, -0.59])):
+        for j, a in enumerate(([0.77, 3.45] if style == 1 else [1.65, -0.32])):
             inflorescence(
-                crown - Y * 0.12,
+                crown - Y * 0.054,
                 a,
-                ((1.27 if style == 1 else 1.03) if j == 0 else 0.89) * scale,
+                ((1.42 if style == 1 else 1.17) if j == 0 else 0.93) * scale,
                 style == 2,
                 seed + 7 * j,
                 j == 0,
             )
-        for j in range(1 if style == 1 else 2):
-            a = 3.98 + j * 2.93
+    if h > 0.72:
+        for j in range(2 if main else 1):
+            a = seed * 0.78 + j * 2.05
             q = petiole(
-                crown - Y * dia * 1.64,
+                crown - Y * dia * 2.42,
                 a,
-                -0.72,
-                0.52 * scale,
+                -0.66 - 0.31 * j,
+                (0.55 - 0.14 * j) * scale,
                 color((153, 108, 44)),
                 scale * 0.76,
                 "Petiole",
@@ -692,19 +850,20 @@ def palm(base, h, lean, dia, scale, n, seed, style, main=False):
                 "Leaves",
                 q,
                 a,
-                -1.19,
-                0.37 * scale,
-                2.22,
-                color((148, 101, 45)),
+                -1.28,
+                0.43 * scale,
+                1.11 + 0.42 * j + 0.25 * cos(seed),
+                color((146, 99, 48)),
                 seed * 9 + j,
                 1,
                 True,
-                0.12,
+                0.43 * sin(seed + j),
             )
 
 
 def model(i):
-    global meshes
+    global meshes, berries
+    berries = []
     meshes = {
         x: Mesh()
         for x in [
@@ -717,27 +876,75 @@ def model(i):
             "ShowLeaf",
             "Specimen",
             "Cluster",
+            "Detail",
             "Litter",
         ]
     }
     if i == 0:
-        palm(O, 0.15, ray(0.7) * 0.034, 0.057, 0.664, 11, 17, i, True)
+        palm(O, 0.125, ray(0.7) * 0.041, 0.023, 0.644, 10, 17, i, True)
     if i == 1:
-        palm(O, 1.19, ray(2.65) * 0.115, 0.098, 1.01, 17, 31, i, True)
+        palm(O, 1.34, ray(2.65) * 0.16, 0.029, 1.01, 15, 31, i, True)
     if i == 2:
-        palm(O, 1.56, ray(0.19) * 0.64, 0.103, 1.015, 15, 38, i, True)
         palm(
-            np.array([-0.195, 0.0, 0.027]),
-            0.82,
+            np.array([0.089, 0.0, 0.051]),
+            1.65,
+            ray(0.19) * 0.47,
+            0.031,
+            1.015,
+            14,
+            38,
+            i,
+            True,
+        )
+        palm(
+            np.array([-0.154, 0.0, 0.107]),
+            1.12,
             ray(3.33) * 0.42,
-            0.072,
-            0.815,
-            9,
+            0.027,
+            0.852,
+            10,
             19,
             i,
         )
         palm(
-            np.array([0.13, 0.0, -0.125]), 0.37, ray(5.2) * 0.34, 0.054, 0.646, 7, 61, i
+            np.array([0.11, 0.0, -0.145]), 0.69, ray(5.2) * 0.34, 0.026, 0.71, 7, 61, i
+        )
+        palm(
+            np.array([-0.09, 0.0, -0.121]),
+            1.41,
+            ray(4.32) * 0.39,
+            0.028,
+            0.81,
+            9,
+            26,
+            i,
+        )
+        palm(
+            np.array([-0.047, 0.0, 0.222]),
+            0.275,
+            ray(1.93) * 0.19,
+            0.019,
+            0.505,
+            6,
+            93,
+            i,
+        )
+        palm(
+            np.array([0.23, 0.0, 0.193]),
+            0.146,
+            ray(0.54) * 0.103,
+            0.015,
+            0.376,
+            5,
+            13,
+            i,
+        )
+    if berries:
+        print(
+            "Fruit",
+            len(berries),
+            "diameter mm",
+            np.round(np.percentile([r * 2000 for p, r in berries], [0, 50, 100]), 2),
         )
     if not lod:
         v = R.Random(178).uniform
@@ -745,25 +952,37 @@ def model(i):
             a = j * 2.4
             p = ray(a) * v(0.09, [0.34, 0.5, 0.69][i]) + Y * 0.007
             d = ray(a + v(-1.1, 1.1))
+            length = v(0.041, 0.18)
+            dark = color((98, 60, 29))
+            straw = color((172, 120, 59))
+            side = cross(d, Y) * v(-0.036, 0.041)
             tube(
                 "Litter",
-                [p, p + d * 0.045 + Y * 0.003, p + d * 0.12],
-                [0.0017, 0.008, 0.0008],
+                [
+                    p,
+                    p + d * length * 0.38 + Y * v(-0.003, 0.004),
+                    p + d * length * 0.71 + side * 0.5,
+                    p + d * length + side + Y * v(-0.005, 0.009),
+                ],
+                [0.0017, 0.006, 0.007, 0.0008],
                 3,
-                [color((116, 77, 29)), color((168, 118, 42)), color((145, 87, 32))],
+                [dark, straw * v(0.48, 0.9), straw * 0.84, dark],
                 0.22,
             )
         if i == 2:
-            for j in range(6):
+            for j in range(13):
+                r = v(0.0043, 0.0064)
+                height = r * v(0.56, 0.94)
                 orb(
-                    "Cluster",
-                    np.array([v(-0.43, 0.66), 0.017, v(0.2, 0.48)]),
+                    "Litter",
+                    np.array([v(0.14, 0.85), height, v(0.34, 0.89)]),
                     Y,
-                    0.016,
-                    0.017,
-                    color((194, 46, 12)),
-                    9,
-                    6,
+                    r,
+                    height,
+                    color((141, 50, 16) if j % 3 else (88, 41, 19)),
+                    8,
+                    4,
+                    0.18,
                 )
 
 
@@ -818,8 +1037,8 @@ def export(name):
         if layer in ("Trunk", "Roots", "Leaves", "ShowLeaf", "ShowStalk", "Petiole"):
             attrs["TEXCOORD_0"] = accessor(uv, "VEC2", 5126)
             pbr["baseColorTexture"] = {"index": 0}
-        if layer in ("Specimen", "Cluster"):
-            pbr["roughnessFactor"] = 0.38
+        if layer in ("Specimen", "Cluster", "Detail"):
+            pbr["roughnessFactor"] = 0.64
         parts.append(
             dict(
                 name=layer,
@@ -834,7 +1053,7 @@ def export(name):
         )
         materials.append(mat)
     gltf = dict(
-        asset={"version": "2.0", "generator": "Bach Nong Chi - Ke rung"},
+        asset={"version": "2.0", "generator": "Bach Nong Chi - Ke rung V2"},
         scene=0,
         scenes=[dict(nodes=list(range(len(parts))))],
         nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(parts)],

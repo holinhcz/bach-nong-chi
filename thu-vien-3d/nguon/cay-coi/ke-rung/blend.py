@@ -19,10 +19,10 @@ for f in sorted(root.glob("ke-rung-*.glb")):
             v.region_3d.view_location = (
                 0.14 if "qua" in f.stem else 0,
                 0,
-                0.52 if "non" in f.stem else 1.23 if "hoa" in f.stem else 1.43,
+                0.55 if "non" in f.stem else 1.4 if "hoa" in f.stem else 1.52,
             )
             v.region_3d.view_distance = (
-                2.6 if "non" in f.stem else 4.8 if "hoa" in f.stem else 5.7
+                2.6 if "non" in f.stem else 5.3 if "hoa" in f.stem else 6.2
             )
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.file.pack_all()

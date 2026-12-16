@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["ke-rung-non", "Kè non", "Tán thấp sát đất, lá quạt xếp nếp và nõn non còn khép."], ["ke-rung-hoa", "Kè trổ hoa", "Thân đứng, lá chia thùy rộng, cụm hoa màu kem vươn ra khỏi tán."], ["ke-rung-qua", "Kè bụi có quả", "Ba thân nghiêng đón sáng, chùm quả chuyển từ xanh sang cam đỏ."]];
+const variants=[["ke-rung-non", "Kè non", "Tán lệch đón sáng, lá quạt xếp nếp, cuống có gai và nõn non đang mở."], ["ke-rung-hoa", "Kè trổ hoa", "Thân mảnh, bẹ xơ ôm ngọn, chùm hoa kem vươn cao khỏi tán lá."], ["ke-rung-qua", "Kè bụi có quả", "Bụi sáu thân cao thấp, có chồi non và buồng quả rủ màu cam đỏ."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ke-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ke-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ke-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ke-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Kè rừng V1';
+ document.title=title+' · Kè rừng V2';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=ke-1';
+  const file=slug+'.'+ext,cache='?v=ke-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -52,7 +52,8 @@ function outline(buffer,close=false){
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
  const points=[];
  for(const mesh of model.meshes){
-  if(close && !['Specimen','ShowLeaf'].includes(mesh.name))continue;
+  if(close===2 && mesh.name!=='Detail')continue;
+  if(close && !['Specimen','ShowLeaf','Detail'].includes(mesh.name))continue;
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
@@ -62,6 +63,17 @@ function outline(buffer,close=false){
  return new Float32Array(points);
 }
 let bounds,treeBounds,detailBounds,isolate=false;
+let twig=false,twigBounds=null;
+const sprig=$('#sprig');
+sprig.onclick=()=>showTwig(!twig);
+function showTwig(flag){
+ twig=!!(flag&&isolate&&id&&twigBounds?.length);
+ bounds=twig?twigBounds:isolate?detailBounds:treeBounds;
+ sprig.hidden=!isolate||!id;
+ sprig.textContent=twig?'Xem cả chùm':id===1?'Soi từng hoa':'Soi từng quả';
+ sprig.setAttribute('aria-pressed',String(twig));
+ resetCamera();
+}
 const macro=$('#macro');
 function toggleDetail(on){
  isolate=!!(on&&detailBounds.length&&level===0);
@@ -73,7 +85,7 @@ function toggleDetail(on){
  const url=new URL(location.href);
  if(isolate)url.searchParams.set('can','1');else url.searchParams.delete('can');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
- resetCamera();
+ showTwig(isolate);
 }
 macro.onclick=()=>toggleDetail(!isolate);
 
@@ -106,9 +118,9 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster'],base:['Roots'],litter:['Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,isolate,breeze:!isolate&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,twig,breeze:!isolate&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
  if(spin||(!isolate&&$("#wind").checked))request();
@@ -116,7 +128,7 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- zoom=1;dx=dy=0;az=isolate?[0,.19,-.09][id]:[2.67,-.36,-.36][id];el=isolate?[.36,.33,.13][id]:[.29,.18,.185][id];
+ zoom=1;dx=dy=0;az=twig?[0,-.15,.58][id]:isolate?[0,.19,-.09][id]:[1.68,-.73,-.73][id];el=isolate?[.36,.33,.13][id]:[.29,.18,.185][id];
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -150,7 +162,7 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
     next=studio(canvas,buf,bitmap);
    }finally{bitmap.close?.()}
    const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
-   treeBounds=outline(buf);detailBounds=outline(buf,true);
+   treeBounds=outline(buf);detailBounds=outline(buf,true);twigBounds=outline(buf,2);
    active?.dispose();
    active=next;
    if(id!==nextId)resetCamera();
