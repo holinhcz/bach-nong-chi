@@ -7,8 +7,14 @@ async function readSurface(bin,name,rough=false){
  if(ti===undefined)return null;
  const v=g.bufferViews[g.images[g.textures[ti].source].bufferView];
  const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
- try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
- catch{return null}
+ const blob=new Blob([bytes],{type:'image/png'});
+ try{return await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+ catch{
+  const url=URL.createObjectURL(blob);
+  try{
+   const img=new Image();img.src=url;await img.decode();return img;
+  }finally{URL.revokeObjectURL(url)}
+ }
 }
 function studio(canvas,bin,bitmap,foliage,rough){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
@@ -69,8 +75,15 @@ function studio(canvas,bin,bitmap,foliage,rough){
   return vec3(dot(d,r),dot(d,cross(light,r)),-dot(d,light))*.094;
  }
  `;
+ const cut=g.extras?.lod===2?'.394':'.37';
+ const bias=g.extras?.lod===2?'-.93':'-.36';
  const depth=program(common+`layout(location=0) in vec3 position;
- void main(){gl_Position=vec4(projectSun(position),1.);}`,`void main(){}`);
+ layout(location=3) in vec2 grain;
+ out vec2 t;
+ void main(){t=grain;gl_Position=vec4(projectSun(position),1.);}`,`in vec2 t;
+ uniform sampler2D leavesMap;
+ uniform int kind;
+ void main(){if(kind==2 && texture(leavesMap,t,${bias}).a<${cut})discard;}`);
  const mesh=program(common+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
@@ -107,6 +120,7 @@ function studio(canvas,bin,bitmap,foliage,rough){
   return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);
  }
  void main(){
+  if(kind==2 && texture(leavesMap,uv,${bias}).a<${cut})discard;
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -144,7 +158,11 @@ function studio(canvas,bin,bitmap,foliage,rough){
   }
   if(kind==6)lightness=.55;
   if(kind==2){
-   if(newLeaf)c*=pow(texture(leavesMap,uv).r,2.2);
+   if(newLeaf){
+    vec3 pigment=texture(leavesMap,uv,${bias}).rgb;
+    c*=pow(pigment,vec3(1.82));
+    if(dot(n,eye)<0.)c=mix(c,c*vec3(1.12,1.09,1.02),.58);
+   }
    float high=smoothstep(2.,12.3,P.y);
    c=mix(c*vec3(.61,.86,1.06),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
@@ -160,12 +178,12 @@ function studio(canvas,bin,bitmap,foliage,rough){
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?(newLeaf?mix(.105,.022,texture(roughMap,uv).g):.083):.055);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?(newLeaf?mix(.079,.014,texture(roughMap,uv).g):.083):.055);
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
-   outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
-   outC+=vec3(.053,.047,.006)*s*rim*through;
+   outC+=c*vec3(1.39,1.12,.49)*(.121+.43*scatter)*(.21+.79*s)*(.24+.76*through);
+   outC+=vec3(.026,.031,.006)*s*rim*through;
   }
   if(kind==3){
    vec2 slate=P.xz+P.y*vec2(.23,.82);
@@ -236,10 +254,10 @@ function studio(canvas,bin,bitmap,foliage,rough){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
-   gl.useProgram(p.pr);
+   gl.useProgram(p.pr);gl.uniform1i(p.u("leavesMap"),2);
    for(const {id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
-    if(p===mesh)gl.uniform1i(p.u('kind'),id);
+    gl.uniform1i(p.u('kind'),id);
     gl.drawElements(gl.TRIANGLES,count,componentType,0)
    }
    gl.bindVertexArray(null)

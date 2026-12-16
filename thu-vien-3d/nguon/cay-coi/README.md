@@ -7,7 +7,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
 | Đa V10 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V10.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Cay-da-V10.jpg) · [Gốc](cay-da/Da-V10-goc-re.jpg) · [So với V9](cay-da/Da-V10-doi-chieu.jpg) |
-| Tre V3 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V3.zip) | [bamboo.py](tre-viet/bamboo.py) | [Rặng tre](tre-viet/Rang-tre-V3.jpg) |
+| Tre V5 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V5.zip) | [bamboo.py](tre-viet/bamboo.py) | [Ba mức LOD](tre-viet/Tre-V5-high.jpg) |
 | Cau V3 · 5 mẫu | [ZIP Cau](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cau-Viet-3D-V3.zip) | [areca.py](cau-viet/areca.py) | [Gốc, bẹ và cuống lá](cau-viet/Cau-V3-kiem-tra-goc-va-be.jpg) |
 | Dừa V2 · 5 mẫu | [ZIP Dừa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Dua-Viet-V2.zip) | [coconut.py](dua-viet/coconut.py) | [Bến dừa](dua-viet/Ben-dua-V2.jpg) |
 | Gạo V5 · 5 mẫu | [ZIP Gạo](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Gao-Viet-V5.zip) | [bombax.py](gao-viet/bombax.py) | [Cận lá và hoa](gao-viet/Gao-V5-can.jpg) · [Ba mức](gao-viet/Gao-V5-LOD.jpg) · [Đối chiếu](gao-viet/Gao-V5-doi-chieu.jpg) |
@@ -56,7 +56,7 @@ Kiểm tra gói vừa tạo rồi cập nhật [thư mục ZIP](_goi/) cùng mã
 ## Cảnh và ghi chú
 
 - [Đa V10](cay-da/Viec-can-lam-Da-V10.md) có [ảnh cận lá](cay-da/Da-V10-can-la.jpg) và [ba dáng cây](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=da-lang). Các số liệu thử 240 cây cũ thuộc V4.
-- [Tre V3](tre-viet/Viec-can-lam-Tre-V3.md) có [cảnh 19 bụi](tre-viet/Rang-tre-V3.glb) tạo bởi `grove.py`. Mã dựng măng giữ riêng thông số mép bẹ của LOD 1 để khớp bản đã đăng.
+- [Tre V5](tre-viet/Viec-can-lam-Tre-V5.md) có [cảnh 19 bụi](tre-viet/Rang-tre-V5.glb) tạo bởi `grove.py`, [ảnh lá](tre-viet/Tre-V5-close.jpg) và [so sánh LOD 2 với V4](tre-viet/Tre-V5-doi-chieu.jpg).
 - [Cau V3](cau-viet/Viec-can-lam-Cau-V3.md) có [cảnh sân làng](cau-viet/San-lang-Cau-V3.glb) tạo bởi `yard.py`. Độ bám đất trên dốc và hiệu năng khi có 100 quân còn cần thử trong game.
 - [Dừa V2](dua-viet/Viec-can-lam-Dua-V2.md) có [cảnh bến sông](dua-viet/Ben-dua-V2.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=dua-viet).
 - [Gạo V5](gao-viet/Viec-can-lam-Gao-V5.md) có [cảnh bến nước và miếu](gao-viet/Ben-gao-V5.glb) tạo bởi `bank.py`. Xem [thư viện 5 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=gao-thang-ba).

@@ -2,12 +2,13 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[["tre-lang","Tre làng","Lũy tre xanh, thân xòe quạt và măng non bên gốc.",6.08,13.65,12.75,-0.19],["tre-gai","Tre gai","Bụi thấp đan dày, gai móc mọc dọc các đốt dưới.",4.89,13.56,10.34,0.14],["tre-rung","Tre rừng","Thân cao xanh ngọc, dây leo và dương xỉ dưới tán.",7.7,13.34,16.1,0.14],["tre-ven-song","Tre ven sông","Ngọn cong vươn ra bờ nước, lá rủ trên ghềnh đá.",4.6,14.67,9.8,3.03],["tre-gia-kho","Tre già khô","Thân ngả màu mật, đốt gãy rỗng và lá khô.",4.62,10.1,9.86,-0.34]];
+function keyLOD(){return new URLSearchParams(location.search).get('lod')}
 const key=new URLSearchParams(location.search).get('mon');
-let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0, rev=4, photoMode=false, closeLeaves=false;
+let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=[1,2].includes(Number(keyLOD()))?Number(keyLOD()):0, rev=5, photoMode=false, closeLeaves=false;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod,version=4)=>(version===3?'./v3/':'../thu-vien-3d/tep/')+slug+(lod?'-lod'+lod:'')+'.glb';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tre-3';
+const asset=(slug,lod,version=5)=>(version<5?'./v'+version+'/':'../thu-vien-3d/tep/')+slug+(lod?'-lod'+lod:'')+'.glb?v=tre-'+version;
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=tre-5';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,26 +19,28 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Tre Việt';
+ document.title=title+' · Tre Việt V'+rev;
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#limbs').parentElement.lastChild.textContent=id===1?'Cành và gai':'Cành tre';
  $('#base').parentElement.lastChild.textContent=id===3?'Rễ, cỏ và đá':'Rễ và cỏ';
  $('#shoots').parentElement.lastChild.textContent=id===4?'Bẹ tre':'Măng và bẹ';
- $('#shoots').disabled=level===2||level===1&&id===4;
- $('#full-glb').href=asset(slug,0);
- $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend';
+ $('#shoots').disabled=level===2||(rev<5&&level===1&&id===4);
+ $('#full-glb').href=asset(slug,0,5);
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v=tre-5';
  $('#compare').dataset.rev=rev;
- $('#compare').setAttribute('aria-pressed',String(rev===4));
+ $('#compare').setAttribute('aria-pressed',String(rev===5));
  $('#compare').textContent='Lá V'+rev;
- $('#base').disabled=level===2;
+ $('#compare').setAttribute('aria-label','Đang xem V'+rev+' · Chuyển sang V'+(rev===5?4:rev===4?3:5));
+ $('#base').disabled=level===2&&rev<5;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
  }
  const url=new URL(location.href);
- if(url.searchParams.get('mon')!==slug){
+ if(url.searchParams.get('mon')!==slug||Number(keyLOD())!==level){
+  if(level)url.searchParams.set('lod',level);else url.searchParams.delete('lod');
   url.searchParams.set('mon',slug);
   history.replaceState(null,'',url);
  }
@@ -156,7 +159,7 @@ $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
-$('#compare').onclick=()=>loadTree(level,id,rev===4?3:4);
+$('#compare').onclick=()=>loadTree(level,id,rev===5?4:rev===4?3:5);
 $('#leaf-view').onclick=()=>{
  if(photoMode){closeLeaves=!closeLeaves;$('#leaf-view').setAttribute('aria-pressed',String(closeLeaves));showPhoto();return}
  if(closeLeaves){resetCamera();return}
@@ -218,3 +221,9 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();controller?.ab
 canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
+// The stand-alone ZIP contains the current revision only.
+if(location.hostname==='127.0.0.1'||location.hostname==='localhost'){
+ fetch(asset('tre-lang',2,4),{method:'HEAD'}).then(response=>{
+  if(!response.ok)$('#compare').disabled=true;
+ }).catch(()=>{$('#compare').disabled=true});
+}
