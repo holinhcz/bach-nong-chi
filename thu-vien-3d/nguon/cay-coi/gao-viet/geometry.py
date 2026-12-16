@@ -4,14 +4,27 @@ from pathlib import Path
 import numpy as np,struct,json
 files=sorted(Path('patch/thu-vien-3d/tep').glob('gao-*.glb'))
 assert len(files)==15
-for file in files:
+def smooth(a,b,v):
+ t=np.clip((v-a)/(b-a),0.,1.)
+ return t*t*(3-2*t)
+def sway(v):
+ x,y,z=v.T
+ if not t:return v
+ h=y-1.
+ flex=smooth(.45,1.85,y)
+ a=.0061*np.sin(1.53*t)+.0024*np.sin(3.28*t)
+ b=.0034*np.sin(1.11*t)+.0015*np.sin(2.62*t)
+ roll=.0027*np.sin(2.03*t)
+ return v+flex[:,None]*np.stack([a*h-z*roll,-.7*(x*a+z*b),b*h+x*roll],axis=1)
+for t,file in [(t,f) for t in (0.,.5,2.1,3.9,5.3,8.7) for f in files]:
+ print("wind",t,flush=True)
  raw=file.read_bytes();size=struct.unpack_from('<I',raw,12)[0];g=json.loads(raw[20:20+size]);data=raw[28+size:]
  def read(i):
   a=g['accessors'][i];b=g['bufferViews'][a['bufferView']]
   return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
  M={m['name']:m['primitives'][0] for m in g['meshes']}
  def geo(k):
-  p=M[k];return read(p['attributes']['POSITION']),read(p['indices']).reshape(-1,3)
+  p=M[k];return sway(read(p['attributes']['POSITION'])),read(p['indices']).reshape(-1,3)
  def BV(v,f):return BVHTree.FromPolygons(v.tolist(),f.tolist(),all_triangles=True)
  ex=g['extras'];lod=ex['lod']
  print(file.name,ex,flush=True)

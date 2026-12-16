@@ -24,5 +24,5 @@ Cả 15 GLB tĩnh qua kiểm tra trong Blender. Không phát hiện giao cắt g
 ## Khi ghép vào game
 
 - Đo thời gian khung hình trên bản đồ có rừng và khoảng 100 quân. Chọn khoảng chuyển mức chi tiết theo kích thước trên màn hình. Nếu cần, giảm thêm số tam giác ở tán xa và dùng GPU instancing.
-- Kiểm tra lại bóng đổ, màu hai mặt và độ rung khi chuyển vật liệu sang Unity. Gió nhẹ hiện chạy trong trình xem WebGL. Kiểm tra hình học dùng tư thế tĩnh.
+- Kiểm tra lại bóng đổ, màu hai mặt và độ rung khi chuyển vật liệu sang Unity. Gió nhẹ hiện chạy trong trình xem WebGL. Đã kiểm tra hình học ở tư thế tĩnh và 5 thời điểm có gió trên cả 15 mô hình.
 - Áp sát rễ và cánh rụng theo cao độ tại vị trí đặt cây trên địa hình dốc.

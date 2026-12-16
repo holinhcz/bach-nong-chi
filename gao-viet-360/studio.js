@@ -78,9 +78,12 @@ function studio(canvas,bin,bitmap){
  uniform float breeze;
  vec3 sway(vec3 p){
   if(breeze==0.)return p;
-  float phase=1.63*breeze+dot(p.xz,vec2(.54,.43));
-  float flex=smoothstep(1.,4.2,p.y)*(.21+.79*smoothstep(.26,3.75,length(p.xz)));
-  return p+flex*vec3(.073*sin(phase)+.026*sin(phase*2.17+p.z),.043*sin(phase*1.37+p.x*1.61),.039*cos(.78*phase));
+  // Keep the same deformation across the crown, including petioles and petals.
+  float h=p.y-1., flex=smoothstep(.45,1.85,p.y);
+  float a=.0061*sin(1.53*breeze)+.0024*sin(3.28*breeze);
+  float b=.0034*sin(1.11*breeze)+.0015*sin(2.62*breeze);
+  float roll=.0027*sin(2.03*breeze);
+  return p+flex*vec3(a*h-p.z*roll,-.7*(p.x*a+p.z*b),b*h+p.x*roll);
  }
  `;
  const depth=program(common+windShader+`layout(location=0) in vec3 position;
