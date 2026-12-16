@@ -15,7 +15,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
  pic.alt='';pic.src=thumb(slug);name.textContent=title;
  btn.append(pic,name);nav.append(btn);
- btn.onclick=()=>loadTree(level,i);
+ btn.onclick=()=>loadTree(undefined,i);
  return btn;
 });
 function reflectSelection(){
@@ -105,12 +105,17 @@ function resetCamera(){
 }
 const qualities=all('[data-lod]');
 let seq=0,errTimer,controller;
-qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,id));
-async function loadTree(nextLevel=level,nextId=id){
+// Keep both selections while the previous GLB is still on screen.
+let requestedLevel=level,requestedId=id;
+qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i));
+async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
+ requestedLevel=nextLevel;
+ requestedId=nextId;
  const change=++seq;
  controller?.abort();
  controller=new AbortController();
  clearTimeout(errTimer);
+ if(!active)statusBox.textContent='Đang tải cây chò chỉ…';
  statusBox.hidden=!!active;
  picks.forEach((b,i)=>b.setAttribute('aria-busy',i===nextId));
  qualities.forEach((b,k)=>b.setAttribute('aria-busy',k===nextLevel));
@@ -122,9 +127,11 @@ async function loadTree(nextLevel=level,nextId=id){
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
    const bitmap=await readGrain(buf);
-   if(change!==seq){bitmap?.close();return}
    let next;
-   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
+   try{
+    if(change!==seq)return;
+    next=studio(canvas,buf,bitmap);
+   }finally{bitmap.close?.()}
    if(!active||nextId!==id)bounds=outline(buf);
    active?.dispose();
    active=next;
@@ -138,6 +145,8 @@ async function loadTree(nextLevel=level,nextId=id){
   }
  }catch(e){
   if(change!==seq)return;
+  requestedLevel=level;
+  requestedId=id;
   statusBox.hidden=false;
   statusBox.textContent=e.message==='WebGL2'?'Cần WebGL 2 để xoay cây.':'Chưa mở được mẫu chò chỉ này.';
   if(!active){
@@ -154,6 +163,7 @@ const tray=$('#settings');
 function openTray(flag){tray.hidden=!flag;$('#layers').setAttribute('aria-expanded',flag)}
 $('#layers').onclick=()=>openTray(tray.hidden);
 document.addEventListener('pointerdown',e=>{if(!tray.contains(e.target)&&!$('#layers').contains(e.target))openTray(false)});
+const panLimit=value=>cap(value,-24,24);
 function scale(f,x,y){
  const w=canvas.clientWidth,h=canvas.clientHeight;
  const next=cap(zoom*f,.43,55),ratio=next/zoom;
@@ -161,8 +171,8 @@ function scale(f,x,y){
  const fx=x==null?0:(x-r.left)/w-.5;
  const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-48)*.5/h;
  zoom=next;
- dx=cap(fx+(dx-fx)*ratio,-24,24);
- dy=cap(fy+(dy-fy)*ratio,-24,24);
+ dx=panLimit(fx+(dx-fx)*ratio);
+ dy=panLimit(fy+(dy-fy)*ratio);
  request();
 }
 $('#plus').onclick=()=>scale(1.22);
@@ -178,8 +188,8 @@ function fingers(){
  return [(x+u)/2,(y+v)/2,Math.hypot(x-u,y-v)];
 }
 function pan(x,y){
- dx=cap(dx+x/canvas.clientWidth,-8,8);
- dy=cap(dy-y/canvas.clientHeight,-8,8);
+ dx=panLimit(dx+x/canvas.clientWidth);
+ dy=panLimit(dy-y/canvas.clientHeight);
 }
 canvas.onpointerdown=e=>{
  setSpin(false);canvas.setPointerCapture(e.pointerId);
@@ -215,7 +225,7 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);
  else if(e.key==='0')resetCamera();
- else if(/^[1-3]$/.test(e.key))loadTree(level,Number(e.key)-1);
+ else if(/^[1-3]$/.test(e.key))loadTree(undefined,Number(e.key)-1);
  else return;
  e.preventDefault();request()
 });
