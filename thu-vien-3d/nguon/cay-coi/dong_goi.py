@@ -16,7 +16,7 @@ GROUPS = {
     'phuong-vi': ('Phuong-Vi-V1.1.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
     'bang-viet': ('Bang-Viet-V2.1.zip', ['bang-non', 'bang-truong-thanh', 'bang-la-do']),
     'chuoi-viet': ('Chuoi-Viet-V2.zip', ['chuoi-non', 'chuoi-truong-thanh', 'chuoi-tro-hoa', 'chuoi-triu-buong', 'chuoi-moc-bui']),
-    'thong-viet': ('Thong-Viet-V2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
+    'thong-viet': ('Thong-Viet-V3.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
     'gao-viet': ('Gao-Viet-V5.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V9.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V10.zip', ['da-lang', 'da-ben', 'da-rung']),
@@ -48,6 +48,8 @@ def package(group, destination):
         paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V5' in p.name]
     if group == 'dua-viet':
         paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V9' in p.name]
+    if group == 'thong-viet':
+        paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V3' in p.name]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:
@@ -72,6 +74,9 @@ def package(group, destination):
         viewers += ['stills/' + model + '-v5-' + shot + '.jpg' for model in models for shot in ('cay', 'la')]
     if group == 'dua-viet':
         files['patch/thu-vien-3d/nguon/cay-coi/dua-viet/coconut.py'] = HERE / group / 'coconut.py'
+        viewers += ['stills/' + model + '-' + shot + '.jpg' for model in models for shot in ('full', 'leaf', 'detail')]
+    if group == 'thong-viet':
+        files['patch/thu-vien-3d/nguon/cay-coi/thong-viet/pine.py'] = HERE / group / 'pine.py'
         viewers += ['stills/' + model + '-' + shot + '.jpg' for model in models for shot in ('full', 'leaf', 'detail')]
     for viewer in viewers:
         entry = group + '-360/' + viewer

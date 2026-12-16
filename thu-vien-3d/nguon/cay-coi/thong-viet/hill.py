@@ -8,18 +8,6 @@ places=[(3,-11.,-4.41,.748,.7),(1,-5.64,3.96,.734,.61),(0,-11.74,4.56,1.08,-.28)
 def relief(x,z):return 1.25-.064*z+.65*np.sin(.267*x+.129*z)+.53*np.cos(.374*z)-.29*np.sin(.19*x-.344*z)
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
-for i,x,z,scale,ang in places:
- raw=Path('patch/thu-vien-3d/tep/'+ids[i]+'-lod1.glb').read_bytes()
- size=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+size]);data=raw[size+28:]
- def read(i):
-  a=g['accessors'][i];b=g['bufferViews'][a['bufferView']]
-  return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
- M=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
- gain=rng.uniform(.86,1.119)*np.array([rng.uniform(.85,1.15),1,rng.uniform(.87,1.11)])
- for mesh in g['meshes']:
-  p=mesh['primitives'][0];idx=read(p['indices']).ravel()
-  v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
-  groups[mesh['name']].append((v@M*scale+[x,relief(x,z),z],idx,n@M,np.clip(c[:,:3]*gain,0,255)))
 N=219
 z,x=np.mgrid[-31:31:complex(N),-31:31:complex(N)]
 def noise(r):
@@ -29,9 +17,10 @@ path=abs(x-3.4*np.sin(z*.251+.431)-.27*np.cos(.81*z)-.16*noise(4))
 grass=np.clip((path-.72+.23*noise(2.)+.093*noise(.56))/.91,0,1)
 ao=np.ones_like(grass)
 height=relief(x,z)+.061*noise(3.7)*grass+.022*noise(.84)
-for _,a,b,sc,_ in places:
+for species,a,b,sc,_ in places:
  r=((x-a)**2+(z-b)**2)/sc**2
- height+=(relief(a,b)-height)*np.exp(-r*r*.046)
+ fade=np.clip((np.sqrt(r)-[.85,1.67,2.,3.8,2.4][species])/1.3,0,1)
+ height+=(relief(a,b)-height)*(1-fade*fade*(3-2*fade))
  ao*=1-.614*np.exp(-r*.752)-.21*np.exp(-r*.076)
  grass*=1-.73*np.exp(-r*.295)
 height-=.036
@@ -65,7 +54,8 @@ for cx,cz in [(-3.81,7.21),(6.,-3.8),(-14.7,-1.5),(13.8,6.1),(7.14,9.12),(-8.,-8
   off*=rng.uniform(.73,1.11,(len(off),1))
   off*=np.array([1.27,.737,.946])*size
   hull=ConvexHull(off)
-  V=off[hull.simplices].reshape(-1,3)+[rx,relief(rx,rz)-size*.21,rz]
+  ix,iz=np.clip(np.rint((np.array([rx,rz])+31)*(N-1)/62).astype(int),0,N-1)
+  V=off[hull.simplices].reshape(-1,3)+[rx,height[iz,ix]-size*.21,rz]
   normals=hull.equations[:,:3].repeat(3,0)
   C=np.array([98,85,68])*(.91+.18*normals[:,1:2])*rng.uniform(.68,1.14)
   groups['Stone'].append((V,np.arange(len(V)),normals,C))
@@ -85,7 +75,7 @@ for j in range(95):
    V.extend([[rx,top,rz],[rx+cos(a+.39)*r,top+.03,rz+sin(a+.39)*r],[rx+cos(a-.39)*r,top+.03,rz+sin(a-.39)*r]])
    C.extend([[194,71,12],[243,171,26],[238,132,15]])
   groups['Wild'].append((np.asarray(V),np.arange(len(V)),np.tile([0.,1.,0.],(len(V),1)),np.asarray(C)))
-g=dict(asset=dict(version='2.0',generator='Thong Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Thong Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -105,10 +95,40 @@ for name,parts in groups.items():
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.concatenate(c),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
+# Reuse the same five complete meshes and material sets for the 7 positions.
+trees=[]
+for slug in ids:
+ raw=Path('patch/thu-vien-3d/tep/'+slug+'-lod1.glb').read_bytes()
+ n=struct.unpack_from('<I',raw,12)[0]
+ tree=json.loads(raw[20:20+n])
+ while len(data)%4:data.append(0)
+ shift=len(data);data.extend(raw[28+n:])
+ offsets={k:len(g.setdefault(k,[])) for k in ('bufferViews','accessors','materials','meshes','textures','images')}
+ for view in tree['bufferViews']:view['byteOffset']+=shift
+ for a in tree['accessors']:a['bufferView']+=offsets['bufferViews']
+ for tex in tree['textures']:tex['source']+=offsets['images']
+ for img in tree['images']:img['bufferView']+=offsets['bufferViews']
+ for mat in tree['materials']:
+  mat['name']=slug+' '+mat['name']
+  if 'normalTexture' in mat:mat['normalTexture']['index']+=offsets['textures']
+  for key,v in mat['pbrMetallicRoughness'].items():
+   if key.endswith('Texture'):v['index']+=offsets['textures']
+ for m in tree['meshes']:
+  for p in m['primitives']:
+   p['indices']+=offsets['accessors'];p['material']+=offsets['materials']
+   for k in p['attributes']:p['attributes'][k]+=offsets['accessors']
+ for k in offsets:g[k].extend(tree[k])
+ trees.append(list(range(offsets['meshes'],len(g['meshes']))))
+for j,(i,x,z,scale,ang) in enumerate(places):
+ node=len(g['nodes'])
+ g['scenes'][0]['nodes'].append(node)
+ g['nodes'].append(dict(name=ids[i]+' '+str(j),translation=[x,relief(x,z)-.036,z],scale=[scale]*3,rotation=[0,-sin(ang/2),0,cos(ang/2)],children=[node+1+k for k in range(len(trees[i]))]))
+ g['nodes'].extend(dict(mesh=m,name=g['meshes'][m]['name']) for m in trees[i])
 while len(data)%4:data.append(0)
+g['extras']=dict(lod=1,revision=3,pines=len(places))
 g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Doi-thong-V2.glb').write_bytes(glb)
+Path('Doi-thong-V3.glb').write_bytes(glb)
 print(len(places),len(glb))

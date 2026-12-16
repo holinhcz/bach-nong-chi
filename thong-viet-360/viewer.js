@@ -3,11 +3,12 @@ const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
 const variants=[["thong-non", "Thông non", "Thân mảnh, tầng cành thấp và ngọn non màu xanh sáng."], ["thong-truong-thanh", "Thông trưởng thành", "Thân cao thẳng, vỏ nâu đỏ và chùm nón gỗ giữa tán kim."], ["thong-don-gio", "Thông đón gió", "Thân nghiêng theo sườn đồi, cành vươn dài về một phía."], ["thong-co-thu", "Thông cổ thụ", "Gốc sần, rễ nổi và cành lớn đỡ những tầng tán rộng."], ["thong-song-doi", "Thông song đôi", "Hai thân cùng gốc, một ngọn cao và một ngọn thấp."]];
 const key=new URLSearchParams(location.search).get('mon');
-let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
+let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=[1,2].includes(+new URLSearchParams(location.search).get('lod'))?+new URLSearchParams(location.search).get('lod'):0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=thong-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=thong-2';
+const versionOf=()=>'thong-3';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+versionOf(slug);
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v='+versionOf(slug);
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,25 +19,29 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Thông Việt';
+ document.title=title+' · Thông Việt V3';
  preview.src=thumb(slug);
  preview.alt=title;
+ $('#detail-photo').href='./stills/'+slug+'-detail.jpg?v='+versionOf(slug);
+ $('#leaf-macro').href='./stills/'+slug+'-leaf.jpg?v=thong-3';
+ $('#glb-full').href=asset(slug,0);
+ $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v='+versionOf(slug);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
- $('#cones').closest('label').hidden=id===0;
- $('#cones').disabled=$('#candles').disabled=level===2;
- $('#grass').disabled=level===2;
+ $('#cones').parentElement.hidden=id===0;
+ 
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
  }
  const url=new URL(location.href);
- if(url.searchParams.get('mon')!==slug){
+ if(url.searchParams.get('mon')!==slug||Number(url.searchParams.get('lod'))!==level){
+  if(level)url.searchParams.set('lod',level);else url.searchParams.delete('lod');
   url.searchParams.set('mon',slug);
   history.replaceState(null,'',url);
  }
  if(parent!==window)parent.postMessage({type:'thong-viet-picked',slug},location.origin);
 }
-// Track the projected outline of the tree, including asymmetric crowns.
+// Track the projected outline of the tree, including the leaning and twin trunks.
 function outline(buffer){
  const bytes=new DataView(buffer),len=bytes.getUint32(12,true);
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
@@ -76,7 +81,7 @@ function paint(now){
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
  const [tw,th,cx,cy]=framing(az,el);
- const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
+ const scale=Math.min(width*.88/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],candles:['Candles'],cones:['Cones'],base:['Roots'],grass:['Grass','Litter']}))
@@ -110,10 +115,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(!res.ok)throw Error('GLB');
    const buf=await res.arrayBuffer();
    if(change!==seq)return;
-   const bitmap=await readGrain(buf);
-   if(change!==seq){bitmap?.close();return}
+   const maps=await Promise.all([readGrain(buf),readGrain(buf,1)]);
+   if(change!==seq){maps.forEach(x=>x?.close?.());return}
    let next;
-   try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
+   try{ next=studio(canvas,buf,...maps) }finally{maps.forEach(x=>x?.close?.())}
    bounds=outline(buf);
    active?.dispose();
    active=next;
@@ -121,6 +126,7 @@ async function loadTree(nextLevel=level,nextId=id){
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    reflectSelection();
+   document.body.classList.remove('photo');
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));
    preview.hidden=statusBox.hidden=true;
    request();
@@ -130,6 +136,11 @@ async function loadTree(nextLevel=level,nextId=id){
   statusBox.hidden=false;
   statusBox.textContent=e.message==='WebGL2'?'Cần WebGL 2 để xoay cây.':'Chưa mở được mẫu thông này.';
   if(!active){
+   id=nextId;
+   reflectSelection();
+   $('main').hidden=false;
+   document.body.classList.add('photo');
+   preview.src='./stills/'+variants[id][0]+'-full.jpg?v=thong-3';
    preview.hidden=false;
    const retry=document.createElement('button');
    retry.textContent='Thử lại';retry.onclick=()=>loadTree(nextLevel,nextId);

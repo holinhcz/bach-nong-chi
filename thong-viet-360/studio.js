@@ -1,26 +1,38 @@
 // Pinus kesiya · GLB with indexed geometry and linear vertex colours.
-async function readGrain(bin){
+async function readGrain(bin,index=0){
  const size=new DataView(bin).getUint32(12,true);
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
- if(!g.images)return null;
- const v=g.bufferViews[g.images[0].bufferView];
+ if(!g.images?.[index])return null;
+ const v=g.bufferViews[g.images[index].bufferView];
  const bytes=new Uint8Array(bin,28+size+v.byteOffset,v.byteLength);
- try{return await createImageBitmap(new Blob([bytes],{type:'image/png'}))}
- catch{return null}
+ const blob=new Blob([bytes],{type:'image/png'});
+ try{return await createImageBitmap(blob,{premultiplyAlpha:'none',colorSpaceConversion:'none'})}
+ catch{
+  const url=URL.createObjectURL(blob);
+  try{const img=new Image();img.src=url;await img.decode();return img}
+  finally{URL.revokeObjectURL(url)}
+ }
 }
-function studio(canvas,bin,bitmap){
+function studio(canvas,bin,bitmap,leafBitmap){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:false});
  if(!gl)throw Error('Cần trình duyệt hỗ trợ WebGL 2.');
  const h=new DataView(bin),size=h.getUint32(12,true);
  if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==bin.byteLength)throw Error('Tệp GLB chưa tải đủ.');
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
- const bark=gl.createTexture();
- gl.activeTexture(gl.TEXTURE1);
- gl.bindTexture(gl.TEXTURE_2D,bark);
- if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
- else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([232,232,232,255]));
- gl.generateMipmap(gl.TEXTURE_2D);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ function grainTexture(bitmap,unit,white){
+  const tex=gl.createTexture();
+  gl.activeTexture(unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+  if(bitmap)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+  else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([white,white,white,255]));
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,unit===gl.TEXTURE1?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,unit===gl.TEXTURE1?gl.REPEAT:gl.CLAMP_TO_EDGE);
+  return tex;
+ }
+ const bark=grainTexture(bitmap,gl.TEXTURE1,232);
+
+ const leaf=grainTexture(leafBitmap,gl.TEXTURE2,255);
  gl.activeTexture(gl.TEXTURE0);
  const stem=g.meshes.find(m=>m.name==='Trunk');
  const groundWidth=stem ? Math.max(.75,Math.min(3.65,g.accessors[stem.primitives[0].attributes.POSITION].max[1]*.22)) : 2.74;
@@ -85,6 +97,7 @@ function studio(canvas,bin,bitmap){
  in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
+ uniform sampler2D needles;
  uniform int kind;
  uniform float invSize;
  out vec4 pixel;
@@ -153,13 +166,14 @@ function studio(canvas,bin,bitmap){
    lightness=.5;
   }
   if(kind==2){
+   c*=pow(texture(needles,uv).rgb,vec3(1.63));
    float high=smoothstep(2.,14.,P.y);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
-   c*=(.72+.31*cluster)*(.80+.34*vein);
+   c*=(.72+.31*cluster)*(.88+.22*vein);
    c=mix(c,c*vec3(1.1,1.01,.9),smoothstep(.41,.96,cluster)*high);
-   lightness=.42+.083*high;
+   lightness=.465+.078*high;
    d=.16+.79*d;
   }
   if(kind==5)lightness=.97;
@@ -277,6 +291,10 @@ function studio(canvas,bin,bitmap){
   gl.uniform3f(mesh.u('target'),0,y,0);
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);gl.uniform1i(mesh.u('surface'),1);
+  gl.uniform1i(mesh.u('needles'),2);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,bark);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,leaf);
+  gl.activeTexture(gl.TEXTURE0);
   paint(mesh);
  }
  draw.dispose=()=>{
@@ -284,7 +302,7 @@ function studio(canvas,bin,bitmap){
   for(const b of buffers)gl.deleteBuffer(b);
   for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
   gl.deleteFramebuffer(fb);
-  gl.deleteTexture(tex);gl.deleteTexture(bark);
+  gl.deleteTexture(tex);gl.deleteTexture(bark);gl.deleteTexture(leaf);
  };
  return draw;
 }

@@ -11,10 +11,10 @@ for f in models:
   return np.frombuffer(data[b['byteOffset']:b['byteOffset']+b['byteLength']],{5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]).reshape(a['count'],-1)
  names={m['name'] for m in g['meshes']}
  assert {'Trunk','Twigs','Boughs'}.issubset(names)
- assert 'Leaves' in names and ('Candles' in names)==('lod2' not in f.name)
- assert ('Cones' in names)==(not f.name.startswith('thong-non') and 'lod2' not in f.name)
- assert 'Roots' in names and ('Grass' in names)==('lod2' not in f.name)
- assert ('images' in g)==('lod' not in f.name)
+ assert 'Leaves' in names and 'Candles' in names
+ assert ('Cones' in names)==(not f.name.startswith('thong-non'))
+ assert 'Roots' in names and 'Grass' in names and 'Litter' in names
+ assert len(g['images'])==2
  nt=0
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel();nt+=len(idx)//3

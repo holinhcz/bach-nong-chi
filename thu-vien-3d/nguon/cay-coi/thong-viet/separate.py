@@ -19,5 +19,6 @@ for name,title,y,dist in [('thong-non', 'Thông non', 1.94, 7), ('thong-truong-t
  bpy.ops.wm.save_as_mainfile(filepath=path+'.blend',compress=True)
  bpy.ops.wm.open_mainfile(filepath=path+'.blend')
  assert len(bpy.data.objects)==count and all(len(o.data.color_attributes)>0 and len(o.data.polygons)>0 for o in bpy.data.objects)
- assert any(img.packed_file and img.size[0]==512 for img in bpy.data.images)
+ assert any(img.packed_file and img.size[0]==768 for img in bpy.data.images)
+ assert any(img.packed_file and img.size[0]==64 for img in bpy.data.images)
  print('Verified',name,count,flush=True)
