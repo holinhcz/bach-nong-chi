@@ -19,6 +19,7 @@ def vec(t):return pt(cos(t),sin(t),0)
 Z=pt(0,0,1);X=pt(1,0,0);Y=pt(0,1,0)
 def emit(name,V,F,C,N=None,UV=None):
  V=np.array(V).reshape(-1,3);F=np.array(F,int).reshape(-1,3)
+ if name=='Petals' and lod==0:uvs[name].append(np.asarray(UV).reshape(len(V),2))
  if name in ('Trunk','Boughs','Roots','Leaves') and lod==0:
   if UV is None:UV=np.stack([V[:,0]*.47-V[:,1]*.37,V[:,2]*.36+V[:,1]*.11],1)
   uvs[name].append(np.asarray(UV).reshape(len(V),2))
@@ -149,7 +150,8 @@ def wood(P,W,name='Boughs',n=9,main=False):
  wave=np.sin(a*4+4*t+P[0,0])*.042+np.sin(a*7-3*t)*.032
  if roots:
   D[:,:,2]*=1.27
-  wave+=.086*np.cos(a*3+6*t)
+  wave+=.099*np.cos(a*3+6*t)
+  D[:,:,2]*=1+.14*np.exp(-t*5)
  if main:
   # Broaden the lower lip of the collar, then let it flow into the limb.
   ramp=np.exp(-(t/.17)**2)
@@ -159,6 +161,9 @@ def wood(P,W,name='Boughs',n=9,main=False):
  B=V[:,:-1]
  N=norm(np.cross(np.roll(B,-1,axis=1)-np.roll(B,1,axis=1),np.gradient(B,axis=0)))
  N=np.concatenate((N,N[:,:1]),1)
+ if roots:
+  basal=norm(V-np.array([axis(max(0,p[2]/H)) for p in P])[:,None,:])
+  N=norm(mix(N,basal,.49*np.exp(-8*t[:,:,None])))
  if main:
   radial=norm(V-np.array([axis(max(0,p[2]/H)) for p in P])[:,None,:])
   N=norm(mix(N,radial,(.75*np.exp(-((d[:,None,None]/max(.04,W[0]*1.44))**2)))))
@@ -236,7 +241,7 @@ def limb(t,a,L,key,rank):
   h=up*u+.049*sin(u*6.4)+.155*u**3
   if aged:h+=.053*sin(u*9+key)*sin(pi*u)
   P.append(o+L*(d*u+v*(drift+R(-.009,.011))+Z*(h+R(-.012,.014))))
- W=R0*np.array([1.7,1.09,.96,.79,.632,.491,.307,.144])
+ W=R0*np.array([1.61,1.13,.96,.79,.632,.491,.307,.144])
  wood(P,W,n=12 if aged else 10,main=True)
  nodes=[3,4,5,6,7] if var else [3,5,7]
  if var==2:nodes=[3,5,6,7] if key%4 else [4,5,7]
@@ -254,7 +259,7 @@ def limb(t,a,L,key,rank):
   w=min(W[slot]*.86,R0*R(.22,.42))
   twist=R(-.16,.155)
   Q=[q,q+size*(front*.29+lat*twist*.34+Z*(lift*.24+.024)),q+size*(front*.61+lat*twist+Z*lift*.43),q+size*(front*.84+lat*(twist+.04*side)+Z*lift*.695),q+size*(front+lat*twist*.76+Z*lift)]
-  if lod<2:wood(Q,np.array([1.56,1,.71,.421,.21])*w,n=6)
+  if lod<2:wood(Q,np.array([1.51,1.085,.71,.421,.21])*w,n=6)
   else:rod('Boughs',[q,Q[2],Q[3],Q[-1]],[w,w*.69,w*.43,w*.2],bark,3)
   # Each terminal cluster follows one lateral branch. Clear occasional windows through the crown.
   total=3 if var else 2
@@ -300,159 +305,256 @@ for j in range(7):
  terminal(p,u,S,88011+j)
 
 # Compound leaves originate at a common stalk. Young flushes catch light near tips.
+# The hub and five blades share the exact terminal of the curved petiole.
+# Poses are normalized to the branch scale so all three LODs use the same crown.
+posepath=pathlib.Path('poses.json')
+poses=json.loads(posepath.read_text()).get(stem,{}) if posepath.exists() else {}
+stats=dict(compound=0,flowers=0,buds=0,fallen=0)
 def spray(o,d,scale,key):
  seed(key)
  count=pick([5,6,7,8]) if var else pick([3,4,5])
- base=rgb(pick([0x52782f,0x6b8c3b,0x437041,0x748c36,0x476b2e,0x557b32]))
- if var==3:base*=np.array([.93,1.,1.09])
- if var==4:base*=np.array([1.1,.86,.92])
- if var==0:base=mix(base,rgb(0x83a84b),.35)
+ base=rgb(pick([0x508239,0x62883d,0x39754a,0x64873f,0x416f3d,0x4c7b41]))
+ if var==3:base*=np.array([.95,.99,1.04])
+ if var==4:base*=np.array([1.16,.97,.86])
+ if var==0:base=mix(base,rgb(0x83a84b),.28)
  for j in range(count):
   seed(key*53+j)
+  tag=str(key)+'-'+str(j)
   phase=key*.7+j*2.4
-  if lod==1 and j in (1,5):continue
-  if lod==2 and j not in ((0,2,4) if var else (0,2)):continue
-  v=vec(phase);a=vec(phase+pi/2)
-  p=o+scale*(d*R(.068,.245)+v*R(.12,.38)+Z*R(-.17,.33))
-  radius=R(.337,.531)*scale*(1.04 if var==0 else 1.16)*[1,1.11,1.66][lod]
-  shade=base*R(.87,1.11)
-  if p[2]>H*.93:shade=mix(shade,rgb(0xb6c653),.19)
-  if (key*11+j)%18==0:shade=mix(shade,rgb(0xc9a24d),.61)
-  if lod==2:p=o
-  elif not lod and j%3==0:rod('Twigs',[o,p],[.008*scale,.005*scale],rgb(0x738337),3)
+  v=vec(phase)
+  p=o+scale*(d*R(.068,.245)+v*R(.17,.42)+Z*R(-.14,.32))
+  radius=R(.36,.54)*scale*(1.03 if not var else 1.12)
+  shade=base*R(.87,1.12)
+  if p[2]>H*.93:shade=mix(shade,rgb(0xaec059),.17)
+  if (key*11+j)%22==0:shade=mix(shade,rgb(0xc49343),.44)
+  slant=R(-.29,.46)+.34*d[2]
+  data=[]
+  for i in range(5):
+   angle=phase+(i-2)*1.074+R(-.065,.065)
+   l=radius*(.704+.308*sin(pi*i/4))*R(.9,1.08)
+   data.append([angle,l,R(.161,.214),slant+R(-.19,.151),R(.272,.59),R(-.275,.275),R(.92,1.08),R(-.09,.09)])
+  pose=poses.get(tag,[0,0,0,0,1,0])
+  if not pose:continue
+  if lod==1 and j in (1,5) or lod==2 and j not in (0,2,4):continue
+  stats['compound']+=1
+  q=p+np.array(pose[:3])*scale
+  mid=mix(o,q,.52)+Z*.041*scale
+  if lod==0:
+   rod('Twigs',[o,mid,q],[scale*.0095,scale*.006,scale*.0082],np.repeat([bark*.83,shade*.84,rgb(0x9e9e4a)],3,0),3)
   else:
-   w=unit(np.cross(p-o,Z))*.011*scale
-   emit('Twigs',[o-w,o+w,p],[(0,1,2)],rgb(0x758137))
-  n=5 if lod!=2 else 4
-  slant=R(-.28,.37)+.354*d[2]
-  for i in range(n):
-   angle=phase+((i/(n-1))-.5)*R(3.65,4.45)
-   u=vec(angle);ac=vec(angle+pi/2)
-   l=radius*(.71+.31*sin(pi*i/(n-1)))*R(.83,1.11)
-   width=R(.173,.241)*l*[1,1.25,1.56][lod]
-   tilt=slant+R(-.154,.114);bend=R(.294,.67)
-   green=shade*R(.91,1.09)
-   twist=R(-.16,.16)
-   def point(t,k):return p+u*l*t+Z*l*(tilt*t-bend*t**2-.059*abs(k)+twist*k*t)+ac*width*(k+.27*sin(t*3))
-   normal=unit(Z+u*(bend-tilt)-ac*twist*3)
-   if not lod:
-    # Same base, direction and apex as V2; smooth the lamina without moving the palm tips.
-    # k is lateral position on the lamina, t runs from stalk to apex.
-    nick=(key+j+i)%13==0
-    phase2=(key*3+i*7+j)%17*.727
-    def lamina(t,k):
-     shell=max(0,sin(pi*t))**.81*(1.062-.145*t)
-     ruffle=sin(t*18+phase2+2*k)*.029+sin(t*33-phase2)*.011
-     bite=(.22*exp(-((t-.59)/.072)**2)) if nick and k<0 else 0.
-     w=width*shell*(1.+ruffle*k-bite)
-     fold=(.033-.015*t)*abs(k)**1.34*shell
-     arch=.011*shell*cos(pi*k*.82)
-     return point(t,0)+ac*(k*w)+Z*l*(arch-fold+twist*k*t*shell*.49)
-    # 8 interior cross-sections, only 32 triangles per leaflet; the image carries the fine veins.
-    nodes=[.07,.163,.275,.395,.53,.663,.773,.882]
-    V=[p]+[lamina(t,k) for t in nodes for k in [-1.,0.,1.]]+[point(1,0)]
-    uv=[(.5,.015)]+[(.5+.485*k,.015+.97*t) for t in nodes for k in [-1.,0.,1.]]+[(.5,.985)]
-    F=[(0,1+a,2+a) for a in range(2)]
-    for i0 in range(len(nodes)-1):
-     for k0 in range(2):
-      a=1+3*i0+k0;b=a+3
-      F.extend([(a,b,b+1),(a,b+1,a+1)])
-    last=len(V)-1
-    for a in [last-3,last-2]:F.append((a,last,a+1))
-    N=[]
-    params=[(0.,0.)]+[(t,k) for t in nodes for k in [-1.,0.,1.]]+[(1.,0.)]
-    C=[]
-    for t,k in params:
-     t0=max(.021,min(.979,t));delta=.006
-     dt=lamina(t0+delta,k)-lamina(t0-delta,k)
-     dk=lamina(t0,k+delta)-lamina(t0,k-delta)
-     N.append(unit(np.cross(dt,dk)))
-     C.append(green*(.87+.142*sin(t*pi*.81)+.024*k))
-    emit('Leaves',V,F,C,N,UV=uv)
-    continue
-   elif lod<2:
-    V=[p,point(.48,-1.13),point(1,0),point(.49,1)]
-    C=np.array([.64,.92,1.08,1])[:,None]*green
-    F=[(0,1,2),(2,3,0)]
-    N=[normal]*4
-   else:
-    V=[p,point(.49,1.25),point(1,-.57)]
-    C=np.array([.69,.91,1.09])[:,None]*green;F=[(0,2,1)]
-    N=[normal]*3
-   emit('Leaves',V,F,C,N)
+   w=unit(np.cross(q-o,Z))*.009*scale
+   emit('Twigs',[o-w,o+w,q],[(0,1,2)],shade*.88)
+  V,F,C,T=leaf_mesh(q,data,pose,lod,shade)
+  emit('Leaves',V,F,C,UV=T)
 
-def bloom(p,d,size,key,fallen=False):
- seed(key)
- name='Litter' if fallen else 'Flowers'
- axis=unit(d)
- a=unit(np.cross(axis,X if abs(axis[0])<.81 else Y));b=np.cross(axis,a)
- rot=R(0,tau)
- shade=rgb(pick([0xee381b,0xf44923,0xc31d11,0xd72617,0xd93416,0xf35125,0xbe1711]))
- if var==4:shade*=np.array([.92,.87,1.1])
- if fallen:shade*=R(.67,.98)
- opening=R(.235,.824) if not fallen else .14
- for j in range(5):
-  angle=rot+tau*j/5+R(-.09,.09)
-  u=a*cos(angle)+b*sin(angle);v=np.cross(axis,u)
-  l=size*R(.85,1.095)
-  up=opening+R(-.14,.12)
-  def petal(t,w):
-   return p+l*(u*t+v*(w+.1*t*t)+axis*(up*t+.196*sin(pi*t)+.437*w*w))
-  if not lod and not fallen and (size>.168 or var==4):
-   # Curled rim and central fold. Return the outer edge towards the underside.
-   profile=[(0,0),(.32,-.21),(.56,-.362),(.81,-.356),(.968,-.21),(1.015,-.016),(.947,.21),(.772,.356),(.514,.364),(.267,.171)]
-   V=[petal(t,w) for t,w in profile]+[petal(.58,0)-axis*l*.064]
-   F=[(i,(i+1)%10,10) for i in range(10)]
-   C=list(shade*np.array([.41,.66,.89,1.,1.12,1.154,1.129,1.025,.907,.72,.861])[:,None])
-   N=[unit(axis-u*(up+.51*cos(pi*t))-v*w*.92) for t,w in profile]+[unit(axis-u*up)]
-   for i in range(3,8):
-    V.append(V[i]-axis*l*.056-u*l*.024)
-    C[i]=C[i]+np.array([6,18,4])
-    C.append(shade*.77)
-    N.append(unit(u*.79+axis*.07+v*(i-5)*.38))
-    if i>3:F.extend([(i-1,i+7,i+8),(i-1,i+8,i)])
-  elif lod<2:
-   V=[p,petal(.56,-.398),petal(.94,-.24),petal(.94,.22),petal(.56,.397)]
-   F=[(0,1,4),(1,2,3),(3,4,1)]
-   C=shade*np.array([.51,.89,1.14,1.14,1.])[:,None];N=[unit(axis-u*up)]*5
+def leaf_mesh(q,data,pose,level,shade):
+ # Narrow bases and non-overlapping angular sectors keep five leaflets distinct.
+ arr=np.asarray(data)
+ ang,L,width,slant,curl,twist,tint,curve=arr.T
+ ang=ang+pose[3]
+ L=L*pose[4]
+ if level==0:
+  ts=[.071,.211,.393,.583,.748,.902];ks=[-1.,0.,1.]
+ elif level==1:ts=[.24,.63];ks=[-1.,1.]
+ else:ts=[.49];ks=[-1.,1.]
+ n=len(ks)
+ t=np.array([0]+[x for x in ts for _ in ks]+[1])[None,:]
+ k=np.array([0]+ks*len(ts)+[0])[None,:]
+ wave=np.sin(np.pi*t).clip(0,1)
+ broad=np.minimum(width[:,None]*wave**.872*(.92+.22*t),.349*t)
+ broad*=1+.049*np.sin(14*t+ang[:,None])+.04*k*np.cos(17*t+ang[:,None])
+ bite=(np.cos(ang[:,None]*39)>.86)*(k<0)*np.exp(-((t-.583)/.057)**2)
+ broad*=1-.215*bite
+ lateral=broad*k+curve[:,None]*wave*.49
+ z=(slant+pose[5])[:,None]*t-curl[:,None]*t*t+twist[:,None]*broad*k-.026*wave*np.abs(k)+.011*wave
+ u=np.cos(ang)[:,None];w=np.sin(ang)[:,None]
+ coords=q+L[:,None,None]*np.stack([t*u-lateral*w,t*w+lateral*u,z],2)
+ stride=coords.shape[1]
+ F=[(0,1+a,2+a) for a in range(n-1)]
+ for section in range(len(ts)-1):
+  for x in range(n-1):
+   a=1+section*n+x;b=a+n
+   F.extend([(a,b,b+1),(a,b+1,a+1)])
+ for a in range(stride-1-n,stride-2):F.append((a,stride-1,a+1))
+ faces=(np.array(F)[None,:,:]+np.arange(5)[:,None,None]*stride).reshape(-1,3)
+ color=(.739+.29*np.sin(t*2.21)+.048*(1-np.abs(k))-.032*k)[...,None]*tint[:,None,None]*shade
+ uv=np.tile(np.stack([.5+.485*k,.015+.97*t],2).reshape(-1,2),(5,1))
+ return coords.reshape(-1,3),faces,color.reshape(-1,3),uv
+
+# Place each bloom with an exclusion volume around the corolla. Keep its
+# pedicel rooted on the original branch tip. All dimensions below in metres.
+from scipy.spatial import cKDTree
+from itertools import product
+floral=var in (2,4)
+if floral and pathlib.Path('blossoms.json').exists():
+ placements=json.loads(pathlib.Path('blossoms.json').read_text())[stem]
+else:placements={}
+if floral and not placements:
+ woodPoints=cKDTree(np.vstack([a[0] for k in ['Trunk','Boughs','Twigs'] for a in groups[k]]))
+ spheres=defaultdict(list)
+ stems=defaultdict(list)
+ offsets=list(product(range(-1,2),repeat=3))
+def slot(o,d,size,key,i,isbud):
+ if placements:
+  p,d,l=placements[str(key)+'-'+str(i)]
+  return np.array(p),np.array(d),l
+ seed(12019+key*53+i)
+ angle=key*.161+i*2.4
+ span=size*R(.162,.222)
+ for attempt in range(481):
+  a=angle+(R(-pi,pi) if attempt else 0)
+  reach=(.236+.026*i) if not attempt else R(.182,.492)+min(.56,attempt*.003)
+  u=vec(a)
+  orient=unit(u*R(.46,1.09)+Z*R(.34,1.09)+d*.34)
+  l=span*max(.63,1-attempt*.008)
+  p=o+size*(u*reach+Z*R(.033,.289)+d*.117)
+  c=p+orient*l*(.49 if isbud else .334)
+  radius=l*(.724 if isbud else 1.195)
+  if woodPoints.query(c)[0]<radius+.055:continue
+  key0=tuple(np.floor(c).astype(int))
+  nearby=[(key0[0]+x,key0[1]+y,key0[2]+z) for x,y,z in offsets]
+  if any(np.dot(c-b,c-b)<(radius+r)**2 for k in nearby for b,r in spheres.get(k,())):continue
+  if any(np.dot(c-b,c-b)<(radius+.044)**2 for k in nearby for b in stems.get(k,())):continue
+  line=np.linspace(o,p,16)
+  if any(((line-b)**2).sum(1).min()<(r+.018)**2 for k in nearby for b,r in spheres.get(k,())):continue
+  spheres[key0].append((c,radius))
+  for b in line:stems[tuple(np.floor(b).astype(int))].append(b)
+  return p,orient,l
+ raise ValueError((key,i))
+def frame(axis):
+ a=unit(np.cross(axis,X if abs(axis[0])<.81 else Y))
+ return a,np.cross(axis,a)
+def cup(name,o,d,radii,heights,colors,n,flute=0):
+ a,b=frame(d)
+ q=np.arange(n)*tau/n
+ radial=np.outer(np.cos(q),a)+np.outer(np.sin(q),b)
+ lobes=(.5+.5*np.cos(q*5))[:,None]
+ radial*=1+flute*lobes
+ C=np.array([rgb(c) for c in colors])[:,None,:]*(.72+.329*lobes if name=="Buds" else .89+.128*lobes)
+ V=o+np.outer(heights,d)[:,None,:]+np.asarray(radii)[:,None,None]*radial
+ V[-1]+=flute*lobes*d*max(radii)*1.42
+ emit(name,V,rings(len(radii),n),C.reshape(-1,3))
+def bud(p,d,l):
+ if lod==2:return
+ n=15 if not lod else 6
+ cup('Buds',p,d,l*np.array([.066,.228,.331,.354,.284,.169,.041,.007]),l*np.array([-.051,.091,.354,.594,.823,.998,1.122,1.147]),[0x45431a,0x515426,0x932d16,0xb82c1b,0xd43f1b,0xee6831,0xc63718,0x871a0e],n,.143)
+ if not lod:
+  cup('Buds',p,d,l*np.array([.066,.235,.34,.347]),l*np.array([-.099,.019,.215,.371]),[0x514323,0x696334,0x6a793a,0x8d7d36],15,.147)
+def petal(o,d,u,v,l,elevation,color,stage,fallen=False):
+ # Width follows the rounded distal edge. A rolled lip links the front to the underside.
+ if not lod and not fallen:
+  ts=[.034,.196,.399,.637,.808,.935,1.];ks=[-1.,-.52,0,.52,1.]
+ elif lod==1 or fallen:ts=[.042,.54,.884,1.];ks=[-1.,0,1.]
+ else:ts=[.048,.704,.975];ks=[-1.,1.]
+ n=len(ks);m=len(ts);t=np.array(ts)[:,None];k=np.array(ks)[None,:]
+ width=(.026+.383*np.sin(t*pi*.816)**1.43)*(.695+.377*t)
+ width[-1]=.101
+ roll=R(.116,.206)
+ shift=R(-.038,.038)
+ wide=width*k*(1+shift*k)
+ lean=R(-.059,.059)
+ arc=roll*np.sin(t*pi)+.105*k*k*t+.021*np.cos(2*pi*k)*t-.099*t**7+wide*lean
+ if stage==2:arc-=.127*t**3
+ if fallen:arc=arc*.39+.027
+ radial=.136+.864*t-.071*(k*k)*t**3
+ wide=np.clip(wide,-.598*radial,.598*radial)
+ height=elevation*t+arc
+ V=o+l*(radial[:,:,None]*u+(wide+shift*t**1.8)[:,:,None]*v+height[:,:,None]*d)
+ # The normal of the inner face points towards the flower axis.
+ F=quilt(m,n)[:,::-1]
+ tone=.647+.428*np.sin(t*1.97)+.046*k*k+.058*np.cos(k*pi*2)
+ C=color*tone[:,:,None]+np.array([2,24,9])*t[:,:,None]**3
+ C[0]*=[.68,.47,.44]
+ if stage==2:C[-1]*=[.79,.66,.56]
+ uv=np.stack(np.broadcast_arrays(.5+k*.486,t),axis=2)
+ if not lod and not fallen:
+  # Curled edge, with a continuous closed sidewall on all four sides.
+  side=np.r_[np.arange(n),np.arange(2*n-1,n*m,n),np.arange(n*m-2,n*m-n-1,-1),np.arange((m-2)*n,0,-n)]
+  size=m*n
+  V=np.stack([V,V-l*(d*.039-u*.009)*(1.0+.22*np.cos(3*k))[:,:,None]])
+  C=np.stack([C,C*np.array([.79,.713,.76])])
+  uv=np.stack([uv,uv])
+  x=side;y=np.roll(side,-1)
+  F=np.vstack([F,F[:,::-1]+size,np.stack([x,y,x+size],1),np.stack([x+size,y,y+size],1)])
+ emit('Litter' if fallen else 'Petals',V,F,C.reshape(-1,3),UV=uv)
+def stamens(p,d,l,stage):
+ a,b=frame(d)
+ if lod==2:return
+ # Each filament has a curved, tapering stem and an amber pollen sac.
+ V=[];C=[];F=[]
+ for j in range(20 if not lod else 6):
+  inner=j>=15
+  theta=(j%15)*tau/15+.085*sin(j*1.47) if not inner else j*tau/5+.22
+  e=cos(theta)*a+sin(theta)*b;w=np.cross(d,e)
+  h=R(.581,.723) if not inner else R(.688,.797)
+  if stage==2:h*=.824
+  reach=(.159 if inner else .288)*R(.79,1.098)
+  if stage==0:reach*=.746
+  end=p+l*(d*h+e*reach)
+  start=p+l*(d*.092+e*(.036 if inner else .094))
+  mid=mix(start,end,.56)-e*.049*l
+  off=len(V)
+  if not lod:
+   V.extend([start-w*.022*l,start+w*.022*l,mid-w*.017*l,mid+w*.017*l,end-w*.012*l,end+w*.012*l])
+   C.extend([rgb(c) for c in [0x902317,0xa73319,0xe06725,0xf89a40,0xeeb357,0xe89737]])
+   F.extend([(off+i,off+i+1,off+i+2) for i in (0,2)]+[(off+i+1,off+i+3,off+i+2) for i in (0,2)])
+   off=len(V)
+   V.extend([end+l*x for x in (w*.048,e*.031,-w*.048,-e*.031,d*.039,-d*.031)])
+   C.extend([rgb(c) for c in (0xef9a27,0xf2b039,0xe2821e,0xf8a932,0xf2c269,0xbf4e14)])
+   for k in range(4):
+    F.extend([(off+k,off+(k+1)%4,off+4),(off+(k+1)%4,off+k,off+5)])
   else:
-   V=[p,petal(.72,-.471),petal(.935,.32)]
-   F=[(0,1,2)]
-   C=shade*np.array([.59,1.,1.14])[:,None];N=[unit(axis-u*up)]*3
-  emit(name,V,F,C,N)
- if lod<2 and not fallen:
-  n=6 if not lod else 3
-  rod('Flowers',[p-axis*size*.27,p-axis*size*.066,p+axis*size*.18,p+axis*size*.447],[size*.087,size*.301,size*.229,size*.126],np.repeat([rgb(0x566128),rgb(0x7a5323),rgb(0x92130c),rgb(0xf89321)],n,0),n)
-  if not lod and (size>.168 or var==4):
-   for j in range(7):
-    u=a*cos(j*tau/7)+b*sin(j*tau/7);v=np.cross(axis,u)
-    q=p+size*(axis*R(.539,.834)+u*R(.223,.321))
-    start=p+size*(u*.074+axis*.174)
-    mid=(start+q)*.5-u*.05*size
-    V=[start,mid-v*size*.024,mid+v*size*.024,q-v*size*.021,q+v*size*.021,q+u*size*.067,q+axis*size*.081,q-u*size*.067]
-    emit('Flowers',V,[(0,1,2),(1,3,4),(1,4,2),(5,6,7),(5,7,3)],[rgb(x) for x in [0x8c200c,0xe47716,0xee9a21,0xfbca53,0xfdce65,0xffda4a,0xffdb72,0xffaf32]])
+   V.extend([start,end-w*.048*l,end+w*.048*l,end+d*.064*l])
+   C.extend([rgb(c) for c in [0xb93412,0xfd9629,0xffbf43,0xffdc69]])
+   F.extend([(off,off+1,off+2),(off+1,off+3,off+2)])
+ emit('Stamens',V,F,C)
+ if not lod:
+  cup('Stamens',p,d,l*np.array([.034,.016,.043,.004]),l*np.array([.033,.707,.773,.806]),[0x8c1912,0xd03316,0xfa8928,0xd33811],5)
+def bloom(p,d,l,key,fallen=False):
+ seed(key);a,b=frame(d)
+ stage=2 if fallen else pick([0,1,1,1,1,1,2])
+ opening=[.895,.407,.242][stage]+R(-.109,.084)
+ rot=R(0,tau)
+ color=rgb(pick([0xc32518,0xd42a16,0xda2f16,0xc62917,0xe53916,0xb6211a]))
+ if var==4:color*=np.array([.97,.88,1.14])
+ if stage==2:color*=np.array([.82,.84,.79])
+ if fallen:color*=R(.68,1.084)
+ for j in range(5):
+  theta=rot+tau*j/5+R(-.026,.026)
+  e=a*cos(theta)+b*sin(theta)
+  petal(p,d,e,np.cross(d,e),l*R(.918,1.026),opening+R(-.063,.066) if not fallen else .021,color*R(.956,1.039),stage,fallen)
+ if fallen:return
+ if lod==2:
+  cup('Flowers',p,d,l*np.array([.191,.157,.008]),l*np.array([-.043,.124,.236]),[0x7a2617,0xc34718,0xffb934],4)
+  return
+ if lod==1:
+  cup('Flowers',p,d,l*np.array([.062,.263,.175,.034]),l*np.array([-.212,.042,.18,.236]),[0x4d4c27,0x782811,0xab330e,0xcb640f],4)
+  stamens(p,d,l,stage)
+  return
+ cup('Flowers',p,d,l*np.array([.064,.201,.287,.291,.232]),l*np.array([-.247,-.141,.002,.078,.102]),[0x435429,0x625224,0x783018,0x8c2713,0xa82a14],15 if not lod else 5,.134)
+ cup('Flowers',p,d,l*np.array([.196,.178,.125,.015]),l*np.array([.034,.114,.215,.22]),[0x721212,0x911a0e,0xbe3614,0xf17c24],8 if not lod else 4)
+ stamens(p,d,l,stage)
 def flower_cluster(o,d,size,key):
  seed(key)
  count=pick([1,2,2,3,3,4,5,5]) if var==2 else pick([1,2,2,3,4])
- big=R(1.,1.304) if var==2 else R(.94,1.21)
  for i in range(count):
-  seed(12019+key*53+i)
-  angle=key*.161+i*2.4
-  u=vec(angle)
-  show=unit(u*R(.48,.97)+Z*R(.52,1.17)+d*.41)
-  span=size*R(.141,.214)*big
-  p=o+(u*(.203+.021*i)+Z*R(.036,.22)+d*.117)*size
-  if lod==2:
-   if i==0:p=o
-   elif i==1 and count>2:
-    p=o+u*size*.273
-    emit('Twigs',[o,p+Z*.019,p-Z*.019],[(0,1,2)],bark)
-   else:continue
-  else:rod('Twigs',[o,p],[.02*size,.014*size],rgb(0x70482c),3)
-  if i==count-1 and count>1 and key%3==0 and lod<2:
-   n=7 if not lod else 4
-   rod('Flowers',[p,p+show*span*.36,p+show*span*.73,p+show*span*1.07,p+show*span*1.184],[span*.137,span*.416,span*.429,span*.267,span*.021],np.repeat([rgb(0x51632c),rgb(0x7f5226),rgb(0xc13321),rgb(0xe94221),rgb(0x86201a)],n,0),n)
-  else:bloom(p,show,span*[1,1.06,1.72][lod],key*47+i)
+  closed=i==count-1 and count>1 and key%3==0
+  if lod==2 and (closed or i>=2):continue
+  p,show,span=slot(o,d,size,key,i,closed)
+  seed(781*key+i)
+  rod('Twigs',[o,p-show*span*(.048 if closed else .152) if lod!=2 else p],[.018*size,.013*size],rgb(0x765035),3)
+  if closed:
+   stats['buds']+=1;bud(p,show,span)
+  else:
+   stats['flowers']+=1
+   bloom(p,show,span,key*47+i)
+def litter(p,i):
+ stats['fallen']+=1
+ if i%3==0:bloom(p,Z,R(.092,.136),i+123,True)
+ else:
+  for j in range(2+i%3):
+   u=vec(R(0,tau))
+   petal(p+u*R(0,.181),Z,u,np.cross(Z,u),R(.078,.143),.052,rgb(pick([0x913225,0xc03418,0xcf3917,0x962416])),2,True)
 for o,d,scale,key in tips:
  seed(key)
  if var==2:flower_cluster(o,d,scale,key)
@@ -478,10 +580,11 @@ if lod<2:
  if var in [2,4]:
   for i in range((43 if var==2 else 22) if not lod else 12):
    seed(i+194)
-   p=vec(R(0,tau))*r*R(2.48,5.46)+Z*.008
-   bloom(p,Z,R(.062,.137),i+123,True)
+   p=vec(R(0,tau))*r*R(2.48,5.46)+Z*.002
+   litter(p,i)
 
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Gao Viet V3 leaf-detail' if not lod else 'Lac Viet / Gao Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Gao Viet V4'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g['extras']=dict(stats,lod=lod)
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
  while len(data)%4:data.append(0)
@@ -530,7 +633,7 @@ def leaf_detail_tile():
  # Distinct fine midrib, with a slim darker side and tapered end.
  mid=np.clip((1.02-t)*.065+.006,.008,.071)
  fade=np.clip((1.04-t)*4.0,0,1)*np.clip(t*26,0,1)
- img+=.111*fade*np.exp(-(x/mid)**2)
+ img+=.142*fade*np.exp(-(x/mid)**2)
  img-=.145*fade*np.exp(-((x-mid*1.34)/(.014+mid*.13))**2)
  # Gently arched, spaced flank veins and a faint branch leaving each larger vein.
  for side in (-1,1):
@@ -540,10 +643,10 @@ def leaf_detail_tile():
    vv=v0+(1-v0)*(.318*q+.155*q*q)
    dist=t-vv
    strength=(1.-.58*q)*np.clip(q*17,0,1)*np.clip((1.0-q)*18,0,1)
-   img+=.067*strength*np.exp(-(dist/.0035)**2)
-   img-=.091*strength*np.exp(-((dist+.0042)/.0034)**2)
+   img+=.108*strength*np.exp(-(dist/.0035)**2)
+   img-=.131*strength*np.exp(-((dist+.0042)/.0034)**2)
    secondary=vv+.017+.014*q-.017*q*q
-   img+=.026*strength*np.exp(-((t-secondary)/.0023)**2)
+   img+=.044*strength*np.exp(-((t-secondary)/.0023)**2)
  # Cellular texture stays subtle; never let it resemble mottled plastic.
  img=np.rint(np.clip(img,0,1)*255).astype('uint8')
  img=np.stack([img,np.minimum(img.astype(np.int16)+2,255).astype('u1'),img],-1)
@@ -583,11 +686,11 @@ for name,pieces in groups.items():
  attrs=dict(POSITION=acc(pos,'<f4','VEC3',5126,bounds=True),NORMAL=acc(norm(nor),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((colors,np.full(len(colors),255))),'u1','VEC4',5121,True))
  index=acc(f,'<u4','SCALAR',5125) if len(pos)>65535 else acc(f,'<u2','SCALAR',5123)
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
- if name=='Flowers':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.64
+ if name in ('Flowers','Petals','Buds'):g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.64
  if name=='Trunk':g['materials'][-1]['pbrMetallicRoughness']['roughnessFactor']=.72 if dry else .93
  if name in uvs:
   attrs['TEXCOORD_0']=acc(np.vstack(uvs[name]),'<f4','VEC2',5126)
-  g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':1 if name=='Leaves' else 0}
+  if name!='Petals':g['materials'][-1]['pbrMetallicRoughness']['baseColorTexture']={'index':1 if name=='Leaves' else 0}
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
  triangles+=len(f)//3
  print(name,len(f)//3,np.round(pos.min(0),1),np.round(pos.max(0),1))

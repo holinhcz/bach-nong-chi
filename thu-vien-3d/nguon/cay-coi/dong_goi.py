@@ -15,7 +15,7 @@ GROUPS = {
     'bang-viet': ('Bang-Viet-V2.1.zip', ['bang-non', 'bang-truong-thanh', 'bang-la-do']),
     'chuoi-viet': ('Chuoi-Viet-V2.zip', ['chuoi-non', 'chuoi-truong-thanh', 'chuoi-tro-hoa', 'chuoi-triu-buong', 'chuoi-moc-bui']),
     'thong-viet': ('Thong-Viet-V2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
-    'gao-viet': ('Gao-Viet-V2.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
+    'gao-viet': ('Gao-Viet-V4.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V2.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
     'cay-da': ('Cay-da-V10.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V3.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
@@ -38,6 +38,8 @@ def package(group, destination):
         paths = [p for p in paths if '-V1' not in p.name]
     if group == 'cay-da':
         paths = [p for p in paths if '-V10' in p.name or p.name in {'banyan.py', 'README.txt', 'shoot.cjs', 'verify_da.py', 'separate.py'}]
+    if group == 'gao-viet':
+        paths = [p for p in paths if p.name in ['bombax.py', 'poses.json', 'blossoms.json', 'geometry.py', 'separate.py', 'bank.py', 'shoot.cjs', 'targets.json', 'targets.py', 'README.txt', 'Viec-can-lam-Gao-V4.md']]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:

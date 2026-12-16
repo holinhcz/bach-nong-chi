@@ -1,50 +1,32 @@
-GẠO VIỆT V3 · Lá chi tiết
+Gạo Việt V4 · Bombax ceiba
 
-Chỉ cập nhật lá ở bản gần của Gạo non, Gạo trưởng thành, Gạo cổ thụ và Gạo linh thiêng. Vẫn giữ đúng 5 lá chét mỗi lá kép trong bản gần, nguyên điểm gắn và đầu lá; mép lá được chia thêm đoạn và uốn cong, gân chính và gân phụ nằm trong ảnh 512 px được đóng gói. Không cập nhật mẫu Gạo tháng ba vì mẫu này không có lá. Cả hai LOD xa và trung giữ nguyên V2. Gói ZIP V2 giữ để lưu trữ; dùng liên kết GLB và Blender theo từng mẫu cho V3.
+Mở một trong 5 tệp .blend trong patch/thu-vien-3d/tep bằng Blender 4.3.2.
+Chọn Material Preview để xem màu. Các bộ phận đã tách thành đối tượng để sửa.
+Sao lưu bản sửa tay trước khi chạy lại lệnh tạo mô hình.
 
-GẠO VIỆT V2 · Bombax ceiba
+Xem trên web tại máy
+  python3 -m http.server 3000 --bind 127.0.0.1 --directory patch
+  http://127.0.0.1:3000/gao-viet-360/
+Chọn cây và mức chi tiết. Kéo để xoay, lăn chuột hoặc dùng hai ngón để phóng to.
+Bật Gió nhẹ trong Tùy chỉnh. Gió và một phần chi tiết bề mặt do trình xem WebGL tạo.
+Tệp GLB và Blender là mô hình tĩnh.
 
-Trong thư mục patch/thu-vien-3d/tep, mở tệp .blend bằng Blender 4.3 trở lên.
-Mỗi mẫu có một tệp Blender và ba GLB. Tệp không có hậu tố là bản gần.
-Bật Material Preview để xem vỏ cây. Màu đỉnh và ảnh vỏ 512 px nằm trong tệp.
-Nhánh, thân, rễ, cỏ và các phần lá, gai hoặc hoa là các đối tượng riêng.
-Khi đổi màu trong phần mềm khác, hãy giữ thuộc tính COLOR_0 và UV của vỏ.
-Gốc cây ở tâm, mặt đất ngang mức 0. Một đơn vị là một mét.
-Trục đứng là Z trong Python và Blender, Y trong GLB.
+Dựng lại từ thư mục vừa giải nén với Python 3.12, Bash và Blender
+  python3 -m pip install numpy==2.3.5 scipy==1.17.0
+  for i in 0 1 2 3 4; do for level in 0 1 2; do python3 bombax.py "$i" "$level"; done; done
+  blender -b --factory-startup --python-exit-code 1 -P geometry.py
+  blender -b --factory-startup --python-exit-code 1 -P separate.py
+  python3 bank.py
 
-Mã số cho bombax.py
-0   gao-non             Gạo non
-1   gao-truong-thanh    Gạo trưởng thành
-2   gao-thang-ba        Gạo tháng ba
-3   gao-co-thu          Gạo cổ thụ
-4   gao-linh-thieng     Gạo linh thiêng
+Chỉ số cây lần lượt là non, trưởng thành, tháng ba, cổ thụ và linh thiêng.
+Mức 0 là bản gần, mức 1 và 2 lần lượt dùng ở cự ly trung và xa.
+Giữ poses.json và blossoms.json cạnh bombax.py. Hai tệp này lưu cách bố trí lá và hoa.
+Khi sửa cấu trúc cành, cần cập nhật vị trí tương ứng và kiểm tra lại bằng geometry.py.
+bank.py dùng 5 GLB mức 1 để dựng cảnh Ben-gao-V4.glb. Cảnh và ảnh đối chiếu có sẵn
+trong thư mục gao-viet trên GitHub, đặt riêng để giảm dung lượng gói tải.
 
-Làm việc trong thư mục chứa README.txt. Tạo bản sao trước khi dựng lại.
-Các lệnh sinh mô hình sẽ ghi đè tệp cùng tên, kể cả các chỉnh sửa thủ công.
-Môi trường đã thử dùng Python 3.12, NumPy 2.3.5, SciPy 1.17.0 và Blender 4.3.2.
-
-python -m pip install numpy==2.3.5 scipy==1.17.0
-
-Ví dụ dựng lại gạo tháng ba ở ba mức gần, trung và xa.
-
-python bombax.py 2 0
-python bombax.py 2 1
-python bombax.py 2 2
-
-Để tạo đủ bộ, lặp lại ba lệnh với đối số đầu từ 0 đến 4.
-Lệnh sau tạo năm tệp .blend từ năm GLB mức gần, sau đó kiểm tra từng tệp.
-
-blender -b --factory-startup --python-exit-code 1 -P separate.py
-
-Lệnh sau dựng Ben-gao-V2.glb bằng năm GLB mức trung.
-Miếu nhỏ, đường làng, bến gỗ và mặt nước nằm riêng trong cảnh thử.
-
-python bank.py
-
-Để xem trên máy, chạy lệnh sau rồi mở liên kết trong trình duyệt hỗ trợ WebGL 2.
-
-python -m http.server 3000 --bind 127.0.0.1 --directory patch
-http://127.0.0.1:3000/gao-viet-360/?mon=gao-thang-ba
-
-Kéo để xoay, dùng con lăn hoặc hai ngón để thu phóng. Nhấn 1 đến 5 để đổi mẫu.
-Nút lớp cho phép ẩn các phần và tải GLB tầm trung hoặc xa.
+Tùy chọn chụp ảnh trên Linux với Chromium và Node.js
+  npm install playwright
+  python3 targets.py
+  node shoot.cjs all
+Điều chỉnh đường dẫn /usr/bin/chromium trong shoot.cjs nếu cần.
