@@ -9,7 +9,7 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const detailed=id==='nha-dat-hien-tre', views=$('#views');
-const version=detailed?'hien3':'dat1';
+const version=detailed?'hien4':'dat1';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -53,7 +53,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=hien3').then(r=>r.json()),
+   fetch('./mat-bang.json?v=hien4').then(r=>r.json()),
    new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -129,7 +129,19 @@ async function run(){
     orbit.maxPolarAngle=Math.PI-.01;
     orbit.update();draw();
  }
- function isolate(category,idx){
+ const soloGeometry=new WeakMap();
+ function useSoloLighting(o){
+    if(!o.isMesh)return;
+    const source=o.geometry;
+    if(!source.attributes._solo)return;
+    if(!soloGeometry.has(source)){
+       const copy=source.clone();
+       copy.setAttribute('color',copy.attributes._solo);
+       soloGeometry.set(source,copy);
+    }
+    o.geometry=soloGeometry.get(source);
+ }
+ function isolate(category,idx,variant){
     if(!current){
        saved={position:cam.position.clone(),rotation:cam.rotation.clone(),target:orbit.target.clone(),
               fov:cam.fov,near:cam.near,min:orbit.minDistance,max:orbit.maxDistance,enabled:orbit.enabled};
@@ -140,10 +152,12 @@ async function run(){
     }
     if(model)scene.remove(model);
     model=house.clone(false);
-    const [label,parts,deg]=catalog[category][idx];
+    const [label,defaultParts,deg]=catalog[category][idx];
+    const parts=variant?[variant]:defaultParts;
     for(const name of parts){
        if(name==='Then_truot')continue; // already parented to Cua_trai
        const obj=house.getObjectByName(name).clone();
+       if(parts.length===1)obj.traverse(useSoloLighting);
        obj.visible=true;
        if(name.startsWith('Cua_'))obj.rotation.y=0;
        const bar=obj.getObjectByName('Then_truot');
@@ -213,6 +227,16 @@ async function run(){
    catalog.forEach((cat,c)=>cat.forEach(([,parts],i)=>parts.forEach(key=>{
      if(!itemByName.has(key)||parts.length===1)itemByName.set(key,[c,i]);
    })));
+   // Show the exact mesh tapped, even when the catalog groups variations together.
+   const variants={
+     Ghe_trong:['Ghe_ngoai'],Goi_trai:['Goi_phai'],Chen_3:['Chen_1','Chen_2','Chen_4','Chen_5'],
+     Mon_phai:['Mon_trai'],Chau_phai:['Chau_trai'],Vo_2:['Vo_1','Vo_3'],
+     Hu_1:['Hu_2','Hu_3','Hu_4'],Bat_3:['Bat_1','Bat_2','Bat_4','Bat_5'],
+     Lo_1:['Lo_2'],Dung_cu_1:['Dung_cu_3','Dung_cu_4'],Dung_cu_2:['Dung_cu_5']
+   };
+   for(const [base,keys] of Object.entries(variants)){
+     for(const key of keys)itemByName.set(key,[...itemByName.get(base),key]);
+   }
    const pointers=new Set();
    let tap;
    canvas.addEventListener('pointerdown',e=>{
@@ -262,8 +286,8 @@ async function run(){
      for(let o=match;o;o=o.parent){
        if(itemByName.has(o.name)){
          if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi'].includes(o.name)){
-           const [cat,i]=itemByName.get(o.name);
-           requestAnimationFrame(()=>isolate(cat,i));
+           const [cat,i,variant]=itemByName.get(o.name);
+           requestAnimationFrame(()=>isolate(cat,i,variant));
          }
          break;
        }
@@ -381,10 +405,19 @@ async function run(){
        cam.position.set(x,z,-y);
      }else{
        closeup=true;
-       const canopy=v==='thatch';
-       orbit.target.set(...(canopy?[1.12,3.512,.482]:[-1.865,1.262,.882]));
-       cam.position.set(...(canopy?[3.059,5.23,4.88]:[-2.232,1.64,4.862]));
-       orbit.minDistance=.72;orbit.update();
+       const angles={
+         thatch:[[1.12,3.512,.482],[3.059,5.23,4.88]],
+         porch:[[-1.865,1.262,.882],[-2.232,1.64,4.862]],
+         light:[[2.192,1.916,1.604],[1.98,1.975,3.14]],
+         back:[[0,1.87,-2.31],[-6,4,-13.6]],
+         side:[[2.6,1.81,-2],[12.2,3,-4.6]]
+       };
+       const [target,eye]=angles[v];
+       orbit.target.set(...target);
+       cam.position.set(...eye);
+       const zoom=v==='light'? .55 : .97;
+       cam.position.sub(orbit.target).multiplyScalar(Math.max(1,zoom/cam.aspect)).add(orbit.target);
+       orbit.minDistance=.45;orbit.update();
      }
      draw();
    };

@@ -89,3 +89,41 @@ mapout('pottery',s[:,:,None]*[240,234,222],384,.009)
 s=.82+.046*field(13,19)+.045*fine+.028*np.sin(x*279+field(8,8))
 s[np.minimum((y*9)%1,1-(y*9)%1)<.023]*=.39
 mapout('rattan',s[:,:,None]*[189,155,102],512,.021)
+
+# Cobalt underglaze, unrolled around the circumference of the rice bowls.
+# UV height 0..1 follows the outline from the foot to the rim and back.
+def porcelain():
+    rng=np.random.default_rng(823701)
+    pot=Image.new("RGB",(2048,512),(237,233,212))
+    d=ImageDraw.Draw(pot,'RGBA')
+    def ink(a=220):return (20,53,87,a)
+    def brush(pts,r=4,color=None):
+        d.line([(int(i),int(j)) for i,j in pts],fill=color or ink(),width=r,joint='curve')
+    def petal(x,y,theta,l,w,col):
+        t=np.linspace(0,np.pi,17)
+        dx=np.concatenate([l*(1-np.cos(t))*.5,l*(1+np.cos(t))*.5])
+        dy=np.concatenate([np.sin(t)*w,-np.sin(t)*w])
+        c,s=np.cos(theta),np.sin(theta)
+        pts=list(zip(x+dx*c-dy*s,y+dy*c+dx*s))
+        d.polygon(pts,fill=col)
+        brush(pts,2,ink(160))
+        brush([pts[0],pts[13]],2,(234,227,188,126))
+    for y0,w in [(453,4),(435,7),(408,4),(307,5),(293,9),(272,5),(76,4)]:
+        brush([(j,y0+1.2*np.sin(j/37)) for j in range(0,2050,2)],w)
+    for i in range(8):
+        cx=126+i*256;cy=360
+        ts=np.arange(-118,119,2)
+        brush([(cx+j,cy+12*np.sin(j*.027)+11) for j in ts],4,ink(185))
+        for k in [-1,1]:
+            for j in range(3):
+                petal(cx+k*(28+j*24),cy+7+k*6,k*.84-1.57,38-j*3,7,ink(174))
+                petal(cx+k*(57+j*19),cy+11,k*.94+1.57,26,5,ink(192))
+        for j in range(7):
+            petal(cx,cy,np.pi*2*j/7+.22,28+rng.uniform(-2,2),8,ink(178))
+        d.ellipse([cx-7,cy-7,cx+7,cy+7],(137,64,23,224))
+    a0=np.array(pot.resize((1024,1024)),float)
+    mapout('su',a0*(1+.016*field(34,134)+.019*fine)[:,:,None],768,.004,94)
+porcelain()
+# Pale palm leaf with a fibre running down each panel. The long edge wraps the hat.
+grain=field(109,6)*.08+fine*.049
+mapout('palm',(1+grain)[:,:,None]*[215,180,120],512,.014)

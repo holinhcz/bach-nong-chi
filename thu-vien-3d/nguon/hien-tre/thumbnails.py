@@ -39,4 +39,17 @@ for idx,(label,keys,angle) in enumerate(sum(catalog,[])):
     projected=[quat.inverted()@(v-center) for v in bounds]
     cam.data.ortho_scale=max(max(abs(v.x),abs(v.y)) for v in projected)*2.136
     sc.render.filepath=str(dst/f'item-{idx:02d}.png')
+    # Individual meshes use their independent contact shadows. Assemblies
+    # keep the full lighting, even when rendered later in the same process.
+    mesh=sc.objects[keys[0]].data if len(keys)==1 else None
+    solo=mesh.color_attributes.get('_SOLO') if mesh else None
+    if solo:
+        colors=mesh.color_attributes['Color'].data
+        original=[c.color[:] for c in colors]
+        for loop,c in zip(mesh.loops,colors):
+            c.color=solo.data[loop.vertex_index].color
+        mesh.update()
     bpy.ops.render.render(write_still=True)
+    if solo:
+        for c,rgba in zip(colors,original):c.color=rgba
+        mesh.update()

@@ -40,7 +40,9 @@ catalog=[
      selection('Chậu cây','Chau_phai'),selection('Củi ngoài hiên','Cui_ngoai',63),
      selection('Cửa và then','Cua_trai Cua_phai Then_truot',16),
      selection('Mái lá','Mai_thao_roi'),selection('Khung và vách','Vach_dat_va_khung'),
-     selection('Nền và bậc','Nen_dap')]
+     selection('Nền và bậc','Nen_dap'),
+     selection('Giỏ cá','Gio_ca'),selection('Nia tre','Nia_tre',152),
+     selection('Guốc mộc','Guoc_moc',-34),selection('Hành tím','Hanh_tim')]
 ]
 if __name__=='__main__':
     import os

@@ -17,17 +17,17 @@ def export():
         r=sqrt((i+.5)/samples)
         kernel.append((r*cos(az),r*sin(az),sqrt(1-r*r)))
     @lru_cache(None)
-    def ao(x,y,z,nx,ny,nz):
+    def ao(x,y,z,nx,ny,nz,local=None):
         if not samples:return .78
         p=V((x,y,z));a,b,n=basis((nx,ny,nz));p+=n*.006
         if n.length<.9:return .65
         amount=0
         for dx,dy,dz in kernel:
             d=a*dx+b*dy+n*dz
-            hit=tree.ray_cast(p,d,3.44)[3]
+            hit=(local if local is not None else tree).ray_cast(p,d,3.44)[3]
             if hit is not None:amount+=.47*max(0,1-hit*.26)+.49*exp(-hit*4.55)
         return max(.115,(1-.965*amount/samples)**1.82)
-    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 3','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
+    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 4','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
     buf=bytearray()
     def blob(by):
         i=len(g['bufferViews'])
@@ -38,10 +38,16 @@ def export():
     def material(m):
         shiny=m in ('metal','glaze','glass')
         spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.325,'wood':.71}.get(m,.93)}}
+        if m=='muslin':spec.update(alphaMode='BLEND',pbrMetallicRoughness={'metallicFactor':0,'roughnessFactor':.84,'baseColorFactor':[.98,.928,.817,.61]})
+        if m=='su':spec['pbrMetallicRoughness']['roughnessFactor']=.26
+        if m=='flame':spec['emissiveFactor']=[1,.61,.109]
+        if m=='chimney':
+            spec.update(alphaMode='BLEND')
+            spec['pbrMetallicRoughness'].update(roughnessFactor=.14,baseColorFactor=[1,1,1,.21])
         if m=='ember':spec['emissiveFactor']=[.51,.046,.004]
-        if m in mats or m=='glaze':
+        if m in mats or m in ('glaze','muslin'):
             for suffix in ['','-n']:
-                p=studio/'tex'/(('pottery' if m=='glaze' else m)+suffix+'.jpg')
+                p=studio/'tex'/(({'glaze':'pottery','muslin':'cloth'}.get(m,m))+suffix+'.jpg')
                 if not p.is_file():continue
                 ident=len(g['textures'])
                 g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),'mimeType':'image/jpeg'})
@@ -63,14 +69,27 @@ def export():
         if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1}
         g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
+        # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
+        local=None
+        if len(groups)>12 and key in ('Ban_tra','Sap_tre','Chan_bat','Giuong_chieu','Khay_dong','Thot','Ke_bep','Chieu_tra','Chieu_coi','Dem_ngoi','Bep_cui'):
+            v=[];t=[]
+            for pts,faces,*_ in obj.values():
+                start=len(v)
+                t.extend((a+start,b+start,c+start) for a,b,c in faces)
+                v.extend(pts)
+            local=BVHTree.FromPolygons(v,t,all_triangles=True)
         for m,(points,tri,ns,cs,uv) in obj.items():
-            colors=[]
+            colors=[];isolated=[]
             for p,n,col in zip(points,ns,cs):
                 f=ao(*(round(float(v),3) for v in (*p,*n)))
+                if local is not None:
+                    factor=ao(*(round(float(v),3) for v in (*p,*n)),local)
+                    isolated.append([max(1,min(255,round(factor*v*255))) for v in col]+[255])
                 colors.append([max(1,min(255,round(f*v*255))) for v in col]+[255])
             attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}
-            if m in mats or m=='glaze':attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
+            if isolated:attrs['_SOLO']=attr(isolated,'VEC4',5121)
+            if m in mats or m in ('glaze','muslin'):attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
             prim={'material':material(m),'attributes':attrs,'indices':attr(np.asarray(tri).ravel(),'SCALAR',5123 if len(points)<65535 else 5125)}
             mesh['primitives'].append(prim)
         print(key,ao.cache_info(),flush=True)
@@ -117,8 +136,9 @@ def photo():
         if typ=='SUN':ob.data.angle=size
         elif typ=='AREA':ob.data.size=size
         else:ob.data.shadow_soft_size=size
-    light('SUN',(5,-5,7),3.69,(1,.891,.743),.102)
-    light('AREA',(0,-5.1,3.3),496,(1,.919,.869),5)
+    light('SUN',(5,-5,7),3.94,(1,.922,.796),.102)
+    light('AREA',(0,-5.1,3.3),525,(1,.921,.876),5)
+    light('POINT',(2.192,-1.604,1.87),4.7,(1,.414,.085),.056)
     light('POINT',(1.507,3.448,.46),3.3,(1,.147,.014),.106)
     light('POINT',(0,1.67,2.28),153,(1,.936,.851),1.1)
     light('POINT',(-2.131,2.45,1.942),108,(.815,.891,1),.76)
@@ -134,6 +154,14 @@ def photo():
     bpy.ops.object.camera_add()
     cam=bpy.context.object;sc.camera=cam
     views={
+      'behind':((-6.02,11.38,3.32),(0,2.75,2.04),32),
+      'right':((9.94,5.887,2.211),(2,1.67,1.799),33),
+      'left':((-9,-4.6,2.11),(-1,1.373,1.738),33),
+      'out':((.164,3.014,1.618),(.491,0,1.275),18),
+      'frombed':((-1.044,1.981,1.383),(2.272,2.72,1.312),20),
+      'shelf':((.053,1.435,1.546),(.06,3.941,1.211),26),
+      'chop':((1.764,2.127,1.142),(2.693,2.735,.734),32),
+      'lantern':((1.658,-3.393,1.702),(2.2,-1.412,1.846),43),
       'home':((5.77,-12.67,4.98),(0,.916,2.037),40),
       'front':((-3.316,-12.58,3.33),(0,.955,2.045),39),
       'porch':((-3.76,-4.13,1.674),(-.828,-.467,1.427),32),

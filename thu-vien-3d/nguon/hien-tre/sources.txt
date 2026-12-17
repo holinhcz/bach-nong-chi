@@ -1,4 +1,4 @@
-Nhà tranh hiên tre V3 • Nông Bách Chí
+Nhà tranh hiên tre V4 • Nông Bách Chí
 
 Đơn vị là mét. Mặt trước nhìn về phía −Y trong Blender, +Z trong glTF.
 Mái nằm trong nhóm Mai_thao_roi. Cua_trai và Cua_phai có tâm xoay tại bản lề.
@@ -9,7 +9,7 @@ Chạy từ thư mục này với Python 3, NumPy, SciPy, Pillow và Blender 4.3
 Bước đầu tải ảnh 1K rồi xử lý màu và tạo bản đồ pháp tuyến.
 
     python surfaces.py
-    AO=30 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+    AO=28 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Hai tệp mô hình xuất ra ../../tep/. Dữ liệu va chạm nằm ở studio/plan.json.
 Trong nha-dat-360/mat-bang.json, thay giá trị của khóa nha-dat-hien-tre
@@ -19,15 +19,17 @@ bằng nội dung studio/hien-tre.json sau khi xuất danh mục đồ vật v�
     blender -b -t 2 --factory-startup --python-exit-code 1 -P thumbnails.py
     montage studio/items/item*.png -tile 8x7 -background none -geometry 172x172+0+0 -quality 89 ../../../nha-dat-360/do-dac-hien-tre.webp
 
-Danh mục có 36 lựa chọn nội thất và 16 lựa chọn ngoại thất, gồm cả món đơn và bộ.
+Danh mục có 36 lựa chọn nội thất và 20 lựa chọn ngoại thất, gồm cả món đơn và bộ.
 Thứ tự này khớp với ảnh thu nhỏ. Kích thước theo trục ngang, sâu, cao (cm).
 Trong tệp GLB, Then_truot là một nút riêng. Trình xem gắn nó vào Cua_trai
 và dịch sang trái 0,265 m trước khi xoay cánh quanh bản lề.
+Với đồ có thuộc tính _SOLO, dùng lớp màu này thay COLOR_0 khi xem riêng
+để loại bóng tiếp xúc của vật dụng khác.
 Khi cập nhật hình học, nhớ đổi số phiên bản của tài nguyên trong liên kết web.
 
 Để dựng ảnh từ GLB đã có bằng Cycles trên Linux, dùng lệnh sau.
 
-    BUILD=0 SAVE=0 SPP=18 SCALE=100 VIEWS=front,home,main,jar,logs,lock,bed,cook,tea,porch,roof,plan blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+    BUILD=0 SAVE=0 SPP=16 SCALE=100 VIEWS=home,front,main,porch,bed,cook,tea,lantern,behind,right,plan,jar,lock,logs,roof,chop blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Ảnh ở studio/stills/. Các ảnh minh họa đóng gói đã được khử nhiễu
 bằng Intel Open Image Denoise 2.5.1 ở chế độ LDR sRGB.
