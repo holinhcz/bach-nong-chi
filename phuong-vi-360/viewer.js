@@ -7,8 +7,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=phuong-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=phuong-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=phuong-21';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=phuong-21';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -19,7 +19,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Phượng vĩ V2';
+ document.title=title+' · Phượng vĩ V2.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#figs').closest('label').hidden=!studies.fruitCount;
@@ -35,7 +35,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'phuong-2';
+  const file=slug+'.'+ext,cache='?v='+'phuong-21';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -259,4 +259,4 @@ canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
 
-bindTreeZip($('#bundle'),variants,asset,'Phuong-vi-V2');
+bindTreeZip($('#bundle'),variants,asset,'Phuong-vi-V2.1');

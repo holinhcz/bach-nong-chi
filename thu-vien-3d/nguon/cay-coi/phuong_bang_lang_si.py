@@ -1837,8 +1837,12 @@ def fern(M, E, A, im, lod, key):
     pigment = np.repeat(
         old["COLOR_0"].reshape(-1, 18, 4)[ii, 10, :3], reps * R, 0
     ).astype(float)
-    pigment *= rng.uniform(0.71, 1.09, (k, 1))
-    pigment = pigment * (1 - 0.26 * f**5) + np.array([92, 133, 13]) * 0.26 * f**5
+    # Keep mature foliage cool in the interior. New leaves at the tip of
+    # each shoot have warmer, lighter leaflets. Colours are linear RGB bytes.
+    pigment *= rng.uniform(0.84, 1.08, (k, 1))
+    flush = 0.38 * f**3 + (0.085 if young else 0.0)
+    mature = pigment * [1.08, 1.04, 0.72] + [9.0, 19.0, 1.8]
+    pigment = mature * (1 - flush) + np.array([81, 135, 11]) * flush
     tile = rng.integers(0, 4, k)
     bend = rng.uniform(0.09, 0.29, (k, 1))
     roll = rng.uniform(-0.56, 0.56, (k, 1))

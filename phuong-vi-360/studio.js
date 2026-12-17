@@ -147,6 +147,12 @@ function studio(canvas,bin,bitmap){
    vec2 pitch=vec2(.0021,0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
+   if(kind==2){
+    float rib=smoothstep(.861,.99,texel);
+    c*=mix(vec3(.98),vec3(1.37,1.17,.96),rib);
+    c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
+    c*=1.076;
+   }
    c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
     float fibre=noise(uv*vec2(338.,15.));
@@ -185,6 +191,7 @@ function studio(canvas,bin,bitmap){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
+   if(!gl_FrontFacing)c=mix(c,vec3(.162,.279,.092),.213);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -199,7 +206,7 @@ function studio(canvas,bin,bitmap){
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.037:.055);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.079:.055);
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
@@ -230,6 +237,10 @@ function studio(canvas,bin,bitmap){
   if(kind==1){
    outC+=vec3(.057,.065,.046)*pow(max(0.,dot(n,normalize(light+eye))),8.)*(.28+.72*s);
    outC+=vec3(.021,.031,.015)*kick;
+  }
+  if(kind==2 && gl_FrontFacing){
+   float sheen=pow(max(0.,dot(n,normalize(light+eye))),38.);
+   outC+=vec3(.129,.166,.139)*sheen*(.17+.83*s);
   }
   outC*=1.095;
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
