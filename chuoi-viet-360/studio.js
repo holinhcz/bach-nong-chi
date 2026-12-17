@@ -38,7 +38,7 @@ function studio(canvas,bin,bitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Ribs:6,Flower:8,Stalk:6,Grass:4,Fruit:8,Sheaths:1,Litter:6})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Ribs:6,Flower:8,Stalk:6,Grass:4,Fruit:10,Sheaths:1,Litter:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -112,12 +112,12 @@ function studio(canvas,bin,bitmap){
   float kick=max(0.,dot(n,back));
   vec3 c=base;
   float lightness=.48;
-  if(kind==1||kind==2||kind==7){
+  if(kind==1||kind==2||kind==7||kind==8||kind==10){
    float texel=texture(surface,uv).r;
    vec2 pitch=vec2(.0021,0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
-   c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
+   c*=pow(texture(surface,uv).rgb,vec3(kind==10?1.1:1.58))*clamp(1.+.276*dx+.235*dy,.63,1.31);
    if(kind==7){
     float fibre=noise(uv*vec2(338.,15.));
     c*=.85+.39*fibre;
@@ -136,7 +136,7 @@ function studio(canvas,bin,bitmap){
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
    c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.31+.635*damp));
-   c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
+   c=mix(c,vec3(.38,.324,.18),smoothstep(.69,.88,1.-tarnish)*.29);
    c=mix(c,vec3(.172,.092,.046),.73*(1.-smoothstep(.055,.262,P.y+film*.045)));
    c*=bloom;
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
@@ -162,17 +162,25 @@ function studio(canvas,bin,bitmap){
    lightness=.42+.083*high;
    d=.16+.79*d;
   }
+  if(kind==10){
+   float bloom=noise(P.xy*66.+P.z*42.);
+   float sugar=noise(P.xz*195.+P.y*120.);
+   c*=.94+.1*bloom;
+   c=mix(c,vec3(.093,.039,.013),smoothstep(.80,.925,sugar)*smoothstep(.15,.78,c.r)*.59);
+   lightness=.56;
+  }
+  if(kind==8)lightness=.59;
   if(kind==5)lightness=.97;
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
   vec3 outC=c*(hemi+direct+bounce+.30*kick);
   outC+=vec3(.115,.151,.139)*rim*kick*(kind==2?.51:.96);
-  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.083:.055);
+  outC+=vec3(.98,.78,.37)*pow(max(0.,dot(n,normalize(light+eye))),20.)*s*(kind==2?.042:.049);
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
-   outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
+   outC+=c*vec3(1.39,1.12,.49)*(.23+.61*scatter)*(.21+.79*s)*(.24+.76*through);
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
   if(kind==8){

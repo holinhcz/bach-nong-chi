@@ -84,7 +84,7 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  return {hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,ShowLeaf:6,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
+  return {hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,Cut:14,ShowLeaf:13,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -269,6 +269,33 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    lightness=.60; d=.105+.70*d;
   }
+  if(kind==13){
+   float fibre=texture(surface,uv).r;
+   float dust=noise(P.xy*780.+P.z*621.);
+   float mottling=noise(P.xz*173.+P.y*135.);
+   c*=pow(fibre,1.86)*(.96+.18*mottling);
+   if(dot(N,eye)<0.){
+    c=mix(c,vec3(.27,.265,.084),.24+.15*dust);
+    c*=.88+.26*noise(P.xy*2910.+P.z*2120.);
+   }else c+=vec3(.032,.055,.037)*pow(max(0.,dot(n,normalize(light+eye))),29.);
+   c*=1.-.47*smoothstep(.81,.92,dust)*smoothstep(.65,.86,mottling);
+   lightness=.53;
+  }
+  if(kind==5||kind==14){
+   vec2 st=P.xy+P.z*vec2(.56,-.73);
+   float freckles=.41*noise(P.yz*1689.)+.29*noise(P.xz*1573.)+.30*noise(P.xy*1647.);
+   float warp=noise(P.yz*335.)*.34+noise(P.xz*448.)*.28+noise(P.xy*243.)*.26+.12*freckles;
+   float bloom=smoothstep(.67,.83,warp+.16*freckles);
+   c*=.85+.25*warp;
+   if(kind==5){
+    c=mix(c,vec3(.14,.065,.018),.33*bloom);
+    c*=1.-.59*smoothstep(.728,.86,freckles)*smoothstep(.54,.71,warp);
+   }else{
+    c*=.87+.22*freckles;
+    c+=vec3(.10,.07,.055)*pow(max(0.,dot(n,normalize(light+eye))),36.)*bloom;
+    lightness=.62;
+   }
+  }
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
@@ -374,8 +401,8 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false,twig=false}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>isolate?(twig?a.name==='Detail':a.hero):!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false,twig=false,cut=false}={}){
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>cut?a.name==='Cut':isolate?(twig?a.name==='Detail':a.hero):a.name!=='Cut'&&(!a.hero||zoom>24)&&!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);gl.uniform1i(p.u('isolate'),isolate?1:0);gl.uniform1f(p.u('breeze'),breeze);
@@ -387,7 +414,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+isolate+twig+breeze+hidden.join();
+  const key='shadows'+isolate+twig+cut+(zoom>24)+breeze+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);

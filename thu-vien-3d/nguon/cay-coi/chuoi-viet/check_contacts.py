@@ -28,7 +28,7 @@ for f in files:
  def countpairs(x,y):
   return {tuple(sorted((int(x[i]),int(y[j])))) for i,j in B['Leaves'].overlap(B['Leaves']) if i<j and x[i]!=y[j]}
  verify('leaf/leaf',countpairs(blade,blade))
- dry_count=12 if "lod2" in f.name else 48 if "lod1" in f.name else 192
+ dry_count=40 if "lod2" in f.name else 108 if "lod1" in f.name else 384
  touches={i for i,j in B["Sheaths"].overlap(B["Trunk"])}
  for start,j,k in g["extras"]["Sheaths"]:
   if k>=20:verify("dry base",not any(i in touches for i in range(start,start+dry_count)))
@@ -41,18 +41,20 @@ for f in files:
  if 'Fruit' in B:
   for obj in ['Ribs','Flower','Trunk','Sheaths']:
    verify(obj+'/fruit',len(B[obj].overlap(B['Fruit'])))
-  if "lod2" in f.name:
-   number=8 if "triu" in f.name else 6
-   verify("loose hands",set(range(number))-{i//72 for i,j in B["Fruit"].overlap(B["Stalk"])})
-   verify("hand collisions",{(i//72,j//72) for i,j in B["Fruit"].overlap(B["Fruit"]) if i//72<j//72})
-  if 'lod2' not in f.name:
-   faces=45 if 'lod1' in f.name else 125
-   count=97 if 'triu' in f.name else 75
-   assert len(data['Fruit'][1])==faces*count
-   verify('free fruits',set(range(count))-{i//faces for i,j in B['Fruit'].overlap(B['Stalk'])})
-   pairs={(i//faces,j//faces) for i,j in B['Fruit'].overlap(B['Fruit']) if i//faces<j//faces}
-   verify('crossings',sorted(pairs))
-   print(count,'fruits',end=' ')
+  faces,body=(51,36) if 'lod2' in f.name else (111,91) if 'lod1' in f.name else (330,300)
+  count=97 if 'triu' in f.name else 75
+  assert len(data['Fruit'][1])==faces*count
+  verify('free fruits',set(range(count))-{i//faces for i,j in B['Fruit'].overlap(B['Stalk'])})
+  ol=B['Fruit'].overlap(B['Fruit'])
+  verify('loose scars',set(range(count))-{i//faces for i,j in ol if i%faces<body and j%faces>=body and i//faces==j//faces})
+  verify('crossings',sorted({(i//faces,j//faces) for i,j in ol if i//faces<j//faces}))
+  print(count,'fruits',end=' ')
+ verify('missing petiole',set(rib.tolist())-{int(rib[i]) for i,j in B['Ribs'].overlap(B['Trunk'])})
+ if 'Stalk' in B:
+  for part in ('Trunk','Flower'):verify('stalk detached from '+part, not B['Stalk'].overlap(B[part]))
+ litter=data['Litter'][0][:,1]
+ scraps=2 if 'non' in f.name else 10 if 'moc' in f.name else 6
+ verify('floating litter',bool(np.any(litter.reshape(scraps,-1).min(1)>0)))
  print()
 if failures:raise RuntimeError(str(len(failures))+' contact checks failed')
 print("All contacts checked")

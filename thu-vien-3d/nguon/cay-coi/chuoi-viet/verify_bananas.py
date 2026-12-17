@@ -13,8 +13,8 @@ for f in models:
  assert {'Trunk','Ribs','Sheaths','Leaves'}.issubset(names)
  assert ('Flower' in names)==('Stalk' in names)==f.name.startswith(('chuoi-triu','chuoi-tro','chuoi-moc'))
  assert ('Fruit' in names)==f.name.startswith(('chuoi-triu','chuoi-moc'))
- assert ('Litter' in names)==('Grass' in names)==('lod2' not in f.name)
- assert ('images' in g)==('lod' not in f.name)
+ assert ('Litter' in names)==('Grass' in names)==True
+ assert ('images' in g)==True
  nt=0
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel();nt+=len(idx)//3
@@ -24,8 +24,8 @@ for f in models:
   if 'TEXCOORD_0' in p['attributes']:assert np.isfinite(read(p['attributes']['TEXCOORD_0'])).all()
   assert np.all(np.isfinite(c)) and np.all(np.isfinite(n))
   assert v[:,1].min()>(-.23 if mesh['name']=='Trunk' else -.04)
-  if mesh['name']=='Fruit' and 'lod2' not in f.name:
+  if mesh['name']=='Fruit':
    count=8 if 'triu' in f.name else 6
    num=sum(13-j//3 for j in range(count))
-   assert len(idx)//3==num*(45 if 'lod1' in f.name else 125)
+   assert len(idx)//3==num*(51 if 'lod2' in f.name else 111 if 'lod1' in f.name else 330)
  print(f.name,nt)

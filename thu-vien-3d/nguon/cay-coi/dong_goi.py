@@ -15,7 +15,7 @@ GROUPS = {
     'lieu-viet': ('Lieu-Viet-V2.zip', ['lieu-non', 'lieu-ru', 'lieu-ben-nuoc']),
     'phuong-vi': ('Phuong-Vi-V1.1.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
     'bang-viet': ('Bang-Viet-V2.1.zip', ['bang-non', 'bang-truong-thanh', 'bang-la-do']),
-    'chuoi-viet': ('Chuoi-Viet-V2.zip', ['chuoi-non', 'chuoi-truong-thanh', 'chuoi-tro-hoa', 'chuoi-triu-buong', 'chuoi-moc-bui']),
+    'chuoi-viet': ('Chuoi-Viet-V3.zip', ['chuoi-non', 'chuoi-truong-thanh', 'chuoi-tro-hoa', 'chuoi-triu-buong', 'chuoi-moc-bui']),
     'thong-viet': ('Thong-Viet-V3.2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
     'gao-viet': ('Gao-Viet-V5.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V9.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
@@ -50,6 +50,8 @@ def package(group, destination):
         paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V9' in p.name]
     if group == 'thong-viet':
         paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or ('-V3.2' in p.name and p.suffix != '.glb')]
+    if group == 'chuoi-viet':
+        paths = [p for p in paths if p.suffix in {'.py', '.cjs'} or p.name == 'README.txt' or '-V3' in p.name]
     files = {p.name: p for p in paths}
     for model in models:
         for suffix in ['.blend', '.glb', '-lod1.glb', '-lod2.glb']:

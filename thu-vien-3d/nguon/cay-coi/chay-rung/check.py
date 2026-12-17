@@ -63,14 +63,14 @@ def read(p):
 
 root = Path(__file__).resolve().parent / "build"
 for name, expected in [
-    ("non", [20493, 5637, 2092]),
-    ("hoa", [70969, 12219, 5182]),
-    ("qua", [87783, 14297, 6034]),
+    ("non", [19348, 4804, 1779]),
+    ("hoa", [94011, 14681, 4953]),
+    ("qua", [101234, 18906, 6837]),
 ]:
     for lod, suffix in enumerate(["", "-lod1", "-lod2"]):
         file = root / ("chay-rung-" + name + suffix + ".glb")
         triangles, detail, size, maximum, digest = read(file)
-        assert detail > 0 and triangles == expected[lod], file
+        assert (detail > 0) == (lod == 0) and triangles == expected[lod], file
         print(
             file.name, triangles, "triangles", size, "bytes", round(maximum[1], 2), "m"
         )

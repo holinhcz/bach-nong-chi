@@ -19,11 +19,16 @@ for f in sorted(root.glob("chay-rung-*.glb")):
             v.region_3d.view_location = (
                 0,
                 0,
-                1.82 if "non" in f.stem else 5.15 if "hoa" in f.stem else 4.5,
+                2.06 if "non" in f.stem else 6.6 if "hoa" in f.stem else 4.5,
             )
             v.region_3d.view_distance = (
-                6 if "non" in f.stem else 17 if "hoa" in f.stem else 19
+                6 if "non" in f.stem else 21 if "hoa" in f.stem else 19
             )
+    for o in bpy.data.objects:
+        if o.name.startswith("Cut"):
+            o.name = "Mặt cắt minh họa"
+            o.hide_render = True
+            o.hide_set(True)
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(f.with_suffix(".blend")), compress=True)
