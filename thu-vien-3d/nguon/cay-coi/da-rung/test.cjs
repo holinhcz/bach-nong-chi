@@ -20,6 +20,19 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const btn=key=>frame.locator('#'+key);
   const ready=async()=>{await btn('auto').waitFor();await frame.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const variants=['tang','phien','voi','cuoi'];
+  if(!standalone){
+   const library=site+'thu-vien-3d/?';
+   for(const query of ['nhom=cay-xanh&mon=da-rung','mon=da-rung']){
+    await page.goto(library+query,{waitUntil:'domcontentloaded'});
+    assert.match(await page.locator('iframe').getAttribute('src'),/cay-da-360\/\?mon=da-rung(&|$)/);
+   }
+   await page.goto(library+'nhom=tham-nen&v=da-1',{waitUntil:'domcontentloaded'});
+   await page.locator('[data-group="tham-nen"][data-model="da-rung"]').click();
+   assert.match(await page.locator('iframe').getAttribute('src'),/da-rung-360\/\?mon=da-rung-tang(&|$)/);
+   await ready();
+   await page.locator('#back').click();
+   await page.locator('dialog').waitFor({state:'hidden'});
+  }
   await page.goto(site+(standalone?'da-rung-360/':'thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-1'),{waitUntil:'domcontentloaded'});
   await ready();
   {

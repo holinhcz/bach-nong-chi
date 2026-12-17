@@ -303,8 +303,11 @@ function openEmbed(m){
  if(!dialog.open){dialog.showModal();document.body.classList.add('viewer-open');}
 }
 function sync(){
- const p=new URLSearchParams(location.search), m=byId.get(p.get('mon'));
+ const p=new URLSearchParams(location.search), id=p.get('mon');
  const requested=groups.find(x=>x.id===p.get('nhom'))?.id;
+ // Đá rừng and the Đa rừng tree share a slug. Keep ungrouped links pointing to the tree.
+ const card=requested&&models.find(item=>item.id===id&&matchesGroup(item,requested));
+ const m=card||byId.get(id);
  const g=(m&&requested&&matchesGroup(m,requested)?requested:m?.group)||requested||defaultGroup;
  renderGroup(g);if(m)openEmbed(m);else closeEmbed();
 }
