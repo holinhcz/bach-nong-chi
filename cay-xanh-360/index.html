@@ -19,11 +19,11 @@ $('name').textContent=m.name;$('poster').src=m.img;$('poster').alt='Ảnh mô h�
 const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
 for(const ext of ['glb','blend']){
  const name=m.id+'.'+ext, el=$(ext);
- el.href=android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/'+name+'?v='+ver:'../thu-vien-3d/tep/'+name+'?v='+ver;
+ el.href=android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/'+name+'?v='+ver:'../thu-vien-3d/tep/'+name+'?v='+ver;
  if(!android)el.download=name;
 }
 const bytes=async() => {
- const r=await fetch('../thu-vien-3d/tep/'+m.id+'.glb?v='+ver);
+ const r=await fetch((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+m.id+'.glb?v='+ver);
  if(!r.ok)throw Error('HTTP '+r.status);
  return r.arrayBuffer();
 };

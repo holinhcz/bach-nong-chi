@@ -122,7 +122,7 @@ async function load(){
  loading=true;
  message.textContent='Đang tải cảnh 3D…';
  try{
-  const response=await fetch('../thu-vien-3d/tep/reu-dat-am.glb?v=dat-am-1');
+  const response=await fetch((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/reu-dat-am.glb?v=dat-am-1');
   if(!response.ok)throw Error('GLB');
   active=studio(canvas,await response.arrayBuffer());
   resetCamera();

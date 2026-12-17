@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thư viện 3D · Nông Bách Chí</title>
+<style>body{max-width:35rem;margin:15vh auto;padding:1rem;background:#faf8f1;color:#234435;font:18px/1.6 system-ui}a{color:inherit}</style>
+<h1 id="message">Không tìm thấy trang</h1>
+<p><a id="file" hidden>Tải tệp từ GitHub</a></p>
+<a href="/bach-nong-chi/thu-vien-3d/">Về thư viện 3D</a>
+<script>
+// Keep existing download bookmarks usable when opened in a browser.
+const path = location.pathname;
+const prefix = '/bach-nong-chi/thu-vien-3d/';
+if (path.startsWith(prefix) && /^(tep|nguon)\/.+\.[a-z0-9]+$/i.test(path.slice(prefix.length))) {
+  const link = document.getElementById('file');
+  link.href = 'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/' + path.slice(prefix.length);
+  link.hidden = false;
+  document.getElementById('message').textContent = 'Đang mở tệp trên GitHub';
+  location.replace(link.href);
+}
+</script>
+</html>

@@ -10,7 +10,7 @@ if(window.self===window.top){
  for(const ext of ['glb','blend']){
   const a=E(ext),name=id+'.'+ext;
   a.hidden=false;
-  a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+name+version;
+  a.href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+name+version;
   if(android)a.removeAttribute('download');else a.download=name;
  }
 }

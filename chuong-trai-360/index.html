@@ -21,11 +21,11 @@ $('poster').src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
 for(const n of ['glb','blend']){
  const name=id+'.'+n,rel='thu-vien-3d/tep/'+name+'?v='+version;
- $(n).href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+rel;
+ $(n).href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+rel;
  if(!android)$(n).download=name;
 }
 if(self!==top){for(const n of ['glb','blend','ret'])$(n).hidden=true;}
 $('retry').onclick=()=>location.reload();
 setTimeout(()=>{if(!document.getElementById('stage').dataset.renderer){$('status').textContent='Chưa mở được chế độ xoay. Bạn vẫn có thể xem ảnh và tải mẫu.';$('retry').hidden=false;}},13000);
 </script>
-<script type="module" src="./view.mjs?v=chuong-trai-1"></script></body></html>
+<script type="module" src="./view.mjs?v=chuong-trai-1&assets=raw1"></script></body></html>

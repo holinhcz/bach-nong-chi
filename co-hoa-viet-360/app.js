@@ -42,11 +42,11 @@ function select(id,setUrl=false){
  tiles.forEach((tile,k)=>tile.setAttribute('aria-pressed',k===slug));
  angle=0;photo(slug);still.alt='Ảnh dựng 3D '+name;
  $('#name').textContent=name;$('#group').textContent=group;$('#info').textContent=info;
- $('#glb').href='../thu-vien-3d/tep/'+slug+'.glb?v=co-hoa-1';$('#blend').href='../thu-vien-3d/tep/'+slug+'.blend?v=co-hoa-1';
+ $('#glb').href=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+'.glb?v=co-hoa-1';$('#blend').href=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+'.blend?v=co-hoa-1';
  stage.classList.remove('ready');
  if(!fallback){state.hidden=false;state.textContent='Đang mở 3D…';}
  model.alt='Mô hình 3D '+name;
- if(!fallback)model.setAttribute('src','../thu-vien-3d/tep/'+slug+'.glb?v=co-hoa-1');
+ if(!fallback)model.setAttribute('src',(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+'.glb?v=co-hoa-1');
  model.removeAttribute('auto-rotate');spin.setAttribute('aria-pressed','false');
  view(controls[0]);
  if(setUrl){const u=new URL(location.href);u.searchParams.set('mau',slug);history.replaceState(null,'',u);}

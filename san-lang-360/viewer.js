@@ -69,7 +69,7 @@ spin.onclick=()=>{orbit.autoRotate=!orbit.autoRotate;spin.setAttribute('aria-pre
 $('#reset').onclick=()=>{stop();home()};
 action.onclick=()=>{state=!state;action.textContent=items[active][state?3:2];draw()};
 
-const model=await loader.loadAsync('../thu-vien-3d/tep/'+id+'.glb?v=san-lang-1');
+const model=await loader.loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v=san-lang-1');
 obj=model.scene;
 obj.traverse(p=>{if(p.isMesh){p.castShadow=true;p.receiveShadow=true}});
 if(active===0)obj.position.x=-.925;

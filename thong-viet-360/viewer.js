@@ -7,7 +7,7 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=[1,2].includes(+new U
 const preview=$('#preview');
 const nav=$('#variants');
 const versionOf=()=>'thong-32';
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+versionOf(slug);
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+versionOf(slug);
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v='+versionOf(slug);
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -25,7 +25,7 @@ function reflectSelection(){
  $('#detail-photo').href='./stills/'+slug+'-detail.jpg?v='+versionOf(slug);
  $('#leaf-macro').href='./stills/'+slug+'-leaf.jpg?v=thong-32';
  $('#glb-full').href=asset(slug,0);
- $('#blend-file').href='../thu-vien-3d/tep/'+slug+'.blend?v='+versionOf(slug);
+ $('#blend-file').href=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+'.blend?v='+versionOf(slug);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#cones').parentElement.hidden=id===0;
  

@@ -323,6 +323,13 @@ function updateModelBar(m){
      alternative.removeAttribute('download');
      continue;
    }
+   if(location.hostname==='holinhcz.github.io' && file.startsWith('thu-vien-3d/tep/')){
+     primary.href=github;
+     alternative.href='https://github.com/holinhcz/bach-nong-chi/blob/main/'+file+'?raw=true';
+     primary.removeAttribute('download');
+     alternative.removeAttribute('download');
+     continue;
+   }
    primary.href=android?github:pages;
    if(android)primary.removeAttribute('download');else primary.download=name;
    alternative.href=android?pages:github;

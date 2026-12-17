@@ -1,4 +1,4 @@
-import {MODELS,makeModel} from './models.mjs?v=men-xua-1';
+import {MODELS,makeModel} from './models.mjs?v=men-xua-1&assets=raw1';
 const E=id=>document.getElementById(id);
 const families=[{"id":"bo-chen","variants":[["chen-ga-men-xua","Con gà"],["chen-lam-men-xua","Cúc lam"],["chen-men","Men viền"]]},{"id":"bo-dia","variants":[["dia-ga-men-xua","Con gà"],["dia-lam-men-xua","Cúc lam"],["dia-men","Men viền"]]},{"id":"bo-to","variants":[["to-ga-men-xua","Con gà"],["to-lam-men-xua","Cúc lam"]]}];
 const q=new URLSearchParams(location.search),requested=q.get('mon');
@@ -31,7 +31,7 @@ if(window.self===window.top){
  for(const ext of ['glb','blend']){
   const a=E(ext),name=id+'.'+ext;
   a.hidden=false;
-  a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+name+version;
+  a.href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+name+version;
   if(android)a.removeAttribute('download');else a.download=name;
  }
 }

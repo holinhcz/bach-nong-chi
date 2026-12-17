@@ -55,7 +55,7 @@ async function run(){
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
    fetch('./mat-bang.json?v=bep7').then(r=>r.json()),
-   new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
+   new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
  const covers=[cover,...(plan.extraRoofs||[]).map(k=>house.getObjectByName(k))];
@@ -83,7 +83,7 @@ async function run(){
  const sprite='./do-dac-'+id.slice(8)+'.webp?v='+version;
  const bundle=$('#partsZip');
  if(bundle && plan.bundle){
-   bundle.href='../thu-vien-3d/tep/'+plan.bundle;
+   bundle.href=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+plan.bundle;
    bundle.textContent='Tải '+catalog.flat().length+' tệp GLB ';
    const label=document.createElement('small');
    label.textContent='ZIP · '+plan.megabytes+' MB';

@@ -56,7 +56,7 @@ let id=variants.findIndex(v=>v[0]===key),level=0;
 if(id<0)id=1;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ngot-2';
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ngot-2';
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ngot-2';
 const names=['Cây con','Trưởng thành','Dáng nghiêng'];
 const picks=variants.map(([slug,title,desc],i)=>{

@@ -14,7 +14,7 @@ nav.style.setProperty('--wide',Math.min(910,variants.length*154)+'px');
 nav.classList.toggle('many',variants.length>5);
 // The V4 binaries stay in Git. Local builds read their own working tree.
 const rockFiles=slug=>location.hostname==='holinhcz.github.io'&&version(slug)==='dc4'
- ? 'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/cda86b65203208205b1188baa119b06941f93036/thu-vien-3d/tep/' : '../thu-vien-3d/tep/';
+ ? 'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/cda86b65203208205b1188baa119b06941f93036/thu-vien-3d/tep/' : (location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/';
 const asset=slug=>rockFiles(slug)+slug+'.glb?v='+version(slug);
 const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v='+version(slug);
 const picks=variants.map(([slug,title,desc],i)=>{
@@ -38,7 +38,7 @@ function reflectSelection(){
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
   const file=slug+'.'+ext,cache='?v='+version(slug);
-  a.href=version(slug)==='dc4'?rockFiles(slug)+file+cache:(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
+  a.href=version(slug)==='dc4'?rockFiles(slug)+file+cache:(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
  const url=new URL(location.href);

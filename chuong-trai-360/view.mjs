@@ -4,7 +4,7 @@ import {GLTFLoader} from 'loader';
 import {PenRaster} from './pen-raster.mjs';
 const E=id=>document.getElementById(id),{id,meta,version}=window.penView,stage=E('stage');
 try{
- const response=await fetch('../thu-vien-3d/tep/'+id+'.glb?v='+version,{signal:AbortSignal.timeout(16500)});
+ const response=await fetch((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version,{signal:AbortSignal.timeout(16500)});
  if(!response.ok)throw Error('HTTP '+response.status);
  const data=await response.arrayBuffer();
  const asset=await new GLTFLoader().parseAsync(data,'');
