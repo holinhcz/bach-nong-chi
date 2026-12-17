@@ -1,4 +1,4 @@
-Nhà tranh hiên tre V5 • Nông Bách Chí
+Nhà tranh hiên tre V6 • Nông Bách Chí
 
 Đơn vị là mét. Mặt trước nhìn về phía −Y trong Blender, +Z trong glTF.
 Mái nằm trong nhóm Mai_thao_roi. Cua_trai và Cua_phai có tâm xoay tại bản lề.
@@ -6,7 +6,12 @@ GLB và Blender đã chứa sẵn ảnh vật liệu. Không cần tải thêm �
 
 Cách dựng lại
 Chạy từ thư mục này với Python 3, NumPy, SciPy, Pillow và Blender 4.3.2.
-Bước đầu tải ảnh 1K rồi xử lý màu và tạo bản đồ pháp tuyến.
+Bước đầu tải ảnh 1K, xử lý màu và tạo các lớp vân bề mặt. Màu, pháp tuyến và
+độ nhám được đóng gói trong GLB. Bản đồ độ nhám dùng kênh G, kim loại dùng
+kênh B. Màn vải có kênh alpha. Các vân thớt, lát cắt củi, lưới đan, sợi,
+lá, vỏ trái cây và men được tạo bằng mã trong surfaces.py.
+Trong trình xem web, chọn từng món rồi nhấn Soi gần hoặc chạm vào một
+điểm trên bề mặt để xem chi tiết. Nhấn Xem toàn món để đặt lại góc nhìn.
 
     python surfaces.py
     AO=24 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py

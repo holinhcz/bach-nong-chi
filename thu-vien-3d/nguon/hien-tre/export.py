@@ -27,7 +27,7 @@ def export():
             hit=(local if local is not None else tree).ray_cast(p,d,3.44)[3]
             if hit is not None:amount+=.47*max(0,1-hit*.26)+.49*exp(-hit*4.55)
         return max(.115,(1-.965*amount/samples)**1.82)
-    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 5','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
+    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 6','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
     buf=bytearray()
     def blob(by):
         i=len(g['bufferViews'])
@@ -36,24 +36,34 @@ def export():
         return i
     @lru_cache(None)
     def material(m):
-        shiny=m in ('metal','glaze','glass')
-        spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.325,'wood':.71}.get(m,.93)}}
-        if m=='muslin':spec.update(alphaMode='BLEND',pbrMetallicRoughness={'metallicFactor':0,'roughnessFactor':.84,'baseColorFactor':[.98,.928,.817,.61]})
-        if m in ('su','celadon'):spec['pbrMetallicRoughness']['roughnessFactor']=.26
+        base={'glaze':'pottery'}.get(m,m)
+        metal=m in ('metal','steel','iron')
+        pbr={'metallicFactor':1 if metal else 0,'roughnessFactor':{'glass':.115,'wood':.69,'palm':.72}.get(m,.873)}
+        spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':pbr}
+        if m=='muslin':
+            spec['alphaMode']='BLEND'
+            pbr.update(roughnessFactor=.88,baseColorFactor=[1,.985,.958,.94])
         if m=='flame':spec['emissiveFactor']=[1,.61,.109]
         if m=='chimney':
-            spec.update(alphaMode='BLEND')
-            spec['pbrMetallicRoughness'].update(roughnessFactor=.14,baseColorFactor=[1,1,1,.21])
+            spec['alphaMode']='BLEND'
+            pbr.update(roughnessFactor=.14,baseColorFactor=[1,1,1,.21])
         if m=='ember':spec['emissiveFactor']=[.51,.046,.004]
-        if m in mats or m in ('glaze','muslin'):
-            for suffix in ['','-n']:
-                p=studio/'tex'/(({'glaze':'pottery','muslin':'cloth'}.get(m,m))+suffix+'.jpg')
-                if not p.is_file():continue
+        if m in mapped:
+            for suffix in ('','-n','-r'):
+                ext='.png' if m=='muslin' else '.jpg'
+                p=studio/'tex'/(base+suffix+ext)
+                if not p.is_file():
+                    if not suffix:raise FileNotFoundError(p)
+                    continue
                 ident=len(g['textures'])
-                g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),'mimeType':'image/jpeg'})
+                g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),
+                    'mimeType':'image/png' if ext=='.png' else 'image/jpeg'})
                 g['textures'].append({'source':ident})
-                if suffix:spec['normalTexture']={'index':ident,'scale':.758}
-                else:spec['pbrMetallicRoughness']['baseColorTexture']={'index':ident}
+                if suffix=='-n':spec['normalTexture']={'index':ident,'scale':.88}
+                elif suffix=='-r':
+                    pbr['metallicRoughnessTexture']={'index':ident}
+                    pbr['roughnessFactor']=1
+                else:pbr['baseColorTexture']={'index':ident}
         g['materials'].append(spec)
         return len(g['materials'])-1
     def attr(data,ty='VEC3',code=5126,position=False):
@@ -89,7 +99,7 @@ def export():
             attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}
             if isolated:attrs['_SOLO']=attr(isolated,'VEC4',5121)
-            if m in mats or m in ('glaze','muslin'):attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
+            if m in mapped:attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
             prim={'material':material(m),'attributes':attrs,'indices':attr(np.asarray(tri).ravel(),'SCALAR',5123 if len(points)<65535 else 5125)}
             mesh['primitives'].append(prim)
         print(key,ao.cache_info(),flush=True)
