@@ -3,7 +3,7 @@ def export():
     # Samples of short and long rays capture creases as well as shade under the canopy.
     verts=[];tris=[]
     for key,obj in groups.items():
-        if key.startswith('Cua_'):continue
+        if key.startswith('Cua_') or key=='Then_truot':continue
         for m,(points,tri,ns,cs,uv) in obj.items():
             off=len(verts)
             tris.extend((a+off,b+off,c+off) for a,b,c in tri)
@@ -18,7 +18,7 @@ def export():
         kernel.append((r*cos(az),r*sin(az),sqrt(1-r*r)))
     @lru_cache(None)
     def ao(x,y,z,nx,ny,nz):
-        if not samples:return .85
+        if not samples:return .78
         p=V((x,y,z));a,b,n=basis((nx,ny,nz));p+=n*.006
         if n.length<.9:return .65
         amount=0
@@ -27,7 +27,7 @@ def export():
             hit=tree.ray_cast(p,d,3.44)[3]
             if hit is not None:amount+=.47*max(0,1-hit*.26)+.49*exp(-hit*4.55)
         return max(.115,(1-.965*amount/samples)**1.82)
-    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 2','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
+    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 3','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
     buf=bytearray()
     def blob(by):
         i=len(g['bufferViews'])
@@ -37,11 +37,11 @@ def export():
     @lru_cache(None)
     def material(m):
         shiny=m in ('metal','glaze','glass')
-        spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.265,'wood':.71}.get(m,.93)}}
-        if m=='ember':spec['emissiveFactor']=[.82,.086,.009]
-        if m in mats:
+        spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.325,'wood':.71}.get(m,.93)}}
+        if m=='ember':spec['emissiveFactor']=[.51,.046,.004]
+        if m in mats or m=='glaze':
             for suffix in ['','-n']:
-                p=studio/'tex'/(m+suffix+'.jpg')
+                p=studio/'tex'/(('pottery' if m=='glaze' else m)+suffix+'.jpg')
                 if not p.is_file():continue
                 ident=len(g['textures'])
                 g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),'mimeType':'image/jpeg'})
@@ -70,7 +70,7 @@ def export():
                 colors.append([max(1,min(255,round(f*v*255))) for v in col]+[255])
             attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}
-            if m in mats:attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
+            if m in mats or m=='glaze':attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
             prim={'material':material(m),'attributes':attrs,'indices':attr(np.asarray(tri).ravel(),'SCALAR',5123 if len(points)<65535 else 5125)}
             mesh['primitives'].append(prim)
         print(key,ao.cache_info(),flush=True)
@@ -86,6 +86,12 @@ def load_house():
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.scene.unit_settings.system='METRIC'
     bpy.ops.import_scene.gltf(filepath=str(out/(slug+'.glb')),merge_vertices=True,import_pack_images=True)
+    for name,obj in bpy.data.objects.items():
+        if name=='Then_truot':
+            hinge=bpy.data.objects['Cua_trai']
+            matrix=obj.matrix_world.copy()
+            obj.parent=hinge
+            obj.matrix_world=matrix
     bpy.ops.object.select_all(action='DESELECT')
     for area in bpy.context.screen.areas:
         if area.type=='VIEW_3D':
@@ -111,12 +117,12 @@ def photo():
         if typ=='SUN':ob.data.angle=size
         elif typ=='AREA':ob.data.size=size
         else:ob.data.shadow_soft_size=size
-    light('SUN',(5,-5,7),3.55,(1,.856,.667),.102)
-    light('AREA',(0,-5.1,3.3),585,(1,.877,.74),5)
-    light('POINT',(1.507,3.448,.46),5,(1,.147,.014),.106)
-    light('POINT',(0,1.67,2.28),244,(1,.821,.63),1.1)
-    light('POINT',(-2.236,2.6,2.23),149,(.815,.891,1),.76)
-    light('POINT',(2.323,2.56,2.155),147,(1,.779,.543),.735)
+    light('SUN',(5,-5,7),3.69,(1,.891,.743),.102)
+    light('AREA',(0,-5.1,3.3),496,(1,.919,.869),5)
+    light('POINT',(1.507,3.448,.46),3.3,(1,.147,.014),.106)
+    light('POINT',(0,1.67,2.28),153,(1,.936,.851),1.1)
+    light('POINT',(-2.131,2.45,1.942),108,(.815,.891,1),.76)
+    light('POINT',(2.323,2.56,2.155),114,(1,.896,.781),.735)
     # Continuous sweep behind the studio floor
     path=[(-50,-.004),(9,-.004)]+[(9+7*sin(i*pi/24),6.996-7*cos(i*pi/24)) for i in range(1,13)]+[(16,45)]
     sweep=bpy.data.meshes.new('Backdrop')
@@ -129,14 +135,17 @@ def photo():
     cam=bpy.context.object;sc.camera=cam
     views={
       'home':((5.77,-12.67,4.98),(0,.916,2.037),40),
-      'front':((-3.316,-12.38,3.106),(0,.955,2.045),39),
+      'front':((-3.316,-12.58,3.33),(0,.955,2.045),39),
       'porch':((-3.76,-4.13,1.674),(-.828,-.467,1.427),32),
       'door':((.528,-3.762,1.564),(.45,-.12,1.39),34),
       'cook':((.15,1.147,1.829),(2.04,3.601,1.07),27),
       'bed':((.554,.826,1.685),(-1.929,2.539,1.143),26),
       'tea':((.681,2.325,1.566),(2.044,1.249,.925),36),
+      'logs':((1.447,2.641,.572),(2.667,2.725,.409),41),
+      'jar':((2.519,-1.604,1.868),(2.29,-.702,1.025),38),
+      'lock':((.462,-1.328,1.399),(.259,-.198,1.329),44),
       'main':((.34,.132,1.711),(.18,3.341,1.32),19),
-      'plan':((.08,-2.13,13),(0,1.072,.76),36),
+      'plan':((.08,-2.13,13.8),(0,1.23,.76),34),
       'roof':((4.432,-4.41,4.98),(1.788,.052,3.182),45)
     }
     for name in os.getenv('VIEWS','home').split(','):
@@ -144,7 +153,9 @@ def photo():
         bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
         for obj in sc.objects:
             if obj.name.startswith('Cua_'):
-                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name=='door' else 1.525)
+                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock') else 1.525)
+        latch=bpy.data.objects['Then_truot']
+        latch.location.x=.812-(0 if name in ('door','lock') else .265)
         cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f
         sc.render.filepath=str(studio/'stills'/(name+'.png'));bpy.ops.render.render(write_still=True)
 

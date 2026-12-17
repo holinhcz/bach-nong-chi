@@ -1,0 +1,42 @@
+"""blender -b -t 4 --factory-startup --python-exit-code 1 -P thumbnails.py"""
+import bpy,os,math
+from mathutils import Vector as V
+from pathlib import Path
+root=Path(__file__).resolve().parent
+scope={}
+exec((root/'catalog.py').read_text(),scope)
+catalog=scope['catalog']
+dst=Path(os.getenv('STUDIO',root/'studio'))/'items'
+dst.mkdir(parents=True,exist_ok=True)
+bpy.ops.wm.open_mainfile(filepath=str(root.parents[1]/'tep/nha-dat-hien-tre.blend'))
+sc=bpy.context.scene
+sc.render.engine='CYCLES';sc.cycles.samples=int(os.getenv('SAMPLES',6))
+sc.cycles.use_denoising=False;sc.cycles.max_bounces=2
+sc.render.resolution_x=sc.render.resolution_y=224;sc.render.resolution_percentage=100
+sc.render.film_transparent=True
+sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
+sc.world=bpy.data.worlds.new('Gallery');sc.world.use_nodes=True
+bg=sc.world.node_tree.nodes.get('Background')
+bg.inputs[0].default_value=(.93,.93,.93,1);bg.inputs[1].default_value=1.63
+for loc,power in [((-2,-4,6),3.71),((5,3,2),1.57)]:
+    bpy.ops.object.light_add(type='SUN',location=loc)
+    ob=bpy.context.object;ob.rotation_euler=(-V(loc)).to_track_quat('-Z','Y').to_euler()
+    ob.data.energy=power;ob.data.angle=.36
+bpy.ops.object.camera_add()
+cam=bpy.context.object;sc.camera=cam;cam.data.type='ORTHO'
+for idx,(label,keys,angle) in enumerate(sum(catalog,[])):
+    bounds=[]
+    for obj in sc.objects:
+        if obj.type=='MESH':
+            obj.hide_render=obj.name not in keys
+            if not obj.hide_render:bounds.extend([obj.matrix_world@V(v) for v in obj.bound_box])
+    for key in keys:assert key in sc.objects,key
+    center=V([(min(v[i] for v in bounds)+max(v[i] for v in bounds))*.5 for i in range(3)])
+    a=math.radians(angle)
+    axis=V((math.sin(a),-math.cos(a),.61 if 'Mai_thao_roi' not in keys else .24)).normalized()
+    quat=(-axis).to_track_quat('-Z','Y')
+    cam.rotation_euler=quat.to_euler();cam.location=center+axis*14
+    projected=[quat.inverted()@(v-center) for v in bounds]
+    cam.data.ortho_scale=max(max(abs(v.x),abs(v.y)) for v in projected)*2.136
+    sc.render.filepath=str(dst/f'item-{idx:02d}.png')
+    bpy.ops.render.render(write_still=True)

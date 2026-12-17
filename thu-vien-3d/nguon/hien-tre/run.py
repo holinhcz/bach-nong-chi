@@ -7,6 +7,8 @@ if os.getenv('BUILD','1')=='1':
     if 'inside' in globals():inside()
     if 'yard' in globals():yard()
     export()
+if os.getenv('SAVE','1')=='1' or os.getenv('RENDER','1')=='1':
+    load_house()
 if os.getenv('RENDER','1')=='1':
-    load_house();photo()
+    photo()
 

@@ -37,7 +37,7 @@ def mapout(name,p,size=768,relief=0,q=81):
         n/=np.linalg.norm(n,axis=2,keepdims=True)
         Image.fromarray(np.uint8((n+1)*127.5)).resize((512,512)).save(maps/(name+'-n.jpg'),quality=76,subsampling=0)
 y,x=np.mgrid[:1024,:1024]/1024
-mapout('wood',tone(read('rough_wood'),[181,137,97],.239),1024,.035,86)
+mapout('wood',tone(read('rough_wood'),[162,118,85],.239),1024,.035,86)
 mapout('split',tone(read('bamboo_wall_03'),[183,143,92],.16),768)
 clay=read('clay_plaster')
 dirt=read('brown_mud_dry')
@@ -46,7 +46,7 @@ mud=read('clay_floor_001')
 fracture=np.maximum(0,-norm(cracks.mean(2))-.15)
 smear=field(14,12)+.49*field(59,68)
 fine=field(375,366)
-p=tone(clay,[213,175,122],.068)
+p=tone(clay,[223,199,158],.068)
 p+=((smear*.043+fine*.035+.032*norm(dirt.mean(2))-.14*fracture*np.clip(field(6,7)+.05,0,1))[:,:,None])*[186,173,136]
 im=Image.fromarray(np.uint8(p.clip(0,255)))
 dr=ImageDraw.Draw(im,'RGBA')
@@ -54,12 +54,12 @@ for i in range(5300):
     a,b=rng.uniform(0,1024,2)
     dr.line((a,b,a+rng.normal(0,5),b+rng.normal(0,4)),(254,229,161,117) if i%3 else (89,54,19,96),1)
 mapout('daub',np.asarray(im),1024,.031,86)
-mapout('earth',tone(mud,[180,143,95],.081)+(.035*norm(dirt.mean(2))+.053*smear+.044*fine)[:,:,None]*149,768,.023)
-mapout('grit',tone(dirt,[162,134,100],.21),512)
+mapout('earth',tone(mud,[154,119,88],.081)+(.035*norm(dirt.mean(2))+.053*smear+.044*fine)[:,:,None]*149,768,.023)
+mapout('grit',tone(dirt,[134,126,112],.21),512)
 straw=read('thatch_roof_angled')
 warp=.012*field(8,4)+.001*field(27,7)
 rawstrips=np.stack([map_coordinates(c,[y*1024,(x+warp)*1024],mode='grid-wrap') for c in straw.transpose(2,0,1)],-1)
-p=tone(rawstrips,[202,158,94],.247)+field(177,4)[:,:,None]*13
+p=tone(rawstrips,[154,124,83],.247)+field(227,3)[:,:,None]*10
 mapout('straw',p,1024,.029,88)
 # A very close, repeating weave for the smaller objects.
 u=(x+y)*24;v=(x-y)*24
@@ -70,7 +70,22 @@ mapout('weave',s[:,:,None]*[224,177,105],512,0,90)
 fabric=tone(read('rough_linen'),[213,207,181],.093)
 mapout('cloth',fabric,512)
 check=np.where(((x*8)%1<.5),.52,1)*np.where(((y*8)%1<.5),.61,1)
-p=fabric*(check[:,:,None]*[.88,.75,.55]+(1-check)[:,:,None]*[.037,.272,.364])
+p=fabric*(check[:,:,None]*[.78,.80,.78]+(1-check)[:,:,None]*[.035,.157,.302])
 p[(x*8)%1<.036]*=[1,.71,.53];p[(y*8)%1<.027]*=[1,.62,.38]
 mapout('khan',p,512,0,89)
 
+# End grain, soot on blued iron, woven mat and pitted green-grey fired clay.
+r=np.hypot(x-.43+.014*field(6,6),y-.54+.017*field(7,5))
+a=np.arctan2(y-.54,x-.43)
+s=.94+.079*np.cos(r*224)+.061*fine+.039*field(65,79)
+for t,h in [(-1.2,.18),(.738,.29),(2.68,.211),(-2.577,.35)]:
+    s-=.49*((abs(a-t+.01*field(35,31))<.018)&(r>h))
+mapout('rings',s[:,:,None]*[166,113,68],256)
+s=.87+.126*smear+.128*fine+.07*field(123,117)
+mapout('iron',s[:,:,None]*[73,67,62],384,.026)
+mapout('reedmat',tone(read('bamboo_wall_03'),[190,153,91],.18),768,.029)
+s=.93+.043*smear+.079*fine+.014*np.sin(195*y+.14*smear)
+mapout('pottery',s[:,:,None]*[240,234,222],384,.009)
+s=.82+.046*field(13,19)+.045*fine+.028*np.sin(x*279+field(8,8))
+s[np.minimum((y*9)%1,1-(y*9)%1)<.023]*=.39
+mapout('rattan',s[:,:,None]*[189,155,102],512,.021)

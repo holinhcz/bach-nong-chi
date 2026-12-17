@@ -9,7 +9,7 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const detailed=id==='nha-dat-hien-tre', views=$('#views');
-const version=detailed?'hien2':'dat1';
+const version=detailed?'hien3':'dat1';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -53,7 +53,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=hien2').then(r=>r.json()),
+   fetch('./mat-bang.json?v=hien3').then(r=>r.json()),
    new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -66,6 +66,211 @@ async function run(){
  let closeup=false;
  let walk=false,opened=false,progress=0,travel=0,yaw=0,pitch=0,drag=null;
  let queued=false,prev=0;
+ // Keep the house and camera state intact while an object is displayed.
+ const picker=$('#picker'), grid=$('#itemGrid'), catalog=plan.catalog||[];
+ const sections=['Nội thất','Ngoại thất'];
+ const tabs=[$('#inTab'),$('#outTab')];
+ let current=null, saved=null, model=null, selectedCategory=0;
+ const vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+ const latch=house.getObjectByName('Then_truot');
+ if(latch)leaves[0].attach(latch);
+ const startX=latch?.position.x;
+ function pose(t){
+    const swing=latch?Math.max(0,(t-.245)/.755):t;
+    if(latch)latch.position.x=startX-.265*Math.min(1,t/.245);
+    for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
+    renderer.shadowMap.needsUpdate=true;
+ }
+ function showGrid(category){
+    keys.clear();drag=null;
+    selectedCategory=category;
+    $('#pickerTitle').textContent='Xem riêng từng món';
+    tabs.forEach((b,i)=>{
+      b.setAttribute('aria-pressed',String(category===i));
+      b.textContent=sections[i]+' · '+catalog[i].length;
+    });
+    grid.replaceChildren();
+    catalog[category].forEach(([label],idx)=>{
+       const button=document.createElement('button');
+       const image=document.createElement('i'), caption=document.createElement('span');
+       const n=idx+(category?catalog[0].length:0);
+       image.style.backgroundPosition=(n%8*100/7)+'% '+(Math.floor(n/8)*100/6)+'%';
+       image.setAttribute('aria-hidden','true');caption.textContent=label;
+       button.append(image,caption);button.dataset.index=idx;
+       if(current?.category===category&&current.idx===idx)button.setAttribute('aria-current','true');
+       button.onclick=()=>{picker.close();isolate(category,idx)};
+       grid.append(button);
+    });
+    if(!picker.open)picker.showModal();
+    grid.scrollTop=0;
+    grid.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
+ }
+ function fitItem(){
+    const {size,angle}=current;
+    const h=stage.clientHeight,w=stage.clientWidth;
+    if(!w||!h)return;
+    renderer.setSize(w,h,false);
+    cam.aspect=w/h;cam.fov=34;cam.near=.025;cam.updateProjectionMatrix();
+    const center=vec(0,size.y/2,0);
+    const direction=vec(Math.sin(angle),current.elevation,Math.cos(angle)).normalize();
+    const right=vec().crossVectors(vec(0,1,0),direction).normalize(), up=vec().crossVectors(direction,right);
+    // Fit the bounds in the safe area below the name in both phone orientations.
+    let d=0;
+    const tangent=Math.tan(cam.fov*Math.PI/360);
+    for(let i=0;i<8;i++){
+       const v=vec(i&1?1:-1,i&2?1:-1,i&4?1:-1).multiply(size).multiplyScalar(.5);
+       const span=Math.max(Math.abs(v.dot(right))/(.875*cam.aspect),Math.abs(v.dot(up))/Math.max(.38,1-156/h));
+       d=Math.max(d,v.dot(direction)+span/tangent);
+    }
+    d=Math.max(d,2.52);
+    orbit.target.copy(center);
+    cam.position.copy(center).addScaledVector(direction,d);
+    orbit.minDistance=.46;orbit.maxDistance=d*3;
+    orbit.maxPolarAngle=Math.PI-.01;
+    orbit.update();draw();
+ }
+ function isolate(category,idx){
+    if(!current){
+       saved={position:cam.position.clone(),rotation:cam.rotation.clone(),target:orbit.target.clone(),
+              fov:cam.fov,near:cam.near,min:orbit.minDistance,max:orbit.maxDistance,enabled:orbit.enabled};
+       house.visible=false;keys.clear();drag=null;orbit.enabled=true;
+       $('#objectTools').hidden=$('#detail').hidden=false;
+       $('.tools').hidden=views.hidden=pad.hidden=true;
+       hint.textContent='Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng';
+    }
+    if(model)scene.remove(model);
+    model=house.clone(false);
+    const [label,parts,deg]=catalog[category][idx];
+    for(const name of parts){
+       if(name==='Then_truot')continue; // already parented to Cua_trai
+       const obj=house.getObjectByName(name).clone();
+       obj.visible=true;
+       if(name.startsWith('Cua_'))obj.rotation.y=0;
+       const bar=obj.getObjectByName('Then_truot');
+       if(bar)bar.position.x=startX;
+       model.add(obj);
+    }
+    model.visible=true;model.updateMatrixWorld(true);
+    const lo=vec(Infinity,Infinity,Infinity),hi=lo.clone().negate(),vertex=vec();
+    model.traverse(o=>{
+       if(!o.isMesh)return;
+       const a=o.geometry.attributes.position;
+       for(let j=0;j<a.count;j++){
+          vertex.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);
+          lo.min(vertex);hi.max(vertex);
+       }
+    });
+    const size=hi.clone().sub(lo),scale=2.1/Math.max(size.x,size.y,size.z);
+    const cm=n=>Math.max(1,Math.round(n*100));
+    $('#dimensions').textContent=[size.x,size.z,size.y].map(cm).join(' × ')+' cm';
+    $('#dimensions').title='Ngang × sâu × cao';
+    $('#objectName').textContent=label;
+    $('#section').textContent=sections[category]+' · '+(idx+1)+' / '+catalog[category].length;
+    model.position.set(-(lo.x+hi.x)/2,-lo.y,-(lo.z+hi.z)/2).multiplyScalar(scale);
+    model.scale.setScalar(scale);
+    scene.add(model);scene.environmentIntensity=.81;renderer.toneMappingExposure=1.25;
+    current={category,idx,size:size.multiplyScalar(scale),angle:deg*Math.PI/180,
+             elevation:parts.includes('Mai_thao_roi')? .34:(size.y<.53? .78:.432)};
+    ground.position.y=-.002;
+    renderer.shadowMap.needsUpdate=true;
+    fitItem();
+ }
+ function restore(){
+    if(!current)return;
+    scene.remove(model);model=null;current=null;house.visible=true;
+    scene.environmentIntensity=.61;renderer.toneMappingExposure=1.035;
+    ground.visible=true;ground.position.y=0;
+    $('#objectTools').hidden=$('#detail').hidden=true;
+    $('.tools').hidden=views.hidden=false;
+    orbit.enabled=saved.enabled;orbit.minDistance=saved.min;orbit.maxDistance=saved.max;
+    orbit.maxPolarAngle=Math.PI*.493;
+    orbit.target.copy(saved.target);cam.position.copy(saved.position);cam.rotation.copy(saved.rotation);
+    cam.near=saved.near;cam.fov=saved.fov;cam.updateProjectionMatrix();
+    if(!walk)orbit.update();
+    renderer.shadowMap.needsUpdate=true;labels();draw();
+ }
+ function advance(step){
+   if(!current)return;
+   const n=catalog[current.category].length;
+   isolate(current.category,(current.idx+step+n)%n);
+ }
+ if(detailed&&catalog.length){
+    $('#catalogButtons').hidden=false;
+    tabs.forEach((b,i)=>{b.onclick=()=>showGrid(i)});
+    $('#interior').onclick=()=>showGrid(0);
+    $('#exterior').onclick=()=>showGrid(1);
+    $('#list').onclick=()=>showGrid(current.category);
+    $('#prev').onclick=()=>advance(-1);
+    $('#next').onclick=()=>advance(1);
+    $('#backHome').onclick=restore;
+    $('#closePicker').onclick=()=>picker.close();
+    picker.onclick=e=>{if(e.target===picker&&e.clientX< picker.getBoundingClientRect().left)picker.close()};
+ }
+ // A short tap on a visible object resolves the closest triangle, including
+ // occluders. Orbit gestures, pinch zooms and walls never open an item.
+ if(detailed&&catalog.length){
+   const itemByName=new Map();
+   catalog.forEach((cat,c)=>cat.forEach(([,parts],i)=>parts.forEach(key=>{
+     if(!itemByName.has(key)||parts.length===1)itemByName.set(key,[c,i]);
+   })));
+   const pointers=new Set();
+   let tap;
+   canvas.addEventListener('pointerdown',e=>{
+     pointers.add(e.pointerId);
+     tap=pointers.size===1&&e.button===0&&!current?[e.clientX,e.clientY,performance.now()]:null;
+   });
+   canvas.addEventListener('pointermove',e=>{
+     if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>7)tap=null;
+   });
+   canvas.addEventListener('pointercancel',e=>{tap=null;pointers.delete(e.pointerId)});
+   canvas.addEventListener('pointerup',e=>{
+     pointers.delete(e.pointerId);
+     if(!tap||current||performance.now()-tap[2]>470)return;
+     tap=null;
+     const rect=canvas.getBoundingClientRect();
+     const pt=vec((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height,.5);
+     const origin=cam.position,dir=pt.unproject(cam).sub(origin).normalize();
+     let distance=Infinity,match=null;
+     const a=vec(),b=vec(),c=vec(),h=vec(),s=vec(),q=vec();
+     house.traverseVisible(mesh=>{
+       if(!mesh.isMesh)return;
+       const g=mesh.geometry;
+       if(!g.boundingSphere)g.computeBoundingSphere();
+       const center=g.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).sub(origin);
+       const t=center.dot(dir),r=g.boundingSphere.radius;
+       if(t+r<0||t-r>distance||center.lengthSq()-t*t>r*r)return;
+       const inv=mesh.matrixWorld.clone().invert();
+       const o=origin.clone().applyMatrix4(inv),d=dir.clone().transformDirection(inv);
+       const pos=g.attributes.position,idx=g.index?.array,len=idx?idx.length:pos.count;
+       for(let i=0;i<len;i+=3){
+         a.fromBufferAttribute(pos,idx?idx[i]:i);
+         b.fromBufferAttribute(pos,idx?idx[i+1]:i+1).sub(a);
+         c.fromBufferAttribute(pos,idx?idx[i+2]:i+2).sub(a);
+         h.crossVectors(d,c);
+         const det=b.dot(h);
+         if(Math.abs(det)<1e-10)continue;
+         s.copy(o).sub(a);
+         const u=s.dot(h)/det;
+         if(u<0||u>1)continue;
+         q.crossVectors(s,b);
+         const v=d.dot(q)/det;
+         if(v<0||u+v>1)continue;
+         const z=c.dot(q)/det;
+         if(z>cam.near&&z<distance){distance=z;match=mesh}
+       }
+     });
+     for(let o=match;o;o=o.parent){
+       if(itemByName.has(o.name)){
+         if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi'].includes(o.name)){
+           const [cat,i]=itemByName.get(o.name);
+           requestAnimationFrame(()=>isolate(cat,i));
+         }
+         break;
+       }
+     }
+   });
+ }
+
  function draw(){
    if(!queued){queued=true;requestAnimationFrame(render)}
  }
@@ -73,11 +278,10 @@ async function run(){
    queued=false;
    const elapsed=Math.min(.38,(time-prev)/1000),dt=Math.min(.06,elapsed);prev=time;
    const target=Number(opened);
+   if(current){ground.visible=cam.position.y>=0;renderer.render(scene,cam);return}
    if(progress!==target){
-     progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*1.48);
-     const t=progress*progress*(3-2*progress);
-     renderer.shadowMap.needsUpdate=true;
-     for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*t;
+     progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*(latch?1.08:1.48));
+     pose(progress);
      draw();
    }
    if(walk){
@@ -113,6 +317,7 @@ async function run(){
    });
  }
  function home(){
+   if(current){fitItem();return}
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
    renderer.setSize(w,h,false);
@@ -134,7 +339,7 @@ async function run(){
    enter.textContent=walk?'Ra ngoài':'Vào nhà';
    door.hidden=roof.hidden=walk;
    pad.hidden=!walk;
-   hint.textContent=walk?'Kéo để nhìn quanh · Giữ mũi tên hoặc WASD để đi':'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng';
+   hint.textContent=detailed?(walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem'):walk?'Kéo để nhìn quanh · Giữ mũi tên hoặc WASD để đi':'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng';
  }
  function mode(inside){
    closeup=false;walk=inside;orbit.enabled=!inside;cover.visible=true;
@@ -159,9 +364,9 @@ async function run(){
  if(detailed&&views){
    views.hidden=false;
    const rooms={
-     kitchen:[1.18,2.13,1.524,.52,-.338],
-     bed:[-.273,1.418,1.497,-.961,-.256],
-     tea:[.615,2.021,1.506,2.091,-.434],
+     kitchen:[1.081,2.211,1.532,.572,-.386],
+     bed:[-.341,1.126,1.496,-.775,-.184],
+     tea:[.478,2.122,1.554,2.166,-.421],
      shelf:[.044,2.09,1.46,-.002,-.164]
    };
    views.onchange=()=>{
@@ -172,7 +377,7 @@ async function run(){
      if(room){
        const [x,y,z,a,b]=room;
        yaw=a;pitch=b;travel=1;progress=1;
-       for(const o of leaves)o.rotation.y=o.userData.hinge*1.56;
+       pose(1);
        cam.position.set(x,z,-y);
      }else{
        closeup=true;
@@ -187,11 +392,11 @@ async function run(){
  $('#reset').onclick=()=>{opened=false;mode(false)};
  orbit.addEventListener('change',draw);
  canvas.addEventListener('pointerdown',e=>{
-   if(!walk)return;
+   if(!walk||current)return;
    drag=e;canvas.setPointerCapture(e.pointerId);
  });
  canvas.addEventListener('pointermove',e=>{
-   if(!walk||drag?.pointerId!==e.pointerId)return;
+   if(current||!walk||drag?.pointerId!==e.pointerId)return;
    yaw-=(e.clientX-drag.clientX)*.005;
    pitch=Math.max(-1.37,Math.min(1.34,pitch-(e.clientY-drag.clientY)*.005));
    drag=e;draw();
@@ -206,6 +411,13 @@ async function run(){
  }
  const arrows={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'};
  window.onkeydown=e=>{
+   if(picker.open)return;
+   if(current){
+     if(e.key==='Escape')restore();
+     if(e.key==='ArrowLeft')advance(-1);
+     if(e.key==='ArrowRight')advance(1);
+     return;
+   }
    const key=arrows[e.code]||e.code;
    if(walk&&['KeyA','KeyS','KeyW','KeyD'].includes(key)){
      e.preventDefault();keys.add(key);draw();

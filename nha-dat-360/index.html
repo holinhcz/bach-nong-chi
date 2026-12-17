@@ -26,6 +26,44 @@ button:hover{background:#eeebda}
 @media(max-height:410px){#hint{display:none}footer{padding:3px}}
 
 #views{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;max-width:calc(100% - 20px);font:600 14px system-ui;color:#243e30;background:#fffdf3ed;border:1px solid #cbbd9d;padding:9px 12px;border-radius:9px;box-shadow:0 2px 9px #30251610}
+#catalogButtons{position:absolute;top:max(10px,env(safe-area-inset-top));right:10px;display:flex;gap:5px}
+#catalogButtons button,#views{background:#fffdf6f5;font-size:13px;color:#304d37;min-height:39px;border:1px solid #c6bc9e;border-radius:9px;box-shadow:0 2px 9px #3025160c;padding:6px 11px}
+#catalogButtons button:hover{background:#e7eadc}
+#views{max-width:calc(100% - 202px)}
+#detail{position:absolute;left:14px;top:max(12px,env(safe-area-inset-top));pointer-events:none;display:grid;text-shadow:0 0 8px #fff}
+#detail small{color:#617058;letter-spacing:.11em;text-transform:uppercase;font-weight:700;font-size:10px}
+#objectName{font-size:19px}
+#dimensions{font-size:12px;color:#524e43}
+#picker{width:min(590px,96vw);height:min(715px,94dvh);border:0;padding:0;border-radius:18px;background:#fffcf4;color:#263d30;box-shadow:0 16px 75px #35291442;overscroll-behavior:contain}
+#picker[open]{display:flex;flex-direction:column}
+#picker::backdrop{background:#192c2390}
+#picker header,#picker nav,#objectTools{display:flex;align-items:center;gap:7px}
+#picker header{justify-content:space-between;padding:11px 15px 6px}
+#picker h2{font-size:18px;margin:0}
+#closePicker{width:36px;min-height:36px;padding:0;font-size:23px;font-weight:400}
+#picker nav{padding:3px 14px 12px;border-bottom:1px solid #ded8ca}
+#picker nav button{flex:1;min-height:36px}
+#itemGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(102px,1fr));gap:8px;overflow:auto;padding:12px;overscroll-behavior:contain;align-content:start}
+#itemGrid button{display:flex;flex-direction:column;padding:5px 3px 8px;border-radius:11px;font-size:12px;line-height:1.2;min-height:unset;gap:4px;border-color:#e1dccc;background:#f7f2e6}
+#itemGrid button:hover,#itemGrid button[aria-current=true]{border-color:#607956;background:#e3ebd9}
+#itemGrid i{width:min(100%,125px);aspect-ratio:1;background-image:url(./do-dac-hien-tre.webp?v=hien3);background-size:800% 700%;background-repeat:no-repeat}
+#itemGrid span{display:grid;place-items:center;min-height:2.4em}
+#backHome{background:#304f38;color:white;border-color:#304f38}
+#objectTools button{font-size:13px}
+#objectTools .arrow{font-size:21px;width:41px;padding:0}
+#hint{max-width:100%}
+@media(max-width:485px){
+ #catalogButtons{right:7px;gap:4px}
+ #catalogButtons button,#views{font-size:12px;padding:6px 9px}
+ #views{left:7px;max-width:calc(100% - 174px)}
+ #objectName{font-size:16px}
+ #detail{left:10px;max-width:calc(100% - 166px)}
+ #dimensions{font-size:11px}
+ #itemGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px}
+ #objectTools{gap:4px}
+ #objectTools button{padding:6px 9px}
+}
+@media(max-height:410px){#picker header{padding:3px 12px}#picker nav{padding-bottom:5px}#itemGrid{grid-template-columns:repeat(auto-fill,minmax(83px,1fr))}}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
@@ -41,6 +79,19 @@ button:hover{background:#eeebda}
 <option value="shelf">Chạn bát</option>
 <option value="top">Mặt bằng</option>
 </select>
+<div id="catalogButtons" hidden>
+ <button id="interior" aria-haspopup="dialog">Nội thất</button>
+ <button id="exterior" aria-haspopup="dialog">Ngoại thất</button>
+</div>
+<section id="detail" hidden aria-live="polite">
+ <small id="section"></small><strong id="objectName"></strong>
+ <span id="dimensions"></span>
+</section>
+<dialog id="picker" aria-labelledby="pickerTitle">
+ <header><h2 id="pickerTitle">Đồ trong nhà</h2><button id="closePicker" aria-label="Đóng danh sách">×</button></header>
+ <nav><button id="inTab">Nội thất</button><button id="outTab">Ngoại thất</button></nav>
+ <div id="itemGrid"></div>
+</dialog>
 <div id="pad" hidden>
 <button data-key="KeyW" aria-label="Tiến">↑</button>
 <button data-key="KeyA" aria-label="Sang trái">←</button>
@@ -55,7 +106,13 @@ button:hover{background:#eeebda}
 <button id="enter">Vào nhà</button>
 <button id="reset" title="Góc nhìn ban đầu" aria-label="Góc nhìn ban đầu"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg></button>
 </div>
+<div id="objectTools" hidden>
+ <button class="arrow" id="prev" aria-label="Món trước">‹</button>
+ <button id="list">Danh sách</button>
+ <button id="backHome">Về nhà</button>
+ <button class="arrow" id="next" aria-label="Món tiếp theo">›</button>
+</div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js?v=hien2"></script>
+<script type="module" src="./viewer.js?v=hien3"></script>
 </html>
