@@ -6,6 +6,8 @@ function studio(canvas,bin){
  if(h.getUint32(0,true)!==0x46546c67||h.getUint32(8,true)!==bin.byteLength)throw Error('Tệp GLB chưa tải đủ.');
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
  const groundWidth=.082;
+ const varnished=g.extras.form==='nam-rung-son-do';
+ const bell=g.extras.form==='nam-rung-chuong-nau';
  const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
@@ -20,7 +22,7 @@ function studio(canvas,bin){
   }
   bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Bark:1,Heartwood:1,Humus:1,Litter:1,Moss:2,Caps:3,Ears:4,Gills:5,Stems:6,Veil:5,Scales:6,Fans:7})[m.name]}
+  return {vao,componentType,count,first:g.extras.first?.[m.name]??count,name:m.name,id:({Bark:8,Heartwood:9,Humus:1,Litter:10,Moss:2,Caps:3,Ears:4,Gills:5,Stems:6,Veil:5,Scales:6,Fans:7})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -88,7 +90,24 @@ function studio(canvas,bin){
   albedo*=.82+.36*rough;
   if(kind==1){
    float fibre=noise(P.xz*1380.+P.y*350.)+.32*noise(P.xy*3100.);
-   albedo*=.45+.87*fibre;
+   albedo*=.36+.88*fibre;
+  }
+  if(kind==8 || kind==9 || kind==10){
+   vec2 uv=vec2(P.x*410.,(P.z+.76*P.y)*4300.);
+   float grain=noise(uv+noise(uv*.4)*2.);
+   if(kind!=8)grain=rough;
+   albedo*=.55+.86*grain;
+  }
+  if(kind==3 || kind==4 || kind==7){
+   float fleck=noise(P.xz*620.+P.y*610.);
+   float stain=noise(P.xz*172.+P.y*235.);
+   albedo*=.79+.19*fleck+.21*stain;
+   albedo*=1.-.26*smoothstep(.72,.91,fleck)*smoothstep(.47,.72,stain);
+   if((kind==7 || ${varnished}) && n.y<-.1)albedo*=.78+.28*rough;
+  }
+  if(kind==6){
+   float fibre=noise(P.xz*4900.+P.y*250.);
+   albedo*=.8+.34*fibre;
   }
   vec3 outC=albedo*(vec3(.34,.40,.44)+n.y*.093+s*vec3(1.25,1.19,1.)*max(0.,nd));
   if(kind==2){
@@ -98,11 +117,17 @@ function studio(canvas,bin){
   float h=max(0.,dot(n,normalize(light+eye)));
   if(kind==5 || kind==6)outC+=albedo*vec3(.22,.14,.081)*(1.-s);
   if(kind==3 || kind==4 || kind==7){
-   float wet=kind==4?1.:(kind==7?.13:.47);
+   float wet=kind==4?.96:(kind==7?.065:(${varnished}?1.12:(${bell}?.33:.225)));
+   float gloss=kind==4?84.:(${varnished}?166.:66.);
+   if(kind==4)outC+=albedo*vec3(.82,.36,.16)*max(-nd,0.)*(.23+.77*s);
    outC+=albedo*vec3(.14,.075,.032)*(1.-s);
-   outC+=vec3(1.,.95,.87)*s*(.058*pow(h,11.)+wet*.42*pow(h,92.))*(.62+.73*rough);
+   outC+=vec3(1.,.95,.87)*s*(.032*pow(h,16.)+wet*.54*pow(h,gloss))*(.62+.73*rough);
    outC+=vec3(.073,.082,.092)*pow(1.-abs(dot(n,eye)),3.)*wet;
   }else outC+=vec3(1.,.96,.74)*pow(h,35.)*s*(kind==2?.045:.017);
+  if(kind==1 || kind==8){
+   float wet=smoothstep(.51,.74,noise(P.xz*530.+P.y*132.));
+   outC+=vec3(.09,.082,.069)*wet*s*pow(h,56.);
+  }
   outC*=.76+.32*smoothstep(.0,.036,P.y);
   outC*=1.24;
   outC=outC*(1.14+.12*outC)/(1.+.63*outC);
@@ -154,19 +179,19 @@ function studio(canvas,bin){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=1.15,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=1.15,offset=0,dx=0,dy=0,hidden=[],pale=false,single=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);
-   for(const {id,vao,count,componentType} of visible){
+   for(const {id,vao,count,first,componentType} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    gl.drawElements(gl.TRIANGLES,single?first:count,componentType,0)
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+hidden.join();
+  const key='shadows'+single+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);

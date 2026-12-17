@@ -34,7 +34,7 @@ const url='https://local.test/nam-rung-360/';
        cy=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
        k=w/span;
       }
-      active({az,el,hidden:el<0?['Moss','Bark','Heartwood','Humus','Litter']:[],y:0,pale:true,zoom:k/Math.min(w/20.1,h/16.8),dx:-cx*k/w,dy:-cy*k/h});
+      active({az,el,single:el<0,hidden:el<0?['Moss','Bark','Heartwood','Humus','Litter']:[],y:0,pale:true,zoom:k/Math.min(w/20.1,h/16.8),dx:-cx*k/w,dy:-cy*k/h});
       if(canvas.getContext('webgl2').getError())throw Error('webgl');
       return canvas.toDataURL(format,.95).split(',')[1];
      },[w,h,az,el,format,focus]);

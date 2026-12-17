@@ -20,7 +20,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const btn=key=>frame.locator('#'+key);
   const ready=async()=>{await btn('auto').waitFor();await frame.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const soil=['mu-do','chuong-nau','pheu-vang','o-vay','mu-tim'],wood=['tai-nau','van-chi','so-xam','son-do'];
-  await page.goto(site+(standalone?'nam-rung-360/':'thu-vien-3d/?nhom=tham-nen&mon=nam-rung-mu-do&v=nam-1'),{waitUntil:'domcontentloaded'});
+  await page.goto(site+(standalone?'nam-rung-360/':'thu-vien-3d/?nhom=tham-nen&mon=nam-rung-mu-do&v=nam-2'),{waitUntil:'domcontentloaded'});
   await ready();
   for(const group of [soil,wood]){
    if(group===wood){
@@ -39,7 +39,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await frame.locator('[data-tree="'+name+'"]').click();
     await ready();
     if(!standalone&&id==='tai-nau')assert(page.url().includes('mon=nam-go')||page.url().includes('mon='+name));else await page.waitForURL(new RegExp('mon='+name));
-    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=nam-1'));
+    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=nam-2'));
     assert.equal(await frame.locator('nav button:visible').count(),group.length);
     await snap(id);
    }
