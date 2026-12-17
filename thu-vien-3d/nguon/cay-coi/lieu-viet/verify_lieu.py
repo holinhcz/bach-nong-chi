@@ -24,14 +24,14 @@ for f in models:
   if 'TEXCOORD_0' in p['attributes']:assert np.isfinite(read(p['attributes']['TEXCOORD_0'])).all()
   assert np.all(np.isfinite(c)) and np.all(np.isfinite(n))
   if mesh["name"]=="Leaves":
-   assert (g['materials'][p['material']].get('alphaMode')=='MASK')==('lod2' in f.name)
+   assert (g['materials'][p['material']].get('alphaMode')=='MASK')
    assert 'TEXCOORD_0' in p['attributes']
  lod=g['extras']['lod']
  leaves=g['extras']['individualLeaves']
  if lod!=2:
-  assert len(coords['Leaves'])==leaves*[6,4][lod]
+  assert len(coords['Leaves'])==leaves*[8,4][lod]
   assert coords['Leaves'][:,1].min()>=0
-  assert nt < (100000 if lod==0 else 24000)
+  assert nt < (175000 if lod==0 else 40000)
   # Centerlines are stored by ring. Use the indexed topology to recover each twig.
   from scipy.spatial import cKDTree
   from scipy.sparse import coo_matrix
@@ -45,9 +45,9 @@ for f in models:
   parts=np.split(twigs,np.where(np.diff(label)!=0)[0]+1)
   stems=[]
   for pts in parts:
-   if lod==0 and len(pts) in (25,31):stems.append(pts[:-1].reshape(-1,3,3).mean(axis=1))
-   if lod==1 and len(pts)==12:stems.append(pts.reshape(-1,2,3).mean(axis=1))
-  starts=coords['Leaves'][::[6,4][lod]]
+   if lod==0 and len(pts) in (28,37):stems.append(pts[:-1].reshape(-1,3,3).mean(axis=1))
+   if lod==1 and len(pts)==14:stems.append(pts.reshape(-1,2,3).mean(axis=1))
+  starts=coords['Leaves'].reshape(-1,[8,4][lod],3)[:,:2,:].mean(1)
   # Identify the nearest segment of the hanging shoots for each petiole.
   A=np.vstack([p[:-1] for p in stems])
   D=np.vstack([np.diff(p,axis=0) for p in stems])
@@ -57,5 +57,5 @@ for f in models:
   u=np.clip((offsets*tangent).sum(-1)/(tangent*tangent).sum(-1),0,1)
   error=np.linalg.norm(offsets-tangent*u[:,:,None],axis=2).min(axis=1)
   assert error.max()<.00001,(f.name,error.max())
- else:assert nt<6500
+ else:assert nt<7000
  print(f.name,nt,'triangles',leaves,'individual leaves')

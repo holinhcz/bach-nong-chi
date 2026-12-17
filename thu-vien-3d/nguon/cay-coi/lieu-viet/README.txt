@@ -1,44 +1,32 @@
-LIỄU VIỆT V2 · Salix babylonica
+LIỄU VIỆT V3 · Salix babylonica
 
-Mở patch/thu-vien-3d/tep/*.blend bằng Blender 4.3 trở lên. Bật Material Preview.
-Mỗi cây tách riêng thân, rễ, cành khung, cành nhỏ, lá, cỏ và lá rụng.
-Mọi thay đổi thủ công trong Blender cần lưu ra tệp riêng trước khi chạy lại lệnh xuất.
+Mở tệp Blender trong patch/thu-vien-3d/tep/ bằng Blender 4.3 trở lên. Bật Material Preview.
+Có bảy phần tách riêng gồm thân, rễ, cành khung, nhánh rủ, lá, cỏ và lá rụng.
+Lưu bản sao trước khi xuất lại nếu đã chỉnh thủ công.
 
-Từ thư mục giải nén, chạy
+Xem trên máy
 python -m http.server 3000 --bind 127.0.0.1 --directory patch
 Mở http://127.0.0.1:3000/lieu-viet-360/?mon=lieu-ru
 
-Mã mẫu                         Chi tiết    LOD 1    LOD 2  (tam giác)
-0  lieu-non       Liễu non       29 329     8 595    3 346
-1  lieu-ru        Liễu rủ        96 515    22 739    5 860
-2  lieu-ben-nuoc  Liễu bến nước  99 928    23 482    5 910
+Mẫu                               Số tam giác
+                                 LOD 0     LOD 1   LOD 2
+0  lieu-non       Liễu non       43 779    11 453   3 900
+1  lieu-ru        Liễu rủ       168 315    39 127   6 886
+2  lieu-ben-nuoc  Liễu bến nước 170 484    39 542   6 944
 
-Dùng Python 3.12. Tham số đầu là mã mẫu, sau đó là mức chi tiết. Ví dụ dựng lại cây liễu rủ
-python -m pip install numpy==2.3.5 scipy==1.17.0
-python lieu.py 1 0
-python lieu.py 1 1
-python lieu.py 1 2
-
-Kiểm tra cả chín tệp GLB
-python verify_lieu.py
-
-Xuất lại ba tệp Blender, ghi đè các bản Blender có sẵn trong patch
+Dựng từ thư mục vừa giải nén. Cần Python 3, NumPy, SciPy, Pillow và Blender.
+Thay i bằng mã mẫu và j bằng mức chi tiết từ 0 đến 2 trong lệnh python lieu.py i j.
+Để dựng cả bộ trên Bash, chạy lần lượt các lệnh sau.
+for i in 0 1 2; do for j in 0 1 2; do python3 lieu.py "$i" "$j"; done; done
+python3 verify_lieu.py
+blender -b --factory-startup --python-exit-code 1 -P contacts.py
 blender -b --factory-startup --python-exit-code 1 -P separate.py
+python3 ben_lieu.py
 
-Dựng lại cảnh thử Ben-lieu-V2.glb từ các cây LOD 1 và địa hình 3D
-python ben_lieu.py
-
-Cây dùng mét, gốc ở mặt đất. Trong Unity, nhân màu đỉnh với màu vật liệu và bật hiển thị hai mặt.
-Ở hai mức gần, lá có hình học riêng. Mức xa dùng cụm lá trên lưới cong, cần Alpha Clipping 0,32 cả trong lượt vẽ bóng.
-Ảnh Lieu-Viet-V2.jpg chụp từng cây tự căn khung. Lieu-V2-goc-xem.jpg gồm cận lá, góc dàn trận và góc nghiêng.
-Lieu-V2-LOD.jpg xếp theo thứ tự chi tiết, LOD 1 và LOD 2 từ trên xuống.
-Ảnh Ben-lieu-V2.jpg chụp cảnh thử có hiệu ứng phản sáng mặt nước trong trình xem. Màu nước khi nhập GLB phụ thuộc vật liệu của phần mềm.
-
-Lieu-V2-goc-re.jpg cho thấy rễ và chạc thân. Lieu-V2-doi-chieu.jpg so sánh V1 và V2 qua cùng góc máy, từng cây tự căn khung.
-Bản V2 có thân liễu non cong, các chùm lá tách nhau và rễ phân nhánh chìm xuống đất. Liễu bến nước vươn dài về phía trục X dương. Mô hình tĩnh, chưa có gió.
-Mỗi lá ở bản chi tiết có 6 đỉnh, 4 tam giác và gân lá theo UV. Trình xem tô bạc mặt dưới của lá. Khi nhập vào engine khác, hiệu ứng hai mặt này phụ thuộc shader.
-Chạy thử từ gói đã giải nén với Chromium ở /usr/bin/chromium và Playwright cho Node.js
-node shoot.cjs full
-node shoot.cjs base
-node shoot.cjs lod
+Lá dùng mặt hai phía, cắt theo kênh alpha ở ngưỡng 0,32. Giữ UV, màu đỉnh tuyến tính, cả hai mặt và kết cấu PNG khi nhập GLB vào game. Trình xem bổ sung ánh sáng xuyên lá, sắc bạc mặt dưới, chi tiết vỏ và bóng đổ. Phần mềm khác có thể hiển thị khác màu.
+LOD 0 dành cho cận cảnh. LOD 1 có lá riêng và cành rủ giản lược. LOD 2 dùng tám mẫu chùm lá trên các dải cong. Mô hình tĩnh.
+Các ảnh so sánh đều theo thứ tự cột ghi trên ảnh. Ben-lieu-V3.glb dùng sáu cây LOD 1 đặt trên địa hình thử.
+Các lệnh dưới đây dùng Node.js, playwright và Chromium tại /usr/bin/chromium để xem lại bản cục bộ.
+node shoot.cjs local
+node measure.cjs local
 node river.cjs

@@ -10,7 +10,7 @@ def bank(x):return 4.23-2.56*np.sin(x*.24+.19)-.63*np.cos(.63*x)
 def relief(x,z):return .92+.59*np.cos(.22*x+.47*z)*.4-.047*z-1.84/(1+np.exp(np.clip((bank(x)-z)*2.3,-80,80)))
 rng=np.random.default_rng(331)
 groups=defaultdict(list)
-leafUV=[]
+leafUV=defaultdict(list)
 for i,x,z,scale,ang in places:
  raw=Path('patch/thu-vien-3d/tep/'+ids[i]+'-lod1.glb').read_bytes()
  size=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+size]);data=raw[size+28:]
@@ -22,7 +22,7 @@ for i,x,z,scale,ang in places:
  for mesh in g['meshes']:
   p=mesh['primitives'][0];idx=read(p['indices']).ravel()
   v,n,c=[read(p['attributes'][key]) for key in ['POSITION','NORMAL','COLOR_0']]
-  if mesh['name']=='Leaves':leafUV.append(read(p['attributes']['TEXCOORD_0']))
+  if 'TEXCOORD_0' in p['attributes']:leafUV[mesh['name']].append(read(p['attributes']['TEXCOORD_0']))
   groups[mesh['name']].append((v@M*scale+land*np.array([x,relief(x,z),z]),idx,n@M,np.clip(c[:,:3]*gain,0,255)))
 N=219
 z,x=np.mgrid[-31:31:complex(N),-31:31:complex(N)]
@@ -120,7 +120,7 @@ for xx in [-11.8,-8.,-1.86,2.3,6.66,10.4]:
    V=np.array([center,mid-B*.068,tip,mid+B*.068])
    groups['Petals'].append((land*V,np.array([0,1,2,0,2,3]),np.tile([0.,1.,0],(4,1)),np.array([[212,46,51],[249,114,145],[250,205,198],[251,96,117]])))
 src=g
-g=dict(asset=dict(version='2.0',generator='Lieu Viet V2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lieu Viet V3 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 im=src['bufferViews'][src['images'][0]['bufferView']]
 atlas=data[im.get('byteOffset',0):im.get('byteOffset',0)+im['byteLength']]
 data=bytearray(atlas)
@@ -145,8 +145,9 @@ for name,parts in groups.items():
  index=acc(np.concatenate([a+b for a,b in zip(f,off)]),'<u4','SCALAR',5125)
  attrs=dict(POSITION=acc(p,'<f4','VEC3',5126,bounds=True),NORMAL=acc(np.concatenate(n),'<f4','VEC3',5126),COLOR_0=acc(np.column_stack((np.clip(np.concatenate(c),0,255),np.full(len(p),255))),'u1','VEC4',5121,True))
  g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.89)))
- if name=='Leaves':
-  attrs['TEXCOORD_0']=acc(np.vstack(leafUV),'<f4','VEC2',5126)
+ if name=='Leaves':g['materials'][i].update(alphaMode='MASK',alphaCutoff=.32)
+ if name in leafUV:
+  attrs['TEXCOORD_0']=acc(np.vstack(leafUV[name]),'<f4','VEC2',5126)
   g['materials'][i]['pbrMetallicRoughness']['baseColorTexture']={'index':0}
 
  g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=index,material=i)]))
@@ -155,5 +156,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Ben-lieu-V2.glb').write_bytes(glb)
+Path('Ben-lieu-V3.glb').write_bytes(glb)
 print(len(places),len(glb))
