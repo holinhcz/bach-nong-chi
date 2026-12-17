@@ -71,7 +71,14 @@ def export():
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(groups)>12 and key in ('Ban_tra','Sap_tre','Chan_bat','Giuong_chieu','Khay_dong','Thot','Ke_bep','Chieu_tra','Chieu_coi','Dem_ngoi','Bep_cui'):
+        if len(groups)>12 and key in (
+            'Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Ban_tra','Sap_tre',
+            'Ghe_trong','Ghe_ngoai','Goi_trai','Goi_phai','Lo_1',
+            'Lo_2','Khay_dong','Vo_1','Vo_2','Vo_3',
+            'Noi_dat','Chao','Non_la','Chum_nho','Lu_nuoc',
+            'Gao_dua','Chan_bat','Giuong_chieu','Thot','Ke_bep',
+            'Chieu_tra','Chieu_coi','Dem_ngoi','Bep_cui',
+        ):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)

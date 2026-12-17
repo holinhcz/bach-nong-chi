@@ -9,7 +9,7 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const detailed=id==='nha-dat-hien-tre', views=$('#views');
-const version=detailed?'hien4':'dat1';
+const version=detailed?'hien4b':'dat1';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -53,7 +53,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=hien4').then(r=>r.json()),
+   fetch('./mat-bang.json?v=hien4b').then(r=>r.json()),
    new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -415,7 +415,7 @@ async function run(){
        const [target,eye]=angles[v];
        orbit.target.set(...target);
        cam.position.set(...eye);
-       const zoom=v==='light'? .55 : .97;
+       const zoom={light:.55,side:1.12,back:1.17}[v]??.97;
        cam.position.sub(orbit.target).multiplyScalar(Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=.45;orbit.update();
      }
