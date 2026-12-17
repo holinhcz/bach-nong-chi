@@ -10,6 +10,14 @@ from check import read
 from catalog import slug
 root=Path(__file__).resolve().parents[2]/'tep'
 numbers=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+def local_name(key):
+ if key=='Rock':return 'Khối đá'
+ i=int(key[6:])
+ if n//3==45:return ['Bệ đá','Tảng cân bằng'][i-1]
+ if n//3==47:return ['Vách A','Vách B'][i-1]
+ if n//3==7 and i==1:return 'Chân vách'
+ return 'Viên %02d'%i
+
 for n in list(map(int,numbers)) or range(144):
  path=root/(slug(*divmod(n,3))+'.glb')
  bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -23,10 +31,10 @@ for n in list(map(int,numbers)) or range(144):
   if ob.name.startswith('Pebble'):
    from mathutils import Vector,Matrix
    P=parts[ob.name][0]
-   offset=Vector([(P[:,0].max()+P[:,0].min())*.5,-(P[:,2].max()+P[:,2].min())*.5,0])
+   offset=Vector([(P[:,0].max()+P[:,0].min())*.5,-(P[:,2].max()+P[:,2].min())*.5,P[:,1].min()])
    ob.data.transform(Matrix.Translation(-offset))
    ob.location=offset
-  ob.name=ob.name.replace('Pebble','Viên ').replace('Rock','Khối đá')
+  ob.name=local_name(ob.name)
   ob.data.name=ob.name
  for area in bpy.context.screen.areas:
   if area.type=='VIEW_3D':
@@ -49,7 +57,7 @@ for n in list(map(int,numbers)) or range(144):
  assert len(bpy.data.objects)==len(parts)
  assert all(ob.data.materials for ob in bpy.data.objects)
  for key,(p,f) in parts.items():
-  obj=bpy.data.objects[key.replace('Pebble','Viên ').replace('Rock','Khối đá')]
+  obj=bpy.data.objects[local_name(key)]
   assert obj.data.color_attributes
   vtx=np.empty((len(obj.data.vertices),3),dtype='f4')
   obj.data.vertices.foreach_get('co',vtx.ravel())

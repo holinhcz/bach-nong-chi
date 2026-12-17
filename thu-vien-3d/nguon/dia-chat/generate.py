@@ -47,11 +47,11 @@ class Model:
   high=z/z.max()
   ratio=clip(.51+.43*cloud+.22*grit+.16*N[:,2])
   color=mix(dark,light,ratio)
-  if groups.max():
+  if groups.max() and k not in (45,47):
    rng=np.random.default_rng(self.k)
    palette=[0x898c82,0xae9176,0x807873,0x706561,0x674937,0x606663,0x575456,0xbaa686,0x7a7974]
    base=np.array([rgb(h) for h in palette])[rng.integers(0,len(palette),groups.max()+1)]
-   color=mix(color,base[groups],.83 if k in (11,18,40) else .42)
+   color=mix(color,base[groups],.83 if k in (11,18,40) else .19 if k in (7,43) else .42)
   if k in (36,39):
    hue=[[0xeae6de,0x986cc6,0x8d807a],[0x8657ac,0xece8e2,0xe2aa4c]][int(k==39)][j]
    coverage=clip((high-.15)*6) if k==36 else clip((.415-np.sqrt((x/1510-.063*(j-1))**2+(.563-high)**2))*18)*clip((-y+435)/184)
@@ -69,7 +69,7 @@ class Model:
   self.maps=bake(self,lib)
  def write(self):
   data=bytearray()
-  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Dia chat 1'},'scene':0,'scenes':[{'nodes':[]}],
+  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Dia chat 2'},'scene':0,'scenes':[{'nodes':[]}],
      'meshes':[],'nodes':[],'materials':[],'bufferViews':[],'accessors':[],
      'extras':{'form':self.stem,'title':self.title,'level':0,'dimensions':(self.dims/1000).tolist(),'zone':zones[self.k//12]}}
   def push(a,typ,kind,idx=False,position=False):
@@ -133,7 +133,7 @@ class Model:
    g['scenes'][0]['nodes'].append(i)
    g['nodes'].append(dict(name=name,mesh=i))
    g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=idx,material=i)]))
-   g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.73)))
+   g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=1 if self.k==116 else 0,roughnessFactor=.73)))
    if label=='Rock':
     g['materials'][-1]['pbrMetallicRoughness'].update(baseColorTexture=dict(index=0),roughnessFactor=1.,metallicRoughnessTexture=dict(index=2))
     g['materials'][-1]['normalTexture']=dict(index=1,scale=1.0)
