@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chuoi-31';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chuoi-31';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chuoi-32';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chuoi-32';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,14 +18,14 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chuối Việt V3.1';
+ document.title=title+' · Chuối Việt V3.2';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#cones').closest('label').hidden=id<2;
 
  $('#full').href=asset(slug,0);
- $('#blend').href='../thu-vien-3d/tep/'+slug+'.blend?v=chuoi-31';
+ $('#blend').href='../thu-vien-3d/tep/'+slug+'.blend?v=chuoi-32';
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
@@ -62,9 +62,7 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
-const homeAngles=[[.21,.44],[-.34,.55],[.21,.44],[.19,.4],[-.18,.38]];
-let [az,el]=homeAngles[id];
-let spin=false,zoom=1,dx=0,dy=0;
+let spin=false,az=-.055,el=.205,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
 function paint(now){
@@ -92,7 +90,7 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- zoom=1;dx=dy=0;[az,el]=homeAngles[id];
+ zoom=1;dx=dy=0;az=-.055;el=.205;
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -122,9 +120,8 @@ async function loadTree(nextLevel=level,nextId=id){
    bounds=outline(buf);
    active?.dispose();
    active=next;
-   const changedTree=id!==nextId;
+   if(id!==nextId)resetCamera();
    id=nextId;level=nextLevel;
-   if(changedTree)resetCamera();
    $('main').hidden=false;
    reflectSelection();
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));

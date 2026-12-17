@@ -74,7 +74,7 @@ for cx,cz in [(-3.81,7.21),(6.,-3.8),(-14.7,-1.5),(13.8,6.1),(7.14,9.12),(-8.,-8
   normals=hull.equations[:,:3].repeat(3,0)
   C=np.array([98,85,68])*(.91+.18*normals[:,1:2])*rng.uniform(.68,1.14)
   groups['Stone'].append((V,np.arange(len(V)),normals,C))
-g=dict(asset=dict(version='2.0',generator='Chuoi Viet V3.1 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Chuoi Viet V3.2 / LOD 1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 data=bytearray(atlas)
 g['images']=[dict(bufferView=0,mimeType='image/png')]
 g['textures']=[dict(source=0)]
@@ -108,5 +108,5 @@ g['buffers']=[dict(byteLength=len(data))]
 head=json.dumps(g,separators=(',',':')).encode()
 head+=b' '*(-len(head)%4)
 glb=struct.pack('<4s4I',b'glTF',2,len(head)+len(data)+28,len(head),0x4e4f534a)+head+struct.pack('<2I',len(data),0x004e4942)+data
-Path('Vuon-chuoi-V3.1.glb').write_bytes(glb)
+Path('Vuon-chuoi-V3.2.glb').write_bytes(glb)
 print(len(places),len(glb))
