@@ -1834,15 +1834,36 @@ def fern(M, E, A, im, lod, key):
         * (1 - 0.16 * f**5)
     )
     w = l * rng.uniform(0.208, 0.268, (k, 1))
-    pigment = np.repeat(
-        old["COLOR_0"].reshape(-1, 18, 4)[ii, 10, :3], reps * R, 0
-    ).astype(float)
-    # Keep mature foliage cool in the interior. New leaves at the tip of
-    # each shoot have warmer, lighter leaflets. Colours are linear RGB bytes.
-    pigment *= rng.uniform(0.84, 1.08, (k, 1))
-    flush = 0.38 * f**3 + (0.085 if young else 0.0)
-    mature = pigment * [1.08, 1.04, 0.72] + [9.0, 19.0, 1.8]
-    pigment = mature * (1 - flush) + np.array([81, 135, 11]) * flush
+    # Shoots at adjacent branch tips often flush together. Work in crown
+    # coordinates and reuse the same age distribution at each mesh resolution.
+    light = rng.uniform(0.90, 1.08, (k, 1))
+    season = np.random.default_rng(737 + n)
+    pos = (p - p.mean(0)) / np.maximum(np.ptp(p, axis=0), 0.01)
+    phase = season.uniform(0, tau, 9)
+    waves = unit(season.normal(size=(9, 3))) * np.linspace(8, 28, 9)[:, None]
+    patch = np.sin(pos @ waves.T + phase).sum(1, keepdims=True)
+    patch = (patch - patch.mean()) / max(patch.std(), 0.01)
+    # A shoot carries a succession of ages, with the tender leaf at the end.
+    flush = 0.48 + 0.26 * patch + 0.24 * pos[:, 1:2] + (0.11 if young else 0)
+    shoot = np.repeat(flush, reps, axis=0) + season.normal(0, 0.115, (N, 1))
+    age = np.repeat(shoot, R, axis=0) + 0.42 * (f - 0.43)
+    age += season.normal(0, 0.05, (k, 1))
+    # Linear RGB, from blue-green interior leaves to yellow-green new growth.
+    stops = [0.04, 0.32, 0.53, 0.73, 0.94, 1.19]
+    palette = np.array([
+        [6, 48, 23], [8, 68, 18], [19, 80, 8],
+        [51, 110, 8], [111, 153, 13], [161, 161, 23],
+    ])
+    pigment = np.column_stack([
+        np.interp(age[:, 0], stops, channel) for channel in palette.T
+    ])
+    # A few older basal leaflets turn olive and gold, especially below the crown.
+    old_shoot = season.random((N, 1)) < (0.045 if young else 0.095)
+    fading = np.repeat(old_shoot, R, axis=0) * np.clip((0.49 - f) * 2.55, 0, 1)
+    ochre = np.array([142, 94, 10]) * season.uniform(0.72, 1.14, (k, 1))
+    pigment = (pigment * (1 - fading) + ochre * fading) * light
+    edge = season.uniform(-0.11, 0.11, (k, 1))
+
     tile = rng.integers(0, 4, k)
     bend = rng.uniform(0.09, 0.29, (k, 1))
     roll = rng.uniform(-0.56, 0.56, (k, 1))
@@ -1872,7 +1893,9 @@ def fern(M, E, A, im, lod, key):
                     + vec * abs(side) * 0.07 * sin(pi * t)
                 )
             )
-            C.append(pigment * (0.81 + 0.22 * t + 0.098 * abs(side)))
+            # Lighter distal pinnae with a small difference between both sides.
+            gradient = np.array([0.72 + 0.52 * t, 0.87 + 0.22 * t, 1.10 - 0.26 * t])
+            C.append(pigment * gradient * (0.97 + edge * side + 0.064 * abs(side)))
             uv.append(
                 np.column_stack(
                     [
