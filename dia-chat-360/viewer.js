@@ -8,8 +8,12 @@ const [name,forms,zone]=types[type];
 const variants=forms.map((form,j)=>[family+'-'+(j+1),form,name+' · '+form]);
 let id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const preview=$('#preview'),nav=$('#variants');
-const asset=slug=>'../thu-vien-3d/tep/'+slug+'.glb?v=dc2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dc2';
+const version=slug=>Number(slug.split('-')[1])>=49?'dc3':'dc2';
+nav.style.setProperty('--cols',variants.length);
+nav.style.setProperty('--wide',Math.min(910,variants.length*154)+'px');
+nav.classList.toggle('many',variants.length>5);
+const asset=slug=>'../thu-vien-3d/tep/'+slug+'.glb?v='+version(slug);
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v='+version(slug);
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.model=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -22,13 +26,15 @@ function reflectSelection(){
  const [slug,title]=variants[id];
  document.title=name+' · '+title+' — Đá & Địa chất';
  $('#label').textContent=name;
- $('#size').textContent=zone+' · '+dimensions.map(v=>v.toLocaleString('vi-VN',{maximumFractionDigits:2})).join(' × ')+' m';
+ const small=Math.max(...dimensions)<1;
+ $('#size').textContent=zone+' · '+dimensions.map(v=>(small?v*100:v).toLocaleString('vi-VN',{maximumFractionDigits:2})).join(' × ')+(small?' cm':' m');
  preview.src=thumb(slug);
  picks.forEach((b,i)=>b.setAttribute('aria-pressed',id===i));
+ nav.scrollLeft=picks[id].offsetLeft-(nav.clientWidth-picks[id].clientWidth)*.5;
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=dc2';
+  const file=slug+'.'+ext,cache='?v='+version(slug);
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -65,6 +71,9 @@ function framing(az,el){
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
 function pose(k){
+ if([67,72,77,87,89,90,91,92,96,97,98,99,100,102,111,114,116].includes(k+1))return [.26,.91];
+ if([68,69,70,71,74,75,79,80,83,85,88,103,108,109,110,113,115,118,122,123].includes(k+1))return [.44,.62];
+ if([78,93,117,119,120,124].includes(k+1))return [.31,.27];
  if([11,18,40,41,42].includes(k))return [.21,1.03];
  if(k===47)return [.17,1.04];
  if([8,9,10,12,15,20,21,31,32,33,43,47].includes(k))return [.41,.69];
@@ -216,7 +225,7 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);
  else if(e.key==='0')resetCamera();
- else if(/^[1-3]$/.test(e.key)){const i=Number(e.key)-1;loadModel(i)}
+ else if(/^[1-8]$/.test(e.key)&&Number(e.key)<=variants.length){const i=Number(e.key)-1;loadModel(i)}
  else return;
  e.preventDefault();request()
 });
