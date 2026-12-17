@@ -90,7 +90,7 @@ function studio(canvas,bin,bitmap){
    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,whole);
    shortCount=indices.length;
   }
-  return {vao,componentType,count,whole,pruned,shortCount,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Grass:4,Blossoms:5,Fruit:8,Peduncle:6,Calyx:5,Litter:6})[m.name]}
+  return {vao,componentType,count,whole,pruned,shortCount,name:m.name,id:({Trunk:1,Leaves:2,Petioles:6,Boughs:1,Twigs:6,Roots:1,Grass:4,Blossoms:5,Fruit:8,Peduncle:6,Calyx:5,Litter:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){

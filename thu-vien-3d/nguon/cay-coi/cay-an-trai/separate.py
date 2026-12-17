@@ -1,5 +1,5 @@
 import bpy,os
-names={'Trunk':'Thân và cành','Leaves':'Lá','Roots':'Rễ','Grass':'Cỏ','Fruit':'Quả','Peduncle':'Cuống','Calyx':'Đài','Litter':'Lá rụng'}
+names={'Petioles':'Cuống lá','Trunk':'Thân và cành','Leaves':'Lá','Roots':'Rễ','Grass':'Cỏ','Fruit':'Quả','Peduncle':'Cuống','Calyx':'Đài','Litter':'Lá rụng'}
 import json,sys
 from mathutils import Vector
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
@@ -10,7 +10,7 @@ for i,(name,title,desc) in enumerate(json.load(open('variants.json'))):
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')
  count=len(bpy.context.scene.objects)
- assert count>=7
+ assert count>=(4 if name.endswith('-con') else 7)
  for ob in bpy.context.scene.objects:
   assert len(ob.data.color_attributes)>0
   ob.name=title+' · '+names[ob.name];ob.data.name=ob.name

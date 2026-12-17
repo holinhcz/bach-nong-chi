@@ -1,5 +1,5 @@
-CÂY ĂN TRÁI V2  ·  3 loài, mỗi loài 3 dáng độc lập
-https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=trai-2
+CÂY ĂN TRÁI V3  ·  3 loài, mỗi loài 3 dáng độc lập
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=trai-3
 
 Mỗi gói có ba dáng của một loài. Chọn dáng bằng hàng hình thu nhỏ bên dưới, chọn mức chi tiết bằng hàng nút phía trên. Tệp .blend chứa lưới cận cảnh và vật liệu nhúng. Các tệp .glb cùng tên chứa LOD0, hậu tố -lod1 và -lod2 dùng cho tầm trung và xa. Đơn vị mét.
 
@@ -11,7 +11,7 @@ Chỉnh hình học ở orchard.py. fork_skin.py và relax.py nối, làm mượ
     Xoài cát       0 3 6
     Mít dai        1 4 7
     Bưởi da xanh   2 5 8
-Chỉ số lần lượt là trưởng thành, cây tơ, dáng nghiêng. Đổi ba số trong hai lệnh dựng và xuất theo loài cần sửa.
+Chỉ số lần lượt là trưởng thành, cây con, dáng nghiêng. Đổi ba số trong hai lệnh dựng và xuất theo loài cần sửa.
     for model in 0 3 6; do for lod in 0 1 2; do python3 orchard.py "$model" "$lod"; done; done
     python3 check.py
     blender -b -t 2 --factory-startup --python-exit-code 1 -P contacts.py

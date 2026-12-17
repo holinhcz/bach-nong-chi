@@ -11,6 +11,10 @@ for f in files:
  for m in g['meshes']:
   p=m['primitives'][0];v=read(p['attributes']['POSITION'],3);F=read(p['indices'],1)
   B[m['name']]=BV.FromPolygons(v.tolist(),F.tolist(),all_triangles=True);data[m['name']]=(v,F)
+ if '-con' in f.name:
+  assert not g['extras']['fruit'] and not g['extras']['focus'] and not {'Fruit','Peduncle','Calyx'}.intersection(B)
+  assert B['Trunk'].overlap(B['Roots']) and B['Leaves'].overlap(B['Trunk'])
+  print(f.name,'sapling OK');continue
  labels={}
  for name in ['Peduncle','Fruit']:
   v,F=data[name]
