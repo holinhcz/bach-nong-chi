@@ -69,9 +69,9 @@ class Model:
   self.maps=bake(self,lib)
  def write(self):
   data=bytearray()
-  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Dia chat 2'},'scene':0,'scenes':[{'nodes':[]}],
+  g={'asset':{'version':'2.0','generator':getattr(self,'generator','Bach Nong Chi / Dia chat 2')},'scene':0,'scenes':[{'nodes':[]}],
      'meshes':[],'nodes':[],'materials':[],'bufferViews':[],'accessors':[],
-     'extras':{'form':self.stem,'title':self.title,'level':0,'dimensions':(self.dims/1000).tolist(),'zone':zones[self.k//12]}}
+     'extras':{'form':self.stem,'title':self.title,'level':0,'dimensions':(self.dims/1000).tolist(),'zone':self.zone if hasattr(self,'zone') else zones[self.k//12]}}
   def push(a,typ,kind,idx=False,position=False):
    while len(data)%4:data.append(0)
    v=len(g['bufferViews'])

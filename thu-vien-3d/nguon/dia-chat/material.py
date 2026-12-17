@@ -38,9 +38,9 @@ def frame(p,f,n,uv):
  assert np.allclose(np.linalg.norm(x,axis=1),1)
  return np.column_stack((x,sign))
 
-def bake(model,lib):
+def bake(model,lib,atlas=None):
  k,lod=model.k,model.lod
- v,f,uv=unwrap(model.p.astype('f'),model.f,1024)
+ v,f,uv=unwrap(model.p.astype('f'),model.f,1024) if atlas is None else atlas
  tangent=frame(model.p[v],f,model.N[v],uv)
  vertices=np.ascontiguousarray(np.column_stack((model.coord[v],model.N[v],model.mask[v],tangent,uv)),dtype='f')
  maps=Path(__file__).resolve().parent.parent/'cay-coi'/'da-rung'/'surfaces'

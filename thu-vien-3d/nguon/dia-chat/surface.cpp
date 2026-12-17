@@ -36,6 +36,7 @@ static Sample project(const Pixel* tex,V p,V normal,V axis,V across,float width,
  layer(x,y,w.z,across,right);
  return s;
 }
+#ifndef REGIONAL_SURFACE
 // Slope, drainage, lithology and mineral inclusions in a shared object space.
 static Sample surfaceAt(int id,const Pixel* tex,V p,V n,V m){
  int k=id/3,j=id%3;
@@ -166,6 +167,9 @@ static Sample surfaceAt(int id,const Pixel* tex,V p,V n,V m){
  if(crystal)rough=mixf(.79f,rough,sat(.22f+wet*1.21f));
  return {col,grad,rough,metal};
 }
+#else
+#include REGIONAL_SURFACE
+#endif
 extern "C" void raster(int k,int size,int count,const Corner* points,const unsigned* f,const Pixel* textures,Pixel* color,Pixel* tangent,Pixel* finish,uint8_t* mask){
  for(int i=0;i<count;i++){
   auto a=points[f[3*i]],b=points[f[3*i+1]],c=points[f[3*i+2]];

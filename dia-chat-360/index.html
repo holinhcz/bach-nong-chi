@@ -68,6 +68,12 @@ nav,aside,#quality{z-index:2}
 #variants img{object-fit:cover;height:72px}#variants span{font-size:13px;height:auto}
 @media(max-width:530px){#variants img{height:52px}#variants span{font-size:12px}#quality{font-size:12px}}
 @media(max-height:310px){#quality{display:none}}
+
+#variants{grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));width:min(var(--wide,475px),calc(100% - 14px));overflow-x:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#variants button{min-height:0}
+#variants img{height:clamp(42px,9vw,76px);object-fit:contain}
+@media(max-width:650px){#variants.many{grid-template-columns:repeat(8,minmax(74px,1fr))}#variants span{font-size:11px;line-height:1.18}}
+@media(max-height:465px){#variants img{display:none}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay đá, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
@@ -89,10 +95,10 @@ nav,aside,#quality{z-index:2}
 <a id="near-file">GLB <small>Bản chi tiết</small></a>
 <a id="blend-file">Blender <small>Tệp chỉnh sửa</small></a>
 <strong>Xem bộ sưu tập</strong>
-<a href="../thu-vien-3d/?nhom=dia-chat" target="_top">Đá &amp; Địa chất <small>48 loại</small></a>
+<a href="../thu-vien-3d/?nhom=dia-chat" target="_top">Đá &amp; Địa chất <small>124 loại</small></a>
 </section>
 </main>
-<script src="./catalog.js?v=dc2"></script>
-<script src="./studio.js?v=dc2"></script>
-<script src="./viewer.js?v=dc2"></script>
+<script src="./catalog.js?v=dc3"></script>
+<script src="./studio.js?v=dc3"></script>
+<script src="./viewer.js?v=dc3"></script>
 </html>
