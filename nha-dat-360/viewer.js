@@ -8,8 +8,8 @@ const names=new Map([
 ]);
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
-const detailed=id==='nha-dat-hien-tre', views=$('#views');
-const version=detailed?'hien6':'dat1';
+const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
+const version=porch?'hien6':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -23,28 +23,23 @@ async function run(){
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=detailed?1.035:1.02;
- if(detailed){
-    renderer.shadowMap.autoUpdate=false;
-    renderer.shadowMap.needsUpdate=true;
- }
+ renderer.toneMappingExposure=1.035;
+ renderer.shadowMap.autoUpdate=false;
+ renderer.shadowMap.needsUpdate=true;
  const pm=new T.PMREMGenerator(renderer);
  scene.environment=pm.fromScene(new T.RoomEnvironment(),.035).texture;
  pm.dispose();
- scene.environmentIntensity=detailed ? .61:.41;
- const sky=new T.HemisphereLight(0xfffaf0,0xe9b992,1.19);
+ scene.environmentIntensity=.61;
+ const sky=new T.HemisphereLight(0xfffaf0,0xe9b992,1.24);
  scene.add(sky);
- const sun=new T.DirectionalLight(0xffedd0,2.21);
- sun.position.set(-6,10,5);
+ const sun=new T.DirectionalLight(0xffedd0,1.935);
+ sun.position.set(5,8,5);
  sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.2,far:36});
  sun.shadow.mapSize.set(2048,2048);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00032;
  scene.add(sun);
- if(detailed){
-   sun.position.set(5,8,5);
-   sun.intensity=1.935;
-   sky.intensity=1.24;
+ {
    // The GLB already includes short-range occlusion. A warm fill brings up the shadow side.
    const fill=new T.DirectionalLight(0xffe5c5,.67);
    fill.position.set(-4,3,-1);
@@ -53,7 +48,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=hien6').then(r=>r.json()),
+   fetch('./mat-bang.json?v=hai6').then(r=>r.json()),
    new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -76,6 +71,16 @@ async function run(){
  // Keep the house and camera state intact while an object is displayed.
  const picker=$('#picker'), grid=$('#itemGrid'), catalog=plan.catalog||[];
  const sections=['Nội thất','Ngoại thất'];
+ const rows=Math.ceil(catalog.flat().length/8);
+ const sprite='./do-dac-'+id.slice(8)+'.webp?v='+version;
+ const bundle=$('#partsZip');
+ if(bundle && plan.bundle){
+   bundle.href='../thu-vien-3d/tep/'+plan.bundle;
+   bundle.textContent='Tải '+catalog.flat().length+' tệp GLB ';
+   const label=document.createElement('small');
+   label.textContent='ZIP · '+plan.megabytes+' MB';
+   bundle.append(label);
+ }
  const tabs=[$('#inTab'),$('#outTab')];
  // Share a direct link to any entry using the Vietnamese name without accents.
  const itemId=label=>label.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -111,7 +116,9 @@ async function run(){
        const button=document.createElement('button');
        const image=document.createElement('i'), caption=document.createElement('span');
        const n=idx+(category?catalog[0].length:0);
-       image.style.backgroundPosition=(n%8*100/7)+'% '+(Math.floor(n/8)*100/6)+'%';
+       image.style.backgroundImage='url("'+sprite+'")';
+       image.style.backgroundSize='800% '+(100*rows)+'%';
+       image.style.backgroundPosition=(n%8*100/7)+'% '+(Math.floor(n/8)*100/(rows-1))+'%';
        image.setAttribute('aria-hidden','true');caption.textContent=label;
        button.append(image,caption);button.dataset.index=idx;
        if(current?.category===category&&current.idx===idx)button.setAttribute('aria-current','true');
@@ -253,7 +260,7 @@ async function run(){
    const n=catalog[current.category].length;
    isolate(current.category,(current.idx+step+n)%n);
  }
- if(detailed&&catalog.length){
+ if(catalog.length){
     $('#catalogButtons').hidden=false;
     tabs.forEach((b,i)=>{b.onclick=()=>showGrid(i)});
     $('#interior').onclick=()=>showGrid(0);
@@ -267,7 +274,7 @@ async function run(){
  }
  // A short tap on a visible object resolves the closest triangle, including
  // occluders. Orbit gestures, pinch zooms and walls never open an item.
- if(detailed&&catalog.length){
+ if(catalog.length){
    const itemByName=new Map();
    catalog.forEach((cat,c)=>cat.forEach(([,parts],i)=>parts.forEach(key=>{
      if(!itemByName.has(key)||parts.length===1)itemByName.set(key,[c,i]);
@@ -280,6 +287,7 @@ async function run(){
      Lo_1:['Lo_2'],Dung_cu_1:['Dung_cu_3','Dung_cu_4'],Dung_cu_2:['Dung_cu_5']
    };
    for(const [base,keys] of Object.entries(variants)){
+     if(!itemByName.has(base))continue;
      for(const key of keys)itemByName.set(key,[...itemByName.get(base),key]);
    }
    const pointers=new Set();
@@ -411,14 +419,14 @@ async function run(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
    renderer.setSize(w,h,false);
-   cam.aspect=w/h;cam.fov=walk?(detailed?(w<h?78:64):73):35;cam.updateProjectionMatrix();
+   cam.aspect=w/h;cam.fov=walk?(w<h?78:64):35;cam.updateProjectionMatrix();
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=plan.center;
-     const size=detailed?10.45:13.96;
-     const dist=Math.max(size/cam.aspect,cover.visible?(detailed?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     const size=plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
      orbit.target.set(x,cover.visible?z:1.1,-y);
-     cam.position.copy(new T.Vector3(...(cover.visible?[.49,detailed ? .299:.355,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
+     cam.position.copy(new T.Vector3(...(cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
@@ -429,7 +437,7 @@ async function run(){
    enter.textContent=walk?'Ra ngoài':'Vào nhà';
    door.hidden=roof.hidden=walk;
    pad.hidden=!walk;
-   hint.textContent=detailed?(walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem'):walk?'Kéo để nhìn quanh · Giữ mũi tên hoặc WASD để đi':'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng';
+   hint.textContent=walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem';
  }
  function mode(inside){
    closeup=false;walk=inside;orbit.enabled=!inside;cover.visible=true;
@@ -437,7 +445,7 @@ async function run(){
    if(views)views.value=inside?'inside':'home';
    keys.clear();drag=null;
    if(walk){
-     travel=0;yaw=0;pitch=detailed?-.174:-.19;opened=true;
+     travel=0;yaw=0;pitch=-.174;opened=true;
      cam.position.set(plan.door,1.728,plan.porch+.22);
    }
    labels();home();
@@ -451,9 +459,28 @@ async function run(){
    if(views)views.value=cover.visible?'home':'top';
    labels();home();
  };
- if(detailed&&views){
+ if(views && catalog.length){
    views.hidden=false;
-   const rooms={
+   // Eye positions use the floor plan axes. Orbit presets use glTF axes.
+   if(three){
+     const kitchen=views.querySelector('[value=kitchen]');
+     kitchen.value='altar';kitchen.textContent='Gian thờ';
+     views.add(new Option('Buồng đông','east'));
+   }
+   if(!porch && !three)views.add(new Option('Cửa thông sang bếp','passage'));
+   const rooms=three?{
+     altar:[.27,1.12,1.61,-.082,-.097],
+     bed:[-1.94,1.44,1.54,-.53,-.226],
+     east:[1.967,1.301,1.55,.496,-.258],
+     tea:[1.04,1.236,1.521,-.819,-.432],
+     shelf:[2.11,1.01,1.469,1.57,-.144]
+   }:!porch?{
+     kitchen:[3.78,.791,1.576,.36,-.397],
+     bed:[-.89,1.331,1.541,-.753,-.232],
+     tea:[1.458,1.496,1.518,-.947,-.383],
+     shelf:[2.11,1.991,1.46,0,-.153],
+     passage:[2.009,1.185,1.545,1.393,-.202]
+   }:{
      kitchen:[1.081,2.211,1.532,.572,-.386],
      bed:[-.341,1.126,1.496,-.775,-.184],
      tea:[.478,2.122,1.554,2.166,-.421],
@@ -471,7 +498,23 @@ async function run(){
        cam.position.set(x,z,-y);
      }else{
        closeup=true;
-       const angles={
+       const angles=three?{
+         thatch:[[1.34,3.6,-.52],[3.18,5.61,4.71]],
+         porch:[[-2.91,1.14,1.107],[-3.1,1.726,5.53]],
+         pot:[[0,.92,-2.174],[-.192,1.134,-1.678]],
+         flowers:[[2.177,.576,1.145],[2.093,2.12,2.063]],
+         light:[[2.783,1.916,1.63],[2.49,2.02,3.22]],
+         back:[[0,1.87,-2.31],[-6,4,-15.6]],
+         side:[[2.6,1.81,-2],[15.5,3.88,-5.4]]
+       }:!porch?{
+         thatch:[[1.12,3.512,-.482],[3.059,5.23,4.88]],
+         porch:[[2.045,1.14,.811],[2.28,1.58,4.751]],
+         pot:[[.123,.914,-2.42],[-.118,1.118,-1.929]],
+         flowers:[[-2.403,.57,1.346],[-2.16,1.037,2.797]],
+         light:[[1.949,1.916,1.42],[1.77,1.975,2.973]],
+         back:[[1,1.87,-2.31],[-6,4,-15.6]],
+         side:[[3.1,1.56,-1.88],[15.2,4.12,1.954]]
+       }:{
          thatch:[[1.12,3.512,.482],[3.059,5.23,4.88]],
          porch:[[-1.865,1.262,.882],[-2.232,1.64,4.862]],
          pot:[[1.837,.918,-1.16],[1.64,1.106,-.656]],
@@ -528,7 +571,7 @@ async function run(){
  window.onblur=()=>keys.clear();
  labels();$('.tools').hidden=false;home();
  const requested=new URLSearchParams(location.search).get('vat');
- if(requested&&detailed)catalog.forEach((category,c)=>{
+ if(requested)catalog.forEach((category,c)=>{
     const i=category.findIndex(([label])=>itemId(label)===requested);
     if(i>=0)isolate(c,i);
  });

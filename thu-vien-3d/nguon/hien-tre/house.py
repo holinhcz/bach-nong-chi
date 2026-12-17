@@ -288,15 +288,17 @@ def post(x,y,height,radius=.08,exposed=False):
         beam(q-Z*.546,q+Y*.49+.028*Z,.065,.08,wood,.582,.009)
         box(x,y-.014,z-.075,.228,.229,.112,wood,.71,.011)
         box(x,y-.119,z-.105,.095,.072,.069,wood,.4,.008)
-def plaster(o,A,w,h,holes):
+def plaster(o,A,w,h,holes,hearth=None):
+    smoke_y=D if hearth is None else o[1]
+    if hearth is None:hearth=(1.56,2.479)
     o=V(o);normal=A.cross(Z)
     def wall(a,b,l,t):
         if b-a<.01 or t-l<.005:return
         p=o+A*a+Z*l;L=A*(b-a);B=Z*(t-l)
         def paint(v,i,j):
             dirt=.163+.59*(1-exp(-3.56*(v.z-F)))+.064*sin(v.x*5+v.y*4)+u(-.061,.063)
-            if v.x>.72 and v.y>D-1.06:
-                stain=sum(exp(-((v.x-k-.049*sin(v.z*8))**2*5+(v.y-D)**2*2)) for k in [1.56,2.479])
+            if hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
+                stain=sum(exp(-((v.x-k-.049*sin(v.z*8))**2*5+(v.y-smoke_y)**2*2)) for k in hearth)
                 dirt*=max(.187,1-(.69*stain+.127*sin(8*v.x+v.z)*stain)*min(1,v.z)*exp(-.4*(v.z-1.306)**2))
             return dirt
         for side in [1,-1]:
