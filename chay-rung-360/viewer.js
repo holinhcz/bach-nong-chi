@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-4.1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-4.1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-5';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-5';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chay rừng V4.1';
+ document.title=title+' · Chay rừng V5';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=chay-4.1';
+  const file=slug+'.'+ext,cache='?v=chay-5';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -52,29 +52,43 @@ function outline(buffer,close=false){
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
  const points=[];
  for(const mesh of model.meshes){
+  if(close===4&&!['CrownBlade','CrownBud'].includes(mesh.name))continue;
   if(close===3 ? mesh.name!=='Cut' : mesh.name==='Cut')continue;
   if(close===2 && mesh.name!=='Detail')continue;
-  if(close && close!==3 && !['Specimen','ShowLeaf','ShowStalk','Detail'].includes(mesh.name))continue;
+  if(close && close!==4 && close!==3 && !['Specimen','ShowLeaf','ShowStalk','Detail'].includes(mesh.name))continue;
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
+  if(mesh.name.startsWith('Foliage')){
+   const lo=a.min,hi=a.max;
+   for(const node of model.nodes)if(model.meshes[node.mesh]===mesh){
+    const [x,y,z]=node.translation,[,r,,u]=node.rotation,k=node.scale[0];
+    const c=1-2*r*r,s=-2*r*u;
+    for(const b of [lo[0],hi[0]])for(const h of [lo[1],hi[1]])for(const d of [lo[2],hi[2]])
+     points.push(x+k*(c*b-s*d),y+k*h,z+k*(s*b+c*d));
+   }
+   continue;
+  }
   const stride=3*Math.max(1,Math.floor(a.count/4600));
   for(let j=0;j<v.length;j+=stride)points.push(v[j],v[j+1],v[j+2]);
  }
  return new Float32Array(points);
 }
+let leaf=false,leafBounds;
+const leafButton=$('#leafView');
+leafButton.onclick=()=>toggleDetail(true,true);
 let bounds,treeBounds,detailBounds,isolate=false;
 let twig=false,twigBounds=null;
 let cut=false,cutBounds=null;
 const slice=$('#cut');
 function section(flag){
- cut=!!(flag&&isolate&&id===2&&cutBounds?.length);
- bounds=cut?cutBounds:twig?twigBounds:isolate?detailBounds:treeBounds;
- slice.hidden=!isolate||id!==2;
+ cut=!!(flag&&isolate&&!leaf&&id===2&&cutBounds?.length);
+ bounds=leaf?leafBounds:cut?cutBounds:twig?twigBounds:isolate?detailBounds:treeBounds;
+ slice.hidden=leaf||!isolate||id!==2;
  slice.textContent=cut?'Quả nguyên':'Mặt cắt';
  slice.setAttribute('aria-pressed',String(cut));
  $('#cut-note').hidden=!cut;
- sprig.hidden=cut||!isolate||!id;
+ sprig.hidden=leaf||cut||!isolate||!id;
  const url=new URL(location.href);
  if(cut)url.searchParams.set('bo','1');else url.searchParams.delete('bo');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
@@ -84,9 +98,9 @@ slice.onclick=()=>section(!cut);
 const sprig=$('#sprig');
 sprig.onclick=()=>showTwig(!twig);
 function showTwig(flag){
- twig=!!(flag&&isolate&&id&&twigBounds?.length);
- bounds=twig?twigBounds:isolate?detailBounds:treeBounds;
- sprig.hidden=!isolate||!id;
+ twig=!!(flag&&isolate&&!leaf&&id&&twigBounds?.length);
+ bounds=leaf?leafBounds:twig?twigBounds:isolate?detailBounds:treeBounds;
+ sprig.hidden=leaf||!isolate||!id;
  sprig.textContent=twig?'Xem cả cành':id===1?'Soi cụm hoa đực':'Soi quả chín';
  sprig.setAttribute('aria-pressed',String(twig));
  resetCamera();
@@ -98,7 +112,7 @@ function setSite(n){
  site=n>=0&&sites.length&&!forkView&&!isolate?n%sites.length:-1;
  const enabled=site>=0;
  $('#sitebar').hidden=!sites.length||forkView||isolate;
- locate.textContent=enabled?'Xem toàn cây':id===1?'Soi hoa trên cây':'Soi quả trên cây';
+ locate.textContent=enabled?'Xem toàn cây':id===0?'Cận cảnh lá':id===1?'Soi hoa trên cây':'Soi quả trên cây';
  locate.setAttribute('aria-pressed',String(enabled));
  nextsite.hidden=!enabled;
  const url=new URL(location.href);
@@ -136,14 +150,17 @@ function displayFork(enabled){
  setSite(-1);
 }
 forkButton.onclick=()=>displayFork(!forkView);
-function toggleDetail(on){
- isolate=!!(on&&detailBounds.length&&level===0);
- bounds=isolate?detailBounds:treeBounds;
+function toggleDetail(on,foliage=false){
+ leaf=!!(on&&(foliage||id===0)&&level===0&&leafBounds?.length);
+ isolate=leaf||!!(on&&id&&detailBounds.length&&level===0);
+ leafButton.hidden=level!==0||isolate||!id;
+ bounds=leaf?leafBounds:isolate?detailBounds:treeBounds;
  macro.hidden=level!==0;
  macro.textContent=isolate?'Xem toàn cây':id===0?'Cận cảnh lá':id===1?'Cận cảnh hoa':'Cận cảnh quả';
  macro.setAttribute('aria-pressed',String(isolate));
  for(const box of ['base','flowers','leaves','litter','wind'])$('#'+box).closest('label').hidden=isolate;
  const url=new URL(location.href);
+ if(leaf)url.searchParams.set('la','1');else url.searchParams.delete('la');
  if(isolate)url.searchParams.set('can','1');else url.searchParams.delete('can');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
  const split=new URLSearchParams(location.search).get('bo')==='1';showTwig(isolate&&id===1);section(split);displayFork(forkView);
@@ -169,12 +186,35 @@ function framing(az,el){
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
 let spin=false,az=-.04,el=.235,zoom=1,dx=0,dy=0;
-let pending=0,last=0,active=null;
+let pending=0,last=0,active=null,renderFence=null,restTimer=0,submitted=0;
+function moving(){return spin||(site<0&&!isolate&&!forkView&&$("#wind").checked)}
+// Give pointer events time to reach the UI after a slow software-rendered frame.
+function resumeMotion(now){
+ pending=0;
+ if(!active||!moving())return;
+ const gl=canvas.getContext('webgl2');
+ if(renderFence){
+  if(gl.clientWaitSync(renderFence,0,0)===gl.TIMEOUT_EXPIRED){
+   pending=requestAnimationFrame(resumeMotion);return;
+  }
+  gl.deleteSync(renderFence);renderFence=null;
+ }
+ if(performance.now()-submitted>95){
+  restTimer=setTimeout(()=>{restTimer=0;if(moving())request()},240);
+ }else paint(now);
+}
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
 function paint(now){
  pending=0;
  if(!active)return;
- if(spin)az+=Math.min(.048,Math.max(0,(now-last)*.001))*.265;
+ // Keep at most one moving frame in flight on slower mobile GPUs.
+ const gl=canvas.getContext('webgl2');
+ if(renderFence){
+  const status=gl.clientWaitSync(renderFence,0,0);
+  if(status===gl.TIMEOUT_EXPIRED){request();return}
+  gl.deleteSync(renderFence);renderFence=null;
+ }
+ if(spin)az+=Math.min(.15,Math.max(0,(now-last)*.001))*.265;
  last=now;
  const width=canvas.clientWidth,height=canvas.clientHeight;
  if(!width||!height)return;
@@ -189,12 +229,20 @@ function paint(now){
  const hidden=forkView?['Leaves','Blade','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Blade','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,isolate,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ submitted=performance.now();
+ active({az,el,isolate,leaf,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
- if(spin||(!isolate&&!forkView&&$("#wind").checked))request();
+ if(moving()){
+  renderFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  gl.flush();pending=requestAnimationFrame(resumeMotion);
+ }
 }
-function request(){if(!pending)pending=requestAnimationFrame(paint)}
+function request(){
+ if(restTimer){clearTimeout(restTimer);restTimer=0}
+ if(pending)cancelAnimationFrame(pending);
+ pending=requestAnimationFrame(paint);
+}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
  zoom=1;dx=dy=0;az=twig?[0,-.29,.19][id]:isolate?[.13,.05,.05][id]:[-.1,.21,-.23][id];el=twig?[0,.18,.15][id]:isolate?[.51,.45,.45][id]:[.19,.13,.19][id];
@@ -204,6 +252,7 @@ function resetCamera(){
   az=Math.atan2(u,w)+.36;el=id===1?-.32:-.20;
  }
  if(cut){az=-.24;el=.24}
+ if(leaf){az=.08;el=1.33}
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -238,6 +287,8 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    }finally{bitmap.close?.()}
    const firstLoad=!active;
    const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
+   const startLeaf=!active&&new URLSearchParams(location.search).get('la')==='1';
+   leafBounds=outline(buf,4);
    treeBounds=outline(buf);detailBounds=outline(buf,true);twigBounds=outline(buf,2);cutBounds=outline(buf,3);
    active?.dispose();
    active=next;
@@ -245,7 +296,7 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    sites=pickSites(buf);
-   reflectSelection();toggleDetail(startClose);
+   reflectSelection();toggleDetail(startClose||startLeaf,startLeaf);
    if(firstLoad&&initialSite>0&&Number.isInteger(initialSite))setSite(initialSite-1);
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));
    preview.hidden=statusBox.hidden=true;
