@@ -5,7 +5,7 @@ async function forest(){
  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
  const variants=['truong-thanh','dai-thu','ngan-nam'];
  const grove=await Promise.all(variants.map(async name=>{
-  const r=await fetch('../thu-vien-3d/tep/cho-'+name+'-lod2.glb?v=cho-2');
+  const r=await fetch('../thu-vien-3d/tep/cho-'+name+'-lod2.glb?v=cho-3');
   if(!r.ok)throw Error('Chưa tải được cây. Thử tải lại trang.');
   return {bin:await r.arrayBuffer(),instances:[]};
  }));

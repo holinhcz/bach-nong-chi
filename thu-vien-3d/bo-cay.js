@@ -16,7 +16,7 @@ function bindTreeZip(link,variants,asset,title){
   let offset=0,size=0,count=0;
   try{
    for(const [slug] of variants)for(let lod=0;lod<3;lod++){
-    link.textContent='Đang đóng gói '+(++count)+'/9…';
+    link.textContent='Đang đóng gói '+(++count)+'/'+(variants.length*3)+'…';
     const url=asset(slug,lod);
     const name=new TextEncoder().encode(url.split('?')[0].split('/').pop());
     const res=await fetch(url);

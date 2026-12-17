@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chò chỉ V2 · Thư viện 3D</title>
+<title>Chò chỉ V3 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -51,16 +51,29 @@ nav,aside,#quality{z-index:2}
 @media(max-height:465px){#variants span{height:auto}}
 #settings{max-height:calc(100dvh - 24px);overflow-y:auto}
 #release{align-self:center;padding:4px 7px;margin:0 3px;color:#294a34;background:#dfebd6;border-radius:7px;font-size:12px;font-weight:750}
+#study{display:flex;position:fixed;z-index:2;top:60px;left:12px;padding:3px;border-radius:13px;background:#fffaf0f2;border:1px solid #45380f20;box-shadow:0 2px 10px #39311c1a;max-width:calc(100% - 82px);overflow:auto}
+#study button{font-size:13px;padding:0 9px;min-width:0;min-height:33px;white-space:nowrap;flex-shrink:0}
+#settings{max-height:calc(100% - 25px);overflow:auto}
+@media(max-width:480px),(max-height:350px){#study{top:50px;left:7px;max-width:calc(100% - 70px)}#study button{padding:0 6px;font-size:12px}}
+@media(max-width:340px){#study button{padding:0 4px;font-size:11px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây chò chỉ, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây chò chỉ…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V2</span>
+<span id="release" hidden>V3</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
+</div>
+<div id="study" role="group" aria-label="Xem cận cảnh ở mức chi tiết">
+<button id="whole" aria-pressed="true">Toàn cây</button>
+<button id="leafStudy">Lá</button>
+<button id="floretStudy">Hoa</button>
+<button id="flowerStudy" hidden>Chùm</button>
+<button id="fruitStudy">Quả</button>
+<button id="jointStudy">Khớp cành</button>
 </div>
 <nav id="variants" aria-label="Chọn mẫu chò chỉ"></nav>
 <aside>
@@ -69,6 +82,8 @@ nav,aside,#quality{z-index:2}
 <button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
 </aside>
 <section id="settings" hidden>
+<label><input type="checkbox" id="blossoms" checked>Hoa và nụ</label>
+<label><input type="checkbox" id="figs" checked>Quả có cánh</label>
 <label><input type="checkbox" id="leaves" checked>Lá chò chỉ</label>
 <label><input type="checkbox" id="snag" checked>Chạc gãy</label>
 <label><input type="checkbox" id="ivy" checked>Dây leo</label>
@@ -83,10 +98,11 @@ nav,aside,#quality{z-index:2}
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cho-chi-V2.zip" target="_blank" rel="noopener">Tải bộ V2 <small>ZIP · 3 mẫu</small></a>
-<a href="./rung.html?v=cho-2" target="_blank" rel="noopener">Xem rừng chò <small>90 cây</small></a>
+<a href="#" id="bundle">Tải bộ V3 <small>ZIP · 9 GLB</small></a>
+<a href="./rung.html?v=cho-3" target="_blank" rel="noopener">Xem rừng chò <small>90 cây</small></a>
 </section>
 </main>
-<script src="./studio.js?v=cho-2"></script>
-<script src="./viewer.js?v=cho-2"></script>
+<script src="./studio.js?v=cho-3"></script>
+<script src="../thu-vien-3d/bo-cay.js?v=4"></script>
+<script src="./viewer.js?v=cho-3"></script>
 </html>
