@@ -1,0 +1,10 @@
+# Đá Việt Nam V4 — only the 401 pairs served from the pinned GitHub revision.
+exclude:
+  - 'thu-vien-3d/tep/dc-49-[1-8].blend'
+  - 'thu-vien-3d/tep/dc-49-[1-8].glb'
+  - 'thu-vien-3d/tep/dc-[5-9][0-9]-[1-8].blend'
+  - 'thu-vien-3d/tep/dc-[5-9][0-9]-[1-8].glb'
+  - 'thu-vien-3d/tep/dc-1[01][0-9]-[1-8].blend'
+  - 'thu-vien-3d/tep/dc-1[01][0-9]-[1-8].glb'
+  - 'thu-vien-3d/tep/dc-12[0-4]-[1-8].blend'
+  - 'thu-vien-3d/tep/dc-12[0-4]-[1-8].glb'
