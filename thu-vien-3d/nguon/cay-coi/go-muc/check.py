@@ -13,6 +13,12 @@ def read(path):
   v=g['bufferViews'][a['bufferView']]
   t={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]
   return np.frombuffer(raw,t,v['byteLength']//np.dtype(t).itemsize,28+n+v['byteOffset']).reshape(a['count'],-1)
+ assert len(g['images'])==len(g['textures'])==2
+ for im in g['images']:
+  view=g['bufferViews'][im['bufferView']]
+  off=28+n+view['byteOffset']
+  assert raw[off:off+2]==bytes.fromhex('ffd8')
+  assert raw[off+view['byteLength']-2:off+view['byteLength']]==bytes.fromhex('ffd9')
  parts={}
  for mesh in g['meshes']:
   name=mesh['name'];p=mesh['primitives'][0]
@@ -21,6 +27,14 @@ def read(path):
   f=load(p['indices']).reshape(-1,3)
   assert f.max()<len(pos) and all(len(a)==len(pos) and np.isfinite(a).all() for a in attr.values())
   assert np.allclose(np.linalg.norm(attr['NORMAL'],axis=1),1,atol=1e-4),(path,name,attr['NORMAL'].shape,pos[np.argmin(np.linalg.norm(attr['NORMAL'],axis=1))])
+  if name=='Timber':
+   uv,t=attr['TEXCOORD_0'],attr['TANGENT']
+   assert np.all((uv>=0)&(uv<=1))
+   assert np.allclose(np.linalg.norm(t[:,:3],axis=1),1,atol=1e-4)
+   assert np.all(np.abs(t[:,3])==1)
+   assert np.abs((t[:,:3]*attr['NORMAL']).sum(1)).max()<1.e-4
+   mat=g['materials'][p['material']]
+   assert mat['pbrMetallicRoughness']['baseColorTexture']['index']==0 and mat['normalTexture']['index']==1
   a,b,c=pos[f].transpose(1,0,2)
   assert np.linalg.norm(np.cross(b-a,c-a),axis=1).min()>0,name
   assert pos[:,1].min()>=0,name

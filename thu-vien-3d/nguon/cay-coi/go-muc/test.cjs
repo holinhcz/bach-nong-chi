@@ -20,7 +20,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const btn=key=>frame.locator('#'+key);
   const ready=async()=>{await btn('auto').waitFor();await frame.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const variants=['than-gay','than-rong','goc-muc'];
-  await page.goto(site+(standalone?'go-muc-360/':'thu-vien-3d/?nhom=tham-nen&mon=go-muc-than-gay&v=go-2'),{waitUntil:'domcontentloaded'});
+  await page.goto(site+(standalone?'go-muc-360/':'thu-vien-3d/?nhom=tham-nen&mon=go-muc-than-gay&v=go-3'),{waitUntil:'domcontentloaded'});
   await ready();
   {
    for(const id of variants){
@@ -28,7 +28,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await frame.locator('[data-tree="'+name+'"]').click();
     await ready();
     await page.waitForURL(new RegExp('mon='+name));
-    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=go-2'));
+    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=go-3'));
     assert.equal(await frame.locator('nav button:visible').count(),variants.length);
     await snap(id);
     for(const key of ['cap','under','foot','whole']){
