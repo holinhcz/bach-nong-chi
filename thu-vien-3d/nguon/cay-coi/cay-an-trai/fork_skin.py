@@ -133,18 +133,18 @@ class TreeSkin:
    if tip:cut=0.
    # Hermite transition from the collar across the first two diameters.
    curve=CubicSpline(d,path,bc_type='natural')
-   finish=min(cut+max(2.65*width[0],.148*s),.62*s)
+   finish=min(cut+max((3.24 if level==1 else 2.65)*width[0],(.182 if level==1 else .148)*s),.62*s)
    entry=curve(finish)
    reach=length(entry-pivot)
    axis=norm(entry-pivot)
-   direction=norm(out*.49+axis*.81) if not tip else axis
+   direction=norm(out*.49+axis*1.04) if not tip else axis
    knots=np.linspace(0,1,([6,4,3] if level==1 else [4,3,2])[L])[1:,None]
    rest=np.linspace(finish,s,steps-len(knots)+1)[1:]
    seg=pivot+(entry-pivot)*knots**2*(3-2*knots)+reach*(direction*knots*(1-knots)**2-norm(curve(finish,1))*knots**2*(1-knots))
    p=np.vstack([seg,curve(rest)])
    sample=np.r_[cut+(finish-cut)*knots[:,0],rest]
    w=np.interp(sample,d,width)
-   if not tip:w*=1+.074*np.exp(-((sample-cut)/max(width[0]*1.8,.04*s))**2)
+   if not tip:w*=1+.111*np.exp(-((sample-cut)/max(width[0]*1.8,.04*s))**2)
   geom=tube(p,w,n)
   # Match the angular orientation at a fork without placing a texture seam there.
   ref=norm(border-pivot)

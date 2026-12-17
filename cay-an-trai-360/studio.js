@@ -201,6 +201,10 @@ function studio(canvas,bin,bitmap){
    c*=bloom*(.88+.24*vein)*(.76+.43*fleck)*clamp(.43+.69*barkLine,.43,1.12);
    c=mix(c,vec3(.108,.146,.033),smoothstep(.56,.77,tarnish+.11*fleck)*damp*.53);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
+   float barkFade=1.-smoothstep(.003,.019,length(fwidth(P)));
+   float wrinkle=noise(vec2((P.x*.76+P.z*.56)*219.+film*4.,P.y*18.6));
+   float crack=smoothstep(.63,.91,wrinkle)*barkFade*smoothstep(.19,1.1,P.y);
+   c*=1.-.295*crack;
    lightness=.55;
   }
   if(kind==6||kind==12){
@@ -223,9 +227,13 @@ function studio(canvas,bin,bitmap){
     float x=(fract(uv.x*6.)-.5)/.419-.045*sin(5.*t+k)*sin(3.14159*t);
     float fade=1.-smoothstep(.06,.24,fwidth(x));
     float rib=(1.-smoothstep(.008,.059-.025*t,abs(x)))*fade;
-    float slope=${g.extras.species==='xoai-cat'?'21.':g.extras.species==='mit-dai'?'10.':'13.'}*t-abs(x)*(1.11+.54*t)-.29*x*x+.285*sin(t*8.+k)+sign(x)*.21;
-    float lateral=(1.-smoothstep(.012,.084,abs(fract(slope+.5)-.5)))*fade;
-    c=mix(c,vec3(.47,.58,.128),.46*rib+.10*lateral*(1.-abs(x)));
+    float slope=${g.extras.species.startsWith('xoai-cat')?'21.':g.extras.species.startsWith('mit-dai')?'10.':'13.'}*t-abs(x)*(1.11+.54*t)-.29*x*x+.285*sin(t*8.+k)+sign(x)*.21;
+    float lateral=(1.-smoothstep(.014,.108,abs(fract(slope+.5)-.5)))*fade;
+    float mesh=smoothstep(.82,.985,noise(vec2(x*34.,t*96.+k)))*fade;
+    float edge=smoothstep(.42,.95,abs(x))*fade;
+    c*=1.-.074*edge+.065*mesh;
+    c+=vec3(.029,.041,.011)*edge;
+    c=mix(c,vec3(.47,.58,.128),.42*rib+.158*lateral*(1.-.56*abs(x)));
     c*=1.+.095*tanh(13.*x)*fade;
    }
    if(!gl_FrontFacing)c=mix(c,vec3(.24,.364,.14),.17);
@@ -236,6 +244,23 @@ function studio(canvas,bin,bitmap){
    c=mix(c,c*vec3(1.1,1.01,.9),smoothstep(.41,.96,cluster)*high);
    lightness=.42+.083*high;
    d=.16+.79*d;
+  }
+  if(kind==8){
+   // Object-space rind detail, weighted by surface orientation to avoid streaks.
+   vec3 w=pow(abs(n),vec3(3.));w/=max(.0001,w.x+w.y+w.z);
+   float freq=${g.extras.species.startsWith('buoi-da-xanh')?'357.':'265.'};
+   vec3 cell=P*freq;
+   float grain=dot(w,vec3(noise(cell.zy),noise(cell.xz),noise(cell.xy)));
+   float broad=noise(P.xy*39.+P.z*18.)*.58+noise(P.zy*21.+P.x*9.)*.42;
+   float mask=1.-smoothstep(.37,1.36,length(fwidth(cell)));
+   float pores=(smoothstep(.64,.89,grain)-.06)*mask;
+   float russet=smoothstep(.61,.82,broad)*smoothstep(.53,.82,grain)*mask;
+   c=mix(c,vec3(.254,.126,.028),russet*.39);
+   c*=.896+.208*broad;
+   vec3 micro=vec3(noise(cell.yz),noise(cell.zx+31.),noise(cell.yx+8.))-.5;
+   n=normalize(n+micro*mask*${g.extras.species.startsWith('buoi-da-xanh')?'.31':'.122'});
+   d=max(0.,dot(n,light));
+   c+=vec3(.089,.068,.013)*pores;
   }
   if(kind==5){lightness=.69; d=.16+.74*d;}
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
@@ -251,13 +276,10 @@ function studio(canvas,bin,bitmap){
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
   if(kind==8){
-   float lenticel=noise(vec2(P.x*.81+P.z*.62,P.y-P.z*.28)*${g.extras.species==='buoi-da-xanh'?'378.':'264.'});
-   outC+=c*(.154+.049*s);
-   outC*=.874+.222*lenticel;
-   outC+=vec3(.104,.082,.039)*smoothstep(.76,.864,lenticel)*(.48+.52*s);
-   outC+=vec3(1.,.93,.69)*pow(max(0.,dot(n,normalize(eye+light))),38.)*.103*s;
-
-   outC+=vec3(.94,.34,.071)*.046*rim;
+   float wax=pow(max(dot(n,normalize(eye+light)),0.),31.);
+   outC+=c*(.116+.036*s);
+   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('mit-dai')?'.039':'.098'}*s;
+   outC+=vec3(.86,.33,.09)*.033*rim;
   }
   if(kind==3){
    vec2 slate=P.xz+P.y*vec2(.23,.82);

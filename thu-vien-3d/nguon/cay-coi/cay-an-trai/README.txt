@@ -1,5 +1,5 @@
-CÂY ĂN TRÁI V3  ·  3 loài, mỗi loài 3 dáng độc lập
-https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=trai-3
+CÂY ĂN TRÁI V4  ·  3 loài, mỗi loài 3 dáng độc lập
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=trai-4
 
 Mỗi gói có ba dáng của một loài. Chọn dáng bằng hàng hình thu nhỏ bên dưới, chọn mức chi tiết bằng hàng nút phía trên. Tệp .blend chứa lưới cận cảnh và vật liệu nhúng. Các tệp .glb cùng tên chứa LOD0, hậu tố -lod1 và -lod2 dùng cho tầm trung và xa. Đơn vị mét.
 

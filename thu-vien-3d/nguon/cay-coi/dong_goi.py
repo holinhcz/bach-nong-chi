@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'cay-an-trai': ('Cay-an-trai-V3.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
+    'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
     'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
     'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
     'co-ta': ('Co-ta-V2.zip', ['co-ta-non', 'co-ta-truong-thanh', 'co-ta-lau-nam']),
@@ -29,7 +29,7 @@ def orchard_packages(destination, models):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
     for i,stem in enumerate(('Xoai-cat','Mit-dai','Buoi-da-xanh')):
-        path = destination / (stem+'-V3.zip')
+        path = destination / (stem+'-V4.zip')
         root = HERE / 'cay-an-trai'
         with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=3) as z:
             for p in sorted(root.iterdir()):
