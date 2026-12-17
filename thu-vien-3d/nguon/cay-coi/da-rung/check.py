@@ -13,7 +13,7 @@ def read(path):
   v=g['bufferViews'][a['bufferView']]
   t={5121:'u1',5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']]
   return np.frombuffer(raw,t,v['byteLength']//np.dtype(t).itemsize,28+n+v['byteOffset']).reshape(a['count'],-1)
- assert len(g['images'])==len(g['textures'])==2
+ assert len(g['images'])==len(g['textures'])==3
  for im in g['images']:
   view=g['bufferViews'][im['bufferView']]
   off=28+n+view['byteOffset']
@@ -34,6 +34,7 @@ def read(path):
    assert np.all(np.abs(t[:,3])==1)
    assert np.abs((t[:,:3]*attr['NORMAL']).sum(1)).max()<1.e-4
    mat=g['materials'][p['material']]
+   assert mat['pbrMetallicRoughness']['metallicRoughnessTexture']['index']==2
    assert mat['pbrMetallicRoughness']['baseColorTexture']['index']==0 and mat['normalTexture']['index']==1
   a,b,c=pos[f].transpose(1,0,2)
   assert np.linalg.norm(np.cross(b-a,c-a),axis=1).min()>0,name
@@ -63,9 +64,10 @@ if __name__=='__main__':
  for path in paths:
   data,meta=read(path)
   sealed(data,[k for k in data if k=='Rock' or k.startswith('Pebble')])
+  sealed(data,['Chips'])
   level=meta['level']
   assert path.stem==meta['form']+['','-lod1','-lod2'][level]
-  assert {'Rock','Moss','Spores'}==data.keys() or {f'Pebble{i:02d}' for i in range(1,15)}==data.keys()
+  assert {'Rock','Moss','Spores','Chips'}==data.keys() or {'Chips'}|{f'Pebble{i:02d}' for i in range(1,15)}==data.keys()
   for v in meta['focus'].values():assert np.isfinite(v).all() and v[3]>0
   p=np.vstack([v for v,f in data.values()])
   assert abs(p[:,1].min())<1e-5

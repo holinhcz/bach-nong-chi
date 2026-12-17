@@ -52,50 +52,57 @@ static float rock(int k,float x,float y,float z){
                z+.248f*X-.13f*Y-606,z-.245f*X+.19f*Y-688,
                z+.83f*X-.32f*Y-882,z-.89f*Y-.05f*X-844,
                -z+.62f*X-.66f*Y-344,-z-.27f*X-.69f*Y-242,
-               -z-.81f*X+.25f*Y-388,-z+.84f*Y-261})f=mx(f,d,62);
-  f-=36*broad+16*chip+1.45f*rubble;
-  float j=x-.225f*z+.37f*y-52+33*broad+13*chip;
-  float g=14+.028f*(z-254)+9*broad+5*chip;
-  float fracture=min(g-fabsf(j),z-158+.23f*y+37*chip);
+               -z-.81f*X+.25f*Y-388,-z+.84f*Y-261})f=mx(f,d,29);
+  f-=26*broad+10*chip+1.12f*rubble;
+  float j=x-.225f*z+.37f*y-52+39*broad+10*chip+26*bell((z-367)/73)+12*noise(y/23,z/25,x/24);
+  float g=12+.034f*(z-254)+6*broad+6*chip+9*bell((z-395)/64);
+  float fracture=min(max(9.f,g)-fabsf(j),z-239+.19f*y+21*chip);
   float vein=y-.42f*x+.12f*z+87+31*broad+12*chip;
-  fracture=max(fracture,min(10+7*chip-fabsf(vein),min(z-439+.35f*x+34*broad,x-68+.35f*y+24*chip)));
-  fracture=max(fracture,min(7-fabsf(j+.54f*z-292),min(z-325.f,-y-180.f)));
-  f=mx(f,fracture,15);
+  fracture=max(fracture,min(12+3*chip-fabsf(vein),min(z-439+.35f*x+34*broad,x-68+.35f*y+24*chip)));
+  fracture=max(fracture,min(10-fabsf(j+.62f*z-330+9*broad),min(z-325.f,-y-180.f)));
+  f=mx(f,fracture,8);
   // A spalled corner and a shallow ledge where the seam reaches the surface.
   f=mx(f,.66f*X-.49f*Y+.54f*z-621+15*chip+8*broad,21);
-  float notch=oval(x-294,y+323,z-422,97,56,48);
-  f=mx(f,-notch+15*chip+6*rubble,13);
+  f=mx(f,.31f*X-.87f*Y+.23f*z-448+4*chip+1.3f*rubble,12);
+  f=mx(f,-.54f*X-.63f*Y+.42f*z-565+6*chip+rubble,10);
+  f=mx(f,z+.33f*X-.61f*Y-668+8*chip+1.25f*rubble,17);
+  float spall=min({j+73,41-j,-Y-164,.66f*z-.43f*Y-360+.41f*j+11*chip+2*rubble});
+  f=mx(f,spall,13);
  }else if(k==1){
   // Weathered sedimentary ledges. Bedding planes share a dip but differ
   // in thickness, lateral extent, fracture angle and undercut.
-  float X=x+.08f*y,Y=y-.15f*x,H=z+.119f*x-.092f*y+20*broad+5*chip;
+  float X=x+.08f*y,Y=y-.15f*x,H=z+.119f*x-.092f*y+13*broad+3*chip;
   float q=1e4f;
   for(float d:{X+.32f*Y-704,-X-.42f*Y-746,-Y+.23f*X-368,Y-.16f*X-389,
                -.66f*Y-.79f*X-645,Y*.63f-X*.85f-649,.85f*X+.66f*Y-657})q=min(q,-d);
-  float edge=-q-31*broad-12*chip;
+  float edge=-q-28*broad-8*chip;
   float ledge=mx(edge+15,H-90,23);
   auto strata=[&](float low,float high,float setback,float left,float right,float front,float crack){
-   float rim=mx(edge+setback+24*noise(x/86,y/80,H/30),-X-left-.37f*Y,26);
+   float rim=mx(edge+setback+16*noise(x/86,y/80,H/30),-X-left-.37f*Y,26);
    rim=mx(rim,X-right+.12f*Y,19);
    rim=mx(rim,-Y+.18f*X-front-25*broad,24);
-   float band=mx(rim,max(low-H,H-high),14);
-   if(crack<900)band=mx(band,min(8.f-fabsf(X+.26f*Y+13*chip+19*broad-crack),-Y+46.f),8);
-   ledge=mn(ledge,band,3);
+   float band=mx(rim,max(low-H,H-high),7);
+   if(crack<900)band=mx(band,min(11.f-fabsf(X+.26f*Y+13*chip+19*broad-crack),-Y+46.f),8);
+   ledge=mn(ledge,band,4);
   };
-  strata(77,142,-7,672,724,386,271);
-  strata(132,191,19,628,616,323,278);
-  strata(183,218,1,647,679,351,-118);
-  strata(209,311,59,592,547,294,-114);
-  strata(302,338,42,511,531,269,901);
-  strata(327,375,93,209,493,165,398);
-  float shear=X-.42f*Y+.41f*H-404+24*broad+13*chip;
-  f=mx(ledge,min(9.f-fabsf(shear),H-142),9);
+  strata(69,126,-12,679,646,373,271);
+  strata(112,183,38,621,612,306,278);
+  strata(168,213,-4,653,687,356,-118);
+  strata(202,285,56,605,524,294,-114);
+  strata(272,334,22,517,561,313,901);
+  strata(321,359,109,127,393,159,238);
+  float shear=X-.42f*Y+.41f*H-404+19*broad+8*chip;
+  f=mx(ledge,min(11.f-fabsf(shear),H-115),7);
   f=mx(f,-z+.42f*fabsf(X)-238,32);
-  f=mx(f,-.49f*X-.18f*Y+.84f*z-541+21*chip+14*broad,13);
-  f=mx(f,.33f*X-.51f*Y+.87f*z-474+22*chip+26*broad,9);
-  float bite=oval(x-19,y+302,z-202,176,122,52);
-  f=mx(f,-bite+14*chip+19*broad,16);
-  f-=rubble+7*noise(x/52,y/43,H/8);
+  f=mx(f,-.49f*X-.18f*Y+.84f*z-530+9*chip+14*broad,8);
+  f=mx(f,.33f*X-.51f*Y+.87f*z-468+8*chip+16*broad,7);
+  f=mx(f,-.52f*X-.63f*Y+.27f*H-402+6*chip+10*broad,7);
+  f=mx(f,.65f*X+.51f*Y+.19f*H-468+5*chip+8*broad,7);
+  // Recess under the projecting bed and a broken end on the upper ledge.
+  float recess=min({-Y-161+.25f*X,H-164+.13f*X,246-H+.037f*X,232-X+.3f*Y,X+181-.31f*Y});
+  f=mx(f,recess+6*chip+10*broad,8);
+  f=mx(f,min(H-271,-Y-216-.55f*X+14*chip),8);
+  f-=.86f*rubble+4*noise(x/52,y/43,H/8);
  }else{
   // Dissolution flutes, pockets and an arch in a single limestone outcrop.
   float X=x-.156f*z+72,Y=y+.116f*z-45;
@@ -109,14 +116,16 @@ static float rock(int k,float x,float y,float z){
   float w=X+16*noise(x/52,y/81,z/164),v=Y+12*broad;
   float gullies=noise(w/57,v/47,z/338);
   float vertical=noise(w/21,v/24,z/177);
-  f+=32*gullies+15*vertical+29*broad+14*chip+rubble;
-  float slot=oval(X-68-.17f*Y,0,z-406+.21f*Y,103,160,138);
-  float hole=oval(X+196,Y+204,z-643,78,144,63);
+  f+=39*gullies+17*vertical+29*broad+14*chip+rubble;
+  float slot=oval(X-68-.17f*Y-.17f*(z-406)+13*chip,0,z-406+.21f*Y,110,160,148);
+  float hole=oval(X+186+.27f*(z-654)+14*chip,Y+207,z-689,53,133,133);
   float pit=oval(X-319,Y+198,z-322,117,124,65);
   float top=oval(X+109,Y-36,z-950,52,79,256);
   float drain=oval(X-39,Y+139,z-865,66,175,376);
-  float erosion=min({slot,hole,pit,top,drain})+9*chip+13*gullies+5*vertical;
-  f=mx(f,-erosion,21);
+  float chute=oval(X+216+.11f*(z-770)+7*chip,Y+184,z-860,31,84,211);
+  float throat=oval(X-39-.22f*Y,Y+182,z-567,44,121,149);
+  float erosion=min({slot,mn(hole,chute,23),pit,top,drain,throat})+9*chip+13*gullies+5*vertical;
+  f=mx(f,-erosion,13);
   f=mx(f,min(11.f-fabsf(X+.46f*Y-.25f*z+214+13*broad+7*chip),z-564),13);
  }
  return mx(f,bottom,19);

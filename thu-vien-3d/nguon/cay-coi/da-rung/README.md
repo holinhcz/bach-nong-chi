@@ -1,23 +1,31 @@
-# Đá rừng nhiệt đới · V1
+# Đá rừng nhiệt đới · V2
 
-[Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-1) · [Tải bộ bốn mẫu](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Da-rung-V1.zip)
+[Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-2) · [Tải bộ bốn mẫu](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Da-rung-V2.zip)
 
-![Bốn dáng đá chụp từ trình xem web](Da-rung-V1.jpg)
+![Bốn dáng đá chụp từ trình xem web](Da-rung-V2.jpg)
 
 | Mẫu | Dài × rộng × cao ở mức Chi tiết (m) | Số tam giác ở mức Chi tiết / LOD 1 / LOD 2 |
 |---|---|---|
-| [Đá tảng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-1) | 1,25 × 0,94 × 0,67 | 123.408 / 44.992 / 12.678 |
-| [Đá phiến](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-phien&v=da-1) | 1,43 × 1,01 × 0,43 | 103.672 / 40.344 / 12.180 |
-| [Đá vôi](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-voi&v=da-1) | 1,08 × 0,71 × 1,00 | 113.312 / 43.168 / 12.536 |
-| [Cuội suối](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-cuoi&v=da-1) | 0,89 × 0,58 × 0,19 | 71.680 / 25.600 / 10.240 |
+| [Đá tảng](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-2) | 1,33 × 0,96 × 0,66 | 149.370 / 54.474 / 18.694 |
+| [Đá phiến](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-phien&v=da-2) | 1,45 × 0,95 × 0,41 | 130.660 / 50.644 / 18.796 |
+| [Đá vôi](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-voi&v=da-2) | 1,15 × 0,78 × 1,01 | 139.814 / 52.830 / 23.578 |
+| [Cuội suối](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=tham-nen&mon=da-rung-cuoi&v=da-2) | 0,93 × 0,62 × 0,14 | 73.982 / 27.902 / 12.542 |
 
 ## Ghép cảnh
 
-Đá tảng có khe nứt sâu khép dần ở chân, hợp đặt cạnh cây đổ. Phiến phân lớp có phần gờ bị xói và vài mảng rêu bám theo chỗ lõm. Mỏm đá vôi có hốc xuyên và các rãnh dọc. Cụm cuội gồm 14 viên mài tròn, mỗi viên là đối tượng riêng. Trong Blender, tâm xoay của từng viên nằm ở mặt đất. Bảng ghi kích thước bao ngoài của cả cụm.
+Đá tảng có khe nứt sâu khép dần ở chân, hợp đặt cạnh cây đổ. Phiến phân lớp có phần gờ bị xói và vài mảng rêu bám theo chỗ lõm. Mỏm đá vôi có hốc xuyên và các rãnh dọc. Cụm cuội gồm 14 viên có độ mài mòn khác nhau, mỗi viên là đối tượng riêng. Trong Blender, tâm xoay của từng viên nằm ở mặt đất. Bảng ghi kích thước bao ngoài của cả cụm.
 
 Các mẫu được dựng theo tham số cho cảnh rừng ẩm. Kích thước và loại đá là lựa chọn tạo hình. Các hốc lớn và đường nứt chính được dựng trong lưới. Vân khoáng nhỏ, địa y và lớp rêu nền có trong vật liệu. Chồi rêu và túi bào tử có lưới riêng. Mức chi tiết thấp có thể đổi nhẹ mép vỡ và số chồi rêu.
 
-GLB tính bằng mét với trục Y hướng lên. Blender dùng trục Z hướng lên. Đặt gốc mẫu trên nền, có thể vùi nhẹ chân đá vào đất dốc. Giữ màu đỉnh, ảnh màu sRGB và bản đồ pháp tuyến tiếp tuyến khi chuyển sang phần mềm khác. Web và Blender dùng chung lưới ở mức Chi tiết. Đèn và cách hiển thị màu có thể khác nhau.
+GLB tính bằng mét với trục Y hướng lên. Blender dùng trục Z hướng lên. Đặt gốc mẫu trên nền, có thể vùi nhẹ chân đá vào đất dốc. Giữ màu đỉnh, ảnh màu sRGB, bản đồ độ nhám (kênh G, dữ liệu tuyến tính) và bản đồ pháp tuyến tiếp tuyến khi chuyển sang phần mềm khác. Web và Blender dùng chung lưới ở mức Chi tiết. Đèn và cách hiển thị màu có thể khác nhau.
+
+## Thay đổi trong V2
+
+Mỗi khối đá lớn dùng chung một bề mặt gốc cho cả ba mức chi tiết. Đá tảng có mặt vỡ vát cạnh tại miệng khe nứt. Đá phiến lộ các vỉa dày mỏng khác nhau với phần lõm kéo dài dưới gờ. Rãnh xói dọc trên đá vôi dẫn xuống hốc chính. Riêng LOD 2 của đá vôi giữ 20.500 tam giác ở phần thân để bảo toàn hốc xuyên.
+
+Cụm cuội có thêm bề mặt bẹt và cạnh vát. Độ nhám thay đổi theo vùng ẩm ở chân đá và theo vệt nước. Màu rêu nền tập trung ở vùng lõm và ẩm. Ở khoảng cách gần, chồi rêu nhô lên từ lớp nền.
+
+Lớp **Đá vụn và sỏi nhỏ** bật hoặc tắt riêng trong mục Tùy chỉnh. Lớp này có 31 mảnh ở đá tảng, 45 ở đá phiến, 31 ở đá vôi và 54 ở cuội suối. Cả ba mức chi tiết dùng cùng vị trí mảnh vụn. Trong Blender, các mảnh nằm trong một đối tượng riêng của từng mẫu.
 
 ## Xem mẫu
 

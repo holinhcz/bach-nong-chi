@@ -1,4 +1,4 @@
-"""Unwrap the rock surfaces, compute tangent frames and embed the two maps."""
+"""Unwrap the rock surfaces, compute tangent frames and embed the three maps."""
 import ctypes as ct
 import io
 from pathlib import Path
@@ -50,10 +50,11 @@ def bake(model,lib):
  size=[2048,1024,512][lod]
  color=np.full((size,size,3),174,'u1')
  relief=np.full_like(color,128);relief[:,:,2]=255
+ finish=np.full_like(color,0);finish[:,:,1]=203
  mask=np.zeros((size,size),'u1')
  lib.raster.restype=None
  assert vertices.shape[1]==15 and f.dtype==np.uint32 and f.flags.c_contiguous
- lib.raster(k,size,len(f),*(a.ctypes.data_as(ct.c_void_p) for a in (vertices,f,images,color,relief,mask)))
+ lib.raster(k,size,len(f),*(a.ctypes.data_as(ct.c_void_p) for a in (vertices,f,images,color,relief,finish,mask)))
  assert (mask==1).mean()>.28
  def jpg(data,width,quality):
   im=Image.fromarray(data)
@@ -61,4 +62,4 @@ def bake(model,lib):
   stream=io.BytesIO()
   im.save(stream,'JPEG',quality=quality,subsampling=(2 if width==size else 0),optimize=True)
   return stream.getvalue()
- return v,f,uv,tangent,[jpg(color,size,89),jpg(relief,[1536,768,384][lod],85)]
+ return v,f,uv,tangent,[jpg(color,size,89),jpg(relief,[1536,768,384][lod],86),jpg(finish,size//2,81)]
