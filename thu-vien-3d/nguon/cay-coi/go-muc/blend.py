@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from check import read
 
-names={'Roots':'Rễ nổi','Bark':'Vỏ ngoài','Limbs':'Cành gãy','Rot':'Lòng mục','Moss':'Rêu','Spores':'Túi bào tử','Endgrain':'Thớ đầu gỗ','Fracture':'Vách gãy','Flakes':'Vỏ bong','Conks':'Nấm gỗ'}
+names={'Timber':'Khối gỗ','Moss':'Rêu','Spores':'Túi bào tử','Flakes':'Vỏ bong','Conks':'Nấm gỗ','Leaves':'Lá khô','Debris':'Mùn gỗ','Fibres':'Xơ gãy'}
 for path in sorted((Path(__file__).resolve().parents[3]/'tep').glob('go-muc-*.glb')):
  if '-lod' in path.stem:continue
  bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -20,6 +20,30 @@ for path in sorted((Path(__file__).resolve().parents[3]/'tep').glob('go-muc-*.gl
  for ob in bpy.context.scene.objects:
   ob.name=title+' · '+names[ob.name]
   ob.data.name=ob.name
+  if ob.name.split(' · ')[-1] in ('Khối gỗ','Vỏ bong','Xơ gãy'):
+   for mat in ob.data.materials:
+    nt=mat.node_tree;nodes=nt.nodes
+    bs=next(q for q in nodes if q.type=='BSDF_PRINCIPLED')
+    def add(kind,x,y):
+     n=nodes.new('ShaderNode'+kind);n.location=(x,y);return n
+    coords=add('TexCoord',-1600,-490)
+    scale=add('VectorMath',-1360,-480);scale.operation='MULTIPLY'
+    end=ob.name.endswith('Xơ gãy')
+    scale.inputs[1].default_value=(171,171,171) if end else ((174,174,47) if stem.endswith('goc-muc') else (47,174,174))
+    nt.links.new(coords.outputs['Object'],scale.inputs[0])
+    grain=add('TexNoise',-1100,-490)
+    nt.links.new(scale.outputs[0],grain.inputs['Vector'])
+    for param,val in [('Scale',1.),('Detail',3.),('Roughness',.61),('Distortion',.48)]:grain.inputs[param].default_value=val
+    bump=add('Bump',-518,-550);bump.inputs['Strength'].default_value=.64;bump.inputs['Distance'].default_value=.0045
+    nt.links.new(grain.outputs['Fac'],bump.inputs['Height']);nt.links.new(bump.outputs['Normal'],bs.inputs['Normal'])
+    ramp=add('ValToRGB',-856,-218)
+    lo,hi=ramp.color_ramp.elements
+    lo.position=.22;lo.color=(.28,.22,.18,1)
+    hi.position=.76;hi.color=(1.31,1.27,1.21,1)
+    nt.links.new(grain.outputs['Fac'],ramp.inputs[0])
+    mul=add('MixRGB',-495,-180);mul.blend_type='MULTIPLY';mul.inputs[0].default_value=.94
+    nt.links.new(bs.inputs['Base Color'].links[0].from_socket,mul.inputs[1])
+    nt.links.new(ramp.outputs[0],mul.inputs[2]);nt.links.new(mul.outputs[0],bs.inputs['Base Color'])
  for area in bpy.context.screen.areas:
   if area.type=='VIEW_3D':
    v=area.spaces.active

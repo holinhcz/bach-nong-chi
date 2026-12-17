@@ -48,10 +48,10 @@ if __name__=='__main__':
  assert len(paths)==9
  for path in paths:
   data,meta=read(path)
-  sealed(data,['Bark','Limbs','Endgrain','Rot','Fracture','Roots'])
+  sealed(data,['Timber','Conks','Fibres','Flakes'])
   level=meta['level']
   assert path.stem==meta['form']+['','-lod1','-lod2'][level]
-  assert {'Bark','Moss','Endgrain','Limbs'}<=data.keys()
+  assert {'Timber','Moss','Fibres','Flakes','Leaves'}<=data.keys()
   for v in meta['focus'].values():assert np.isfinite(v).all() and v[3]>0
   p=np.vstack([v for v,f in data.values()])
   assert abs(p[:,1].min())<1e-5

@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["go-muc-than-gay", "Thân gãy", "Khúc thân đổ còn ba cành gãy, thớ gỗ tước ở hai đầu và vỏ nứt dọc."], ["go-muc-than-rong", "Thân rỗng", "Lõi mục thông hai đầu, sườn vỡ mở vào hốc tối, nấm mọc thành tầng."], ["go-muc-goc-muc", "Gốc mục", "Gốc đứng có sáu rễ bạnh, lòng trũng sâu và mép gãy nham nhở."]];
+const variants=[["go-muc-than-gay", "Thân gãy", "Thân cong có ba chạc gãy, các bó xơ tước dọc thớ và những mảng vỏ bong."], ["go-muc-than-rong", "Thân rỗng", "Lõi mục thông hai đầu, sườn vỡ mở vào hốc tối, nấm mọc thành tầng."], ["go-muc-goc-muc", "Gốc mục", "Gốc lệch, rễ bạnh phân nhánh, một phía gãy sập để lộ mùn và lá khô."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=go-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=go-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=go-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=go-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Gỗ mục V1';
+ document.title=title+' · Gỗ mục V2';
  preview.src=thumb(slug);
  preview.alt=title;
  nav.style.setProperty('--count',3);
@@ -29,7 +29,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=go-1';
+  const file=slug+'.'+ext,cache='?v=go-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -71,7 +71,7 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
-const poses=[[.52,.415],[.61,.32],[.41,.494]];
+const poses=[[.425,.34],[.68,.415],[.31,.56]];
 const closeups=[
  [[1.34,.28],[.22,.44],[.26,.14]],
  [[1.47,.15],[.05,.68],[-.31,.22]],
@@ -101,9 +101,11 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- if(!$('#base').checked)hidden.push('Moss','Spores');
+ if(!$('#base').checked)hidden.push('Moss','Spores','Leaves','Debris');
  if(!$('#decor').checked)hidden.push('Flakes','Conks');
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ const clay=$('#clay').checked;
+ if(clay)hidden.push('Moss','Spores','Leaves','Debris','Conks');
+ active({az,el,clay,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
  if(spin)request();

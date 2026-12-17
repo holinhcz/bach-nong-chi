@@ -20,7 +20,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const btn=key=>frame.locator('#'+key);
   const ready=async()=>{await btn('auto').waitFor();await frame.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const variants=['than-gay','than-rong','goc-muc'];
-  await page.goto(site+(standalone?'go-muc-360/':'thu-vien-3d/?nhom=tham-nen&mon=go-muc-than-gay&v=go-1'),{waitUntil:'domcontentloaded'});
+  await page.goto(site+(standalone?'go-muc-360/':'thu-vien-3d/?nhom=tham-nen&mon=go-muc-than-gay&v=go-2'),{waitUntil:'domcontentloaded'});
   await ready();
   {
    for(const id of variants){
@@ -28,12 +28,13 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await frame.locator('[data-tree="'+name+'"]').click();
     await ready();
     await page.waitForURL(new RegExp('mon='+name));
-    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=go-1'));
+    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=go-2'));
     assert.equal(await frame.locator('nav button:visible').count(),variants.length);
     await snap(id);
     for(const key of ['cap','under','foot','whole']){
      await btn('layers').click();await btn(key).click();
     }
+    await btn('layers').click();await btn('clay').check();await snap(id+'-clay');await btn('clay').uncheck();await btn('layers').click();
     assert.equal(await frame.locator('canvas').evaluate(c=>c.getContext('webgl2').getError()),0);
    }
    for(const l of [1,2,0]){
@@ -41,7 +42,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await b.click();await ready();assert.equal(await b.getAttribute('aria-pressed'),'true');
    }
    await btn('layers').click();
-   for(const key of ['base','decor','bright']){await btn(key).uncheck();await btn(key).check()}
+   for(const key of ['base','decor','bright','clay']){await btn(key).uncheck();await btn(key).check()}
    for(const w of [320,390,620,860,1340]){
     await page.setViewportSize({width:w,height:w>600?472:830});
     const info=await btn('settings').evaluate(el=>[el.getBoundingClientRect().left,el.scrollWidth-el.clientWidth]);
