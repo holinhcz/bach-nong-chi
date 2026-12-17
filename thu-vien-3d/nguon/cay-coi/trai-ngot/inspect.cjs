@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  p.on('pageerror',e=>console.log(String(e)))
  await p.route('**/*',r=>{let path='patch'+new URL(r.request().url()).pathname.replace(/^\/bach-nong-chi/,'');if(path.endsWith('/'))path+='index.html';return fs.existsSync(path)?r.fulfill({path}):r.fulfill({status:204})})
  for(const sp of [0,1,2]){
- await p.goto('https://holinhcz.github.io/bach-nong-chi/trai-ngot-360/?mon='+['chom-chom','mang-cut','nhan'][sp]+'-con&v=ngot-1',{waitUntil:'domcontentloaded'})
+ await p.goto('https://holinhcz.github.io/bach-nong-chi/trai-ngot-360/?mon='+['chom-chom','mang-cut','nhan'][sp]+'-con&v=ngot-2',{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>typeof active!=="undefined"&&!!active&&!pending)
  for(let l of [0,1,2])for(let i of [sp+3,sp,sp+6]){
   let shots=await p.evaluate(async([i,l])=>{

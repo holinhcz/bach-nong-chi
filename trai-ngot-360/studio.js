@@ -204,7 +204,9 @@ function studio(canvas,bin,bitmap){
    float barkFade=1.-smoothstep(.003,.019,length(fwidth(P)));
    float wrinkle=noise(vec2((P.x*.76+P.z*.56)*219.+film*4.,P.y*18.6));
    float crack=smoothstep(.63,.91,wrinkle)*barkFade*smoothstep(.19,1.1,P.y);
-   c*=1.-.295*crack;
+   c*=1.-.41*crack;
+   float fiss=noise(vec2(P.y*10.9+film*3.,(P.x-.46*P.z)*107.+3.*wrinkle));
+   c*=1.-.24*smoothstep(.64,.82,fiss)*barkFade;
    lightness=.55;
   }
   if(kind==6||kind==12){
@@ -231,7 +233,9 @@ function studio(canvas,bin,bitmap){
     float lateral=(1.-smoothstep(.014,.108,abs(fract(slope+.5)-.5)))*fade;
     float mesh=smoothstep(.82,.985,noise(vec2(x*34.,t*96.+k)))*fade;
     float edge=smoothstep(.42,.95,abs(x))*fade;
-    c*=1.-.074*edge+.065*mesh;
+    c*=1.-.085*edge+.082*mesh;
+    float bronze=noise(vec2(t*19.+k,x*12.));
+    c=mix(c,vec3(.244,.127,.021),.29*edge*smoothstep(.68,.87,bronze));
     c+=vec3(.029,.041,.011)*edge;
     c=mix(c,vec3(.47,.58,.128),.42*rib+.158*lateral*(1.-.56*abs(x)));
     c*=1.+.095*tanh(13.*x)*fade;
@@ -263,7 +267,11 @@ function studio(canvas,bin,bitmap){
    float pores=(smoothstep(.64,.89,grain)-.06)*mask;
    float russet=smoothstep(.61,.82,broad)*smoothstep(.53,.82,grain)*mask;
    c=mix(c,vec3(.254,.126,.028),russet*.21);
-   c*=.933+.142*broad;
+   c*=.943+.153*broad;
+   if(${g.extras.species.startsWith('mang-cut')?'true':'false'}){
+    c=mix(c,vec3(.149,.035,.079),.32*smoothstep(.41,.82,broad));
+    c+=vec3(.017,.009,.024)*smoothstep(.53,.85,grain)*mask;
+   }
    float depthEdge=length(fwidth(P))*92.;
    if(${g.extras.species.startsWith('chom-chom')?'true':'false'}){
     vec3 p=P*938.;
@@ -280,7 +288,10 @@ function studio(canvas,bin,bitmap){
    d=max(0.,dot(n,light));
    c+=vec3(.027,.019,.012)*pores;
    if(${g.extras.species.startsWith('nhan')?'true':'false'}){
-    c*=1.-.43*mask*smoothstep(.69,.92,grain);
+    float russetDots=noise((P.xz+P.y*vec2(.72,-.21))*456.);
+    c*=1.-.42*mask*smoothstep(.69,.92,grain);
+    c=mix(c,vec3(.135,.058,.012),.78*smoothstep(.63,.84,russetDots)*(1.-smoothstep(.72,2.2,length(fwidth(P))*456.)));
+    n=normalize(n+.19*mask*micro);
     c=mix(c,vec3(.23,.087,.023),.35*mask*smoothstep(.58,.82,grain)*smoothstep(.45,.81,broad));
    }
   }
@@ -299,8 +310,8 @@ function studio(canvas,bin,bitmap){
   }
   if(kind==8){
    float wax=pow(max(dot(n,normalize(eye+light)),0.),31.);
-   outC+=c*(.116+.036*s);
-   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('mang-cut')?'.139':'.038'}*s;
+   outC+=c*(.184+.048*s);
+   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('mang-cut')?'.15':'.031'}*s;
    outC+=vec3(.86,.43,.29)*.017*rim;
   }
   if(kind==3){

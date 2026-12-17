@@ -56,8 +56,8 @@ let id=variants.findIndex(v=>v[0]===key),level=0;
 if(id<0)id=1;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ngot-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ngot-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=ngot-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=ngot-2';
 const names=['Cây con','Trưởng thành','Dáng nghiêng'];
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -69,7 +69,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Cây ăn trái V1';
+ document.title=title+' · Cây ăn trái V2';
  preview.src=thumb(slug);
  preview.alt=title;
  const hasFruit=extra.fruit.length>0;
@@ -78,7 +78,7 @@ function reflectSelection(){
  nav.setAttribute('aria-label',variants[1][1]);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  const zip=['Chom-chom','Mang-cut','Nhan'][sp];
- $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V1.zip';
+ $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V2.zip';
  $('#packageName').textContent='Tải bộ '+variants[1][1];
 
  $('#grass').disabled=level===2;
@@ -114,7 +114,7 @@ function fruitTarget(model,n){
  const group=model.fruit.filter((_,k)=>model.tags[k]===model.tags[n]);
  const xyz=[0,1,2].map(i=>group.reduce((a,b)=>a+b[i],0)/group.length);
  const radius=Math.max(...group.map(([x,y,z,h])=>Math.hypot(x-xyz[0],y-xyz[1],z-xyz[2])+h*.55));
- return [...xyz,2.34*radius/5.6];
+ return [...xyz,2.25*radius/5.6];
 }
 function target(){
  const [x,y,z,h]=fruitTarget(extra,extra.focus[point]);

@@ -24,6 +24,7 @@ for f in files:
   return {(int(labels[a][i]),int(labels[b][j]) if b in labels else -1) for i,j in B[a].overlap(B[b])}
  P='Peduncle';A='Fruit'
  touch={i for i,j in links(P,'Trunk')}
+ if 'Twigs' in B:touch.update(i for i,j in links(P,'Twigs'))
  pairs=links(P,P)
  for _ in range(4):touch.update({i for i,j in pairs if j in touch})
  ids={i for i,j in links(A,P) if j in touch}

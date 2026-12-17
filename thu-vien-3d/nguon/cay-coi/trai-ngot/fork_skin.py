@@ -155,7 +155,7 @@ class TreeSkin:
   # from the true, non-circular socket before restoring a round section.
   if not tip:
    if level<3:
-    for i,k in enumerate([.54,.21,.054][:len(geom)]):
+    for i,k in enumerate([.62,.275,.072][:len(geom)]):
      geom[i]=geom[i]*(1-k)+(border[match]+p[i]-pivot)*k
    else:
     geom[0]=geom[0]*.92+(border[match]+p[0]-pivot)*.08
@@ -198,9 +198,9 @@ class TreeSkin:
   w=w.multiply(1/w.sum(1).A).tocsr()
   smooth=np.zeros((len(v),1))
   for k,x in self.smooth.items():smooth[remap[k]]=x
-  smooth=np.maximum(smooth,.54*(w@smooth))
+  smooth=np.maximum(smooth,.63*(w@smooth))
   for k in range(6):
-   v+=smooth*(w@v-v)*(.79 if k<3 else .48)
+   v+=smooth*(w@v-v)*(.74 if k<3 else .405)
    uv+=smooth*(w@uv-uv)*.29
    c+=smooth*(w@c-c)*.61
   # The Blender BVH detects folded triangles in an acute fork.
@@ -216,7 +216,7 @@ class TreeSkin:
    e=norm(v[f[:,(k+1)%3]]-v[f[:,k]])
    h=norm(v[f[:,(k-1)%3]]-v[f[:,k]])
    np.add.at(N,f[:,k],normals*np.arccos(np.clip((e*h).sum(1,keepdims=True),-1,1)))
-  N=norm(N);N=norm(N+smooth*(w@N))
+  N=norm(N);N=norm(N+1.35*smooth*(w@N))
   meta={'coreIndices':3*len(self.F[0]),'junctions':[self.types.count(i) for i in [1,2,3]],
         'shoots':[[int(remap[i]),j,k] for i,j,k in self.starts]}
   if self.sockets:meta['sockets']=[[int(remap[i]),j,k] for i,j,k in self.sockets]

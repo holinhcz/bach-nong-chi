@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'trai-ngot': ('Trai-ngot-V1.zip', ['chom-chom', 'mang-cut', 'nhan', 'chom-chom-con', 'mang-cut-con', 'nhan-con', 'chom-chom-nghieng', 'mang-cut-nghieng', 'nhan-nghieng']),
+    'trai-ngot': ('Trai-ngot-V2.zip', ['chom-chom', 'mang-cut', 'nhan', 'chom-chom-con', 'mang-cut-con', 'nhan-con', 'chom-chom-nghieng', 'mang-cut-nghieng', 'nhan-nghieng']),
     'qua-viet': ('Qua-viet-V2.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
     'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
@@ -77,7 +77,7 @@ def garden_packages(destination, models):
 def tropic_packages(destination, models, group="qua-viet"):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
-    stems, version = (('Chom-chom','Mang-cut','Nhan'), 'V1') if group == 'trai-ngot' else (('Vai-thieu','Na-dai','Sau-rieng'), 'V2')
+    stems, version = (('Chom-chom','Mang-cut','Nhan'), 'V2') if group == 'trai-ngot' else (('Vai-thieu','Na-dai','Sau-rieng'), 'V2')
     for i,stem in enumerate(stems):
         path = destination / (stem+'-'+version+'.zip')
         root = HERE / group
