@@ -41,3 +41,9 @@ node test.cjs
 ```
 
 check_vn.py kiểm tra lưới, thể tích có hướng, kích thước và mặt nền. folds.py kiểm tra giao cắt bên trong mỗi bộ phận, bỏ qua các tiếp điểm và mặt gần đồng phẳng. blender_vn.py mở lại tệp, kiểm tra ba ảnh được đóng gói và đối chiếu vị trí đỉnh của từng tam giác với GLB. test.cjs thử bộ lọc, các nút đổi dáng và tải tệp trên một số mẫu. Dùng đối số live để thử trên GitHub Pages.
+
+## Phát hành V4 trên GitHub Pages
+
+Git giữ đủ 401 cặp GLB và Blender. Để giảm dung lượng trang, `_config.yml` loại các cặp này khỏi gói Jekyll. Trên holinhcz.github.io, trình xem và nút tải lấy tệp từ commit `cda86b65203208205b1188baa119b06941f93036` qua raw.githubusercontent.com. Nút dự phòng dùng nhánh main. Các địa chỉ trang xem vẫn giữ mã mẫu cũ. Đường dẫn nhị phân trực tiếp dưới Pages cho mã 49–124 được thay bằng đường dẫn GitHub. Máy dựng cục bộ vẫn đọc thư mục tep.
+
+Khi phát hành mô hình thay thế, đẩy các tệp lên Git trước, sau đó cập nhật mã commit trong thu-vien-3d/index.html và dia-chat-360/viewer.js. Đổi phiên bản script để tránh dùng bộ nhớ đệm cũ.

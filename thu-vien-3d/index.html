@@ -316,6 +316,13 @@ function updateModelBar(m){
    const primary=read('download'+suffix), alternative=read('alt'+suffix);
    const pages=new URL('../'+file+version,location.href).href;
    const github='https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/'+file+version;
+   if(m.assetVersion==='dc4'&&location.hostname==='holinhcz.github.io'){
+     primary.href='https://raw.githubusercontent.com/holinhcz/bach-nong-chi/cda86b65203208205b1188baa119b06941f93036/'+file+version;
+     alternative.href=github;
+     primary.removeAttribute('download');
+     alternative.removeAttribute('download');
+     continue;
+   }
    primary.href=android?github:pages;
    if(android)primary.removeAttribute('download');else primary.download=name;
    alternative.href=android?pages:github;
