@@ -21,7 +21,7 @@ function studio(canvas,bin){
   }
   bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Bark:1,Limbs:1,Roots:1,Moss:2,Endgrain:3,Rot:4,Fracture:4,Flakes:1,Conks:5,Spores:2})[m.name]}
+  return {vao,componentType,count,name:m.name,id:({Timber:1,Moss:2,Flakes:1,Conks:5,Spores:2,Leaves:6,Fibres:4,Debris:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -65,6 +65,7 @@ function studio(canvas,bin){
  in vec3 base,P,N,sun;
  uniform vec3 eye;
  uniform int kind;
+ uniform bool clay;
  uniform float invSize;
  out vec4 pixel;
  float hash(vec2 p){
@@ -83,31 +84,49 @@ function studio(canvas,bin){
   float s=0.;
   for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)s+=texture(shade,q+vec3(float(i),float(j),0.)*invSize*1.26);
   s/=9.;
-  float nd=dot(n,light);
   vec3 albedo=base;
-  vec3 grainP=${upright?'P.yxz':'P.xyz'};
-  float rough=noise(P.xz*533.+P.y*513.)*.56+noise(P.xy*1060.+P.z*834.)*.44;
-  albedo*=.66+.68*rough;
+  float rough=noise(P.xz*543.+P.y*493.)*.55+noise(P.xy*896.+P.z*713.)*.45;
+  albedo*=.63+.73*rough;
   if(kind==1 || kind==4){
-   vec2 uv=vec2(grainP.x*28.,(grainP.z+.76*grainP.y)*268.);
-   uv.y+=noise(uv*.085)*5.2+noise(uv*.44)*1.2;
-   float grain=noise(uv)*.62+noise(uv*2.9)*.38;
-   float crevice=smoothstep(.64,.87,noise(uv*.36));
-   albedo*= (.36+grain*1.32)*(1.-.64*crevice);
-   vec2 f=vec2(grainP.y-.43*grainP.z,grainP.x+.68*grainP.z)*23.;
-   float lichen=smoothstep(.58,.79,noise(f)+.19*noise(f*4.)+.22*rough-.21);
-   if(kind==1){
-    albedo=mix(albedo,vec3(.169,.177,.105)*(.38+rough),lichen*.23);
-    float crack=smoothstep(.70,.87,noise(vec2(uv.x*.33,uv.y*.51)+noise(f*1.4)*.67));
-    albedo*=1.-.8*crack;
-   }
+   // Cross-fade between longitudinal, vertical and radial fibres at collars
+   // and buttresses. Two projections avoid streaks across a cut surface.
+   vec3 grainP=${upright?'P.yxz':'P.xyz'};
+   float along=grainP.x;
+   float slope=${upright?'1.-smoothstep(.11,.34,P.y)':'smoothstep(.28,.53,P.y)'};
+   vec2 alt=${upright?'vec2(length(P.xz),P.y+.18*P.z)':'vec2(P.y,P.x+.32*P.z)'};
+   vec2 coarse=P.xz*21.+vec2(P.y*26.,-P.y*19.);
+   float stain=noise(coarse);
+   vec2 uv=vec2(along*22.,(grainP.z+.63*grainP.y)*189.);
+   uv.y+=4.7*stain+noise(uv*.22)*.89;
+   float grain=mix(noise(uv),noise(alt*vec2(21.,233.)+stain*4.),slope);
+   float split=mix(noise(uv*vec2(.37,.67)),noise(alt*vec2(8.,117.)+stain*2.6),slope);
+   float rift=smoothstep(.66,.87,split+.10*rough);
+   float detail=noise(vec2(along*84.,(grainP.z-.83*grainP.y)*381.)+stain*4.);
+   vec2 slab=mix(vec2(along*9.7,(grainP.z-.61*grainP.y)*41.),alt*vec2(8.,36.),slope);
+   slab.y+=stain*.89+.28*noise(uv*.23);
+   slab.x+=.28*split+.24*stain;
+   float channels=noise(slab)+.16*noise(slab*2.43)+.061*rough;
+   float fissure=1.-smoothstep(.012,.071,abs(channels-.59));
+   float old=1.-smoothstep(.38,.76,stain);
+   float rind=old*fissure;
+   float cut=${upright?'abs(n.y)':'abs(n.x)'};
+   float bump=(grain*.47+detail*.33+.22*rough-.34*rift-.54*rind)*mix(1.,.54,cut*cut);
+   vec3 px=dFdx(P),py=dFdy(P);
+   vec3 rx=cross(py,n),ry=cross(n,px);
+   float area=dot(px,rx);
+   vec3 grad=(rx*dFdx(bump)+ry*dFdy(bump))*sign(area)/max(abs(area),1.e-10);
+   n=normalize(n-.004*grad/(1.+.0029*length(grad)));
+   albedo*=(.43+.59*grain+.31*detail+.23*stain)*(1.-.62*rift)*(1.-.81*rind);
+   float lichen=smoothstep(.75,1.,stain+.22*noise(coarse*5.)+.19*rough-.18);
+   albedo=mix(albedo,vec3(.178,.18,.111)*(.36+rough),lichen*.29);
   }
-  if(kind==3)albedo*=.48+noise(P.xy*212.+P.z*145.)*.86+.19*rough;
+  if(clay){albedo=vec3(.35,.34,.31);n=faceforward(normalize(N),-eye,normalize(N));}
+  float nd=dot(n,light);
   vec3 outC=albedo*(vec3(.39,.44,.51)+n.y*.104+s*vec3(1.32,1.22,1.05)*max(0.,nd));
   if(kind==2)outC+=albedo*vec3(.72,.78,.28)*s*max(0.,-nd);
   float h=max(0.,dot(n,normalize(light+eye)));
-  float wet=smoothstep(.51,.74,noise(P.xz*33.+P.y*16.));
-  outC+=vec3(.06,.055,.044)*(.26+wet)*s*pow(h,33.)*(.48+rough);
+  float wet=smoothstep(.47,.76,noise(P.xz*33.+P.y*16.));
+  outC+=vec3(.049,.045,.038)*(.13+wet)*s*pow(h,33.)*(.48+rough);
   outC*=.60+.48*smoothstep(.0,.17,P.y);
   outC*=1.24;
   outC=outC*(1.14+.12*outC)/(1.+.63*outC);
@@ -134,14 +153,17 @@ function studio(canvas,bin){
   color=mix(color,vec3(.78,.77,.695)+glow*.18,pale);
   vec2 d=(st-floorInfo.xy)/floorInfo.zw;
   float z=dot(d,d);
-  color*=1.-.29*exp(-z*1.94)-.18*exp(-z*6.5);
+
   vec2 floorXZ=vec2(dot(floorAxes.xy,d),dot(floorAxes.zw,d));
+  vec2 local=floorXZ/(${upright?'vec2(.56,.46)':'vec2(.81,.275)'});
+  float dist=dot(local,local);
+  color*=1.-.27*exp(-dist*1.71)-.16*exp(-dist*5.3);
   vec3 sh=projectSun(vec3(floorXZ.x,-.00002,floorXZ.y))*.5+.5;
   if(floorInfo.x> -10. && z<20. && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
    float direct=0.;
    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
     direct+=texture(shade,sh+vec3(vec2(float(i),float(j))*.00086,0.));
-   color*=1.-.253*(1.-direct/9.)*(1.-smoothstep(1.,28.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
+   color*=1.-.32*(1.-direct/9.)*(1.-smoothstep(1.,28.,z))*smoothstep(.019,.168,min(min(sh.x,1.-sh.x),min(min(sh.y,1.-sh.y),min(sh.z,1.-sh.z))));
   }
   vec3 q=fract(gl_FragCoord.xyx*.1031);
   q+=dot(q,q.yzx+33.33);
@@ -159,7 +181,7 @@ function studio(canvas,bin){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=1.15,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=1.15,offset=0,dx=0,dy=0,hidden=[],clay=false,pale=false}={}){
   const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
@@ -181,7 +203,7 @@ function studio(canvas,bin){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),(el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(upright?.41*Math.abs(S(el)):.23*Math.abs(S(el))+.015)*sy);
+  gl.uniform4f(bg.u('floorInfo'),(el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,groundWidth*Math.max(.002,Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
@@ -192,6 +214,7 @@ function studio(canvas,bin){
   gl.uniform3f(mesh.u('target'),0,y,0);
   gl.uniform4f(mesh.u('framing'),sx*2,sy*2,dx*2,(dy+offset)*2);
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
+  gl.uniform1i(mesh.u('clay'),clay?1:0);
   paint(mesh);
  }
  draw.dispose=()=>{
