@@ -147,7 +147,7 @@ function studio(canvas,bin,bitmap){
    vec2 pitch=vec2(.0021,0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
-   c*=pow(texel,1.65)*clamp(1.+.276*dx+.235*dy,.63,1.31);
+   c*=pow(texel,1.65)*clamp(1.+.48*dx+.31*dy,.63,1.31);
    if(kind==7){
     float fibre=noise(uv*vec2(338.,15.));
     c*=.85+.39*fibre;
@@ -165,10 +165,13 @@ function studio(canvas,bin,bitmap){
    c*=.81+.19*smoothstep(0.,.55,P.y);
    float tarnish=noise(P.xz*7.3+P.y*5.1)*.56+film*.24+spots*.2;
    float damp=1.-smoothstep(.05,1.09,P.y+.17*film);
-   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.31+.635*damp));
+   c=mix(c,vec3(.064,.096,.029),smoothstep(.56,.79,tarnish+.102*damp)*(.23+.69*damp));
    c=mix(c,vec3(.47,.452,.37),smoothstep(.67,.85,1.-tarnish)*.51);
    c=mix(c,vec3(.172,.092,.046),.39*(1.-smoothstep(.022,.21,P.y+film*.045)));
-   c*=bloom*(.90+.20*vein);
+   float fleck=noise(vec2(P.x+P.z*.67,P.y)*120.);
+   float barkLine=texture(surface,uv,-.7).r;
+   c*=bloom*(.88+.24*vein)*(.76+.43*fleck)*clamp(.43+.69*barkLine,.43,1.12);
+   c=mix(c,vec3(.108,.146,.033),smoothstep(.56,.77,tarnish+.11*fleck)*damp*.53);
    c=mix(c,c*vec3(.53,.59,.44),smoothstep(.77,.97,film*.52+spots*.48));
    lightness=.55;
   }
@@ -184,7 +187,20 @@ function studio(canvas,bin,bitmap){
   }
   if(kind==2){
    float high=smoothstep(.8,8.,P.y);
-   if(!gl_FrontFacing)c=mix(c,vec3(.237,.424,.287),.24);
+   // Keep anatomy local to the three high-detail blade charts.
+   if(${g.extras?.lod===2?'false':'true'}){
+    float y=clamp((uv.y-.022)/.956,0.,1.);
+    float t=clamp((y-.071)/.929,0.,1.);
+    float k=floor(uv.x*6.);
+    float x=(fract(uv.x*6.)-.5)/.419-(.068*sin(5.*t+k*2.37)+.046*sin(9.*t+k))*sin(3.14159*t);
+    float fade=1.-smoothstep(.06,.24,fwidth(x));
+    float rib=(1.-smoothstep(.008,.059-.025*t,abs(x)))*fade;
+    float slope=18.*t-abs(x)*(1.25+.34*t)-.32*x*x+.32*sin(t*13.+k)+sign(x)*.263;
+    float lateral=(1.-smoothstep(.012,.084,abs(fract(slope+.5)-.5)))*fade;
+    c=mix(c,vec3(.47,.58,.128),.46*rib+.10*lateral*(1.-abs(x)));
+    c*=1.+.095*tanh(13.*x)*fade;
+   }
+   if(!gl_FrontFacing)c=mix(c,vec3(.26,.394,.279),.34);
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
    float vein=noise(P.xz*11.+P.y*4.3);
@@ -203,7 +219,7 @@ function studio(canvas,bin,bitmap){
   if(kind==2||kind==4){
    float scatter=pow(max(0.,dot(eye,-light)),2.);
    float through=max(0.,-dot(normalize(cross(dFdx(P),dFdy(P))),light));
-   outC+=c*vec3(1.39,1.12,.49)*(.16+.55*scatter)*(.21+.79*s)*(.24+.76*through);
+   outC+=c*vec3(1.39,1.12,.49)*(.22+.59*scatter)*(.21+.79*s)*(.24+.76*through);
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
   if(kind==8){
