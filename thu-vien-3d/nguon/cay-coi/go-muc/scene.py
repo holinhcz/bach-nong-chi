@@ -65,11 +65,12 @@ for area in bpy.context.screen.areas:
   v=area.spaces.active;v.shading.type='MATERIAL';v.overlay.show_overlays=False;v.region_3d.view_location=target;v.region_3d.view_rotation=o.rotation_euler.to_quaternion()
   v.region_3d.view_distance=4.1;v.region_3d.view_perspective='ORTHO'
 bpy.ops.object.select_all(action='DESELECT')
-scene.render.filepath='//Go-muc-V2-ba-dang.png'
-dest=str(Path('Go-muc-V2-ba-dang.blend').resolve())
+scene.render.filepath='//Go-muc-V3-ba-dang.png'
+dest=str(Path('Go-muc-V3-ba-dang.blend').resolve())
 bpy.ops.wm.save_as_mainfile(filepath=dest,compress=True)
 bpy.ops.wm.open_mainfile(filepath=dest)
 assert len(bpy.data.libraries)==0
-assert sum(len(ob.data.polygons) for ob in bpy.context.scene.objects if ob.type=='MESH')==248756+247138+273848+1
+assert len(bpy.data.images)==6 and all(img.packed_file for img in bpy.data.images)
+assert sum(len(ob.data.polygons) for ob in bpy.context.scene.objects if ob.type=='MESH')==266972+265178+292384+1
 assert len(bpy.context.scene.collection.children)==4
 bpy.ops.render.render(write_still=True)

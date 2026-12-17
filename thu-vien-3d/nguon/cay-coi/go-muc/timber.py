@@ -1,5 +1,6 @@
 """Decaying timber. All surfaces are built in mm, Z up. GLBs are metres, Y up."""
 from pathlib import Path
+from material import bake
 import sys,struct,json,ctypes as ct
 from scipy.spatial import cKDTree
 def ptr(a):return a.ctypes.data_as(ct.c_void_p)
@@ -82,11 +83,11 @@ class Model:
   ao=np.maximum(.19,exp(-4.6*shadow))
   dust=phase(x*.11+z*.071,y*.182-z*.034)
   scab=phase(x*.017+y*.008,z*.022+y*.018)+.34*dust
-  bark=mix(rgb(0x2f2019),rgb(0x896c50),clip(.42+.24*grain+.32*hue+.22*scab))
-  pale=mix(rgb(0x61361f),rgb(0xc79057),clip(.53+.36*grain+.29*dust))
-  bark=mix(bark,pale,raw*.8)
-  bark*=((1-.5*crack)*(.83+.27*dust))[...,None]
-  lichen=clip((scab-.41)*3.4)*clip(1.27-raw)*.62
+  bark=mix(rgb(0x35281d),rgb(0x816953),clip(.42+.24*grain+.32*hue+.22*scab))
+  pale=mix(rgb(0x5c3922),rgb(0xbf915e),clip(.53+.36*grain+.29*dust))
+  bark=mix(bark,pale,raw*.84)
+  bark*=((1-.5*crack)*(.89+.15*dust))[...,None]
+  lichen=clip((scab-.41)*3.4)*clip(1.27-raw)*.37
   bark=mix(bark,rgb(0xa6a58b),lichen*(1-.65*crack))
   # Discontinuous ring bands around an offset pith; the fractured relief
   # is independent of ring angle, so the two do not form radial pleats.
@@ -101,10 +102,22 @@ class Model:
   wet+=.65*clip(1-z/234) if k==2 else .48*N[:,2]
   wet+=.35*clip(shadow*4)-.49*(cls!=0)
   mat=clip((wet-.39)*2.35)*clip(.58+N[:,2]*1.45+(.31 if k==2 else .06))*clip(z/32)
-  green=mix(rgb(0x253214),rgb(0x718236),clip(.42+.45*scab+.42*dust))*ao[:,None]
+  green=mix(rgb(0x253214),rgb(0x556629),clip(.42+.45*scab+.42*dust))*ao[:,None]
   c=mix(c,green,mat)
+  c*=np.where((cls==2)[:,None],.71,1.)
   self.mat=mat[f].mean(1);self.cls=cls[f]
+  # Coverage of retained bark, decayed wood, branch collars and roots.
+  collar=clip(.5-limb/108)
+  if k==2:
+   root=clip((235-z)/130)*clip((np.hypot(x,y)-143)/137)
+   collar=np.maximum(root,collar*clip((z-251)/120))
+  self.collar=collar[f].mean(1)
+  self.bodytone=c[f].mean(1)
+  self.mask=vec((cls==0)*(1-.94*raw)*(1-mat*.9),1.*(cls==2)-1.*(cls==1),collar)
+  # Compensate for albedo maps in linear colour, keeping AO and moss.
+  c*=np.where((cls==0)[:,None],1.94,1.73)
   self.add('Timber',p,f,c)
+  self.maps=bake(self,lib)
  def picks(self,weights,count,g):
   weights=weights*self.area
   assert weights.sum()>0
@@ -134,14 +147,36 @@ class Model:
   mid=points+size*(N*.49+.14*D+.12*Z);side=S*size*g.uniform(.154,.342,(count,1))
   verts=np.stack([root,mid-side,points+N*.9,mid+side,tip],1)
   faces=np.array([[0,1,2],[0,2,3],[1,4,2],[2,4,3]])+5*np.arange(count)[:,None,None]
-  green=mix(rgb(0x2d4318),rgb(0x9fb744),clip(.39+.46*patch+g.uniform(-.31,.34,count)))
+  green=mix(rgb(0x223214),rgb(0x7e9639),clip(.39+.46*patch+g.uniform(-.31,.34,count)))
   colors=green[:,None,:]*np.array([.115,.55,.43,.71,1.15])[None,:,None]
-  self.add('Moss',verts,faces,colors)
+  groups=np.arange(count)
+  shoots=[verts.reshape(-1,3)];mfaces=[faces.reshape(-1,3)];tones=[colors.reshape(-1,3)]
+  # Curved opposing leaf pairs on the longer shoots, rooted in the midrib.
+  ids=np.flatnonzero(size[:,0]>[9.,12.,100.][lod])[::2]
+  if len(ids):
+   start=mid[ids];end=tip[ids]
+   for j in range(4):
+    base=mix(verts[ids,1 if j%2 else 3],end,.11+.185*j)
+    spread=S[ids]*size[ids]*(1 if j%2 else -1)*(.34-.035*j)
+    apex=base+spread+(end-start)*.34
+    shoulder=(base+apex)*.5+N[ids]*size[ids]*.064
+    across=D[ids]*size[ids]*.091
+    leaf=np.stack([shoulder-across,shoulder+across,apex],1)
+    off=sum(map(len,shoots))+3*np.arange(len(ids))
+    anchor=ids*5+((1 if j%2 else 3) if j<2 else 4)
+    mfaces.extend((vec(anchor,off,off+1),vec(off,off+2,off+1)))
+    shoots.append(leaf.reshape(-1,3))
+    tones.append((green[ids,None,:]*np.array([.79,.58,1.18])[None,:,None]).reshape(-1,3))
+  owners=np.concatenate([groups.repeat(5)]+[ids.repeat(3)]*(len(shoots)-1))
+  order=np.argsort(owners,kind='stable')
+  tris=np.vstack(mfaces)
+  tris=tris[np.argsort(owners[tris[:,0]],kind='stable')]
+  self.add('Moss',np.vstack(shoots)[order],np.argsort(order)[tris],np.vstack(tones)[order])
   for j in range([109,35,0][lod]):
    i=j*3
    h=N[i]+Z*.48
    line=points[i]+np.array([-1.2,8,17,20])[:,None]*h+D[i]*np.array([0,1,3,5])[:,None]
-   self.tube('Spores',line,[.56,.41,1.34,.69],rgb(0xb88234),5)
+   self.tube('Spores',line,[.45,.32,1.12,.57],rgb(0x9d652d),5)
  def fragments(self):
   k=self.k;lod=self.lod;g=np.random.default_rng(465+k)
   x,y,z=self.centers.T
@@ -164,10 +199,11 @@ class Model:
     across=unit(np.cross(N,grain))
     tangent=np.cross(across,N)
     if peel and g.random()<.43:tangent=-tangent;across=-across
-    size=g.uniform(43,106) if peel else g.uniform(14,69)*(1 if k==0 else .68)
-    width=g.uniform(10,24) if peel else g.uniform(2.5,7.2)
+    size=g.uniform(30,86) if peel else g.uniform(14,69)*(1 if k==0 else .68)
+    width=g.uniform(6,18) if peel else g.uniform(2.5,7.2)
     if peel:
-     direction=unit(tangent+g.uniform(.06,.14)*N)
+     direction=unit(tangent+g.uniform(.025,.089)*N)
+     if self.collar[i]>.24:continue
     else:
      direction=unit(grain*np.sign(alignment[i])+N*.19+across*g.uniform(-.17,.17))
     if foot[2]+size*direction[2]<45:continue
@@ -175,17 +211,26 @@ class Model:
     if np.linalg.norm(A)<.9:continue
     t=np.linspace(0,1,[9,6,4][lod])[:,None]
     a=np.arange([8,6,5][lod])[None,:]*2*pi/[8,6,5][lod]
-    warp=t+.03*sin(a*2+i)*t*t
-    path=foot-3*N+size*(warp[...,None]*direction+(warp**2)[...,None]*N*(.12 if peel else .02))
+    warp=t+(.054*cos(a)+.032*sin(a*3+i))*t*t
+    path=foot-3*N+size*(warp[...,None]*direction+(warp**2)[...,None]*N*(.096 if peel else .02))
     thick=width*(.17 if peel else .46)
-    w=width*(1-.76*t+.19*sin(t*7+i))
+    w=width*(1-.82*t+.14*sin(t*7+i))
+    if peel:
+     w=w*(1+.16*sin(21*t+cos(a)*2+i)+.08*sin(37*t-2*cos(a)))
+     w=np.maximum(w,width*.055)
     h=thick*(1-.78*t)
     p=path+A*(w*cos(a))[...,None]+B*(h*sin(a))[...,None]
     # Anchor a narrow basal ring across the local tangent plane.
     if peel:
-     p[0]=foot+A*(cos(a[0])*.88*width)[:,None]+B*(sin(a[0])*1.85)[:,None]
+     p[0]=foot+A*(cos(a[0])*.88*width)[:,None]+B*(sin(a[0])*1.25)[:,None]
     tone=.27+.31*t+.16*sin(a)+.1*cos(a*3)+.11*cos(i)
     c=mix(rgb(0x271813 if peel else 0x623519),rgb(0x906448 if peel else 0xd7a369),clip(tone))
+    if peel:
+     # Broken flaky lips and shaded underside inherit the colour at the socket.
+     texture=phase(p[...,0]*.59+p[...,1]*.77,p[...,2]*.91+p[...,1]*.57)
+     lip=clip((t-.81)*5)*clip(.66+.38*cos(i))
+     c=mix(self.bodytone[i],rgb(0x987341),lip*.51)
+     c=c*(.68+.22*sin(a)+.21*cos(4*a+i)+.32*texture+.13*t)[...,None]
     self.surface(key,p,c,ends=True)
  def floor(self):
   # Dry, curled leaves caught in recesses, with smaller fragments of humus.
@@ -241,7 +286,7 @@ class Model:
    [[30,-10,469,982],[-65,-151,349,863],[42,-271,117,1026]]][self.k]))
  def write(self):
   data=bytearray()
-  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Decaying timber 2'},'scene':0,'scenes':[{'nodes':[]}],
+  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Decaying timber 3'},'scene':0,'scenes':[{'nodes':[]}],
      'meshes':[],'nodes':[],'materials':[],'bufferViews':[],'accessors':[],
      'extras':{'form':self.stem,'title':names[self.k],'level':self.lod,'focus':{k:list(np.array(v)[[0,2,1,3]]*[.001,.001,-.001,.001]) for k,v in self.focus.items()}}}
   def push(a,typ,kind,idx=False,position=False):
@@ -254,6 +299,15 @@ class Model:
    if position:att.update(min=a.min(0).tolist(),max=a.max(0).tolist())
    g['accessors'].append(att)
    return len(g['accessors'])-1
+  remap,triangles,uv,tangent,maps=self.maps
+  g['images']=[];g['textures']=[]
+  for label,image in zip(('Vân gỗ','Độ nổi'),maps):
+   while len(data)%4:data.append(0)
+   view=len(g['bufferViews'])
+   g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(image)))
+   data.extend(image)
+   g['textures'].append(dict(source=len(g['images'])))
+   g['images'].append(dict(bufferView=view,mimeType='image/jpeg',name=self.stem+' · '+label))
   total=0
   for name,pieces in self.parts.items():
    p=np.vstack([t[0] for t in pieces])[:,[0,2,1]]*[.001,.001,-.001]
@@ -264,9 +318,14 @@ class Model:
    a,b,d=p[f].transpose(1,0,2)
    fn=unit(np.cross(b-a,d-a))
    for j in range(3):np.add.at(norm,f[:,j],fn)
+   if name=='Timber':
+    p,c,norm,f=p[remap],c[remap],norm[remap],triangles
    rgba=np.column_stack((c,np.ones(len(c))))
    attrs={'POSITION':push(p.astype('<f4'),5126,'VEC3',position=True),'NORMAL':push(unit(norm).astype('<f4'),5126,'VEC3'),
           'COLOR_0':push(np.clip(np.rint(rgba*255),0,255).astype('u1'),5121,'VEC4')}
+   if name=='Timber':
+    attrs['TEXCOORD_0']=push(uv.astype('<f4'),5126,'VEC2')
+    attrs['TANGENT']=push((tangent[:,[0,2,1,3]]*[1,1,-1,1]).astype('<f4'),5126,'VEC4')
    small=len(p)<65535
    idx=push(f.flatten().astype('<u2' if small else '<u4'),5123 if small else 5125,'SCALAR',True)
    i=len(g['meshes'])
@@ -274,6 +333,9 @@ class Model:
    g['nodes'].append(dict(name=name,mesh=i))
    g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=idx,material=i)]))
    g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.64 if name in ('Rot','Moss','Conks') else .89)))
+   if name=='Timber':
+    g['materials'][-1]['pbrMetallicRoughness'].update(baseColorTexture=dict(index=0),roughnessFactor=.86)
+    g['materials'][-1]['normalTexture']=dict(index=1,scale=1.0)
    total+=len(f)
   while len(data)%4:data.append(0)
   g['buffers']=[dict(byteLength=len(data))]
@@ -316,7 +378,7 @@ if __name__=='__main__':
  import os,subprocess,tempfile
  with tempfile.TemporaryDirectory() as temp:
   shared=Path(temp)/'field.so'
-  subprocess.run([os.environ.get('CXX','g++'),'-O3','-std=c++17','-shared','-fPIC',str(Path(__file__).with_name('wood.cpp')),'-o',str(shared)],check=True)
+  subprocess.run([os.environ.get('CXX','g++'),'-O3','-std=c++17','-shared','-fPIC',str(Path(__file__).with_name('surface.cpp')),'-o',str(shared)],check=True)
   lib=ct.CDLL(str(shared))
   lib.volume.restype=None
   lib.detail.restype=None
