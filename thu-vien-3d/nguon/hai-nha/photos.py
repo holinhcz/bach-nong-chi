@@ -22,8 +22,12 @@ def render_views():
     light('POINT',(-2.131,2.45,1.942),108,(.815,.891,1),.76)
     light('POINT',(2.323,2.56,2.155),114,(1,.896,.781),.735)
     if three:light('POINT',(.162,3.33,2.272),87,(1,.912,.752),.8)
+    if three:
+        light('POINT',(3.218,9.13,2.24),207,(1,.925,.799),1.0)
+        light('POINT',(.856,8.89,1.934),86,(.899,.94,1),.694)
+        light('POINT',(4.24,10.45,.456),3.4,(1,.147,.014),.106)
     # Continuous sweep behind the studio floor
-    path=[(-50,-.004),(9,-.004)]+[(9+7*sin(i*pi/24),6.996-7*cos(i*pi/24)) for i in range(1,13)]+[(16,45)]
+    path=[(-50,-.004),(19,-.004)]+[(19+7*sin(i*pi/24),6.996-7*cos(i*pi/24)) for i in range(1,13)]+[(26,45)]
     sweep=bpy.data.meshes.new('Backdrop')
     sweep.from_pydata([(x,y,z) for y,z in path for x in (-85,85)],[],[(i,i+1,i+3,i+2) for i in range(0,2*(len(path)-1),2)])
     for f in sweep.polygons:f.use_smooth=True
@@ -42,9 +46,18 @@ def render_views():
         'side':((11.93,-5.853,3.424),(1.372,1.2,2.018),33),
         'bed':((-1.973 if three else -.565,1.068,1.53),(-3 if three else -2.25,3.122,1.176),29)
     }
+    if three:
+        views.update(home=((17.92,-13.4,13.45),(.56,4.51,1.61),40),
+          plan=((.61,3.81,24.83),(.61,4.61,.43),35),
+          outside=((11.45,4.28,5.351),(3.22,8.74,1.664),36),
+          passage=((2.044,3.188,1.671),(2.04,8.55,1.398),22),
+          kitchen=((2.007,7.81,1.73),(3.732,10.354,1.228),21),
+          hearth=((2.986,8.671,1.49),(4.177,10.53,.974),34),
+          sink=((2.309,8.227,1.65),(.764,9.43,.959),30))
     for name in os.getenv('VIEWS','home').split(','):
         eye,target,f=views[name]
-        bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
+        for key in (['Mai_thao_roi','Mai_loi','Mai_bep'] if three else ['Mai_thao_roi']):
+            bpy.data.objects[key].hide_render=name=='plan'
         for obj in sc.objects:
             if obj.name.startswith('Cua_'):
                 obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock') else 1.525)

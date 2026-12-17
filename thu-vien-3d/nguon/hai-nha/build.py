@@ -16,6 +16,9 @@ for field in ['catalog','selection','tea','bedset','armoire','tools','kitchen']:
 slug='nha-dat-'+kind
 W,D,P,E,H=(4.37,4.91,1.63,0,.922) if three else (3.27,4.30,1.42,-.37,.772)
 cols=[-W+.11,*([-1.475,1.475] if three else [-1.55,.878]),W-.11]
+if three:
+    source=root/'rear.py'
+    exec(compile(source.read_text(),str(source),'exec'))
 def masonry():
     group('Nen_dap')
     depth=D+P+.616
@@ -57,7 +60,7 @@ def frame():
     windows=[(-2.799,1.397),(2.799,1.397)] if three else [(-2.257,1.121),(1.937,1.257)]
     plaster((-W,0,0),X,2*W,2.825,[(W+E-H-.057,W+E+H+.057,F,2.424)]+
         [(W+x-w/2,W+x+w/2,1.126,2.142) for x,w in windows],hearth=())
-    back=[(W-3.55,W-2.31,1.31,2.25),(W+2.31,W+3.55,1.31,2.25)] if three else [(W+1.36,W+2.52,1.24,2.19),(W-2.91,W-1.35,1.992,2.612)]
+    back=[(W-3.94,W-2.882,1.31,2.25),(W-opening[1],W-opening[0],F,2.302),(W+2.31,W+3.55,1.31,2.25)] if three else [(W+1.36,W+2.52,1.24,2.19),(W-2.91,W-1.35,1.992,2.612)]
     plaster((W,D,0),-X,2*W,2.825,back,hearth=())
     plaster((-W,D,0),-Y,D,2.825,[(.956,2.24,1.105,2.045)])
     plaster((W,0,0),Y,D,2.825,[(2.4,3.58,1.186,2.124)] if three else [(.699,2.082,F,2.399)],hearth=())
@@ -291,7 +294,8 @@ def furnish():
     groups={};anchors={};bounds=[]
     rng.seed(4661)
     bed();rack();brew()
-    if not three:stove()
+    state=rng.getstate();stove()
+    if three:rng.setstate(state)
     yard()
     source=groups
     groups,anchors,bounds=scene
@@ -312,13 +316,13 @@ def furnish():
     beds=bedset+' Man_tuyn'
     if three:
         place(beds,-.991,.636)
-        place(beds,5.08,.636,suffix='_dong')
+        place(beds,5.35,.636,suffix='_dong')
         # Indigo cotton in the western room, madder red in the eastern room.
         for k in ['Chan_vai_dong','Goi_trai_dong']:
             for prim in groups[k].values():prim[3]=[(r*1.553,g*.65,b*.445) for r,g,b in prim[3]]
         place('Dem_ngoi Ruong_ao',-.991,.387)
         place('Khan_treo',-1.27,0)
-        place(armoire,-.04,1.228,-pi/2)
+        place(armoire,1.141,6.75)
         obstacle('Giuong_chieu_dong')
         ancestral()
     else:
@@ -382,16 +386,17 @@ def furnish():
             mid=(p+tip)*.5+Z*.046
             face([p,mid-side,tip,mid+side],pick(['697832','adb166','7b8c38']),light=.73)
 
+    if three:
+        passage();cookhouse();kitchen_tools(place,obstacle)
+
 def prepare():
     masonry();frame();doors();rafters();furnish()
     if three:
-        del catalog[0][24:]
         catalog[0].extend([selection('Gian thờ','Tu_tho Do_tho Hoanh_phi',-18),
             selection('Tủ thờ','Tu_tho'),selection('Bộ đồ thờ','Do_tho',-11),
             selection('Bảng chạm hoa','Hoanh_phi',8),
             selection('Giường gian đông',' '.join(k+'_dong' for k in (bedset+' Man_tuyn').split()),-36)])
         catalog[1].append(selection('Lan can hiên','Lan_can'))
-        for item in catalog[0][18:23]:item[2]-=90
     else:
         catalog[1].append(selection('Vách chái bếp','Vach_chai',34))
         for i in [4,5,6]:catalog[0].append(catalog[1][i])
@@ -402,6 +407,7 @@ def prepare():
 def save_plan():
     plan=json.loads((studio/'plan.json').read_text())
     plan.update(catalog=catalog,center=[0 if three else 1.065,1.29,2.05],span=13.49 if three else 13.21)
+    if three:plan.update(center=[.7,4.52,2.08],span=18.8,connection=dict(bridge=path_edges,kitchen=[left,front,right,rear]),extraRoofs=['Mai_bep','Mai_loi'])
     (studio/'layout.json').write_text(json.dumps(plan,ensure_ascii=False,separators=(',',':')))
 
 def build():

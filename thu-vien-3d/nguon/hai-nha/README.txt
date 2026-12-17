@@ -1,14 +1,20 @@
-Nhà tranh ba gian và nhà tranh có chái bếp • Nông Bách Chí • V6
+Nhà tranh ba gian V7 và nhà tranh có chái bếp V6 • Nông Bách Chí
 
 Nhà ba gian có mái bốn dốc, hai buồng ngủ ngăn phên, tủ thờ ở gian giữa
-và lan can hai bên hiên lát gạch. Có 29 mục nội thất và 22 mục ngoại thất.
+và lan can hai bên hiên lát gạch. Từ cửa chính, rẽ phải trước bộ
+bàn trà rồi đi dọc phên buồng đông. Qua cửa sau và lối gạch có mái là
+bếp phụ 5,5 × 3,7 m. Chỗ rửa bên trái, bếp đôi dưới ô thoát khói bên phải.
+Có 49 mục nội thất và 27 mục ngoại thất. Nút Bếp sau mở thẳng vào bếp.
+Có thể thêm &goc=kitchen, &goc=passage hoặc &goc=outside vào địa chỉ
+nha-dat-360/?mon=nha-dat-ba-gian để mở góc tương ứng.
 Nhà có chái bếp giữ cửa thông bên phải, bếp đôi đặt ở vách sau chái,
 lu nước ở phía trước. Có 39 mục nội thất và 19 mục ngoại thất.
 
 Trên web, vào Nội thất hoặc Ngoại thất để xem riêng một món hay một bộ.
 Chạm vào một điểm trên món để soi gần. Chọn Xem toàn món để đặt lại góc.
 Cửa xoay quanh bản lề. Then trượt sang trái trước khi cửa mở ra ngoài.
-Mai_thao_roi gộp cả mái phụ để xem được toàn bộ mặt bằng khi tháo mái.
+Ở nhà ba gian, rear.py dựng bếp và lối đi. Mai_thao_roi, Mai_loi và
+Mai_bep cùng ẩn khi tháo mái. Có thể xem từng mái trong Ngoại thất.
 
 Dựng lại trong thư mục này bằng Blender 4.3.2, Python 3 và ImageMagick.
 Dùng chung vật liệu CC0 và các hàm dựng đồ gia dụng ở ../hien-tre.
@@ -25,6 +31,9 @@ Cần NumPy, SciPy, Pillow. Lần tạo vân đầu tiên cần có mạng.
         PARTS="$STUDIO/props" AO=24 blender -b --factory-startup --python-exit-code 1 -P parts.py
         BUILD=0 SAVE=0 SPP=12 SCALE=94 VIEWS=home,plan,focus,inside,front,side,bed blender -b --factory-startup --python-exit-code 1 -P build.py
     done
+
+Để kết xuất riêng các góc bếp, đặt HOUSE=ba-gian và STUDIO tương ứng,
+rồi chạy lại dòng BUILD=0 với VIEWS=kitchen,passage,outside,hearth,sink.
 
 Tệp nhà nằm trong ../../tep. layout.json chứa các vùng va chạm, tên nhóm
 và điểm ngắm cho từng nhà. Khi cập nhật trang, giữ lại hai trường bundle
