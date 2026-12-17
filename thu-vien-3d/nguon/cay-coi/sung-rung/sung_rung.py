@@ -139,26 +139,20 @@ def atlas():
     # Fine venation, mapped separately onto both halves of the specimen leaf
     v, u = np.mgrid[:256, :256] / 255
     x = abs(2 * u - 1)
-    vein = (
-        v
-        - 0.011 * np.sin(x * 8)
-        - 0.145 * x**1.42 * (1 - v * 0.44)
-        + 0.014 * np.sin(v * 22)
-    ) * 6
+    vein = (v - 0.059 - 0.233 * x**1.37) / (0.139 - 0.017 * x**1.37)
     cap = np.abs((vein + 0.5) % 1 - 0.5)
-    minor = np.abs(
-        ((x + 0.048 * np.sin(vein * 4) + 0.003 * noise(1, 1)[:256, :256]) * 24 + 0.5)
-        % 1
-        - 0.5
-    )
+    fine = 0.011 * noise(6, 6)[:256, :256] + 0.0026 * noise(1, 1)[:256, :256]
+    minor = np.abs(((x + 0.038 * np.sin(vein * 4 + u * 2) + fine) * 14 + 0.5) % 1 - 0.5)
     z = (
-        211
-        + 4 * noise(1, 2)[:256, :256]
+        199
+        + 5 * noise(1, 2)[:256, :256]
         + 10 * noise(11, 11)[:256, :256]
         + 6 * np.sin(vein * 6)
-        + 23 * np.exp(-((minor / 0.10) ** 2))
+        + 29 * np.exp(-((minor / 0.091) ** 2))
     )
-    z += 42 * np.exp(-((cap / 0.054) ** 2)) + 55 * np.exp(-((x / 0.021) ** 2))
+    z += (63 - 21 * x) * np.exp(-((cap / 0.045) ** 2)) + 74 * np.exp(
+        -((x / (0.041 - 0.026 * v)) ** 2)
+    )
     b[768:, 256:, :3] = z.clip(110, 255)[:, :, None]
     b[768:, 256:, 3] = 255
     im = Image.fromarray(b)
@@ -361,169 +355,435 @@ def leafcard(p, d, L, w, c, roll, arc, cluster, layer="Leaves"):
                 m.quad(k - cols - 1, k - cols, k, k - 1)
 
 
-def leaf3(p, d, L, c, seed, layer="ShowLeaf", twist=0):
-    # Elliptic blades with asymmetric shoulders and a short acuminate point.
-    v = R.Random(seed).uniform
-    f = unit(d)
-    s = unit(cross(f, Y))
-    up = cross(s, f)
-    side = s * cos(twist) + up * sin(twist)
-    up = cross(side, f)
-    half = L * v(0.154, 0.212)
-    curl = v(0.14, 0.31)
-    waver = v(-0.16, 0.16)
+# Venation follows the blade's own coordinates, so that every secondary vein
+# curves away from the midrib as the blade twists or folds.
+def ribpath(i, x):
+    return 0.059 + 0.139 * i + (0.233 - 0.017 * i) * abs(x) ** 1.37
+
+
+def lamina(layer, p, f, L, c, key, hero=False, fold=0):
+    rnd = R.Random(key * 17 + 113)
+    v = rnd.uniform
+    side = unit(cross(f, Y))
+    up = unit(cross(side, f))
+    half = L * v(0.18, 0.235) if hero else L * v(0.203, 0.25)
+    bow = v(0.042, 0.104)
+    droop = v(0.075, 0.32)
+    if fold:
+        droop *= 0.27
+    roll = v(-0.62, 0.62) if not hero else v(-0.18, 0.18)
+    turn = v(-0.46, 0.46)
+    bend = v(-0.11, 0.11)
+    cup = v(0.114, 0.31) + fold
+    phase = v(0, 6.28)
+    bite = key % 14 == 0 and not fold
     m = meshes[layer]
-    rows = 27 if not lod else 8
-    cols = 11 if not lod else 3
 
     def at(t, x):
-        width = half * (
-            0.012
-            + max(0, sin(t * pi)) ** 0.70
-            * (1 - 0.25 * t**7)
-            * (0.975 + 0.18 * (t - 0.5))
-            * (1 + 0.025 * sin(t * 23 + x))
+        span = half * (
+            0.011 + sin(pi * t) ** 0.68 * (0.93 + 0.20 * t) * (1 - 0.46 * t**7)
         )
-        return (
-            p
-            + f * t * L
-            + side * (width * x + waver * t * t * L)
-            + up
-            * (
-                L * (0.086 * sin(t * pi) - curl * t**3)
-                + width
-                * (
-                    0.22 * abs(x) ** 1.7
-                    + 0.15 * x * sin(4 * t + seed)
-                    + 0.048 * sin(31 * t - 3 * abs(x))
-                    + 0.022 * sin(50 * t - 8 * abs(x) + seed)
-                    + 0.039 * sin(18 * x + seed) * t
-                )
-            )
+        span *= 1 + 0.056 * x * sin(phase + 4 * t) + 0.019 * sin(19 * t + phase + 2 * x)
+        if bite and x > 0.55:
+            span *= 1 - 0.22 * exp(-(((t - 0.5) / 0.062) ** 2))
+        r = roll + turn * t
+        s = side * cos(r) + up * sin(r)
+        n = up * cos(r) - side * sin(r)
+        centre = p + L * (
+            f * t + side * (bend * t * t) + up * (bow * sin(pi * t) - droop * t**2.6)
         )
+        height = (
+            cup * abs(x) ** 1.43
+            + 0.038 * sin(19 * t + phase) * x * x
+            + 0.024 * sin(38 * t - 4 * abs(x) + phase) * abs(x)
+        )
+        if hero:
+            height += 0.02 * abs(x) * cos((t - 0.206 * abs(x) ** 1.37) * 45)
+        return centre + span * (x * s * (1 - 0.37 * fold) + height * n)
 
+    rows = 42 if hero else 5 if lod == 0 else 3
+    cols = 15 if hero else 3 if lod == 0 else 2
+    grid = np.array(
+        [
+            [at(t, x) for x in np.linspace(-1, 1, cols)]
+            for t in np.linspace(0, 1, rows + 1)
+        ]
+    )
+    norm = np.cross(np.gradient(grid, axis=1), np.gradient(grid, axis=0))
+    norm /= np.maximum(np.linalg.norm(norm, axis=2, keepdims=True), 1e-17)
+    first = len(m.verts)
     for j in range(rows + 1):
         t = j / rows
-        for h in range(cols):
-            x = h * 2 / (cols - 1) - 1
-            n = unit(
-                cross(
-                    at(t, x + 0.02) - at(t, x - 0.02),
-                    at(t + 0.001, x) - at(t - 0.001, x),
-                )
+        for i in range(cols):
+            x = 2 * i / (cols - 1) - 1
+            tint = c * (
+                0.83
+                + 0.25 * t
+                + v(-0.033, 0.035)
+                - 0.072 * x
+                + 0.069 * sin(phase + t * 3.6)
             )
-            m.add(
-                at(t, x),
-                n,
-                c
-                * (
-                    0.93 + 0.14 * t + 0.056 * sin(j * 1.7) + 0.058 * x + 0.04 * v(-1, 1)
-                ),
-                0.75 + 0.242 * x,
-                0.754 + 0.24 * t,
-            )
-            if j and h:
-                z = len(m.verts) - 1
-                m.quad(z - cols - 1, z - cols, z, z - 1)
-    if not lod:
-        vein = color((157, 169, 81))
-        ts = np.linspace(0, 0.991, 17)
+            if x == 0 and not hero:
+                tint *= 1.126
+            if bite and x > 0.58 and abs(t - 0.5) < 0.105:
+                tint = 0.48 * tint + 0.29 * color((151, 87, 32))
+            m.add(grid[j, i], norm[j, i], tint, 0.75 + 0.244 * x, 0.754 + 0.24 * t)
+            if i and j:
+                k = len(m.verts) - 1
+                m.quad(k - cols - 1, k - cols, k, k - 1)
+    if hero:
+        vein = color((154, 167, 72))
+        ts = np.linspace(0, 0.996, 31)
         tube(
             layer,
-            [at(t, 0) for t in ts],
-            [L * (0.008 - 0.007 * t) for t in ts],
+            [at(t, 0) + up * 0.000052 for t in ts],
+            [L * (0.0061 - 0.0056 * t) for t in ts],
             6,
-            [vein * (0.75 + 0.21 * t) for t in ts],
+            [vein * (0.86 + 0.19 * t) for t in ts],
             cap=False,
         )
         for j in range(6):
             for k in [-1, 1]:
-                t = 0.043 + 0.137 * j + v(-0.025, 0.025)
-                ts = np.linspace(0, 1, 7)
-                path = [
-                    at(t + (0.266 - 0.157 * t) * u**1.42, k * 0.962 * u) + up * 0.000125
-                    for u in ts
-                ]
+                ts = np.linspace(0, 1, 13)
+                path = [at(ribpath(j, u), k * 0.963 * u) + up * 0.000092 for u in ts]
                 tube(
                     layer,
                     path,
-                    [L * (0.0026 - 0.0024 * u) for u in ts],
-                    3,
-                    [vein * 0.45] * len(ts),
+                    [L * (0.00178 - 0.00164 * u) for u in ts],
+                    4,
+                    [vein * (0.44 + 0.3 * (1 - u)) for u in ts],
                     cap=False,
                 )
-
-
-sitesInfo = []
+    return first
 
 
 def specimen(p):
-    # Stipule scars, a folded emerging leaf and alternate, petiolate leaves.
-    f = unit(ray(0.095, 0.248))
+    # Actual terminal flush, shared by the tree view and the isolation view.
+    f = unit(ray([0.055, -0.23, 0.19][tree], [0.13, 0.28, -0.03][tree]))
 
     def bud(t):
         return (
             p
-            + 0.191 * t * f
-            + Y * 0.009 * sin(4 * t)
-            + ray(pi / 2) * 0.009 * sin(6 * t)
+            + 0.216 * t * f
+            + Y * 0.008 * sin(4 * t)
+            + ray(pi / 2) * 0.008 * sin(5 * t)
         )
 
     layer = "ShowStalk"
-    brown = color((126, 82, 47))
-    olive = color((128, 147, 49))
-    ts = np.linspace(0, 1, 14)
+    brown = color((115, 74, 42))
+    olive = color((136, 150, 56))
+    ts = np.linspace(0, 1, 31)
     tube(
         layer,
         [bud(t) for t in ts],
-        [0.00315 - 0.00193 * t for t in ts],
-        9,
+        [0.00332 - 0.00223 * t for t in ts],
+        10,
         [brown * (1 - t) + olive * t for t in ts],
     )
     for j, (t, a, y, L) in enumerate(
         [
-            (0.156, 2.885, 0.91, 0.131),
-            (0.407, -0.86, 0.83, 0.123),
-            (0.72, 1.45, 0.67, 0.115),
-            (0.946, -0.47, 1.62, 0.079),
+            (0.133, 2.29, 0.08, 0.128),
+            (0.333, -1.88, 0.10, 0.134),
+            (0.567, 1.23, 0.17, 0.122),
+            (0.767, -0.77, 0.29, 0.105),
+            (0.93, 0.47, 0.64, 0.066),
         ]
     ):
-        base = bud(t)
+        if tree == 1:
+            a = [2.53, -1.59, 1.49, -0.96, 0.25][j]
+            L = [0.121, 0.137, 0.139, 0.121, 0.086][j]
+        if tree == 2:
+            a = [2.04, -2.13, 1.19, -0.39, 0.81][j]
+            L = [0.128, 0.138, 0.129, 0.116, 0.098][j]
         d = unit(ray(a, y))
-        end = base + d * [0.026, 0.023, 0.021, 0.018][j]
-        r = 0.0033 - 0.002 * t
-        orb(layer, base, f, r, 0.00269, brown * 1.19, 9, 5)
+        base = bud(t)
+        end = base + d * [0.027, 0.026, 0.024, 0.023, 0.017][j]
+        r = 0.0038 - 0.0022 * t
+        orb(layer, base, f, r, 0.00287, brown * 1.36, 10, 5)
         tube(
             layer,
-            [base - f * 0.0016, base - f * 0.0011],
-            [r * 0.99, r],
-            9,
-            [brown * 0.64, brown * 1.21],
+            [base - f * 0.002, base - f * 0.0013],
+            [r * 1.04, r],
+            10,
+            [brown * 0.51, brown * 1.19],
         )
         tube(
             layer,
-            [base, base + d * 0.012 - Y * 0.002, end],
-            [0.0015, 0.00104, 0.00083],
-            7,
-            [brown, olive, olive * 1.09],
+            [base, base + d * 0.011 - Y * 0.0015, end],
+            [0.00131, 0.00109, 0.00087],
+            8,
+            [brown, olive, olive * 1.12],
         )
-        leaf3(
+        tint = [
+            (43, 96, 48),
+            (48, 113, 50),
+            (72, 139, 55),
+            (128, 159, 54),
+            (184, 113, 50),
+        ][j]
+        if tree == 1:
+            tint = [
+                (54, 104, 53),
+                (39, 96, 48),
+                (61, 121, 48),
+                (105, 145, 49),
+                (151, 158, 53),
+            ][j]
+        if tree == 2:
+            tint = [
+                (160, 126, 44),
+                (55, 101, 50),
+                (40, 98, 48),
+                (68, 123, 49),
+                (117, 144, 51),
+            ][j]
+        lamina(
+            "ShowLeaf",
             end,
             d,
             L,
-            color([(46, 103, 48), (36, 92, 48), (81, 132, 51), (164, 123, 52)][j]),
-            913 + j,
-            twist=[-0.64, 0.74, -0.51, 0.53][j],
+            color(tint),
+            [916, 962, 1008][tree] + j,
+            True,
+            [0.88, 0.52, 0.29][tree] if j == 4 else 0.0,
         )
-        point(layer, base, base + Y * 0.005 + f * 0.004, 0.0015, olive, brown)
+        point(layer, base, base + Y * 0.005 + f * 0.004, 0.00154, olive, brown)
     point(
         layer,
         bud(1),
-        bud(1) + Y * 0.009 + f * 0.015,
-        0.0021,
-        color((165, 98, 38)),
-        color((178, 68, 28)),
+        bud(1) + Y * 0.008 + f * 0.018,
+        0.00238,
+        color((173, 95, 34)),
+        color((173, 63, 25)),
     )
+
+
+shoots = []
+leafmeta = {}
+
+
+def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
+    v = R.Random(seed).uniform
+    d = unit(ray(a, v(0.14, 1.56)) + 0.44 * twig_axis)
+    Q = p + d * L
+    if lod < 2:
+        turn = stem(
+            [p, Q],
+            [max(0.00155, twig_size), min(0.00145, twig_size * 0.55)],
+            4 if not lod else 3,
+            seed,
+        )
+        d = turn @ d
+        Q = p + d * L
+    shoots.append((p, d, L, seed, crown))
+
+
+def stemlet(layer, path, radii, cols, sides):
+    # UVs below the blade atlas mark the twig and petiole vertices.
+    m = meshes[layer]
+    start = len(m.verts)
+    tube(layer, path, radii, sides, cols, cap=False)
+    for i in range(start, len(m.verts)):
+        m.verts[i] = (*m.verts[i][:10], 0.412, 0.184)
+    return start
+
+
+def flush(layer, key):
+    rnd = R.Random(3881 + tree * 199 + key * 117)
+    v = rnd.uniform
+    bark = color((121, 88, 55))
+    olive = color((126, 142, 50))
+    brown = color((121, 97, 48))
+    chroma = [
+        (43, 97, 52),
+        (53, 119, 49),
+        (49, 105, 42),
+        (69, 127, 51),
+        (43, 107, 60),
+        (61, 114, 41),
+        (53, 128, 59),
+        (40, 96, 51),
+        (69, 136, 61),
+        (52, 112, 42),
+    ]
+    tint = color(chroma[key])
+    # Separate primary tips, with lateral extension and a mix of ascending and hanging shoots.
+    height = [-0.23, 0.03, 0.15, 0.265, 0.41, 0.54, 0.69, 0.78, 0.88, 1.05][key]
+    f = unit(ray(0, height))
+    length = [0.193, 0.393, 0.485][tree] * v(0.82, 1.13)
+    side = ray(pi / 2)
+    main = [
+        f * t * length
+        + Y * length * (0.085 * sin(t * pi) - 0.128 * t * t)
+        + side * length * 0.044 * sin(t * 5)
+        for t in np.linspace(0, 1, 12)
+    ]
+    stemlet(
+        layer,
+        main,
+        np.linspace(0.0041, 0.00164, len(main)),
+        [bark * (1 - u) + olive * u for u in np.linspace(0, 1, len(main))],
+        4 if not lod else 3,
+    )
+    meta = []
+    ends = []
+    arms = [5, 9, 11][tree] - (1 if key % 3 == 0 else 0)
+    for j in range(arms):
+        base = main[round(1 + (len(main) - 2) * j / (arms - 1))]
+        a = (j % 2 * 2 - 1) * v(0.97, 2.16) + v(-0.35, 0.35)
+        d = unit(ray(a, v(-0.56, 0.94)) + 0.32 * f)
+        if j == arms - 1:
+            d = unit(f + Y * 0.16)
+        reach = [0.178, 0.323, 0.411][tree] * v(0.8, 1.17)
+        axis0 = ray(a + pi / 2)
+        arc = v(0.01, 0.25)
+        bend = v(-0.21, 0.21)
+        total = [6, 10, 11][tree] + rnd.randint(-1, 1)
+        curve = [
+            base
+            + reach
+            * (d * t + axis0 * bend * t * t + Y * (0.077 * sin(t * pi) - arc * t * t))
+            for t in np.linspace(0, 1, total + 1)
+        ]
+        if lod == 2:
+            leafcard(
+                base,
+                unit(curve[-1] - base),
+                reach + 0.135,
+                (reach + 0.135) * 0.354,
+                tint * v(0.79, 1.28),
+                v(-0.91, 0.92),
+                0.19,
+                True,
+                layer,
+            )
+            continue
+        wood0 = stemlet(
+            layer,
+            curve,
+            np.linspace(0.00228, 0.00097, total + 1),
+            [brown * (1 - t) + olive * t for t in np.linspace(0, 1, total + 1)],
+            3,
+        )
+        phase = v(-0.77, 0.77)
+        fresh = (j + key * 3) % 5 == 1
+        for k in range(1, total + 1):
+            origin = curve[k]
+            along = unit(origin - curve[k - 1])
+            t = k / total
+            ang = a + (1 if k % 2 else -1) * (1.24 + v(-0.28, 0.28)) + phase + 0.34 * t
+            new = fresh and k >= total - 1
+            L = v(0.114, 0.141) * (0.73 if new else 1.0)
+            pet = v(0.0218, 0.0289)
+            # Choose the least crowded direction for each alternate blade.
+            for trial in range(5):
+                facing = unit(
+                    ray(ang + trial * 0.614, v(-0.67, 0.57) + 0.39 * new) + 0.39 * along
+                )
+                end = origin + unit(facing + 0.21 * Y) * pet
+                centre = end + facing * L * 0.48
+                if (
+                    not ends
+                    or np.min(np.linalg.norm(np.array(ends) - centre, axis=1)) > 0.044
+                ):
+                    break
+            ends.append(centre)
+            shade = tint * v(0.78, 1.19) * (0.86 + 0.279 * t)
+            if new:
+                shade = color((148, 166, 57) if k < total else (160, 111, 49))
+            elif rnd.random() < 0.016:
+                shade = color(
+                    rnd.choice([(151, 129, 48), (133, 88, 36), (156, 145, 56)])
+                )
+            pet0 = stemlet(
+                layer,
+                [origin, end],
+                [0.00109, 0.00076],
+                [olive * 0.72, olive * 1.24],
+                3,
+            )
+            blade0 = lamina(
+                layer,
+                end,
+                facing,
+                L,
+                shade,
+                5379 + key * 179 + j * 23 + k,
+                False,
+                0.42 if new else 0,
+            )
+            meta.append((wood0 + 4 * k, pet0, blade0))
+        if not lod:
+            point(
+                layer,
+                curve[-1] - along * 0.0007,
+                curve[-1] + along * 0.012,
+                0.00174,
+                brown,
+                color((191, 85, 39)),
+            )
+    leafmeta[layer] = meta
+    return len(meta)
+
+
+def crown():
+    import igl
+
+    verts = np.asarray(meshes["Trunk"].verts, dtype="float64")[:, :3].copy()
+    faces = np.asarray(meshes["Trunk"].idx, dtype="int64").reshape(-1, 3)
+    joints = np.array([p + 0.69 * d * L for p, d, L, seed, h in shoots])
+    distances, nearest, sockets = igl.point_mesh_squared_distance(joints, verts, faces)
+    lengths = np.sqrt(distances)
+    tip = np.argmax(joints @ np.array([0.33, 0.49, 0.76]))
+    count = 0
+    for j in range(10):
+        layer = "Leaves" + (str(j) if j else "")
+        meshes[layer] = Mesh()
+        positions[layer] = []
+        flush(layer, j)
+    for i, (p, d, L, seed, h) in enumerate(shoots):
+        a = atan2(d[2], d[0])
+        v = R.Random(1425 + seed * 35 + i).uniform
+        key = int(np.clip(round(2.05 + d[1] * 6.76 + v(-2.45, 2.45)), 0, 9))
+        layer = "Leaves" + (str(key) if key else "")
+        scale = v(0.946, 1.044)
+        socket = sockets[i]
+        q = joints[i]
+        length = lengths[i]
+        if length < 0.001:
+            q = socket
+        else:
+            u = unit(q - socket)
+            thick = max(0.00375, 0.013 * length)
+            bridge = [
+                socket - u * 0.0014,
+                socket + (q - socket) * 0.48 + Y * min(0.021, 0.098 * length),
+                q + u * 0.0011,
+            ]
+            tube(
+                "Twigs",
+                bridge,
+                [thick * 1.19, thick, 0.00351],
+                4 if not lod else 3,
+                [bark * 0.67, bark, bark * 1.2],
+            )
+        positions[layer].append(
+            dict(
+                translation=q.tolist(),
+                rotation=[0.0, -sin(a / 2), 0.0, cos(a / 2)],
+                scale=[scale] * 3,
+            )
+        )
+        count += len(leafmeta[layer])
+        if tip == i and not lod:
+            specimen(q)
+    for layer in list(leafmeta):
+        if not positions[layer]:
+            del positions[layer], meshes[layer], leafmeta[layer]
+    print("foliage", tree, lod, len(shoots), count, file=sys.stderr)
+
+
+sitesInfo = []
 
 
 def syconium(layer, p, d, r, seed, stage):
@@ -1418,84 +1678,13 @@ uDir = np.zeros((115000, 3))
 uCenter = uDir.copy()
 
 
-def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
-    v = R.Random(seed).uniform
-    d = unit(ray(a, v(0.14, 1.56)) + 0.44 * twig_axis)
-    Q = p + d * L
-    if lod < 2:
-        turn = stem(
-            [p, Q],
-            [max(0.00155, twig_size), min(0.00145, twig_size * 0.55)],
-            4 if not lod else 3,
-            seed,
-        )
-        d = turn @ d
-        Q = p + d * L
-    tint = (
-        color(
-            R.Random(seed).choice(
-                [
-                    (39, 103, 57),
-                    (66, 123, 53),
-                    (37, 88, 45),
-                    (54, 114, 59),
-                    (46, 113, 62),
-                    (87, 142, 58),
-                ]
-            )
-        )
-        * (0.78 + 0.42 * crown)
-        * v(0.82, 1.19)
-    )
-    size = [0.139, 0.222, 0.288][tree] * v(0.77, 1.23)
-    if feature and not tree and not lod:
-        specimen(Q)
-    for k in range(int([v(4.88, 7.64), 3, 2][lod])):
-        angle = a + 2.38 * k + v(-0.39, 0.39)
-        V = ray(angle, v(-0.66, 1.17)) + d * 0.6
-        span = size * v(2.11, 3.12) * [1, 1.2, 1.4][lod]
-        origin = p + d * L * (0.12 + 0.161 * k if lod < 2 else 0.16)
-        if lod == 2:
-            origin = p
-            span += 0.13
-        leafcard(
-            origin,
-            V,
-            span,
-            span * v(0.39, 0.50),
-            tint * v(0.76, 1.27),
-            v(-1.24, 1.24),
-            v(0.17, 0.69),
-            True,
-        )
-    if not lod:
-        for k in range(4 if seed % 4 else 5):
-            ang = a + k * 2.4 + v(-0.22, 0.22)
-            fresh = (seed % 5 == 1 or (not tree and seed % 3 == 1)) and k > 2
-            V = ray(ang, v(-0.18, 1.09) + 0.49 * fresh) + d * 0.43
-            col = (
-                color((171, 166, 61) if k == 3 else (191, 130, 53))
-                if fresh
-                else tint * v(0.84, 1.21)
-            )
-            length = size * v(0.47, 0.73) * (0.76 if fresh else 1)
-            leafcard(
-                p + d * L * (0.38 + 0.155 * k),
-                V,
-                length,
-                length * v(0.167, 0.211),
-                col,
-                v(-0.78, 0.78),
-                v(0.13, 0.41),
-                False,
-            )
-
-
 def model(i):
     global tree, meshes, bark
     tree = i
     sitesInfo.clear()
     positions.clear()
+    shoots.clear()
+    leafmeta.clear()
     meshes = {
         k: Mesh()
         for k in [
@@ -1797,19 +1986,9 @@ def model(i):
         )
         turn = stem(shoot, np.linspace(0.0058, 0.0019, 6), 6, 48)
         shoot = (shoot - shoot[0]) @ turn.T + shoot[0]
-        for j in range(5):
-            leafcard(
-                shoot[j],
-                ray(j * 2.4, 1.3 + j * 0.29),
-                0.153 - j * 0.009,
-                0.032,
-                color((127 + j * 14, 158 - j * 6, 47)),
-                j * 0.43,
-                0.17,
-                False,
-            )
+        shoots.append((shoot[3], unit(shoot[5] - shoot[3]), 0.246, 232, 1))
     fuse()
-
+    crown()
     if not lod:
         v = R.Random(25 + i).uniform
         for j in range([31, 96, 121][i]):
@@ -1887,12 +2066,20 @@ def export(name):
         )
         pbr = dict(
             metallicFactor=0,
-            roughnessFactor=0.56 if layer in ("Leaves", "ShowLeaf") else 0.86,
+            roughnessFactor=(
+                0.56 if layer.startswith("Leaves") or layer == "ShowLeaf" else 0.86
+            ),
         )
         mat = dict(name=layer, doubleSided=True, pbrMetallicRoughness=pbr)
-        if layer in ("Leaves", "Litter"):
+        if (layer.startswith("Leaves") and lod == 2) or layer == "Litter":
             mat.update(alphaMode="MASK", alphaCutoff=0.34)
-        if layer in ("Trunk", "Roots", "Boughs", "Leaves", "Litter", "ShowLeaf"):
+        if layer.startswith("Leaves") or layer in (
+            "Trunk",
+            "Roots",
+            "Boughs",
+            "Litter",
+            "ShowLeaf",
+        ):
             attrs["TEXCOORD_0"] = accessor(uv, "VEC2", 5126)
             pbr["baseColorTexture"] = {"index": 0}
         if layer.startswith("Cluster") or layer in ("Specimen", "Detail", "Fallen"):
@@ -1909,11 +2096,13 @@ def export(name):
                 ],
             )
         )
+        if layer.startswith("Leaves"):
+            parts[-1]["extras"] = dict(leafJoints=leafmeta[layer], far=lod == 2)
         if layer == "Cluster":
             parts[-1]["extras"] = dict(sites=sitesInfo)
         materials.append(mat)
     gltf = dict(
-        asset={"version": "2.0", "generator": "Bach Nong Chi - Sung rung V2"},
+        asset={"version": "2.0", "generator": "Bach Nong Chi - Sung rung V3"},
         scene=0,
         scenes=[dict(nodes=list(range(len(parts))))],
         nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(parts)],

@@ -7,7 +7,9 @@ for f in sorted(root.glob("sung-rung-*.glb")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.import_scene.gltf(filepath=str(f))
-    assert {"Trunk", "Roots", "Leaves"} <= set(bpy.context.scene.objects.keys())
+    assert {"Trunk", "Roots"} <= set(bpy.context.scene.objects.keys())
+    count = sum(o.name.startswith("Leaves") for o in bpy.context.scene.objects)
+    assert count > 100
     if "-lod" in f.stem:
         continue
     for area in bpy.context.screen.areas:
@@ -29,7 +31,7 @@ for f in sorted(root.glob("sung-rung-*.glb")):
             o.name = "Mặt cắt minh họa"
             o.hide_render = True
             o.hide_set(True)
-    bpy.context.scene["Sung rừng V2 · số chùm"] = (
+    bpy.context.scene["Sung rừng V3 · số chùm"] = (
         0 if "non" in f.stem else 84 if "xanh" in f.stem else 158
     )
     bpy.context.scene["Số quả trên cây"] = (
@@ -39,5 +41,5 @@ for f in sorted(root.glob("sung-rung-*.glb")):
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(f.with_suffix(".blend")), compress=True)
     bpy.ops.wm.open_mainfile(filepath=str(f.with_suffix(".blend")))
-    assert any(o.name == "Leaves" for o in bpy.context.scene.objects)
+    assert sum(o.name.startswith("Leaves") for o in bpy.context.scene.objects) == count
     print("OK", f.name)
