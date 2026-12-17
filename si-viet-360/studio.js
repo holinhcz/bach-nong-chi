@@ -128,7 +128,7 @@ function studio(canvas,bin,bitmap){
  }
  void main(){
   if((kind==11||kind==1||kind==4)&&P.y<-.008) discard;
-  if(kind==2 && texture(surface,uv).a<.32)discard;
+  if(kind==2 && texture(surface,uv,-.55).a<.32)discard;
   vec3 n=normalize(N);
   if(kind!=2&&kind!=4&&dot(n,eye)<0.)n=-n;
   vec3 q=sun-vec3(0,0,.00065+invSize*(1.-max(dot(n,light),0.)));
@@ -148,7 +148,8 @@ function studio(canvas,bin,bitmap){
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
-    float rib=smoothstep(.94,1.,texel);
+    float rib=smoothstep(.861,.99,texel);
+    c*=mix(vec3(.98),vec3(1.37,1.17,.96),rib);
     c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
     c*=1.076;
    }
@@ -180,7 +181,8 @@ function studio(canvas,bin,bitmap){
   if(kind==6||kind==12){
    lightness=.58;
    float f=noise(P.xz*132.+P.y*.82);
-   c*=.91+.17*f;
+   float grain=noise(vec2(P.x*.67+P.z,P.y)*vec2(475.,86.));
+   c*=.72+.28*f+.23*grain+.16*smoothstep(.78,.93,grain);
   }
   if(kind==11){
    c*=.48+.52*smoothstep(-.02,.116,P.y);
@@ -212,7 +214,11 @@ function studio(canvas,bin,bitmap){
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
   if(kind==8){
-   outC+=c*(.064+.102*s);
+   vec2 skin=P.xz+vec2(.46,.77)*P.y;
+   float pits=noise(skin*1270.);
+   outC+=c*(.045+.076*s);
+   outC*=.75+.31*noise(skin*241.)+.14*pits;
+   outC+=smoothstep(.807,.951,pits)*vec3(.13,.083,.028)*(.25+s*.75);
    outC+=vec3(.94,.34,.071)*.046*rim;
   }
   if(kind==3){
@@ -287,19 +293,22 @@ function studio(canvas,bin,bitmap){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],pale=false}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],ranges=null,pale=false}={}){
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name)&&(!ranges||ranges[a.name]));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);
-   for(const {id,vao,count,componentType} of visible){
+   for(const {id,vao,count,componentType,name} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    {
+     const bytes=componentType===gl.UNSIGNED_INT?4:componentType===gl.UNSIGNED_SHORT?2:1;
+     for(const [first,total] of ranges?.[name]||[[0,count]])gl.drawElements(gl.TRIANGLES,total,componentType,first*bytes);
+    }
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+hidden.join();
+  const key='shadows'+hidden.join()+JSON.stringify(ranges);
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);

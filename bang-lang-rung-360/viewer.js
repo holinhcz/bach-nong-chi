@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bl-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bl-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bl-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bl-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,16 +20,21 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Bằng lăng rừng V2';
+ document.title=title+' · Bằng lăng rừng V3';
  preview.src=thumb(slug);
  preview.alt=title;
+ $('#figs').closest('label').hidden=!studies.fruitCount;
+ if($('#blossoms'))$('#blossoms').closest('label').hidden=!studies.bloomCount;
+ $('#floretStudy').hidden=!studies.bloomCount;
+ $('#fruitStudy').hidden=!studies.fruitCount;
+ for(const b of all('#study button'))b.title=level&&b.id!=='whole'?'Mở bản chi tiết để xem cận cảnh':b.textContent;
  $('#base').disabled=level===2;
  $('#litter').disabled=level!==0;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=bl-2';
+  const file=slug+'.'+ext,cache='?v=bl-3';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -49,6 +54,7 @@ function reflectSelection(){
 function outline(buffer){
  const bytes=new DataView(buffer),len=bytes.getUint32(12,true);
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
+ studies=model.extras||{};
  const points=[];
  for(const mesh of model.meshes){
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
@@ -59,7 +65,7 @@ function outline(buffer){
  }
  return new Float32Array(points);
 }
-let bounds;
+let bounds,studies={},ranges=null,focus=null;
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -84,20 +90,50 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
- const [tw,th,cx,cy]=framing(az,el);
- const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
+ const top=$('#study').getBoundingClientRect().bottom;
+ let [tw,th,cx,cy]=focus?[0,0,0,0]:framing(az,el);
+ if(focus){
+  const [x,y,z,span]=focus;
+  cx=x*Math.cos(az)-z*Math.sin(az);
+  cy=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
+  tw=th=span;
+ }
+ const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves'],flowers:['Blossoms'],base:['Roots'],litter:['Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],figs:['Fruit'],blossoms:['Blossoms'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,breeze:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,ranges,breeze:!ranges&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
-  dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
- if(spin||$("#wind").checked)request();
+  dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:$('#bright').checked});
+ if(spin||!ranges&&$("#wind").checked)request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
+function markStudy(id){
+ $('#flowerStudy').hidden=!['flowerStudy','floretStudy'].includes(id);
+ for(const b of all('#study button'))b.setAttribute('aria-pressed',b.id===id);
+}
+$('#whole').onclick=resetCamera;
+markStudy('whole');
+for(const b of all('#study button:not(#whole)'))b.onclick=async()=>{
+ const nextId=id;
+ if(level)await loadTree(0,id);
+ const sample=studies[b.id];
+ if(!sample||level||nextId!==id)return;
+ resetCamera();
+ focus=sample.point;ranges=sample.ranges;az=sample.az;el=sample.el;
+ // Isolate the parent and this lateral so neighbouring shoots cannot mask the collar.
+ if(b.id==='jointStudy'&&sample.ranges.Twigs.length>1){
+  ranges={Twigs:sample.ranges.Twigs.slice(0,2)};
+  zoom=1.42;
+ }
+ const layer=$({leafStudy:'#leaves',jointStudy:'#candles',floretStudy:'#blossoms',flowerStudy:'#blossoms',fruitStudy:'#figs'}[b.id]);
+ if(layer)layer.checked=true;
+ markStudy(b.id);openTray(false);request();
+};
 function resetCamera(){
+ focus=ranges=null;markStudy('whole');
  zoom=1;dx=dy=0;az=-.055;el=.13;
  setSpin(false);
 }
@@ -130,10 +166,10 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
     if(change!==seq)return;
     next=studio(canvas,buf,bitmap);
    }finally{bitmap.close?.()}
-   if(!active||nextId!==id)bounds=outline(buf);
+   bounds=outline(buf);
    active?.dispose();
    active=next;
-   if(id!==nextId)resetCamera();
+   if(id!==nextId||focus)resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    reflectSelection();
@@ -167,7 +203,7 @@ function scale(f,x,y){
  const next=cap(zoom*f,.43,55),ratio=next/zoom;
  const r=canvas.getBoundingClientRect();
  const fx=x==null?0:(x-r.left)/w-.5;
- const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-48)*.5/h;
+ const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-$('#study').getBoundingClientRect().bottom)*.5/h;
  zoom=next;
  dx=panLimit(fx+(dx-fx)*ratio);
  dy=panLimit(fy+(dy-fy)*ratio);
@@ -179,7 +215,7 @@ $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
 
 
-all('input').forEach(b=>b.onchange=()=>{request()});
+all('input').forEach(b=>b.onchange=()=>{if(focus&&!['bright','wind'].includes(b.id))resetCamera();request()});
 const pointers=new Map();
 function fingers(){
  const [[x,y],[u,v]]=[...pointers.values()];
@@ -232,3 +268,5 @@ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();controller?.ab
 canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
+
+bindTreeZip($('#bundle'),variants,asset,'Bang-lang-rung-V3');
