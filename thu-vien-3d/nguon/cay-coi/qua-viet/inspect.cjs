@@ -1,13 +1,13 @@
 const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict')
 ;(async()=>{
- const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
+ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']})
  try{
  const p=await browser.newPage({viewport:{width:393,height:788},hasTouch:true,isMobile:true,ignoreHTTPSErrors:true})
  const errors=[]
  p.on('pageerror',e=>console.log(String(e)))
  await p.route('**/*',r=>{let path='patch'+new URL(r.request().url()).pathname.replace(/^\/bach-nong-chi/,'');if(path.endsWith('/'))path+='index.html';return fs.existsSync(path)?r.fulfill({path}):r.fulfill({status:204})})
  for(const sp of [0,1,2]){
- await p.goto('https://holinhcz.github.io/bach-nong-chi/qua-viet-360/?mon='+['vai-thieu','na-dai','sau-rieng'][sp]+'-con&v=qua-1',{waitUntil:'domcontentloaded'})
+ await p.goto('https://holinhcz.github.io/bach-nong-chi/qua-viet-360/?mon='+['vai-thieu','na-dai','sau-rieng'][sp]+'-con&v=qua-2',{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>typeof active!=="undefined"&&!!active&&!pending)
  for(let l of [0,1,2])for(let i of [sp+3,sp,sp+6]){
   let shots=await p.evaluate(async([i,l])=>{
