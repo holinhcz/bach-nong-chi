@@ -6,6 +6,7 @@ Tải một gói ZIP để làm việc trên máy khác. Mỗi gói có mã Pyth
 
 | Bộ cây | Tải về | Mã dựng | Ảnh tham chiếu |
 |---|---|---|---|
+| [Cây ăn trái V1 · 3 mẫu](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=trai-1) | [ZIP Cây ăn trái](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-an-trai-V1.zip) | [orchard.py](cay-an-trai/orchard.py) | [Toàn cây](cay-an-trai/Cay-an-trai-V1.jpg) · [Quả](cay-an-trai/Cay-an-trai-V1-qua.jpg) · [LOD](cay-an-trai/Cay-an-trai-V1-LOD.jpg) |
 | Đa V10 · 3 mẫu | [ZIP Đa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-da-V10.zip) | [banyan.py](cay-da/banyan.py) | [Ba mẫu đa](cay-da/Cay-da-V10.jpg) · [Gốc](cay-da/Da-V10-goc-re.jpg) · [So với V9](cay-da/Da-V10-doi-chieu.jpg) |
 | Tre V5 · 5 mẫu | [ZIP Tre](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bo-tre-Viet-V5.zip?v=tre-5a) | [bamboo.py](tre-viet/bamboo.py) | [Ba mức LOD](tre-viet/Tre-V5-high.jpg) |
 | Cau V5 · 5 mẫu | [ZIP Cau](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cau-Viet-3D-V5.zip) | [areca.py](cau-viet/areca.py) | [Gốc, bẹ và cuống lá](cau-viet/Cau-V5-detail.jpg) |
