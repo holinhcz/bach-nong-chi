@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
    out[tag]=canvas.toDataURL('image/jpeg',.97).split(',')[1]
   }
   if(!l)window.frame={}
-  for(let [tag,az,el] of [['front',-.08,.1],['rts',-.65,.89],['back',2.44,.35]]){
+  for(let [tag,az,el] of [['front',...homeAngles[i]],['rts',-.65,.89],['back',2.44,.35]]){
    if(!l)window.frame[tag]=framing(az,el)
    let [w,h,x,y]=window.frame[tag]
    shot(tag,az,el,x,y,Math.max(w,h)*1.065)
@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
   }
   shot('foot',.038,.197,0,[.14,.46,.47,.48,.43][i],[.54,1.44,1.44,1.44,1.9][i])
   shot('top',.13,.16,[0,0,-.08,.15,.36][i],[.6,2.62,2.86,3.01,2.78][i],i?.98:.46)
-  if(i===1)shot('leaf',-.65,.896,-1.24,1.92,1.8)
+  if(i===1)shot('leaf',-.65,.896,-1.31,2.06,2.22)
   if(canvas.getContext('webgl2').getError()!==0)throw Error('webgl')
   return out
  },[i,l])

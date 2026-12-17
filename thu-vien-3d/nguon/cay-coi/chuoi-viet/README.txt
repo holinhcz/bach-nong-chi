@@ -1,4 +1,4 @@
-CHUỐI VIỆT V3
+CHUỐI VIỆT V3.1
 Mở một trong năm tệp .blend trong patch/thu-vien-3d/tep bằng Blender 4.3 trở lên.
 Mỗi bộ phận có tên riêng. Bật Material Preview để xem gân lá và thớ bẹ.
 Giữ COLOR_0 và UV khi xuất lại. Ảnh vân được nhúng trong tệp, không cần tải thêm.
@@ -40,6 +40,6 @@ blender -b --factory-startup --python-exit-code 1 -P check_contacts.py
 blender -b --factory-startup --python-exit-code 1 -P separate.py
 python hill.py
 
-Xem Viec-can-lam-Chuoi-V3.md để chọn mức chi tiết và kiểm tra khi ghép bản đồ.
+Xem Viec-can-lam-Chuoi-V3.1.md để chọn mức chi tiết và kiểm tra khi ghép bản đồ.
 
 Kiểm tra độ phủ tán với python measure.py (cài thêm Pillow). Chạy node shoot.cjs để chụp mô hình bằng Playwright và Chromium ở /usr/bin/chromium. Dùng node yard.cjs để chụp vườn sau khi dựng bằng hill.py.

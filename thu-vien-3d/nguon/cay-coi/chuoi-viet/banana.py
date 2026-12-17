@@ -171,7 +171,7 @@ def plant(base,H,scale,lean,num,phase,mode,serial):
   D=vec(angle);B=vec(angle+pi/2)
   if i==num-1:lastAngle=angle
   lift=R(-.085,.085)+.105+1.31*youth**1.17+(.28 if small else .152 if young else 0)
-  bend=(1.92-1.06*youth**1.6)*R(.87,1.11)
+  flexibility=R(.87,1.11)
   length=scale*R(2.45,2.86)*(1-.22*(2*youth-1)**2)
   stalk=R(.39,.72)*scale
   width=R(.39,.513)*scale*(1-.21*youth)*(.91 if young else 1)
@@ -181,20 +181,43 @@ def plant(base,H,scale,lean,num,phase,mode,serial):
   if var==4 and serial==0 and i==0:lift+=.321
   if var==2:lift+=.068*sin(i*1.97)
   if var==1:swivel+=.087*cos(angle)
+  # A stiff midrib carries a broad blade. Gravity bends its distal third most.
+  # Older basal leaves hang lower; the rolled centre spear is independent.
+  senescent=(1-smooth(youth/.38))*(.36 if young else 1.)
+  unfolding=smooth((youth-.58)/.42)
+  lift=.68*lift-.165+.255*unfolding+.035*sin(2.06*i+phase)
+  if young:lift+=.065
+  bend=(.57+.58*senescent-.32*unfolding)*flexibility
+  # Each flat blade can bank as a whole, without curling its two margins.
+  bank=.112*sin(phase+i*1.81)+.063*cos(angle*.81)
+  twist*=.66+.18*senescent
+  width*=1.054-.035*unfolding
+  lift-=.129*senescent+.028*sin(phase+i*1.13)
+  swivel*=.71
   start=.811+.175*youth
   foot=core(start)
   root=foot+D*size(start)*.739
   p0=root+D*stalk*(.79*cos(lift)+.155)+Z*stalk*(.54+.55*sin(lift))
+  # Sample a unit tangent by arc length. The same curve drives ribs and both half-blades at all LODs.
+  def tilt(t):
+   return lift-bend*(.23*t+.77*t**2.35)
+  ts=steps(193)
+  slopes=tilt((ts[:-1]+ts[1:])*.5)
+  distance=length/(len(ts)-1)
+  radii=np.r_[0,np.cumsum(np.cos(slopes))*distance]
+  heights=np.r_[0,np.cumsum(np.sin(slopes))*distance]
+  from functools import lru_cache
+  @lru_cache(None)
   def point(t):
-   a=lift-bend*t
-   return p0+length/bend*(D*(sin(lift)-sin(a))+Z*(cos(a)-cos(lift)))+B*length*swivel*t**2
+   return p0+D*np.interp(t,ts,radii)+Z*np.interp(t,ts,heights)+B*length*swivel*t*t
+  guide1=root+D*.062*scale+Z*.292*scale
+  guide2=p0-(D*cos(lift)+Z*sin(lift))*.31*stalk
   def joint(t):
-   return root*(1-t)**2+2*t*(1-t)*(root+D*.062*scale+Z*.334*scale)+p0*t*t
+   return root*(1-t)**3+3*t*(1-t)**2*guide1+3*t*t*(1-t)*guide2+p0*t**3
   # Flared channel from a sheath into the base of each petiole.
   def shoulder(t,w):
    e=vec(angle+w*.69*(1-.57*t))
    low=core(start-.177*(1-.3*w*w)) + e*size(start-.177)*.942
-   high=joint(.38)+scale*(B*w*.06+D*.044*(1-.63*w*w))
    # Wrap the upper sheath around the cupped petiole. Taper the edge into the rib.
    u=t**1.22
    high=joint(.47-.17*w*w)+scale*(B*w*.042+D*.024*(1-.87*w*w))
@@ -225,18 +248,18 @@ def plant(base,H,scale,lean,num,phase,mode,serial):
    if lod==2:gaps=gaps[::2]
    cuts=[0]+gaps+[1]
    for k,(left,right) in enumerate(zip(cuts,cuts[1:])):
-    drop=R(-.065,.226)*(1-youth)
+    drop=R(-.036,.093)*(1-youth)*(.42+.58*senescent)
     cut=R(.048,.58)
     trim=R(.015,.16)*(1-youth) if tears else 0
     def blade(t,w):
-     a=lift-bend*t
+     a=tilt(t)
      arch=-D*sin(a)+Z*cos(a)
-     roll=twist*t**1.24+.077*sin(7*t+angle)
+     roll=twist*t**1.16+bank*smooth(t*3.4)+.039*sin(7*t+angle)
      across=side*(B*cos(roll)+arch*sin(roll))
      up=arch*cos(roll)-B*sin(roll)
-     u=sin(pi*(.001+.998*t))**.51
-     margin=.981+.043*sin(18*t+angle+side)+.027*sin(51*t+side)+.017*sin(97*t+angle)
-     sw=width*u*(1.07-.19*t)*margin
+     u=sin(pi*(.001+.998*t))**.42
+     margin=.99+.028*sin(18*t+angle+side)+.016*sin(51*t+side)+.009*sin(97*t+angle)
+     sw=width*u*(1.065-.127*t)*margin
      sw*=1-trim*smooth((w-cut)/(1-cut))
      ragged=(1-youth)**1.2*(.48 if young else 1)
      sw*=1-ragged*w**6*(.026+.021*sin(132*t+1.81*side+i)+.016*cos(223*t+angle))
@@ -244,10 +267,12 @@ def plant(base,H,scale,lean,num,phase,mode,serial):
      tip=1 if t==left and k>0 else -1 if t==right and right!=1 else 0
      split=tip*gap*scale*(.004+.008*(1-youth)+.006*sin(39*t+side))
      reach=D*cos(a)+Z*sin(a)
-     fold=.34*w-(.67+.077*sin(angle+side))*w*w+.084*sin(t*16+angle)*w+.046*sin(52*t+side)*w**2
+     # Narrow relief at the rib, a flat lamina and a slight weathered margin.
+     fold=.049*(1-exp(-9*w))-(.076+.072*senescent+.016*sin(angle+side))*w*w
+     fold+=.024*sin(13*t+angle)*w+.017*sin(47*t+side)*w*w
      fold+=.016*sin(63*t+.55*w+angle)*w+.009*cos(143*t+w)*w*w
      fold+=ragged*(.038*sin(t*86+side)+.022*cos(t*184))*w**6
-     offset=across*w*sw+up*sw*fold+reach*(.32*sw*w+split)
+     offset=across*w*sw+up*sw*fold+reach*(.205*sw*w+split)
      p=point(t)+offset-Z*(drop*gap*sw*1.9)
      val=(.87+.13*sin(t*pi)+.063*sin(36*t+angle)+.036*sin(74*t+side))*(.81+.26*sin(w*2.7))
      color=tint*val
@@ -442,7 +467,7 @@ if var==4:
  plant(pt(.23,.13,0),2.64,1,pt(.148,.13,0),10,2.98,3,0)
  plant(pt(-.46,.083,0),1.041,.602,pt(-.25,.055,0),7,2.47,0,1)
  plant(pt(-.038,-.426,0),.34,.302,pt(-.063,-.05,0),5,.54,0,2)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Chuoi Viet V3'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Chuoi Viet V3.1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 g["extras"]=marks
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
