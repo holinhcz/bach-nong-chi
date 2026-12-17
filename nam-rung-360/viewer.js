@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["nam-rung-mu-do", "Mũ đỏ", "Mũ đỏ san hô, phiến màu kem, cuống trắng ngà và hai mũ non."], ["nam-rung-chuong-nau", "Chuông nâu", "Cụm chín nấm nhỏ, mũ xếp nếp dọc trên cuống mảnh."], ["nam-rung-pheu-vang", "Phễu vàng", "Miệng phễu uốn lượn, nếp vàng chạy dọc xuống cuống."], ["nam-rung-o-vay", "Ô vảy", "Mũ ô rộng có vảy nâu và vòng cuống rủ."], ["nam-rung-mu-tim", "Mũ tím", "Năm mũ tím lõm tâm với các phiến thưa bên dưới."], ["nam-rung-tai-nau", "Tai nâu", "Các tai nâu đỏ cuộn mép, lòng có nếp gấp sâu."], ["nam-rung-van-chi", "Vân chi", "Mũ quạt mỏng xếp tầng với dải vân đồng tâm và mép sáng."], ["nam-rung-so-xam", "Sò xám", "Mũ xám ngà mọc thành cụm, phiến tỏa về phía cuống lệch."], ["nam-rung-son-do", "Sơn đỏ", "Mũ nâu đỏ bóng, rìa vàng nhạt và cuống sẫm màu."]];
+const variants=[["nam-rung-mu-do", "Mũ đỏ", "Mũ đỏ san hô, phiến màu kem, cuống trắng ngà và hai mũ non."], ["nam-rung-chuong-nau", "Chuông nâu", "Cụm chín nấm nhỏ, mũ xếp nếp dọc trên cuống mảnh."], ["nam-rung-pheu-vang", "Phễu vàng", "Miệng phễu uốn lượn, nếp vàng chạy dọc xuống cuống."], ["nam-rung-o-vay", "Ô vảy", "Mũ ô rộng có vảy nâu và vòng cuống rủ."], ["nam-rung-mu-tim", "Mũ tím", "Năm mũ tím non và già với các phiến thưa bên dưới."], ["nam-rung-tai-nau", "Tai nâu", "Các tai nâu đỏ cuộn mép, lòng có nếp gấp sâu."], ["nam-rung-van-chi", "Vân chi", "Mũ quạt mỏng xếp tầng với dải vân đồng tâm và mép sáng."], ["nam-rung-so-xam", "Sò xám", "Mũ xám ngà mọc thành cụm, phiến tỏa về phía cuống lệch."], ["nam-rung-son-do", "Sơn đỏ", "Mũ nâu đỏ bóng, rìa vàng nhạt và cuống sẫm màu."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=nam-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=nam-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=nam-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=nam-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Nấm rừng V1';
+ document.title=title+' · Nấm rừng V2';
  preview.src=thumb(slug);
  preview.alt=title;
  const wood=id>=5;
@@ -33,7 +33,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=nam-1';
+  const file=slug+'.'+ext,cache='?v=nam-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -75,8 +75,8 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
-const lowViews=[-.61,-1.21,-.64,-.58,-.71,-.88,-.74,-.72,-.69];
-const poses=[[-.25,.33],[.28,.27],[-.25,.54],[-.33,.25],[.20,.39],[.35,.72],[-.34,.69],[.32,.47],[-.38,.57]];
+const lowViews=[-.77,-1.18,-.64,-.58,-.71,-.88,-.74,-.72,-.69];
+const poses=[[-.25,.33],[.28,.28],[-.25,.54],[-.33,.25],[.20,.39],[.35,.81],[-.34,.69],[.32,.56],[-.38,.57]];
 let spin=false,az=poses[id][0],el=poses[id][1],zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -103,7 +103,7 @@ function paint(now){
  const hidden=[];
  if(!$('#base').checked||focus===pointsOfInterest.gill)hidden.push('Humus','Bark','Heartwood','Moss','Litter');
  if(!$('#decor').checked)hidden.push('Moss','Litter');
- active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,single:focus===pointsOfInterest.gill,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
  if(spin)request();
