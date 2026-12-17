@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lim xanh đại thụ V2.1 · Thư viện 3D</title>
+<title>Lim xanh đại thụ V3 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -55,17 +55,24 @@ nav,aside,#quality{z-index:2}
 #details button{background:#e4e9d9;color:#284733;min-width:0;padding:0 10px;font-size:13px}
 #details button:hover{background:#cfdec4}
 #details button:disabled{opacity:.45;cursor:default}
+#study{position:fixed;left:12px;top:61px;display:flex;gap:2px;padding:3px;background:#fffaf0ed;border:1px solid #45380f20;border-radius:13px;z-index:2}
+#study button{min-height:34px;padding:0 10px;font-size:13px}
+#study button:disabled{opacity:.38;cursor:default}
+@media(max-width:480px),(max-height:350px){#study{top:51px;left:7px}#study button{min-height:30px;font-size:12px;padding:0 7px}}
+@media(max-height:280px){#study{top:45px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây lim xanh, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây lim xanh…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V2.1</span>
+<span id="release" hidden>V3</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
+<div id="study" role="group" aria-label="Xem cận cảnh">
+<button id="leafStudy" title="Xoay riêng một lá ở mức Chi tiết">Lá</button><button id="flowerStudy" title="Xoay riêng một chùm hoa ở mức Chi tiết">Hoa</button><button id="fruitStudy">Quả</button><button id="exitStudy">Toàn cây</button></div>
 <nav id="variants" aria-label="Chọn mẫu lim xanh"></nav>
 <aside>
 <button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
@@ -76,6 +83,7 @@ nav,aside,#quality{z-index:2}
 <strong>Xem cận cảnh</strong>
 <div id="details"><button id="foot">Gốc</button><button id="fork">Chạc</button><button id="pod">Quả</button><button id="whole">Toàn cây</button></div>
 <label><input type="checkbox" id="leaves" checked>Lá kép hai lần</label>
+<label><input type="checkbox" id="blossoms" checked>Hoa và nụ</label>
 <label><input type="checkbox" id="fruit" checked>Quả đậu dẹt</label>
 <label><input type="checkbox" id="base" checked>Rễ nhỏ</label>
 <label><input type="checkbox" id="grass" checked>Cỏ và lá rụng</label>
@@ -87,10 +95,11 @@ nav,aside,#quality{z-index:2}
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Lim-xanh-V2.1.zip" target="_blank" rel="noopener">Tải cả bộ V2.1 <small>ZIP · 3 mẫu</small></a>
-<a href="./rung.html?v=lim-21" target="_blank" rel="noopener">Xem rừng lim xanh <small>90 cây</small></a>
+<a href="#" id="bundle">Tải bộ V3 <small>ZIP · 9 GLB</small></a>
+<a href="./rung.html?v=lim-3" target="_blank" rel="noopener">Xem rừng lim xanh <small>90 cây</small></a>
 </section>
 </main>
-<script src="./studio.js?v=lim-21"></script>
-<script src="./viewer.js?v=lim-21"></script>
+<script src="./studio.js?v=lim-3"></script>
+<script src="../thu-vien-3d/bo-cay.js?v=3"></script>
+<script src="./viewer.js?v=lim-3"></script>
 </html>

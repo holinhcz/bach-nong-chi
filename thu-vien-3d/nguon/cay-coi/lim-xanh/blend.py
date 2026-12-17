@@ -1,6 +1,6 @@
 import bpy
 from pathlib import Path
-names={'Litter':'Lá rụng','Trunk':'Thân','Leaves':'Lá','Roots':'Rễ','Boughs':'Cành khung','Twigs':'Cành nhỏ','Fruit':'Quả đậu','Petioles':'Cuống lá','Grass':'Cỏ'}
+names={'Blossoms':'Hoa và nụ','Litter':'Lá rụng','Trunk':'Thân','Leaves':'Lá','Roots':'Rễ','Boughs':'Cành khung','Twigs':'Cành nhỏ','Fruit':'Quả đậu','Petioles':'Cuống lá','Grass':'Cỏ'}
 for name,title,y,dist in [('lim-than-tru','Thân trụ',18,55),('lim-tan-o','Tán ô',13,51),('lim-song-than','Song thân',16,54)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=str(Path(__file__).resolve().parents[3]/'tep'/name)
@@ -20,5 +20,5 @@ for name,title,y,dist in [('lim-than-tru','Thân trụ',18,55),('lim-tan-o','Tá
  bpy.ops.wm.save_as_mainfile(filepath=path+'.blend',compress=True)
  bpy.ops.wm.open_mainfile(filepath=path+'.blend')
  assert len(bpy.data.objects)==count and all(len(o.data.color_attributes)>0 and len(o.data.polygons)>0 for o in bpy.data.objects)
- assert any(img.packed_file and tuple(img.size)==(1024,1024) for img in bpy.data.images)
+ assert any(img.packed_file and tuple(img.size)==(2048,2048) for img in bpy.data.images)
  print('Verified',name,count,flush=True)

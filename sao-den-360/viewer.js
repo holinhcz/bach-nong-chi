@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'sao-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=sao-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v='+'sao-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=sao-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -19,8 +19,14 @@ const picks=variants.map(([slug,title,desc],i)=>{
  return btn;
 });
 function reflectSelection(){
+ $('#blossoms').closest('label').hidden=!studies.flowerStudy;
+ $('#leafStudy').disabled=!studies.leafStudy;
+ $('#flowerStudy').disabled=!studies.flowerStudy;
+ $('#fruitStudy').disabled=!fruitPoint;
+ $('#flowerStudy').hidden=variants[id][0]==='sao-non';
+ $('#fruitStudy').hidden=variants[id][0]==='sao-non';
  const [slug,title]=variants[id];
- document.title=title+' · Sao đen V2';
+ document.title=title+' · Sao đen V3';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -30,7 +36,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'sao-2';
+  const file=slug+'.'+ext,cache='?v='+'sao-3';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -47,20 +53,29 @@ function reflectSelection(){
  if(parent!==window)parent.postMessage({type:'sao-den-picked',slug},location.origin);
 }
 // Track the projected outline of the tree, including asymmetric crowns.
+let studies={},ranges=null;
 function outline(buffer){
  const bytes=new DataView(buffer),len=bytes.getUint32(12,true);
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
+ fruitPoint=null;
  const points=[];
+ studies=model.extras;
  for(const mesh of model.meshes){
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
+  if(mesh.name==='Fruit'){
+   let score=-Infinity;
+   for(let i=0;i<v.length;i+=3)if(v[i+2]-.19*v[i+1]>score){
+    score=v[i+2]-.19*v[i+1];fruitPoint=[v[i],v[i+1],v[i+2],.72];
+   }
+  }
   const stride=3*Math.max(1,Math.floor(a.count/4600));
   for(let j=0;j<v.length;j+=stride)points.push(v[j],v[j+1],v[j+2]);
  }
  return new Float32Array(points);
 }
-let bounds;
+let bounds,focus=null,fruitPoint=null;
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
@@ -85,20 +100,32 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
- const [tw,th,cx,cy]=framing(az,el);
+ let [tw,th,cx,cy]=framing(az,el);
+ if(focus){
+  const [x,y,z,span]=focus;
+  cx=x*Math.cos(az)-z*Math.sin(az);
+  cy=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
+  tw=th=span;
+ }
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],fruit:['Fruit'],fern:['Fern'],base:['Roots'],grass:['Grass','Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],blossoms:['Blossoms'],fruit:['Fruit'],fern:['Fern'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,breeze:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,ranges,breeze:ranges?0:$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-48)*.5/height,hidden,pale:$('#bright').checked});
- if(spin||$("#wind").checked)request();
+ if(spin||(!ranges&&$("#wind").checked))request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
+function detail(point,angle,elevation){
+ resetCamera();focus=point;az=angle;el=elevation;openTray(false)
+}
 function resetCamera(){
+ ranges=null;
+ for(const b of all('#study button'))b.setAttribute('aria-pressed',b.id==='exitStudy');
+ focus=null;
  zoom=1;dx=dy=0;az=-.055;el=.13;
  setSpin(false);
 }
@@ -124,10 +151,10 @@ async function loadTree(nextLevel=level,nextId=id){
    if(change!==seq){bitmap?.close();return}
    let next;
    try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close()}
-   if(!active||nextId!==id)bounds=outline(buf);
+   bounds=outline(buf);
    active?.dispose();
    active=next;
-   if(id!==nextId)resetCamera();
+   if(id!==nextId||focus)resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    reflectSelection();
@@ -170,7 +197,28 @@ $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
 
 
-all('input').forEach(b=>b.onchange=()=>{request()});
+all('input').forEach(b=>b.onchange=()=>{
+ if(ranges&&['leaves','blossoms'].includes(b.id))resetCamera();
+ request()
+});
+function selectStudy(key){
+ const target=studies[key];
+ if(key==='fruitStudy'){
+  if(!fruitPoint)return;
+  $('#fruit').checked=true;
+  if($('#pod'))$('#pod').click();else detail(fruitPoint,0,-.18);
+ }else{
+  if(!target)return;
+  $(key==='leafStudy'?'#leaves':'#blossoms').checked=true;
+  detail(target.point,target.az,target.el);
+  ranges=target.ranges;
+ }
+ for(const b of all('#study button'))b.setAttribute('aria-pressed',b.id===key);
+ request();
+}
+for(const k of ['leafStudy','flowerStudy','fruitStudy'])$('#'+k).onclick=()=>selectStudy(k);
+$('#exitStudy').onclick=()=>resetCamera();
+bindTreeZip($('#bundle'),variants,asset,'sao-den-V3');
 const pointers=new Map();
 function fingers(){
  const [[x,y],[u,v]]=[...pointers.values()];
