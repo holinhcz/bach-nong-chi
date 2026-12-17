@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sân làng · Nông Bách Chí</title>
+<style>
+*{box-sizing:border-box}body{color:#263d30;background:#faf5e9;margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;font:14px system-ui,sans-serif}
+#stage{flex:1;min-height:0;position:relative;background:radial-gradient(ellipse at 51% 54%,#fdfaf2,#ebe6d6);overflow:hidden}
+canvas,#still{display:block;width:100%;height:100%;object-fit:contain}
+canvas{cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#still{position:absolute;inset:0;background:#dfdcd3}
+[hidden]{display:none!important}
+footer,.tools{display:flex;gap:8px;align-items:center;justify-content:center}
+footer{padding:12px 6px max(12px,env(safe-area-inset-bottom));flex-wrap:wrap;border-top:1px solid #d8d6c7}
+button{display:flex;align-items:center;justify-content:center;font:inherit;font-weight:600;border:1px solid #d4c9ad;background:#fffcf4;color:inherit;border-radius:24px;min-height:42px;padding:8px 15px;cursor:pointer}
+button:hover{background:#eeebda}
+button[aria-pressed=true],#action{background:#304f38;color:white;border-color:#304f38}
+#hint{font-size:13px;margin:0 8px;text-align:center}
+@media(max-width:680px){footer{flex-direction:column}#hint{font-size:12px}button{padding:8px 12px}}
+@media(max-height:380px){#hint:not(:only-child){display:none}footer{padding:4px}}
+</style>
+</head>
+<body>
+<div id="stage"><canvas aria-label="Xem mô hình 3D"></canvas><img alt="" id="still"></div>
+<footer>
+<div class="tools" hidden>
+<button id="action"></button>
+<button id="spin" aria-pressed="false">Tự xoay</button>
+<button id="reset" aria-label="Góc nhìn ban đầu" title="Góc nhìn ban đầu"><svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 20 20"><path d="M3 3v6h6M3 9a7 7 0 1 1 1 5"/></svg></button>
+</div>
+<span id="hint" role="status">Đang mở mô hình 3D…</span>
+</footer>
+<script type="module" src="./viewer.js"></script>
+</body>
+</html>
