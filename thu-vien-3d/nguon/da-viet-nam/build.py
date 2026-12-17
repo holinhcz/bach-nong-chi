@@ -14,7 +14,7 @@ def geometry(k,j):
  return dict(p=p,f=f,group=g,colors=c,tags=t,ids=ids,tri=tri,uv=uv)
 
 class Stone(Model):
- generator='Bach Nong Chi / Da Viet Nam 3'
+ generator='Bach Nong Chi / Da Viet Nam 4'
  def __init__(self,k,j,data,lib):
   self.k=k*10+j;self.lod=0
   self.stem=slug(k,j)
@@ -35,14 +35,14 @@ class Stone(Model):
    dot=((q[idx[:,1:]]-pts[:,None])*N[start:start+1500,None,:]).sum(2)
    ao[start:start+1500]=(np.maximum(dot,0)/(dist[:,1:]+.02)).mean(1)
   x,y,z=q.T
-  cloud=.084*np.sin(x/72+z/52)*np.sin(y/79-z/94)+.071*np.cos(x/29-y/66)
+  cloud=.041*np.sin(x/72+z/52)*np.sin(y/79-z/94)+.028*np.cos(x/29-y/66)
   high=z/z.max()
   shade=np.maximum(.22,np.exp(-3.91*ao))*(.69+.31*np.clip(high*6,0,1))
   rgb=data['colors'][g]*(shade*(1+cloud))[:,None]
   if k==61:
    path=(z-345 if j==1 else x+(.18*j-.17)*z)+.19*y
    if j==2:path=abs(path)-133
-   rgb+=(.34*np.exp(-(path/109)**2)*shade)[:,None]
+   rgb+=(.27*np.exp(-(path/71)**2)*shade)[:,None]
   self.mask=np.stack((high,ao,data['tags'][g]),1)
   self.parts={'Rock':[(p,f,rgb)]}
   self.maps=bake(self,lib,(data['ids'],data['tri'],data['uv']))
