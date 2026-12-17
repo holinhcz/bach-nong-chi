@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chay rừng V2';
+ document.title=title+' · Chay rừng V3';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=chay-2';
+  const file=slug+'.'+ext,cache='?v=chay-3';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -91,7 +91,20 @@ function showTwig(flag){
  sprig.setAttribute('aria-pressed',String(twig));
  resetCamera();
 }
-const macro=$('#macro');
+const macro=$('#macro'),forkButton=$('#fork');
+let forkView=new URLSearchParams(location.search).get('khop')==='1';
+function displayFork(enabled){
+ forkView=enabled&&!isolate;
+ forkButton.hidden=isolate;
+ forkButton.setAttribute('aria-pressed',String(forkView));
+ forkButton.textContent=forkView?'Xem toàn cây':'Soi chạc cành';
+ const url=new URL(location.href);
+ if(forkView)url.searchParams.set('khop','1');else url.searchParams.delete('khop');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ for(const name of ['leaves','flowers','litter','wind'])$('#'+name).closest('label').hidden=isolate||forkView;
+ resetCamera();
+}
+forkButton.onclick=()=>displayFork(!forkView);
 function toggleDetail(on){
  isolate=!!(on&&detailBounds.length&&level===0);
  bounds=isolate?detailBounds:treeBounds;
@@ -102,12 +115,16 @@ function toggleDetail(on){
  const url=new URL(location.href);
  if(isolate)url.searchParams.set('can','1');else url.searchParams.delete('can');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
- const split=new URLSearchParams(location.search).get('bo')==='1';showTwig(isolate&&id===1);section(split);
+ const split=new URLSearchParams(location.search).get('bo')==='1';showTwig(isolate&&id===1);section(split);displayFork(forkView);
 }
 macro.onclick=()=>toggleDetail(!isolate);
 
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ if(forkView){
+  const [x,y,z,r]=[[0,1.19,0,.38],[0,4.63,0,1.56],[-.19,1.86,0,1.34]][id];
+  return [2*r,2*r,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
+ }
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
  for(let i=0;i<bounds.length;i+=3){
   const x=bounds[i],y=bounds[i+1],z=bounds[i+2];
@@ -134,18 +151,19 @@ function paint(now){
  const top=width<=530&&height>350?94:48;
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
- const hidden=[];
+ const hidden=forkView?['Leaves','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
  for(const [box,names] of Object.entries({leaves:['Leaves','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,isolate,twig,cut,breeze:!isolate&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,twig,cut,breeze:!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
- if(spin||(!isolate&&$("#wind").checked))request();
+ if(spin||(!isolate&&!forkView&&$("#wind").checked))request();
 }
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
  zoom=1;dx=dy=0;az=twig?[0,-.29,.19][id]:isolate?[.13,.05,.05][id]:[-.1,.21,-.23][id];el=twig?[0,.18,.15][id]:isolate?[.51,.45,.45][id]:[.19,.13,.19][id];
+ if(forkView){az=[-.22,-.27,-.18][id];el=.15}
  if(cut){az=-.24;el=.24}
  setSpin(false);
 }
@@ -263,7 +281,7 @@ canvas.ondblclick=()=>resetCamera();
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
+ if(e.key==='Escape'){if(tray.hidden&&forkView)displayFork(false);else if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;

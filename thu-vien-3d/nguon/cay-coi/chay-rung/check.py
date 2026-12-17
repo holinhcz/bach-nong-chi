@@ -48,6 +48,23 @@ def read(p):
             p,
             m["name"],
         )
+        if m["name"] == "Trunk":
+            import pymeshlab as ml
+            from scipy.sparse import csr_matrix
+            from scipy.sparse.csgraph import connected_components
+
+            faces = idx.reshape(-1, 3)
+            u = faces.ravel()
+            v = faces[:, [1, 2, 0]].ravel()
+            adj = csr_matrix((np.ones(len(u)), (u, v)), shape=(len(pos), len(pos)))
+            assert connected_components(adj, directed=False)[0] == 1
+            assert adj.max() == 1 and (adj != adj.T).nnz == 0
+            assert len(pos) - len(idx) // 2 + len(faces) == 2
+            ms = ml.MeshSet()
+            ms.add_mesh(ml.Mesh(pos, faces))
+            ms.compute_selection_by_self_intersections_per_face()
+            assert ms.current_mesh().selected_face_number() == 0
+            print("One watertight stem, no crossing faces", p.name)
         counts[m["name"]] = len(idx) // 3
         if m["name"] in ("ShowLeaf", "Leaves"):
             assert pos[:, 1].min() > 0
@@ -63,9 +80,9 @@ def read(p):
 
 root = Path(__file__).resolve().parent / "build"
 for name, expected in [
-    ("non", [19348, 4804, 1779]),
-    ("hoa", [94011, 14681, 4953]),
-    ("qua", [101234, 18906, 6837]),
+    ("non", [22868, 6988, 2754]),
+    ("hoa", [106874, 19594, 7905]),
+    ("qua", [110906, 22810, 9539]),
 ]:
     for lod, suffix in enumerate(["", "-lod1", "-lod2"]):
         file = root / ("chay-rung-" + name + suffix + ".glb")

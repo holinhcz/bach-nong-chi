@@ -7,7 +7,7 @@ for f in sorted(root.glob("chay-rung-*.glb")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.import_scene.gltf(filepath=str(f))
-    assert len(bpy.context.scene.objects) >= 4
+    assert {"Trunk","Roots","Leaves"} <= set(bpy.context.scene.objects.keys())
     if "-lod" in f.stem:
         continue
     for area in bpy.context.screen.areas:
@@ -22,7 +22,7 @@ for f in sorted(root.glob("chay-rung-*.glb")):
                 2.06 if "non" in f.stem else 6.6 if "hoa" in f.stem else 4.5,
             )
             v.region_3d.view_distance = (
-                6 if "non" in f.stem else 21 if "hoa" in f.stem else 19
+                6 if "non" in f.stem else 22 if "hoa" in f.stem else 19
             )
     for o in bpy.data.objects:
         if o.name.startswith("Cut"):

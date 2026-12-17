@@ -859,19 +859,261 @@ def section():
     )
 
 
-def spray(p, a, L, seed, crown, feature=False):
+import manifold3d as solid
+import pymeshlab as ml
+from scipy.sparse import csr_matrix
+from scipy.sparse.csgraph import connected_components
+
+
+def normalize(a):
+    return a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1.0e-19)
+
+
+def stem(points, widths, sides, seed, kind=1):
+    # Rotation-minimizing frames: the same longitudinal ridges run through each bend.
+    P = np.asarray(points, dtype=float)
+    D = normalize(np.gradient(P, axis=0))
+    a, b = axis(D[0])
+    basis = []
+    for d in D:
+        a = unit(a - d * (a @ d))
+        basis.append([a, cross(d, a)])
+    phi = np.arange(sides) * 2 * pi / sides + 0.49 * seed
+    W = np.stack((np.cos(phi), np.sin(phi)), axis=1) @ np.asarray(basis)
+    h = np.linspace(0, 1, len(P))[:, None]
+    ridges = (
+        1.0
+        + (0.033 if kind == 0 else 0.018) * np.sin(5 * phi + 0.5 * seed + h * 4)
+        + 0.017 * np.cos(3 * phi + h * 2.3 + seed)
+    )
+    if kind == 0:
+        ridges += 0.022 * np.sin(11 * phi - h * 8) + 0.16 * np.cos(
+            7 * phi + 1.6 * h
+        ) * np.exp(-np.maximum(0, P[:, 1:2]) * 1.93)
+    X = (P[:, None] + W * (ridges * np.array(widths)[:, None])[:, :, None]).reshape(
+        -1, 3
+    )
+    # Both ends are closed before union, including the narrow side of each fork.
+    X = np.vstack((X, P[0] - D[0] * widths[0] * 0.3, P[-1] + D[-1] * widths[-1] * 0.62))
+    key = (len(P), sides)
+    if key not in indices:
+        a = np.arange((len(P) - 1) * sides)
+        b = a + 1 - sides * ((a + 1) % sides == 0)
+        c = np.arange(sides)
+        d = (c + 1) % sides
+        k = len(P) * sides
+        indices[key] = np.ascontiguousarray(
+            np.vstack(
+                [
+                    np.c_[a, b, b + sides],
+                    np.c_[a, b + sides, a + sides],
+                    np.c_[c * 0 + k, d, c],
+                    np.c_[c * 0 + k + 1, c + k - sides, d + k - sides],
+                ]
+            ),
+            np.uint64,
+        )
+    # Each new shoot must meet the existing structure in exactly one contiguous patch.
+    # Steer it around unrelated limbs instead of welding two distant twigs into a loop.
+    from scipy.spatial.transform import Rotation
+
+    count = len(woodparts)
+    for trial in range(60):
+        mat = (
+            np.eye(3)
+            if trial == 0
+            else Rotation.from_rotvec(
+                unit(ray(2.4 * trial + seed, sin(trial * 1.754)))
+                * min(1.66, 0.067 * (trial**0.86))
+            ).as_matrix()
+        )
+        pts = (X - P[0]) @ mat.T + P[0]
+        item = solid.Manifold(solid.Mesh64(np.ascontiguousarray(pts), indices[key]))
+        lo = pts.min(0)
+        hi = pts.max(0)
+        overlaps = np.flatnonzero(
+            ((boxLow[:count] < hi) & (boxHigh[:count] > lo)).all(axis=1)
+        )
+        contacts = []
+        valid = True
+        for j in overlaps:
+            patch = item ^ woodparts[j]
+            if not patch.is_empty():
+                if len(patch.decompose()) != 1:
+                    valid = False
+                    break
+                contacts.append(patch)
+        if count and not contacts:
+            valid = False
+        if valid and len(contacts) > 1:
+            join = solid.Manifold.batch_boolean(contacts, solid.OpType.Add)
+            valid = len(join.decompose()) == 1 and join.genus() == 0
+        if valid or kind == 0:
+            break
+    else:
+        print("no open direction", tree, lod, count, file=sys.stderr)
+    boxLow[count] = lo
+    boxHigh[count] = hi
+    woodparts.append(item)
+    centers = (P - P[0]) @ mat.T + P[0]
+    # Project the grain across the branch, never along its length.
+    from scipy.spatial import cKDTree
+
+    if not count:
+        rootu = 0.0
+    else:
+        ix = np.argmin(np.sum((uCenter[: uCount[0]] - centers[0]) ** 2, axis=1))
+        rootu = uVal[ix] + (centers[0] - uCenter[ix]) @ uDir[ix]
+    U = np.array(basis)[:, 0] @ mat.T
+    k = uCount[0]
+    for a0, b0, s0, s1 in zip(centers[:-1], centers[1:], U[:-1], U[1:]):
+        t = np.arange(max(1, ceil(np.linalg.norm(b0 - a0) / 0.03)))[:, None]
+        t = t / len(t)
+        n = len(t)
+        uCenter[k : k + n] = a0 + (b0 - a0) * t
+        uVal[k : k + n] = rootu
+        uDir[k : k + n] = s0 + (s1 - s0) * t
+        k += n
+    uCount[0] = k
+    return mat
+
+
+def fuse():
+    # Suppress all internal end caps and any overlapping surfaces at branch sockets.
+    union = solid.Manifold.batch_boolean(woodparts, solid.OpType.Add)
+    assert union.status() == solid.Error.NoError, union.status()
+    scale = 0.39 if tree == 0 else 1.0
+    print(
+        "raw",
+        tree,
+        lod,
+        len(union.decompose()),
+        union.num_tri(),
+        union.genus(),
+        file=sys.stderr,
+    )
+    union = union.as_original().simplify(scale * 0.000027)
+    pieces = union.decompose()
+    if len(pieces) > 1:
+        pieces.sort(key=lambda x: -x.volume())
+        for scrap in pieces[1:]:
+            assert abs(scrap.volume()) < 1.0e-7, (
+                tree,
+                lod,
+                len(pieces),
+                scrap.volume(),
+            )
+        union = pieces[0]
+    m = union.to_mesh64()
+    X = np.array(m.vert_properties[:, :3], dtype=np.float64)
+    F = np.array(m.tri_verts, dtype=np.int32)
+    import igl
+
+    target = [[10200, 5100, 2150], [29000, 14500, 5650], [33700, 16800, 6910]][tree][
+        lod
+    ]
+    X, F, _, _ = igl.qslim(X, F, target, True)
+    origin = X.copy()
+
+    def graph():
+        a = F.flatten()
+        b = F[:, [1, 2, 0]].flatten()
+        adj = csr_matrix((np.ones(len(a)), (a, b)), shape=(len(X), len(X)))
+        assert connected_components(adj, directed=False)[0] == 1
+        assert (adj != adj.T).nnz == 0 and adj.max() == 1
+        return a, b, adj
+
+    a, b, adj = graph()
+    # Smooth the collar and bark ridge locally, limiting shrinkage on young twigs.
+    lengths = np.linalg.norm(X[a] - X[b], axis=1)
+    step = np.full(len(X), 1.0e3)
+    np.minimum.at(step, a, lengths)
+    w = 1.0 / np.maximum(lengths, scale * 0.00018)
+    M = csr_matrix((w, (a, b)), shape=adj.shape)
+    S = M.sum(axis=1).A
+    for lam in [0.55, 0.44, 0.34, -0.27, 0.33]:
+        delta = M @ X / S - X
+        dist = np.linalg.norm(delta, axis=1)
+        X += (
+            lam
+            * delta
+            * np.minimum(1.0, 0.58 * step / np.maximum(dist, 1e-10))[:, None]
+        )
+    # Keep the initial position in a narrow gap where fairing might bridge the two sides.
+    for it in range(18):
+        X = X.astype("f4").astype(float)
+        ms = ml.MeshSet()
+        ms.add_mesh(ml.Mesh(X, F))
+        ms.compute_selection_by_self_intersections_per_face()
+        bad = ms.current_mesh().face_selection_array()
+        if not bad.any():
+            break
+        ix = np.unique(F[bad])
+        X[ix] = origin[ix]
+    assert not bad.any()
+    A, B, C = X[F].transpose(1, 0, 2)
+    N = normalize(np.cross(B - A, C - A))
+    normals = np.zeros_like(X)
+    for i in range(3):
+        delta = X[F[:, (i + 1) % 3]] - X[F[:, i]]
+        prev = X[F[:, (i - 1) % 3]] - X[F[:, i]]
+        angles = np.arccos((normalize(delta) * normalize(prev)).sum(1).clip(-1, 1))
+        np.add.at(normals, F[:, i], N * angles[:, None])
+    normals = normalize(normals)
+    x, y, z = X.T
+    tone = (
+        0.94
+        + 0.104 * np.sin(18 * x + 3 * y + 7 * z)
+        + 0.083 * np.sin(11 * z + 18 * x + 1.3 * y)
+        + 0.046 * np.cos(30 * z - 7 * y)
+    )
+    damp = np.maximum(0, 1 - y / 0.73).clip(0, 1)
+    rgb = bark * (tone * (1 - 0.34 * damp))[:, None] + color((68, 91, 39)) * (
+        0.46 * damp[:, None]
+    )
+    # Continuous coordinates across the welds. The first half of the atlas is bark.
+    uv = np.c_[
+        0.86 * x + 0.61 * z + 0.086 * np.sin(1.9 * y + 2 * z),
+        0.25 + 0.222 * np.sin(y * 1.07 - 0.46 * z - 0.19 * x),
+    ]
+    from scipy.spatial import cKDTree
+
+    d, ix = cKDTree(uCenter[: uCount[0]]).query(X, k=4)
+    weights = 1.0 / (d + 0.002) ** 3
+    grain = uVal[ix] + np.sum((X[:, None] - uCenter[ix]) * uDir[ix], axis=2)
+    uv[:, 0] = 0.86 * (grain * weights).sum(1) / weights.sum(1)
+    part = meshes["Trunk"]
+    part.verts = np.c_[X, normals, rgb, np.ones(len(X)), uv]
+    part.idx = F.flatten().tolist()
+    assert np.min(np.linalg.norm(np.cross(B - A, C - A), axis=1)) > 1e-11
+    print("joints", tree, lod, len(woodparts), len(F), flush=True, file=sys.stderr)
+
+
+indices = {}
+woodparts = []
+
+
+boxLow = np.zeros((1200, 3))
+boxHigh = boxLow.copy()
+uCount = [0]
+uVal = np.zeros(60000)
+uDir = np.zeros((60000, 3))
+uCenter = uDir.copy()
+
+
+def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
     v = R.Random(seed).uniform
-    d = unit(ray(a, v(0.13, 1.83)))
+    d = unit(ray(a, v(0.14, 1.56)) + 0.44 * twig_axis)
     Q = p + d * L
     if lod < 2:
-        tube(
-            "Twigs",
+        turn = stem(
             [p, Q],
-            [0.006, 0.0017],
-            3,
-            [bark * 0.72, color((139, 116, 53))],
-            cap=False,
+            [max(0.00155, twig_size), min(0.00145, twig_size * 0.55)],
+            4 if not lod else 3,
+            seed,
         )
+        d = turn @ d
+        Q = p + d * L
     tint = (
         color(
             R.Random(seed).choice(
@@ -1032,16 +1274,33 @@ def model(i):
         ],
     ][i]
     lines = []
+    radii = []
+    woodparts.clear()
+    uCount[0] = 0
     for j, pts in enumerate(axes):
-        baseR = radius * [1, 0.68, 0.52][j]
-        r = baseR * np.interp(
-            np.linspace(0, 1, len(pts)),
-            [0, 0.13, 0.39, 0.75, 1],
-            [1.61 if not j else 1.06, 1.02, 0.79, 0.49, 0.063],
+        if j:
+            # Use an actual centre of the parent instead of a point offset from the stem.
+            pts = [
+                lines[0][np.argmin(np.linalg.norm(lines[0] - pts[0], axis=1))]
+            ] + pts[1:]
+        curve0 = smooth(pts, [79, 79, 79][lod])
+        knots = [0, 0.08, 0.23, 0.36, 0.49, 0.69, 0.91, 1.0]
+        sizes = (
+            [1.55, 1.126, 0.947, 0.818, 0.682, 0.494, 0.27, 0.126]
+            if not j
+            else [1.21, 1.03, 0.866, 0.697, 0.58, 0.449, 0.27, 0.142]
         )
-        lines.append(
-            wood("Trunk", pts, r, [24, 12, 7][lod], [51, 23, 12][lod], 401 + j)
+        rr = (
+            radius
+            * [1, 0.715, 0.574][j]
+            * np.interp(np.linspace(0, 1, len(curve0)), knots, sizes)
         )
+        if i == 2 and j == 0:
+            rr *= 1 + 0.159 * np.exp(-(((curve0[:, 1] - 1.52) / 0.45) ** 2))
+        lines.append(curve0)
+        radii.append(rr)
+        stem(curve0, rr, [22, 13, 9][lod], 401 + j, 0)
+
     for j in range([6, 9, 11][i]):
         v = R.Random(746 + j + 99 * i).uniform
         a = j * 2 * pi / [6, 9, 11][i] + v(-0.27, 0.27)
@@ -1081,149 +1340,148 @@ def model(i):
                     6,
                     j + 7,
                 )
-    if not lod and i:
-        for j in range(5 + i * 2):
-            center = lines[0][3 + j * 3]
-            angle = 1.31 + j * 2.39
-            q = center + ray(angle, 0.21) * radius * 1.02
-            wood(
-                "Trunk",
-                [center, q, q + ray(angle, 0.42) * radius * 0.098],
-                [radius * 0.24, radius * 0.16, radius * 0.112],
-                9,
-                5,
-                17 + j,
-            )
-    if i == 2:
-        for idx, pts in enumerate(axes[1:]):
-            for side in [-1, 1]:
-                start = np.array([-0.134, 0.71, 0.18 * side])
-                mid = np.array(pts[0]) + ray(1.57 * side) * 0.225
-                end = np.array(pts[1]) + ray(1.57 * side) * 0.12
-                wood(
-                    "Trunk",
-                    [start, mid * 0.59 + start * 0.41, mid, end],
-                    [0.061, 0.114, 0.091, 0.033],
-                    8,
-                    13,
-                    33 + idx,
-                )
+    # Independent growth directions and staggered laterals, with a dominant extension.
     n = [12, 25, 29][i]
     for j in range(n):
         v = R.Random(977 * i + j + 26).uniform
         sub = j % len(lines)
         line = lines[sub]
-        t = min(1, max(0, j / (n - 1) + v(-0.055, 0.055) * (0 < j < n - 1)))
-        a = j * 2.39996 + v(-0.6, 0.6) + 1.1
+        level = j // len(lines)
+        levels = (n - 1 - sub) // len(lines)
+        t = (level + v(-0.22, 0.22) * (0 < level < levels)) / levels
+        a = j * 2.39996 + v(-0.39, 0.39) + 1.1
         if i == 2:
             a = (
-                (1.49 + v(-0.78, 0.78))
+                (1.49 + v(-0.57, 0.57))
                 if j in (8, 14, 17, 20, 23, 26)
-                else [pi, 0.0, 4.71][sub] + v(-1.68, 1.68)
+                else [pi, 0.0, 4.71][sub] + v(-1.49, 1.49)
             )
-        start = [0.26, 0.37, 0.31][i]
-        base = line[round((len(line) - 1) * (start + (0.996 - start) * t))]
+        start = [0.26, 0.37, 0.349][i]
+        at = round((len(line) - 1) * (start + (1 - start) * t))
+        base = line[at]
+        R0 = radii[sub][at]
+        parent = unit(line[min(len(line) - 1, at + 1)] - line[at - 1])
         extent = [
             0.45 + 0.32 * sin(t * pi) - 0.38 * t,
             1.95 + 1.72 * sin(t * pi) - 1.62 * t * t,
             1.79 + 0.76 * sin(t * pi) - 1.12 * t**2,
-        ][i] * v(0.81, 1.21)
+        ][i] * v(0.83, 1.17)
+        side = ray(a + pi / 2)
+        rise = scale * v(0.52, 1.22)
+        if i == 2 and j % 3 == 1:
+            rise -= 0.46 * scale * (1 - t)
         delta = (
             ray(a) * extent
-            + Y * scale * v(0.34, 1.18)
-            + ray(0.32) * (0.48 if i == 1 else 0.05) * sin(pi * t)
+            + Y * rise
+            + ray(0.32) * (0.42 if i == 1 else 0.05) * sin(pi * t)
         )
-        side = ray(a + pi / 2)
-        path = [
-            base
-            + delta * u
-            + Y
-            * scale
-            * (
-                0.16 * sin(2 * pi * u)
-                + v(-0.08, 0.08)
-                - (0.46 * u * u * (1 - t) if i == 2 and j % 3 == 1 else 0)
-            )
-            + side * scale * v(-0.23, 0.23)
-            for u in (0.19, 0.41, 0.7, 0.86, 1.0)
-        ]
-        path = [base] + path
-        r = [0.023, 0.104, 0.118][i] * (1 - 0.68 * t) * v(0.76, 1.19)
-        branch = wood(
-            "Boughs",
-            path,
-            [r * h for h in (1.39, 0.91, 0.73, 0.48, 0.24, 0.058)],
-            [8, 5, 3][lod],
-            [14, 8, 6][lod],
-            j,
+        # Begin by following the grain of the parent, then arc outward and up.
+        r = min(
+            R0 * (0.92 if at == len(line) - 1 else 0.599),
+            [0.018, 0.094, 0.102][i] * (1 - 0.613 * t) * v(0.84, 1.12),
         )
-        if lod < 2 and i:
-            tip = branch[2]
-            wood(
-                "Boughs",
-                [base * 0.35 + tip * 0.65 - Y * r, tip, branch[3]],
-                [r * 1.147, r * 1.081, r * 0.79],
-                7,
-                5,
-                j,
+        t0 = unit(delta + parent * (0.26 * extent) + Y * 0.16 * scale)
+        if at == len(line) - 1:
+            t0 = unit(t0 + parent * 1.31)
+        dist = np.linalg.norm(delta)
+        out = base + t0 * min(0.296 * dist, 1.95 * R0)
+        path = [base, out]
+        for u in (0.397, 0.67, 0.86, 1.0):
+            path.append(
+                base
+                + delta * u
+                + Y * scale * (0.094 * sin(2 * pi * u) + v(-0.041, 0.041))
+                + side * min(scale, extent) * v(-0.109, 0.109)
             )
-            if j % 4 == 0:
-                q = branch[4]
-                w = unit(side + Y * 0.85)
-                wood(
-                    "Twigs",
-                    [q, q + w * 0.21, q + w * 0.39 - Y * 0.052],
-                    [r * 0.41, r * 0.19, r * 0.093],
-                    5,
-                    6,
-                    j,
-                )
+        branch = smooth(path, 32)
+        along = np.linspace(0, 1, len(branch))
+        # A continuous collar supported underneath the limb, no extra sleeve.
+        lengths = np.r_[0, np.cumsum(np.linalg.norm(np.diff(branch, axis=0), axis=1))]
+        wr = r * np.interp(
+            along,
+            [0, 0.19, 0.41, 0.66, 0.84, 1],
+            [1, 0.908, 0.765, 0.559, 0.396, 0.192],
+        )
+        flare = np.exp(-(((lengths - R0 * 0.79) / (r * 1.26)) ** 2))
+        wr *= 1 + (0.1 if t == 1 else 0.335) * flare
+        branch -= Y[None, :] * (flare * r * 0.161)[:, None]
         count = [4, 6, 6][i] - (j % 3 == 1) + (j % 5 == 1)
-        for k in range(count):
+        sites = np.rint(np.linspace(7, 31, count)).astype(int)
+        use = np.unique(np.r_[np.arange(0, 32, [1, 2, 4][lod]), sites])
+        turn = stem(branch[use], wr[use], [11, 7, 5][lod], 17 + j)
+        branch = (branch - branch[0]) @ turn.T + branch[0]
+        for k, idx in enumerate(sites):
             seed = 701 + 401 * i + j * 71 + k * 9
             v = R.Random(seed).uniform
-            q = branch[round((0.25 + 0.75 * k / (count - 1)) * (len(branch) - 1))]
-            a2 = a + (-1) ** k * v(0.46, 1.63)
-            E = q + ray(a2, v(0.08, 1.16)) * scale * v(0.47, 0.986)
+            q = branch[idx]
+            ax = unit(q - branch[idx - 1])
+            a2 = a + (-1) ** k * v(0.69, 1.64)
+            way = unit(ray(a2, v(0.12, 0.96)) + 0.23 * ax)
+            if k == count - 1:
+                way = unit(way * 0.55 + ax)
+            reach = scale * v(0.461, 0.945) * (0.74 + 0.27 * (1 - t))
+            E = q + way * reach + Y * 0.169 * reach
             M = (
-                0.5 * (q + E)
-                + Y * scale * v(-0.09, 0.13)
-                + side * scale * v(-0.12, 0.12)
+                0.53 * q
+                + 0.47 * E
+                + Y * reach * v(-0.117, 0.03)
+                + side * reach * v(-0.098, 0.098)
             )
-            tube(
-                "Twigs",
-                [q, M, E],
-                [0.027 * scale, 0.013 * scale, 0.0039],
-                4 if not lod else 3,
-                [bark * 0.76, bark, bark * 1.15],
-                cap=False,
+            first = (
+                q + unit(way + ax * (0.61 if k < count - 1 else 1.19)) * reach * 0.167
             )
-            for h in range(
+            shaft = smooth([q, first, M, E], 11)
+            width = min(0.026 * scale, wr[idx] * (0.81 if k == count - 1 else 0.464))
+            rad = width * np.array(
+                [
+                    1.18,
+                    1.02,
+                    0.899,
+                    0.802,
+                    0.716,
+                    0.613,
+                    0.524,
+                    0.46,
+                    0.364,
+                    0.246,
+                    0.164,
+                ]
+            )
+            total = (
                 [3, 4, 4][i]
                 + (seed % 4 == 0)
                 - (seed % 5 == 0)
                 - (lod == 2 and seed % 2 == 0)
-            ):
+            )
+            nodes = np.rint(np.linspace(4, 10, total)).astype(int)
+            keep = np.unique(np.r_[np.arange(0, 11, [2, 4, 7][lod]), nodes])
+            turn = stem(shaft[keep], rad[keep], [7, 5, 4][lod], seed)
+            shaft = (shaft - q) @ turn.T + q
+            for h, node in enumerate(nodes):
+                twig_axis = unit(shaft[node] - shaft[node - 1])
+                twig_size = rad[node] * (0.86 if node == 10 else 0.548)
                 spray(
-                    M if h == 0 else E,
+                    shaft[node],
                     a2 + v(-1.96, 1.96),
                     scale * v(0.185, 0.53),
                     seed + h,
                     t,
                     j == 0 and k == count - 1 and h == 2,
+                    twig_axis,
+                    twig_size,
                 )
     if not i:
+        shoot = np.array(
+            [
+                lines[0][-1] + Y * 0.14 * j + ray(j * 1.2) * 0.01 * (j > 0)
+                for j in range(6)
+            ]
+        )
+        turn = stem(shoot, np.linspace(0.0058, 0.0019, 6), 6, 48)
+        shoot = (shoot - shoot[0]) @ turn.T + shoot[0]
         for j in range(5):
-            q = lines[0][-1] + Y * (0.14 * j)
-            tube(
-                "Twigs",
-                [q, q + Y * 0.14],
-                [0.006, 0.0045],
-                5,
-                [bark, color((147, 98, 43))],
-            )
             leafcard(
-                q,
+                shoot[j],
                 ray(j * 2.4, 1.3 + j * 0.29),
                 0.153 - j * 0.009,
                 0.032,
@@ -1232,6 +1490,8 @@ def model(i):
                 0.17,
                 False,
             )
+    fuse()
+
     if not lod:
         v = R.Random(25 + i).uniform
         for j in range([31, 96, 121][i]):
@@ -1293,7 +1553,7 @@ def export(name):
 
     png = view(texture)
     for layer, m in meshes.items():
-        if not m.verts:
+        if not len(m.verts):
             continue
         a = np.array(m.verts, np.float32)
         n = len(a)
@@ -1335,7 +1595,7 @@ def export(name):
         )
         materials.append(mat)
     gltf = dict(
-        asset={"version": "2.0", "generator": "Bach Nong Chi - Chay rung V2"},
+        asset={"version": "2.0", "generator": "Bach Nong Chi - Chay rung V3"},
         scene=0,
         scenes=[dict(nodes=list(range(len(parts))))],
         nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(parts)],
