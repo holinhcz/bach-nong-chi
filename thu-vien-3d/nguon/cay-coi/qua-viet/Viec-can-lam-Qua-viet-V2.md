@@ -1,4 +1,4 @@
-# Quả Việt V1
+# Quả Việt V2
 
 - Thử chi phí dựng cả vườn trên bản đồ với 100 quân trước khi chốt khoảng cách chuyển LOD.
 - Kiểm tra mật độ lá và bóng khi đặt sát nhiều cây cạnh nhau trong ánh sáng của bản đồ.

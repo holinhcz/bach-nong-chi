@@ -1,5 +1,5 @@
-QUẢ VIỆT V1   ·   Vải thiều, na dai, sầu riêng
-https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=qua-1
+QUẢ VIỆT V2   ·   Vải thiều, na dai, sầu riêng
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=qua-2
 
 Mỗi gói chứa ba dáng của một loài, bản Blender chi tiết, ba mức GLB cho mỗi dáng và trình xem 3D. Giải nén và chạy từ thư mục có README.txt
     python3 -m http.server 8000 --directory patch

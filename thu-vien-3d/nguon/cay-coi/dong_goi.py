@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'qua-viet': ('Qua-viet-V1.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
+    'qua-viet': ('Qua-viet-V2.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
     'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
     'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
@@ -77,9 +77,9 @@ def tropic_packages(destination, models):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
     for i,stem in enumerate(('Vai-thieu','Na-dai','Sau-rieng')):
-        path = destination / (stem+'-V1.zip')
+        path = destination / (stem+'-V2.zip')
         root = HERE / 'qua-viet'
-        with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=3) as z:
+        with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=8) as z:
             for p in sorted(root.iterdir()):
                 if p.is_file() and p.suffix in {'.py','.json','.txt','.cjs','.md','.jpg'}:
                     z.write(p,p.name)

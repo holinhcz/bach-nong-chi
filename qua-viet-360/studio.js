@@ -253,23 +253,32 @@ function studio(canvas,bin,bitmap){
   if(kind==8){
    // Object-space rind detail, weighted by surface orientation to avoid streaks.
    vec3 w=pow(abs(n),vec3(3.));w/=max(.0001,w.x+w.y+w.z);
-   float freq=${g.extras.species.startsWith('vai-thieu')?'454.':'205.'};
+   float freq=${g.extras.species.startsWith('vai-thieu')?'1151.':'328.'};
    vec3 cell=P*freq;
+   cell=mat3(.8,-.36,.48,.0,.8,.6,-.6,-.48,.64)*cell;
+   cell+=.17*sin(cell.zxy*2.3+cell.yzx);
    float grain=dot(w,vec3(noise(cell.zy),noise(cell.xz),noise(cell.xy)));
    float broad=noise(P.xy*39.+P.z*18.)*.58+noise(P.zy*21.+P.x*9.)*.42;
    float mask=1.-smoothstep(.37,1.36,length(fwidth(cell)));
    float pores=(smoothstep(.64,.89,grain)-.06)*mask;
    float russet=smoothstep(.61,.82,broad)*smoothstep(.53,.82,grain)*mask;
    c=mix(c,vec3(.254,.126,.028),russet*.39);
-   c*=.896+.208*broad;
+   c*=.933+.142*broad;
+   float depthEdge=length(fwidth(P))*92.;
    if(${g.extras.species.startsWith('vai-thieu')?'true':'false'}){
-    c*=1.-.288*(1.-smoothstep(.072,.36,grain))*mask;
-    c+=vec3(.077,.018,.006)*smoothstep(.57,.79,grain)*mask;
+    vec3 p=P*938.;
+    float grit=.46*noise(p.xy+p.z*.73)+.32*noise(p.zy-p.x*.61)+.22*noise(p.xz*.33);
+    c*=mix(1.,.53+.872*grit,1.-smoothstep(.022,.142,depthEdge));
+    c=mix(c,c*vec3(.886,.68,.576),smoothstep(.58,.839,broad)*.499);
+   }
+   if(${g.extras.species.startsWith('vai-thieu')?'true':'false'}){
+    c*=1.-.159*(1.-smoothstep(.072,.36,grain))*mask;
+    c+=vec3(.044,.021,.008)*smoothstep(.57,.79,grain)*mask;
    }
    vec3 micro=vec3(noise(cell.yz),noise(cell.zx+31.),noise(cell.yx+8.))-.5;
-   n=normalize(n+micro*mask*${g.extras.species.startsWith('sau-rieng')?'.31':'.122'});
+   n=normalize(n+micro*mask*${g.extras.species.startsWith('vai-thieu')?'.263':'.16'});
    d=max(0.,dot(n,light));
-   c+=vec3(.089,.068,.013)*pores;
+   c+=vec3(.027,.019,.012)*pores;
   }
   if(kind==5){lightness=.69; d=.16+.74*d;}
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
@@ -287,7 +296,7 @@ function studio(canvas,bin,bitmap){
   if(kind==8){
    float wax=pow(max(dot(n,normalize(eye+light)),0.),31.);
    outC+=c*(.116+.036*s);
-   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('na-dai')?'.039':'.098'}*s;
+   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('na-dai')?'.047':'.056'}*s;
    outC+=vec3(.86,.33,.09)*.033*rim;
   }
   if(kind==3){

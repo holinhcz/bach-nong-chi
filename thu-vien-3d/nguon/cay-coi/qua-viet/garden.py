@@ -86,7 +86,7 @@ r=[.183,.092,.216][var]
 idx=var
 aged=False
 S=[.871,.634,.948][var]
-bark=rgb([0x665041,0x827453,0x78543b][var])
+bark=rgb([0x695241,0x80684b,0x735139][var])
 profile=[
  [(0,0),(-.16,.08),(-.086,.152),(.163,-.02),(.266,-.113),(.394,-.214)],
  [(0,0),(.073,.032),(-.12,.089),(-.174,.01),(.07,-.14),(.234,-.09)],
@@ -126,7 +126,7 @@ def shape(a,z):
   rise=max(.009 if habit==1 else .082,rad(fork)*1.62)
   if abs(z-H*fork)>3.2*rise:continue
   collar=np.exp(-((z-H*fork-.58*rise)/(rise*1.18))**2)
-  f+=.105*collar*np.exp((np.cos(a-radians(az))-1)*4.65)
+  f+= .157*collar*np.exp((np.cos(a-radians(az))-1)*4.65)
  return f,furrow
 
 def rootwood(R0):
@@ -144,7 +144,7 @@ def rootwood(R0):
   curve1=R(-.48,.49)
   if habit==1:weight*=1.48;span*=.99+.12*cos(5*a)
   points=[]
-  heights=[(.015,1.81),(.15,1.14),(.286,.65),(.41,.321),(.55,.085),(.68,-.048),(.788,-.113),(.913,-.315),(1.04,-.59)]
+  heights=[(.015,1.63),(.15,1.069),(.286,.65),(.41,.321),(.55,.085),(.68,-.048),(.788,-.113),(.913,-.315),(1.04,-.59)]
   for f,h in heights:
    drift=(.57*sin(6.6*f)+.21*sin(14*f+j))*f*twist+curve1*f*f
    z=R0*(h*depth+.079*sin(12*f+a)*f)
@@ -235,7 +235,7 @@ for j in range(count):
   t=[[.363,.414,.667,.706],[.306,.423,.539,.662,.758],[.25,.331,.465,.565,.657,.758]][var][j]
   if var==2:t=[.218,.306,.471,.529,.698,.811][j]
   a=[[-.26,2.64,-2.07,.85],[-2.7,.17,2.07,-1.31,.53],[.47,-2.62,-1.13,2.15,-.33,-2.15]][var][j]
-  reach=[.313,.243,.285][var]*(1-.43*f)*R(.85,1.075)
+  reach=[.26,.217,.266][var]*(1-.43*f)*R(.85,1.075)
   lift=[.199,.179,.226][var]*R(.72,1.14)
   if var==2:
    reach*=[1.22,.91,.71,1.16,.86,.66][j]
@@ -258,7 +258,7 @@ for j,(t,az,reach,high,_) in enumerate(limbs):
  a=radians(az);d=vec(a);s=vec(a+pi*.5)
  start=axis(t)
  w=min(rad(t)*.635,r*reach/[2.42,1.82,1.49][var]*.61)
- if habit==1:w=rad(t)*.493
+ if habit==1:w=rad(t)*.59
  drift=R(-.18,.18)
  P=[]
  for q in np.linspace(0,1,11):
@@ -273,6 +273,8 @@ for j,(t,az,reach,high,_) in enumerate(limbs):
   if var==1 and habit!=1:
    # Broaden the arc where a low lateral leaves the low trunk.
    rise+=.047*sin(pi*q)*exp(-5*q)*cos(j*.67)
+  if var==0 and habit!=1:rise-=.147*q**3*(1.02-.31*t)
+  if var==2 and habit!=1:rise-=.097*q**2
   P.append(start+d*v+Z*rise+s*bend)
  widths=w*np.array([1,.98,.93,.84,.76,.667,.55,.41,.321,.208,.124])
  if habit==1:widths=np.linspace(w,.00195,11)*(1+.071*np.sin(np.linspace(0,4*pi,11)+j))
@@ -296,6 +298,7 @@ for j,(t,az,reach,high,_) in enumerate(limbs):
   if k==10:up*=.42
   if habit==2 and k>=8:up-=.18
   if habit==1:up+=.074
+  if var==0 and k>=7:up-=.085+.052*cos(k*1.76+j)
   end=P[k]
   path=[end+side*reach2*q+d*reach2*.14*sin(pi*q)+Z*(up*q+.077*sin(4.1*q)) for q in np.linspace(0,1,6)]
   w2=min(r*.184,widths[k]*.73)
@@ -338,95 +341,151 @@ def stemwood(path,widths,tone):
  for j in range(1,n-1):
   f.extend([[0,j+1,j],[len(v)-n,len(v)-n+j,len(v)-n+j+1]])
  emit('Peduncle',v,f,np.tile(cols,(len(grid),1)))
-# Interlocking rind cells, sharing their boundary vertices across seams.
+# Shared cell borders give one watertight rind. The irregular cells have
+# one summit for lychee, a rounded shoulder for Annona and a bent tip for durian.
 from scipy.spatial import SphericalVoronoi
 from functools import lru_cache
 @lru_cache(None)
 def rind(kind,detail,seedid):
- count=[[62,27,12],[76,58,34],[426,197,86]][kind][detail]
- rng=np.random.default_rng(seedid+14253)
+ count=[[196,91,43],[64,49,31],[425,194,94]][kind][detail]
+ rng=np.random.default_rng(seedid*33+14253)
  k=np.arange(count)
  z=1-(2*k+1)/count
  a=k*2.39996323
  radial=np.sqrt(1-z*z)
- centres=norm(np.stack([radial*np.cos(a),radial*np.sin(a),z],1)+rng.normal(0,(.459 if kind==1 else .312)/sqrt(count),(count,3)))
- sv=SphericalVoronoi(centres);sv.sort_vertices_of_regions()
- v=list(sv.vertices)
- f=[];heights=[0.]*len(v);value=[([.847,.819,.586][kind])]*len(v)
- rng=np.random.default_rng(321+seedid)
+ centres=norm(np.stack([radial*np.cos(a),radial*np.sin(a),z],1)+rng.normal(0,[.746,.659,.455][kind]/sqrt(count),(count,3)))
+ from scipy.spatial import cKDTree
+ # Re-sample almost coincident Voronoi corners before float32 conversion.
+ for attempt in range(48):
+  sv=SphericalVoronoi(centres)
+  if not cKDTree(sv.vertices).query_pairs(.00051):break
+  centres=norm(centres+rng.normal(0,.00161,centres.shape))
+ sv.sort_vertices_of_regions()
+ v=list(sv.vertices);f=[]
+ heights=[0.]*len(v);value=[.832 if kind==0 else .875 if kind==1 else .641]*len(v)
+ midpoints={}
  for i,poly in enumerate(sv.regions):
   P=centres[i];B=sv.vertices[poly]
   if np.dot(np.cross(B[1]-B[0],B[2]-B[0]),P)<0:poly=poly[::-1];B=B[::-1]
-  amp=rng.uniform(.74,1.125)
-  lum=rng.uniform(.86,1.095)
+  P=unit(.69*P+.31*B.mean(0))
+  amp=rng.uniform(.628,1.191)
+  lum=rng.uniform(.894,1.086)
+  if kind==1 and detail==0:
+   # Mid-edge samples round the scales without openings at the shared edge.
+   verts=[]
+   for j,u in enumerate(poly):
+    w=poly[(j+1)%len(poly)]
+    key=tuple(sorted((u,w)))
+    if key not in midpoints:
+     midpoints[key]=len(v)
+     v.append(unit(v[u]+v[w]));heights.append(.005);value.append(.946)
+    verts.extend([u,midpoints[key]])
+   poly=verts;B=np.array([v[idx] for idx in verts])
   prev=poly
-  steps=([(.326,.033,1.004)] if detail==0 and kind==0 else
-    [(.117,.069,.904),(.331,.136,1.076),(.723,.166,1.13)] if kind==1 and not detail else
-    [(.232,.096,1.04)] if kind==1 and detail==1 else
-    [(.218,.052,.824)] if kind==2 and detail==0 else [])
+  steps=([(.414,.034,1.0)] if kind==0 and rng.uniform()<[.644,.283,.096][detail] else
+    [(.108,.058,.923),(.308,.136,1.003),(.668,.19,1.074)] if kind==1 and detail==0 else
+    [(.213,.095,.956),(.57,.161,1.087)] if kind==1 and detail==1 else
+    [(.246,.054,.863)] if kind==2 and detail==0 else [])
   for frac,hue,brightness in steps:
    cur=list(range(len(v),len(v)+len(poly)))
    arc=norm(B*(1-frac)+P*frac)
    if kind==1:
-    # Round the shoulders above the polygonal seam.
     tangent=norm(arc-(arc@P)[:,None]*P)
-    angle0=np.arccos(np.clip(arc@P,-1,1))
-    r0=(angle0*(1-.76*frac)+np.median(angle0)*.76*frac)
-    arc=P*np.cos(r0)[:,None]+tangent*np.sin(r0)[:,None]
+    angle=np.arccos(np.clip(arc@P,-1,1))
+    radius=.86*angle+.14*np.median(angle)
+    arc=P*np.cos(radius)[:,None]+tangent*np.sin(radius)[:,None]
    v.extend(arc)
-   heights.extend([hue*amp]*len(cur));value.extend([lum*brightness]*len(cur))
+   heights.extend([hue*(.51+.49*amp)]*len(cur));value.extend([lum*brightness]*len(cur))
    for j in range(len(cur)):
     f.extend([(prev[j-1],prev[j],cur[j]),(prev[j-1],cur[j],cur[j-1])])
    prev=cur
   peak=len(v)
-  v.append(norm((.958*P+.042*B[0])[None,:])[0]);heights.append([.049,.174,.202][kind]*amp)
-  value.append(lum*[1.167,1.093,1.312][kind])
+  v.append(unit(P*(.94 if kind!=2 else .824)+(.06 if kind!=2 else .176)*B[0]))
+  heights.append([.067*amp,.205*(.68+.32*amp),.203*amp][kind])
+  value.append(lum*[1.106,1.034,1.28][kind])
   f.extend([(prev[j-1],prev[j],peak) for j in range(len(prev))])
  return np.asarray(v),np.asarray(f),np.array(heights),np.array(value)
 def fruit(top,down,size,az,ripe,tag):
  global serial
  serial+=1
  z=unit(down);x=unit(vec(az)-z*(vec(az)@z));y=np.cross(z,x)
- phase=(tag*11+serial%11)*1.92+.58*model
- h=size*[.057,.118,.332][var]*(1+.083*sin(phase))
- w=size*[.026,.055,.115][var]*(1+.066*cos(phase))
+ key=tag*101+sum(t==tag for t in tags)+31*model
+ phase=key*1.931
+ h=size*[.0378,.116,.334][var]*(1+[.042,.094,.103][var]*sin(phase))
+ w=size*[.01664,.0524,.11][var]*(1+[.035,.06,.082][var]*cos(phase))
  waist=top+z*h*.5
  fruits.append([*map(float,waist[[0,2,1]]*[1,1,-1]),float(h)])
  tags.append(tag)
- if var!=0:blockers.append((waist,w*1.22,h,z))
- Q,F,Ht,L=rind(var,lod,(tag+serial%11)%5)
+ if var!=0:blockers.append((waist,w*1.32,h,z))
+ Q,F,Ht,L=rind(var,lod,key%13)
  u,v,s=Q.T
- b=(1+s)/2;theta=np.arctan2(v,u)+phase
- # Taper relief near the blossom scar and the stem.
+ b=(1+s)/2
+ theta=np.arctan2(v,u)+phase
+ band=np.sqrt(np.maximum(0,1-s*s))
  amp=Ht*np.clip((1-s**2)*4.38,0,1)
+ a=theta+.124*b
+ lateral=0
+ depth=s.copy()
  if var==0:
-  swell=1+.079*np.sin(2*theta+b)*np.sin(pi*b)-.112*b**3
-  shade=np.clip(ripe+.092*np.sin(2*theta+4*b)-.148*b+.039*np.cos(13*theta),0,1)
-  C=mix(rgb(0xc7b241),rgb(0xdc172e),shade[:,None])
-  C=mix(C,rgb(0xff674d),(.175+.118*np.sin(theta+b*4))[:,None])
+  # Paired shoulders, off-axis stone, an indented stem scar and a shallow longitudinal seam.
+  seam=np.exp(-((np.sin(a+.17*sin(phase)+.13*s)/.121)**2))*band
+  swell=1.096-.237*b-(.078+.046*sin(phase))*b**3+band*(.052*np.sin(2*a+.38*s)+.032*np.sin(a+phase))+.033*seam
+  depth=s+.166*np.exp(-b*45)-.04*b**17+.069*band*np.sin(a)*np.exp(-b*4)
+  lateral=w*(.077+.089*sin(phase))*b**1.7
+  blush=np.clip(ripe+.118+.11*np.sin(2*a+.34*s)+.061*np.cos(3*a-4*b)-.113*b+.044*seam,0,1)
+  C=mix(rgb(0xe89c50),rgb(0xcd122d),blush[:,None])
+  C=mix(C,rgb(0xff6b67),(.135+.106*np.sin(a+b*4))[:,None])
+  C=mix(C,rgb(0xfec475),(.175*seam+.36*np.exp(-b*20))[:,None])
+  C=mix(C,rgb(0x8a4233),(.783*b**142)[:,None])
  elif var==1:
-  swell=(1.17-.39*b-.215*(1-b)**7)*(1+.035*np.cos(4*theta-2*b))
-  C=mix(rgb(0x528138),rgb(0xb6cc62),np.clip(.16+.61*ripe+.159*np.sin(3*theta+b*2)+.119*s,0,1)[:,None])
-  C=mix(C,rgb(0xc9ec89),(.637*np.exp(-amp*45))[:,None])
+  swell=(1.243-.577*b-.173*(1-b)**8)*(1+.042*np.sin(3*a+phase)+.037*np.cos(2*a-b))
+  depth=s+.124*np.exp(-b*35)-.031*b**13
+  lateral=w*(.106+.131*cos(phase))*b*b
+  C=mix(rgb(0x478744),rgb(0xbbcf6d),np.clip(.12+.666*ripe+.153*np.sin(3*a+b*2)+.091*s,0,1)[:,None])
+  C=mix(C,rgb(0xf8edb9),((.72+.23*ripe)*np.exp(-amp*33))[:,None])
  else:
-  swell=1-.146*b**3-.104*(1-b)**4+.059*np.sin(5*theta+.93*b)+.04*np.sin(2*theta+4*b)
-  C=mix(rgb(0x496524),rgb(0xb69d34),np.clip(ripe+.131*np.sin(5*theta+.4*b)+.097*np.cos(4*b),0,1)[:,None])
-  C=mix(C,rgb(0xb98839),(.494*np.clip((amp-.11)*11,0,1))[:,None])
- a=theta+.147*b
- V=waist+(np.cos(a)[:,None]*x+np.sin(a)[:,None]*y)*(w*swell*np.sqrt(np.maximum(0,1-s*s))*(1+amp))[:,None]+z*(h*.5*s*(1+amp*.713))[:,None]
- C*=((L+.024*np.sin(49*a+12*s))*(1.021-.087*b))[:,None]
- emit('Fruit',V,F,C)
+  # Five unequal valves, with thinner inclined spines at their boundaries.
+  p=5*a+.21*s+.373*np.sin(a+phase)+.201*np.sin(2*a)
+  groove=np.exp(-18*(1+np.cos(p)))*band
+  uneven=.059*np.cos(a-phase)+.051*np.sin(2*a+phase+.88*s)
+  swell=1-.168*b**3-.133*(1-b)**4+band*(.079*np.cos(p)+uneven-.054*groove)
+  depth=s+.098*np.exp(-b*24)-.037*b**16
+  lateral=.148*w*b**2*sin(phase)
+  amp=amp*(1-.743*groove)*(.949+.128*np.sin(3*a+phase))
+  a=a+.146*amp*np.sin(p)
+  depth+=amp*.123*s
+  C=mix(rgb(0x385928),rgb(0x9e9b3c),np.clip(.86*ripe+.168*np.cos(p)+.117*np.cos(4*b),0,1)[:,None])
+  C=mix(C,rgb(0xb2803d),(.639*np.clip((amp-.102)*10,0,1))[:,None])
+  C*=1-.281*groove[:,None]
+ V=waist+(np.cos(a)[:,None]*x+np.sin(a)[:,None]*y)*(w*swell*band*(1+amp))[:,None]+z*(h*.5*depth*(1+amp*.791))[:,None]+x*lateral[:,None]
+ C*=((L+.016*np.sin(51*a+17*s))*(1.047-.092*b))[:,None]
+ N=None
+ if var==0:
+  # Keep smooth broad curvature but retain creases in the relief.
+  A,B,D=V[F].transpose(1,0,2)
+  face=norm(np.cross(B-A,D-A))
+  N=np.zeros_like(V)
+  for col in F.T:np.add.at(N,col,face)
+  outer=norm(V-waist)
+  N=norm(norm(N)*.933+.067*outer)
+ emit('Fruit',V,F,C,N)
+ # Widen the attachment, sink the cut end into the dimple, add a dry, curled calyx.
+ q=[.00216,.0076,.015][var]*size
+ collar=top+z*h*.044
+ stemwood([collar-1.49*q*z,collar-.67*q*z,collar+.24*q*z,collar+1.04*q*z],[.59*q,.81*q,1.29*q,1.054*q],rgb([0x904831,0x61702d,0x916235][var]))
  if lod<2:
-  q=[.0036,.0068,.015][var]*size
   for k in range(5):
    d=x*cos(k*tau/5)+y*sin(k*tau/5);side=np.cross(z,d)
-   o=top-z*q*.224
-   mid=top+q*d
-   emit('Calyx',[o,mid+q*side*.67,mid-q*side*.67,mid+q*(d*.71+z*.79),mid+.26*q*z],[(0,1,4),(2,0,4),(1,3,4),(3,2,4)],rgb([0x80502b,0x7e7e2f,0x806138][var]))
+   o=collar-.71*q*z
+   mid=collar+.97*q*d
+   emit('Calyx',[o,mid+q*side*.64,mid-q*side*.64,mid+q*(d*(.76+.183*sin(phase+k))+z*1.06),mid-.31*q*z],[(0,1,4),(2,0,4),(1,3,4),(3,2,4)],rgb([0x784128,0x758334,0x71502c][var]))
 def stalk(pts,w,tone):
  path=np.array(pts)
- if lod==0:path=CubicSpline(np.arange(len(path)),path)(np.linspace(0,len(path)-1,6))
- stemwood(path,np.linspace(w,.68*w,len(path)),rgb(tone))
+ path=CubicSpline(np.arange(len(path)),path)(np.linspace(0,len(path)-1,quality(10,6,5) if var==0 else quality(8,5,4)))
+ m=np.linspace(0,1,len(path))
+ widths=w*(.964-.362*m+.441*m**8)
+ if var==2:widths+=w*(.37*np.exp(-((m-.29)/.103)**2)+.33*np.exp(-((m-.84)/.073)**2))
+ stemwood(path,widths,rgb(tone))
 tags=[]
 skip={0:[6,12,26,68,17,41],1:[43],2:[74],6:[24,54,40,52,59,66,17,33],7:[19,24,45,52],8:[84]}
 if habit!=1:
@@ -434,23 +493,60 @@ if habit!=1:
   for ix,(j,k,a) in enumerate(branchinfo):
    if j>=count-2 or k not in (7,9,10) or (j+k)%4==1:continue
    if ix in skip.get(model,[]):continue
-   seed(7151+model+ix*13)
+   # A bent rachis carries a varying number of secondary fruiting sprays.
+   rng=np.random.default_rng(64031+ix*173+model*981)
+   rr=rng.uniform
+   groupsN=int(rng.choice([2,3,3,4,4,4,5]))
+   sizes=rng.integers(2,4,groupsN)
+   sizes[-1]=rng.integers(2,4) if groupsN==2 else rng.integers(1,4)
+   countB=int(sizes.sum())
    origin=sockets[ix][-1]
-   phi=a+R(-.37,.37)
-   d=vec(phi)
-   mid=origin+d*R(.07,.122)-Z*.029
-   tip=mid+d*R(.037,.067)-Z*R(.127,.182)
-   stemwood([origin,mid,tip],[.0058,.0043,.0028],rgb(0x825430))
-   blockers.append((tip+Z*.033,.132,.235,Z))
-   amount=R(.69,1.09)
-   for m in range(11):
-    az=phi+m*2.39996
-    frac=.12+m*.086
-    base=mid*(1-frac)+tip*frac
-    if m==10:base=tip-Z*(-.003)
-    end=base+vec(az)*(.068+.008*cos(m) if m!=10 else .012)-Z*(.029+.006*sin(m)+(.034 if m==10 else 0))
-    stalk([base,(base+end)*.5+Z*.008,end-Z*.010],.00226,0xa9773e)
-    fruit(end,-Z+vec(az)*.236,R(.824,1.036),az,amount+R(-.17,.16),ix)
+   phi=a+rr(-.42,.42)
+   d=vec(phi);side=vec(phi+pi/2)
+   lean=rr(-.019,.019)
+   heel=origin+d*rr(.057,.111)-Z*.029
+   end=heel+d*rr(.028,.051)-Z*(.037+.0044*countB)+side*lean
+   ctrl=[origin,heel,heel*.46+end*.54+d*.016,end]
+   trunk=CubicSpline(np.arange(4),ctrl)(np.linspace(0,3,quality(15,10,7)))
+   stemwood(trunk,np.linspace(.004,.0019,len(trunk)),rgb(0x82562f))
+   amount=rr(.561,1.049)
+   centers=[];parts=[];groupA=[]
+   for j,n in enumerate(sizes):
+    zeta=(j+.218)/(groupsN-.48)
+    az=phi+2.4*j+rr(-.46,.46)
+    out=vec(az)
+    mid=(1-zeta)*heel+zeta*end
+    branch=mid+out*rr(.018,.035)-Z*rr(.023,.044)
+    groupA.append((out,branch))
+    for part in range(n):
+     angle=az+part*tau/n+rr(-.352,.352)
+     sz=rr(.789,1.035)
+     centers.append(branch+vec(angle)*rr(.013,.026)-Z*rr(.019,.041))
+     parts.append((j,angle,sz,amount+rr(-.218,.126)))
+   pts=np.array(centers)
+   # Settle adjacent fruit against one another without forcing a spiral.
+   radii=np.array([.0208*item[2]+.00085 for item in parts])
+   for step in range(48):
+    delta=pts[:,None,:]-pts[None,:,:]
+    length=np.linalg.norm(delta,axis=2)
+    correction=np.maximum(0,radii[:,None]+radii-length)
+    if step<18:pts+=.051*(centers-pts)
+    pts+=.438*(norm(delta)*correction[:,:,None]).sum(1)
+   branches=[]
+   for j,(out,branch) in enumerate(groupA):
+    u=.288+.694*j/(groupsN-1)
+    i=int(round((len(trunk)-1)*u))
+    base=trunk[i]
+    fork=.63*branch+.37*base+Z*.01
+    stalk([base,.54*base+.46*fork+Z*.005,fork],.00213,0x946037)
+    branches.append(fork)
+   blockers.append((pts.mean(0),.114,.283,Z))
+   for pt0,(j,angle,sz,ripe) in zip(pts,parts):
+    base=branches[j]
+    z=unit(-Z+(pt0-base)*2.93+vec(angle)*.067)
+    top=pt0-z*sz*.0189
+    stalk([base,.69*base+.31*top+Z*.005,top-.005*z,top+z*.0065],.00165,0x926136)
+    fruit(top,z,sz,angle,ripe,ix)
  elif var==1:
   for ix,(j,k,a) in enumerate(branchinfo):
    if ix in skip.get(model,[]) or k not in (5,7,9,10) or j>=count-2:continue
@@ -459,7 +555,7 @@ if habit!=1:
    origin=sockets[ix][-1]
    az=a+R(-.77,.77)
    top=origin+vec(az)*R(.029,.081)-Z*R(.063,.117)
-   stalk([origin,(origin+top)*.5+Z*.016,top-Z*.014],.0057,0x768736)
+   stalk([origin,(origin+top)*.5+Z*.016,top-Z*.012],.0057,0x768736)
    fruit(top,-Z+.126*vec(az),R(.823,1.146),az,R(.12,.94),ix)
  else:
   for j,(path,widths,*_) in enumerate(limb_nodes[:9]):
@@ -470,7 +566,7 @@ if habit!=1:
     origin=path[k]
     az=radians(limbs[j][1])+(-1 if j%2 else 1)*R(.52,1.534)
     top=origin+vec(az)*R(.081,.164)-Z*R(.193,.328)
-    stalk([origin,origin*.664+top*.336+vec(az)*.04,top+Z*.032,top-Z*.034],.016,0x76552b)
+    stalk([origin,origin*.664+top*.336+vec(az)*.04,top+Z*.032,top-Z*.026],.016,0x805731)
     fruit(top,-Z+.082*vec(az),R(.819,1.065),az,R(.26,.85),ix)
 focus=[]
 for i in sorted(range(len(fruits)),key=lambda i:-fruits[i][2]+.145*fruits[i][1]):
@@ -501,10 +597,10 @@ def foliage(path,angle,serial):
   pivot=[];turn=[]
   for j,u in enumerate(starts):
    phi=angle+(-1 if j%2 else 1)*(.39+gen.uniform(.31,.96))+.23*sin(serial)
-   L=(.224 if habit==1 else .379)*gen.uniform(.87,1.13)
+   L=(.196 if habit==1 else .357)*gen.uniform(.87,1.13)
    slope=gen.uniform(-.63,.128)+.301*u
-   def rachis(q):return origins[j]+L*(vec(phi)*q+Z*(slope*q+.18*np.sin(pi*q)))
-   strand=rachis(np.linspace(0,1,quality(8,5,3))[:,None])
+   def rachis(q):return origins[j]+L*(vec(phi)*q+Z*(slope*q+.111*np.sin(pi*q)))
+   strand=rachis(np.linspace(0,1,quality(11,6,4))[:,None])
    grid=tube(strand,np.linspace(.0024,.00086,len(strand))*(.57 if habit==1 else 1),quality(4,3,3))
    emit('Petioles',grid,rings(len(grid),grid.shape[1]),rgb(0x738d32))
    for l,w in enumerate([.166,.212,.553,.597,.95,1.]):
@@ -514,7 +610,7 @@ def foliage(path,angle,serial):
   t=np.repeat(starts,6)[:,None]
   length=gen.uniform(.85,1.173,t.shape)*(.122 if habit==1 else .211)
   length[4::6]*=1.055
-  width=length*gen.uniform(.173,.207,t.shape)
+  width=length*gen.uniform(.18,.209,t.shape)
   y=gen.uniform(-.578,.014,t.shape)+.18*t
  d=np.hstack([np.cos(turn),np.sin(turn),turn*0])
  tip=norm(d+Z*y+(.16 if var==1 else .035)*vec(angle))
@@ -530,7 +626,7 @@ def foliage(path,angle,serial):
  if juvenile:hue=mix(hue,rgb([0xbb652e,0xa4bf50,0xc09c57][var]),t**2*.78)
  if juvenile:
   if var==0:
-   copper=mix(rgb(0x9f4d2b),rgb(0xe09d49),gen.uniform(.0,1.,t.shape))
+   copper=mix(rgb(0x754125),rgb(0xd3a052),gen.uniform(.0,1.,t.shape))
    hue=mix(hue,copper,np.clip((t-.22)*1.14+.14*np.sin(turn),0,.85))
    hue=mix(hue,rgb(0x86943b),.28*(1-t))
    arch*=1+.21*np.cos(turn)
@@ -556,7 +652,7 @@ def foliage(path,angle,serial):
   fs=[np.linspace(0,1,13),np.linspace(0,1,7),np.linspace(0,1,4)][lod]
   edges=[[-1,-.53,0,.53,1],[-1,0,1],[-1,0,1]][lod]
   roll*=.66;twist*=.52
-  if var==0 and juvenile:twist+=.26*np.sin(2*turn)
+  if var==0 and juvenile:twist+=.127*np.sin(2*turn)
  for f in fs:
   tangent=norm(tip+Z*arch*4*(1-2*f))
   b=roll+twist*(f-.51)
@@ -569,7 +665,7 @@ def foliage(path,angle,serial):
    if habit==1:
     u=max(0,(f-.075)/.925)
     shapeWidth=max(.082,1.01*sin(pi*u**[.857,.946,.829][var])**[.751,.66,.721][var]+.052)
-   V.append(pos+width*e*shapeWidth*tangentB*1.105-up*(1-e*e)*width*camber*sin(pi*f))
+   V.append(pos+width*e*shapeWidth*tangentB*1.105-up*(1-e*e)*width*camber*sin(pi*f)+up*width*(.037+.021*np.cos(8*turn))*(e**2)*np.sin(15*f+turn)*sin(pi*f))
    C.append(hue*(.82+.17*f+.04*e+(.127 if e==0 else 0)*sin(pi*f)))
    N.append(norm(up*.72+Z*.31-.29*e*tangentB+tip*.153))
    UV.append(np.hstack([(variant+.5+e*.463*shapeWidth)/6,np.full(t.shape,.022+.956*f)]))
@@ -635,7 +731,7 @@ if lod<2:
   b=np.cross(Z,d)*(.096)
   col=rgb(pick([0x9a7a28,0xa79a46,0x9f8836,0x7c913a]))
   emit('Litter',[o,o+d*.54-b,o+d*.91-b*.723+Z*.008,o+d+Z*.014,o+d*.94+b*.71+Z*.011,o+d*.53+b,o+d*.58+Z*.003],[[6,i,(i+1)%6] for i in range(6)],col)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Qua Viet V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Qua Viet V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 g['extras']={'tags':tags,'species':stem,'fruit':fruits,'focus':focus,'terminals':len(sockets)+1 if habit==1 else len(sprays),'individualLeaves':leafCount,**woodmeta,'lod':lod}
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):
@@ -684,10 +780,10 @@ def atlas():
  centre=np.exp(-(x/(.012+.025*(1-t)))**2)
  veins=[12,11,17][var]*t-abs(x)*(1.11+.54*t)-.29*x*x+.285*np.sin(8*t+k)+np.sign(x)*.21
  vein=np.exp(-19*np.sin(veins*pi)**2)*(1-.48*abs(x))
- light=.885+.248*centre+[.147,.159,.184][var]*vein+.037*np.tanh(x*19)-.068*abs(x)+.029*np.sin(6*t+k)
+ light=.897+.227*centre+[.172,.21,.171][var]*vein+.037*np.tanh(x*19)-.068*abs(x)+.029*np.sin(6*t+k)
  # Tertiary veins cross between the main laterals.
  fineNet=np.exp(-11*np.sin(pi*(veins*.38+abs(x)*10+.18*np.sin(t*35+k)))**2)
- light+=.044*fineNet*(1-abs(x))*(1-vein)
+ light+=.036*np.cos(veins*tau)*(1-.71*abs(x))+.058*fineNet*(1-abs(x))*(1-vein)
  light+=.023*noise(181,255)+.042*np.exp(-((margin-abs(x))/.04)**2)
  light=np.where(y<.076,.996,light)
  light=np.where(alpha>0,light,.9)
