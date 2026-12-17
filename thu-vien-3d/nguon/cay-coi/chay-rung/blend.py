@@ -7,7 +7,7 @@ for f in sorted(root.glob("chay-rung-*.glb")):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.import_scene.gltf(filepath=str(f))
-    assert {"Trunk","Roots","Leaves"} <= set(bpy.context.scene.objects.keys())
+    assert {"Trunk", "Roots", "Leaves"} <= set(bpy.context.scene.objects.keys())
     if "-lod" in f.stem:
         continue
     for area in bpy.context.screen.areas:

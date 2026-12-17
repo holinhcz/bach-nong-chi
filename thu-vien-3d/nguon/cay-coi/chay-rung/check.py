@@ -81,8 +81,8 @@ def read(p):
 root = Path(__file__).resolve().parent / "build"
 for name, expected in [
     ("non", [22868, 6988, 2754]),
-    ("hoa", [106874, 19594, 7905]),
-    ("qua", [110906, 22810, 9539]),
+    ("hoa", [192980, 33928, 12173]),
+    ("qua", [207398, 47032, 17243]),
 ]:
     for lod, suffix in enumerate(["", "-lod1", "-lod2"]):
         file = root / ("chay-rung-" + name + suffix + ".glb")

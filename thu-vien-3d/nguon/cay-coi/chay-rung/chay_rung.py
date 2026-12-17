@@ -353,8 +353,8 @@ def leaf3(p, d, L, c, seed, layer="ShowLeaf", twist=0):
     curl = v(0.14, 0.31)
     waver = v(-0.16, 0.16)
     m = meshes[layer]
-    rows = 27 if not lod else 8
-    cols = 11 if not lod else 3
+    rows = 7 if layer == "Blade" else 27
+    cols = 3 if layer == "Blade" else 11
 
     def at(t, x):
         width = half * (
@@ -405,7 +405,7 @@ def leaf3(p, d, L, c, seed, layer="ShowLeaf", twist=0):
             if j and h:
                 z = len(m.verts) - 1
                 m.quad(z - cols - 1, z - cols, z, z - 1)
-    if not lod:
+    if layer == "ShowLeaf":
         vein = color((157, 169, 81))
         ts = np.linspace(0, 0.991, 17)
         tube(
@@ -542,7 +542,7 @@ def fruit(layer, p, w, r, seed, ripe):
         (159, 97, 41)
         if ripe > 1
         else (
-            (222, 156, 42)
+            (239, 165, 35)
             if ripe > 0.72
             else (177, 165, 47) if ripe > 0.42 else (94, 131, 47)
         )
@@ -555,11 +555,13 @@ def fruit(layer, p, w, r, seed, ripe):
         r,
         r * (0.84 if ripe > 1 else 0.97),
         shade,
-        72 if full else 34 if other else 9,
-        44 if full else 22 if other else 6,
+        72 if full else 34 if other else 14 if not lod else 7,
+        44 if full else 22 if other else 10 if not lod else 5,
         seed,
         True,
     )
+    if layer == "Cluster" and not lod:
+        orb(layer, surface(0, 0), w, r * 0.073, r * 0.032, color((130, 65, 27)), 7, 2)
     if full or other:
         A, B = axis(w)
         q = surface(0, 0)
@@ -1099,9 +1101,182 @@ uCount = [0]
 uVal = np.zeros(60000)
 uDir = np.zeros((60000, 3))
 uCenter = uDir.copy()
+anchors = []
 
 
-def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
+def organ(base, w, seed):
+    m = meshes["Cluster"]
+    start = len(m.verts)
+    v = R.Random(711 * seed).uniform
+    fruiting = tree == 2
+    male = seed % 3 != 1
+    length = v(0.031, 0.04) if fruiting else v(0.007, 0.010)
+    tip = base + w * length
+    r = 0.002 if fruiting else 0.001
+    tube(
+        "Cluster",
+        [base, tip],
+        [1.18 * r, 0.93 * r],
+        4 if not lod else 3,
+        [bark, color((123, 132, 53))],
+        cap=False,
+    )
+    stage = v(0.16, 1) ** 0.64 if fruiting else (0.95 if male else 0.4)
+    if fruiting:
+        rad = 0.017 + 0.015 * stage
+        if lod == 2:
+            shade = color(
+                (239, 168, 43)
+                if stage > 0.7
+                else (182, 170, 44) if stage > 0.42 else (93, 141, 49)
+            )
+            orb("Cluster", tip + w * rad * 0.83, w, rad, rad * 0.94, shade, 6, 3)
+        else:
+            fruit("Cluster", tip, w, rad, seed, stage)
+    else:
+        h = 0.0068 if male else 0.0052
+        c = tip + w * h * 0.94
+        tone = color((206, 181, 73) if male else (152, 166, 52))
+        if lod:
+            orb(
+                "Cluster",
+                c,
+                w,
+                0.0057,
+                h,
+                tone,
+                6 if lod == 1 else 5,
+                4 if lod == 1 else 2,
+            )
+        else:
+            surf = roughball("Cluster", c, w, 0.00556, h, tone, 10, 7, seed, False)
+            for j in range(29 if male else 17):
+                q = surf(acos(1 - 2 * (j + 0.55) / (29 if male else 17)), j * 2.39996)
+                d = unit(q - c)
+                f = v(0.82, 1.17)
+                point(
+                    "Cluster",
+                    q,
+                    q + d * f * 0.00126,
+                    0.00048,
+                    tone * 0.83,
+                    color((255, 219, 102) if male else (222, 218, 109)),
+                )
+                if male and j % 2:
+                    orb(
+                        "Cluster",
+                        q + d * f * 0.00113,
+                        d,
+                        0.0004,
+                        0.00031,
+                        color((245, 194, 64)),
+                        4,
+                        2,
+                    )
+    anchors.append(
+        [
+            start,
+            len(m.verts),
+            *[round(float(x), 6) for x in base],
+            *[round(float(x), 4) for x in w],
+            round(stage, 3),
+            0,
+        ]
+    )
+
+
+def at_tip(p, a, L, seed, crown, twig_axis, twig_size):
+    # Alternate leaf axils along a curved fertile branchlet.
+    v = R.Random(seed).uniform
+    out = unit(p - Y * p[1])
+    d = unit(
+        0.44 * ray(a, v(0.11, 1.2))
+        + out * 0.94
+        + 0.41 * twig_axis
+        - Y * (0.65 if tree == 2 else 0.32)
+    )
+    L = max(L, 0.325)
+    side = unit(cross(d, Y))
+    ts = [0, 0.34, 0.59, 0.8, 1.0]
+    curve = [
+        p
+        + L
+        * (
+            d * t
+            + Y * (0.29 if tree == 2 else 0.14) * t * (1 - t)
+            + side * 0.032 * sin(pi * t)
+        )
+        for t in ts
+    ]
+    r = max(0.0039, twig_size)
+    rotation = stem(
+        curve,
+        [r * 1.11, r * 0.89, r * 0.76, r * 0.62, r * 0.51],
+        4 if not lod else 3,
+        seed,
+    )
+    nodes = p + (np.asarray(curve) - p) @ rotation.T
+    side = rotation @ side
+    d = rotation @ d
+    tint = color(
+        R.Random(seed).choice(
+            [
+                (54, 119, 56),
+                (78, 128, 44),
+                (56, 105, 48),
+                (76, 118, 43),
+                (62, 127, 61),
+                (81, 140, 58),
+            ]
+        )
+    ) * (0.78 + 0.33 * crown)
+    for k in range(3 if lod < 2 else 2):
+        V = side * (-1) ** k + Y * v(0.8, 1.46) + d * v(-0.73, 0.31)
+        span = v(0.26, 0.397) * (1.12 if lod else 1.0)
+        leafcard(
+            nodes[k],
+            V,
+            span,
+            span * 0.452,
+            tint * v(0.85, 1.14),
+            v(-0.61, 0.61),
+            v(0.14, 0.34),
+            True,
+        )
+    for k in range(2, 5):
+        shoot = unit(side * (-1) ** k + Y * v(0.41, 1.27) + d * v(-0.53, 0.38))
+        length = v(0.092, 0.144)
+        shade = tint * v(0.87, 1.31)
+        if lod:
+            leafcard(
+                nodes[k],
+                shoot,
+                length,
+                length * 0.24,
+                shade,
+                v(-0.67, 0.67),
+                0.22,
+                False,
+            )
+        else:
+            leaf3(nodes[k], shoot, length, shade, seed + k, "Blade", v(-0.62, 0.62))
+    w = unit(
+        out * 0.9 + 0.4 * d - Y * (2.3 if tree == 2 else 0.65) + side * v(-0.38, 0.38)
+    )
+    organ(nodes[-1], w, seed)
+    if seed % 3 and lod < 2:
+        organ(nodes[-2], unit(w - side * 0.6), seed + 47)
+
+
+def spray(p, a, L, seed, crown, feature, twig_axis, twig_size, outer):
+    if (
+        tree
+        and not feature
+        and outer
+        and R.Random(seed * 57).random() < (0.89 if outer == 2 else 0.39)
+    ):
+        at_tip(p, a, L, seed, crown, twig_axis, twig_size)
+        return
     v = R.Random(seed).uniform
     d = unit(ray(a, v(0.14, 1.56)) + 0.44 * twig_axis)
     Q = p + d * L
@@ -1172,33 +1347,12 @@ def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
                 v(0.13, 0.41),
                 False,
             )
-    v = R.Random(seed * 5).uniform
-    if (
-        tree
-        and not feature
-        and v(0, 1) < ((0.52 if seed % 9 < 4 else 0.093) if tree == 2 else 0.17)
-        and not lod
-    ):
-        w = unit(ray(a, -2.41))
-        base = p + d * 0.67 * L
-        q = base + w * (v(0.031, 0.04) if tree == 2 else 0.009)
-        tube(
-            "Cluster",
-            [base, q],
-            [0.003, 0.002],
-            4,
-            [bark, color((116, 133, 41))],
-            cap=False,
-        )
-        if tree == 2:
-            fruit("Cluster", q, w, v(0.017, 0.0325), seed, v(0.18, 1.035))
-        else:
-            floretHead("Cluster", q, w, seed, seed % 3 != 1)
 
 
 def model(i):
     global tree, meshes, bark
     tree = i
+    anchors.clear()
     meshes = {
         k: Mesh()
         for k in [
@@ -1207,6 +1361,7 @@ def model(i):
             "Boughs",
             "Twigs",
             "Leaves",
+            "Blade",
             "ShowLeaf",
             "ShowStalk",
             "Detail",
@@ -1469,6 +1624,7 @@ def model(i):
                     j == 0 and k == count - 1 and h == 2,
                     twig_axis,
                     twig_size,
+                    2 if h == total - 1 else 1 if h == total - 2 else 0,
                 )
     if not i:
         shoot = np.array(
@@ -1576,7 +1732,15 @@ def export(name):
         mat = dict(name=layer, doubleSided=True, pbrMetallicRoughness=pbr)
         if layer in ("Leaves", "Litter"):
             mat.update(alphaMode="MASK", alphaCutoff=0.34)
-        if layer in ("Trunk", "Roots", "Boughs", "Leaves", "Litter", "ShowLeaf"):
+        if layer in (
+            "Trunk",
+            "Roots",
+            "Boughs",
+            "Leaves",
+            "Litter",
+            "Blade",
+            "ShowLeaf",
+        ):
             attrs["TEXCOORD_0"] = accessor(uv, "VEC2", 5126)
             pbr["baseColorTexture"] = {"index": 0}
         if layer in ("Specimen", "Cluster", "Detail"):
@@ -1593,9 +1757,11 @@ def export(name):
                 ],
             )
         )
+        if layer == "Cluster":
+            parts[-1]["extras"] = dict(sites=anchors)
         materials.append(mat)
     gltf = dict(
-        asset={"version": "2.0", "generator": "Bach Nong Chi - Chay rung V3"},
+        asset={"version": "2.0", "generator": "Bach Nong Chi - Chay rung V4"},
         scene=0,
         scenes=[dict(nodes=list(range(len(parts))))],
         nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(parts)],
