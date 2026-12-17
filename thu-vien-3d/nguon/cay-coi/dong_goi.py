@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'vuon-qua': ('Vuon-qua-V1.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
     'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
     'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
@@ -48,7 +49,31 @@ def orchard_packages(destination, models):
                 z.writestr('patch/cay-an-trai-360/'+file,data)
         print(path,path.stat().st_size)
 
+def garden_packages(destination, models):
+    """Each species ships with its source, a local viewer and three complete LOD sets."""
+    destination.mkdir(parents=True, exist_ok=True)
+    for i,stem in enumerate(('Du-du-ta','Oi-ta','Khe-ngot')):
+        path = destination / (stem+'-V1.zip')
+        root = HERE / 'vuon-qua'
+        with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=3) as z:
+            for p in sorted(root.iterdir()):
+                if p.is_file() and p.suffix in {'.py','.json','.txt','.cjs','.md','.jpg'}:
+                    z.write(p,p.name)
+            for model in models[i::3]:
+                for suffix in ('.blend','.glb','-lod1.glb','-lod2.glb','.webp'):
+                    folder = 'anh' if suffix=='.webp' else 'tep'
+                    z.write(LIBRARY/folder/(model+suffix), 'patch/thu-vien-3d/'+folder+'/'+model+suffix)
+            viewer = LIBRARY.parent / 'vuon-qua-360'
+            for file in ('viewer.js','studio.js','index.html'):
+                data = (viewer/file).read_bytes()
+                if file=='index.html':
+                    data=data.replace(b'<meta charset="utf-8">',b'<meta charset="utf-8"><meta name="orchard" content="%d">'%i)
+                    assert b'name="orchard"' in data
+                z.writestr('patch/vuon-qua-360/'+file,data)
+        print(path,path.stat().st_size)
+
 def package(group, destination):
+    if group == 'vuon-qua':return garden_packages(destination,GROUPS[group][1])
     if group == 'cay-an-trai':
         return orchard_packages(destination, GROUPS[group][1])
     name, models = GROUPS[group]
