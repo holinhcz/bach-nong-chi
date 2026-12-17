@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=de-4';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=de-4';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=de-4.1';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=de-4.1';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Dẻ rừng V4';
+ document.title=title+' · Dẻ rừng V4.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=de-4';
+  const file=slug+'.'+ext,cache='?v=de-4.1';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -76,7 +76,36 @@ let leaf=false,leafBounds;
 const leafButton=$('#leafView');
 leafButton.onclick=()=>toggleDetail(true,true);
 let bounds,treeBounds,detailBounds,isolate=false;
-const macro=$('#macro');
+const macro=$('#macro'),forkButton=$('#fork');
+let forkView=new URLSearchParams(location.search).get('khop')==='1';
+let forks=[],jointIndex=Number(new URLSearchParams(location.search).get('nhanh'))-1;
+function showJoint(n,reset=true){
+ jointIndex=forkView&&Number.isInteger(n)&&n>=0&&forks.length?n%forks.length:-1;
+ const on=jointIndex>=0;
+ $('#jointbar').hidden=!forkView||!forks.length;
+ $('#inspect').textContent=on?'Xem chạc lớn':'Soi nhánh nhỏ';
+ $('#other').hidden=!on;
+ $('#other').textContent='Nhánh tiếp · '+(jointIndex+1)+'/'+forks.length;
+ const url=new URL(location.href);
+ if(on)url.searchParams.set('nhanh',jointIndex+1);else url.searchParams.delete('nhanh');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ if(reset)resetCamera();
+}
+$('#inspect').onclick=()=>showJoint(jointIndex<0?0:-1);
+$('#other').onclick=()=>showJoint(jointIndex+1);
+function displayFork(enabled){
+ forkView=enabled&&!isolate;
+ showJoint(jointIndex,false);
+ forkButton.hidden=isolate;
+ forkButton.setAttribute('aria-pressed',String(forkView));
+ forkButton.textContent=forkView?'Xem toàn cây':'Soi chạc cành';
+ const url=new URL(location.href);
+ if(forkView)url.searchParams.set('khop','1');else url.searchParams.delete('khop');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ for(const name of ['leaves','flowers','litter','wind'])$('#'+name).closest('label').hidden=isolate||forkView;
+ resetCamera();
+}
+forkButton.onclick=()=>displayFork(!forkView);
 function toggleDetail(on,foliage=false){
  leaf=!!(on&&(foliage||id===0)&&level===0&&leafBounds?.length);
  isolate=leaf||!!(on&&id&&detailBounds.length&&level===0);
@@ -90,12 +119,16 @@ function toggleDetail(on,foliage=false){
  if(leaf)url.searchParams.set('la','1');else url.searchParams.delete('la');
  if(isolate)url.searchParams.set('can','1');else url.searchParams.delete('can');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
- resetCamera();
+ displayFork(forkView);
 }
 macro.onclick=()=>toggleDetail(!isolate);
 
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ if(forkView&&forks[jointIndex]){
+  const [x,y,z]=forks[jointIndex];
+  return [.046,.046,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
+ }
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
  for(let i=0;i<bounds.length;i+=3){
   const x=bounds[i],y=bounds[i+1],z=bounds[i+2];
@@ -106,7 +139,7 @@ function framing(az,el){
 }
 let spin=false,az=isolate?-.12:-.055,el=.13,zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null,renderFence=null,restTimer=0,submitted=0;
-function moving(){return spin||(!isolate&&$("#wind").checked)}
+function moving(){return spin||(!isolate&&!forkView&&$("#wind").checked)}
 // Give pointer events time to reach the UI after a slow software-rendered frame.
 function resumeMotion(now){
  pending=0;
@@ -145,11 +178,11 @@ function paint(now){
  const top=width<=530&&height>350?94:48;
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
- const hidden=[];
+ const hidden=forkView?['Leaves','Blossoms','Fallen','Litter']:[];
  for(const [box,names] of Object.entries({leaves:['Leaves'],flowers:['Blossoms'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  submitted=performance.now();
- active({az,el,isolate,leaf,breeze:!isolate&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,joint:forkView?forks[jointIndex]:null,leaf,breeze:!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
  if(moving()){
@@ -166,6 +199,7 @@ function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);re
 function resetCamera(){
  zoom=1;dx=dy=0;az=isolate?-.12:-.055;el=.13;
  if(leaf){az=.08;el=1.33}
+ if(forkView&&forks[jointIndex]){az=forks[jointIndex][3];el=forks[jointIndex][4]}
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -200,6 +234,9 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    }finally{bitmap.close?.()}
    const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
    const startLeaf=!active&&new URLSearchParams(location.search).get('la')==='1';
+   const sceneData=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true))));
+   forks=sceneData.meshes.find(m=>m.name==='Trunk')?.extras?.forks||[];
+   if(forks.length===6){const i=[3, 4, 3][nextId];forks.unshift(...forks.splice(i,1))}
    leafBounds=outline(buf,4);
    treeBounds=outline(buf);detailBounds=outline(buf,true);
    active?.dispose();
@@ -284,7 +321,7 @@ canvas.ondblclick=()=>resetCamera();
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
+ if(e.key==='Escape'){if(tray.hidden&&forkView)displayFork(false);else if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;

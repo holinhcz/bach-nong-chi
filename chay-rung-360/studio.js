@@ -84,9 +84,10 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  const leafPart=m.name==='CrownBlade'||m.name==='CrownBud';
+  const study=m.name==='CrownAxis';
+  const leafPart=study||m.name==='CrownBlade'||m.name==='CrownBud';
   const crown=leafPart||m.name.startsWith('Foliage')||m.name==='Bridge';
-  return {leafPart,hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:crown?"Leaves":m.extras?.botany?"Blossoms":m.name,id:crown?(m.name==="CrownBud"||m.name==="Bridge"?6:15):m.extras?.botany?5:({Trunk:1,Leaves:2,Cut:14,Blade:13,ShowLeaf:13,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
+  return {study,leafPart,hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:crown?"Leaves":m.extras?.botany?"Blossoms":m.name,id:crown?(study||m.name==="CrownBud"?6:15):m.extras?.botany?5:({Trunk:1,Leaves:2,Cut:14,Blade:13,ShowLeaf:13,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -158,6 +159,7 @@ function studio(canvas,bin,bitmap,grove=null){
  in vec2 uv;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
+ uniform vec4 sectionCenter;
  uniform int kind;
  uniform float invSize;
  out vec4 pixel;
@@ -171,6 +173,7 @@ function studio(canvas,bin,bitmap,grove=null){
   return mix(mix(hash(i),hash(i+vec2(1,0)),t.x),mix(hash(i+vec2(0,1)),hash(i+1.),t.x),t.y);
  }
  void main(){
+  if(sectionCenter.w>0. && distance(P,sectionCenter.xyz)>sectionCenter.w)discard;
   if((kind==11||kind==1||kind==4||kind==3)&&P.y<-.008) discard;
   if((kind==2||kind==9) && texture(surface,uv).a<.32)discard;
   vec3 n=normalize(N);
@@ -372,6 +375,16 @@ function studio(canvas,bin,bitmap,grove=null){
    outC+=vec3(.013,.024,.013)*s*pow(max(n.y,0.),3.);
   }
   outC=mix(outC,vec3(.166,.238,.228),.079*smoothstep(4.,71.,-dot(P,eye)));`:''}
+  if(sectionCenter.w>0.){
+   vec2 barkP=vec2(P.x+.37*P.z,P.y-.55*P.z);
+   float pore=noise(barkP*2320.);
+   float lenticel=noise(barkP*vec2(710.,1610.)+.7*pore);
+   float streaks=noise(barkP*vec2(620.,105.)+noise(barkP*175.));
+   float mottled=noise(barkP*118.);
+   outC=mix(outC,vec3(.138,.074,.029)*(.68+.82*d),.39);
+   outC*=.63+.27*streaks+.22*mottled+.19*pore;
+   outC+=vec3(.114,.081,.04)*smoothstep(.788,.92,lenticel)*(.26+.74*d);
+  }
   outC=outC*(1.16+.20*outC)/(1.+.55*outC);
   pixel=vec4(pow(max(vec3(0),outC),vec3(.45455)),1.);
  }`);
@@ -443,21 +456,22 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,leaf=false,breeze=0,pale=false,twig=false,cut=false}={}){
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,leaf=false,joint=null,breeze=0,pale=false,twig=false,cut=false}={}){
   // Zoom affects projection only. Keep model coordinates and shadow casters identical.
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>leaf?a.leafPart:cut?a.name==='Cut':isolate?(twig?a.name==='Detail':a.hero):a.name!=='Cut'&&!hidden.includes(a.name));
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>leaf?a.leafPart:a.study?false:joint?a.name==="Trunk":cut?a.name==='Cut':isolate?(twig?a.name==='Detail':a.hero):a.name!=='Cut'&&!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
-   gl.useProgram(p.pr);gl.uniform1i(p.u('isolate'),isolate&&!leaf?1:0);gl.uniform1f(p.u('breeze'),breeze);
+   gl.useProgram(p.pr);gl.uniform4f(p.u('sectionCenter'),...(joint?[joint[0],joint[1],joint[2],.068]:[0,0,0,0]));gl.uniform1i(p.u('isolate'),isolate&&!leaf?1:0);gl.uniform1f(p.u('breeze'),breeze);
    for(const {copies,id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
-    if(copies)gl.drawElementsInstanced(gl.TRIANGLES,count,componentType,0,copies);
+    if(joint?.length===7)gl.drawElementsInstanced(gl.TRIANGLES,joint[6],componentType,joint[5]*(componentType===gl.UNSIGNED_INT?4:2),copies);
+    else if(copies)gl.drawElementsInstanced(gl.TRIANGLES,count,componentType,0,copies);
     else gl.drawElements(gl.TRIANGLES,count,componentType,0)
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+leaf+isolate+twig+cut+'|'+breeze+hidden.join();
+  const key='shadows'+(joint?.[5]??-1)+leaf+isolate+twig+cut+'|'+breeze+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
@@ -467,7 +481,7 @@ function studio(canvas,bin,bitmap,grove=null){
   const k=zoom*Math.min(h/16.8,w/20.1);
   const sx=k/w,sy=k/h;
   gl.useProgram(bg.pr);
-  gl.uniform4f(bg.u('floorInfo'),(isolate||el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
+  gl.uniform4f(bg.u('floorInfo'),(joint||isolate||el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,(.002+groundWidth*Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);

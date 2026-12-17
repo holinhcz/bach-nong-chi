@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-5';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-5';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chay-5.1';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chay-5.1';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chay rừng V5';
+ document.title=title+' · Chay rừng V5.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=chay-5';
+  const file=slug+'.'+ext,cache='?v=chay-5.1';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -138,8 +138,24 @@ function pickSites(buf){
 }
 const macro=$('#macro'),forkButton=$('#fork');
 let forkView=new URLSearchParams(location.search).get('khop')==='1';
+let forks=[],jointIndex=Number(new URLSearchParams(location.search).get('nhanh'))-1;
+function showJoint(n,reset=true){
+ jointIndex=forkView&&Number.isInteger(n)&&n>=0&&forks.length?n%forks.length:-1;
+ const on=jointIndex>=0;
+ $('#jointbar').hidden=!forkView||!forks.length;
+ $('#inspect').textContent=on?'Xem chạc lớn':'Soi nhánh nhỏ';
+ $('#other').hidden=!on;
+ $('#other').textContent='Nhánh tiếp · '+(jointIndex+1)+'/'+forks.length;
+ const url=new URL(location.href);
+ if(on)url.searchParams.set('nhanh',jointIndex+1);else url.searchParams.delete('nhanh');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ if(reset)resetCamera();
+}
+$('#inspect').onclick=()=>showJoint(jointIndex<0?0:-1);
+$('#other').onclick=()=>showJoint(jointIndex+1);
 function displayFork(enabled){
  forkView=enabled&&!isolate;
+ showJoint(jointIndex,false);
  forkButton.hidden=isolate;
  forkButton.setAttribute('aria-pressed',String(forkView));
  forkButton.textContent=forkView?'Xem toàn cây':'Soi chạc cành';
@@ -169,6 +185,10 @@ macro.onclick=()=>toggleDetail(!isolate);
 
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ if(forkView&&forks[jointIndex]){
+  const [x,y,z]=forks[jointIndex];
+  return [.046,.046,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
+ }
  if(site>=0){
   const [,,x,y,z]=sites[site],r=id===1?.046:.146;
   return [2*r,2*r,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
@@ -230,7 +250,7 @@ function paint(now){
  for(const [box,names] of Object.entries({leaves:['Leaves','Blade','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  submitted=performance.now();
- active({az,el,isolate,leaf,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,joint:forkView?forks[jointIndex]:null,leaf,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
  if(moving()){
@@ -253,6 +273,7 @@ function resetCamera(){
  }
  if(cut){az=-.24;el=.24}
  if(leaf){az=.08;el=1.33}
+ if(forkView&&forks[jointIndex]){az=forks[jointIndex][3];el=forks[jointIndex][4]}
  setSpin(false);
 }
 const qualities=all('[data-lod]');
@@ -288,6 +309,9 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    const firstLoad=!active;
    const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
    const startLeaf=!active&&new URLSearchParams(location.search).get('la')==='1';
+   const sceneData=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true))));
+   forks=sceneData.meshes.find(m=>m.name==='Trunk')?.extras?.forks||[];
+   if(forks.length===6){const i=[2, 1, 1][nextId];forks.unshift(...forks.splice(i,1))}
    leafBounds=outline(buf,4);
    treeBounds=outline(buf);detailBounds=outline(buf,true);twigBounds=outline(buf,2);cutBounds=outline(buf,3);
    active?.dispose();
