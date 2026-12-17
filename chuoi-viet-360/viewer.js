@@ -6,25 +6,26 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chuoi-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chuoi-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=chuoi-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=chuoi-3';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
  pic.alt='';pic.src=thumb(slug);name.textContent=title;
  btn.append(pic,name);nav.append(btn);
- btn.onclick=()=>loadTree(level,i);
+ btn.onclick=()=>loadTree(wantedLevel,i);
  return btn;
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Chuối Việt';
+ document.title=title+' · Chuối Việt V3';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  $('#cones').closest('label').hidden=id<2;
 
- $('#grass').disabled=level===2;
+ $('#full').href=asset(slug,0);
+ $('#blend').href='../thu-vien-3d/tep/'+slug+'.blend?v=chuoi-3';
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);
@@ -93,9 +94,11 @@ function resetCamera(){
  setSpin(false);
 }
 const qualities=all('[data-lod]');
+let wantedLevel=level,wantedId=id;
 let seq=0,errTimer,controller;
-qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,id));
+qualities.forEach((btn,i)=>btn.onclick=()=>loadTree(i,wantedId));
 async function loadTree(nextLevel=level,nextId=id){
+ wantedId=nextId;wantedLevel=nextLevel;
  const change=++seq;
  controller?.abort();
  controller=new AbortController();
@@ -127,6 +130,7 @@ async function loadTree(nextLevel=level,nextId=id){
   }
  }catch(e){
   if(change!==seq)return;
+  wantedId=id;wantedLevel=level;
   statusBox.hidden=false;
   statusBox.textContent=e.message==='WebGL2'?'Cần WebGL 2 để xoay cây.':'Chưa mở được mẫu chuối này.';
   if(!active){
@@ -204,7 +208,7 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);
  else if(e.key==='0')resetCamera();
- else if(/^[1-5]$/.test(e.key))loadTree(level,Number(e.key)-1);
+ else if(/^[1-5]$/.test(e.key))loadTree(wantedLevel,Number(e.key)-1);
  else return;
  e.preventDefault();request()
 });

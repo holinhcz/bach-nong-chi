@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chuối Việt V2 · Thư viện 3D</title>
+<title>Chuối Việt V3 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -11,7 +11,7 @@ canvas:active{cursor:grabbing}
 nav,aside,#settings,#status{position:fixed;display:flex;gap:3px;border-radius:14px;padding:4px;background:#fffaf0ee;box-shadow:0 2px 10px #39311c26;border:1px solid #45380f20}
 nav,#status{bottom:14px;left:50%;transform:translateX(-50%);white-space:nowrap}
 aside{right:12px;top:12px;flex-direction:column}
-#settings{right:64px;top:12px;flex-direction:column;padding:10px}
+#settings{max-height:calc(100% - 24px);overflow:auto;right:64px;top:12px;flex-direction:column;padding:10px}
 label{cursor:pointer;display:flex;align-items:center;gap:5px;padding:6px}
 input{width:17px;height:17px;accent-color:#2e543c}
 button{border:0;background:none;color:inherit;cursor:pointer;border-radius:10px;min-width:38px;min-height:38px;padding:0 12px;font:600 14px system-ui,sans-serif}
@@ -55,7 +55,7 @@ nav,aside,#quality{z-index:2}
 <div id="status" role="status">Đang tải cây chuối…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<button data-lod="0" aria-pressed="true">Chi tiết</button>
+<button data-lod="0" aria-pressed="true">V3 · Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
@@ -73,11 +73,13 @@ nav,aside,#quality{z-index:2}
 <label><input type="checkbox" id="grass" checked>Cỏ và lá rụng</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
 <strong>Tải GLB cho game</strong>
+<a id="full" download>GLB <small>Chi tiết</small></a>
+<a id="blend" download>Blender <small>Chỉnh sửa</small></a>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V2.zip" target="_blank" rel="noopener">Tải trọn bộ <small>ZIP · 5 mẫu</small></a>
+<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chuoi-Viet-V3.zip" target="_blank" rel="noopener">Tải trọn bộ <small>ZIP · 5 mẫu</small></a>
 </section>
 </main>
-<script src="./studio.js?v=chuoi-2"></script>
-<script src="./viewer.js?v=chuoi-2"></script>
+<script src="./studio.js?v=chuoi-3"></script>
+<script src="./viewer.js?v=chuoi-3"></script>
 </html>
