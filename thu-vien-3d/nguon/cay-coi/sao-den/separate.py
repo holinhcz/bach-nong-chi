@@ -1,8 +1,9 @@
 import bpy,os
+from pathlib import Path
 names={'Fern':'Dương xỉ','Deadwood':'Cành khô','Ivy':'Dây leo','Petioles':'Cuống lá','Stone':'Đá rêu','AirRoots':'Rễ buông','Trunk':'Thân','Leaves':'Lá sao đen','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả hai cánh','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
 for name,title,y,dist in [('sao-non','Sao non',6.36,20),('sao-truong-thanh','Sao trưởng thành',12.26,38),('sao-co-thu','Sao cổ thụ',15.12,46)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
- path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
+ path=str(Path(__file__).resolve().parents[3]/'tep'/name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')
  count=len(bpy.context.scene.objects)
  assert count>=6

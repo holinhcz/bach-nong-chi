@@ -128,7 +128,7 @@ function studio(canvas,bin,bitmap,grove=null){
  void main(){t=tc;gl_Position=vec4(projectSun(sway(${grove?'inst(position)':'position'})),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
- void main(){if(kind==2 && texture(surface,t).a<.32)discard;}`);
+ void main(){if(kind==2 && texture(surface,t,-.54).a<.32)discard;}`);
  const mesh=program(common+windShader+transform+`
  layout(location=0) in vec3 position;
  layout(location=1) in vec3 normal;
@@ -165,7 +165,7 @@ function studio(canvas,bin,bitmap,grove=null){
  }
  void main(){
   if((kind==11||kind==1||kind==4||kind==3)&&P.y<-.008) discard;
-  if(kind==2 && texture(surface,uv).a<.32)discard;
+  if(kind==2 && texture(surface,uv,-.54).a<.32)discard;
   if(kind==2 && reveal.z>0.){
    float r=length(gl_FragCoord.xy-reveal.xy)/reveal.z;
    if(r<1. && hash(floor(gl_FragCoord.xy))>smoothstep(.36,1.,r))discard;
@@ -184,12 +184,14 @@ function studio(canvas,bin,bitmap,grove=null){
   vec3 c=base;
   float lightness=.48;
   if(kind==1||kind==2||kind==7){
-   vec3 tex=texture(surface,uv).rgb; float texel=tex.r; if(kind==1)c*=mix(vec3(1.),tex/max(tex.r,.26),.65);
+   vec3 tex=texture(surface,uv,kind==2?-.94:0.).rgb; float texel=tex.r; if(kind==1)c*=mix(vec3(1.),tex/max(tex.r,.26),.65);
    vec2 pitch=vec2(1./float(textureSize(surface,0).x),0.);
    float dx=texture(surface,uv-pitch).r-texture(surface,uv+pitch).r;
    float dy=texture(surface,uv-pitch.yx).r-texture(surface,uv+pitch.yx).r;
    if(kind==2){
-    float rib=smoothstep(.94,1.,texel);
+    float rib=smoothstep(.857,.989,texel);
+    float relief=clamp(.58*dx+.34*dy,-.14,.14);
+    c=c*(1.+relief)+vec3(.042,.052,.011)*rib;
     c*=mix(vec3(1.),vec3(1.31,1.11,.94),rib);
     c*=1.09;
    }
@@ -245,7 +247,7 @@ function studio(canvas,bin,bitmap,grove=null){
    lightness=.42+.083*high;
    d=.16+.79*d;
   }
-  if(kind==5){lightness=.69; d=.16+.74*d;}
+  if(kind==5){lightness=.60; d=.14+.61*d;}
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
@@ -367,20 +369,23 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],breeze=0,pale=false,reveal=null}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],ranges=null,breeze=0,pale=false,reveal=null}={}){
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>!hidden.includes(a.name)&&(!ranges||ranges[a.name]));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);gl.uniform1f(p.u('breeze'),breeze);
-   for(const {copies,id,vao,count,componentType} of visible){
+   for(const {copies,id,vao,count,componentType,name} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
     if(copies)gl.drawElementsInstanced(gl.TRIANGLES,count,componentType,0,copies);
-    else gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    else {
+     const [first,total]=ranges?.[name]||[0,count];
+     gl.drawElements(gl.TRIANGLES,total,componentType,first*(componentType===gl.UNSIGNED_INT?4:2))
+    }
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+breeze+hidden.join();
+  const key='shadows'+breeze+hidden.join()+JSON.stringify(ranges);
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
