@@ -192,7 +192,23 @@ function framing(az,el){
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
 let spin=false,az=-.04,el=.235,zoom=1,dx=0,dy=0;
-let pending=0,last=0,active=null,renderFence=null;
+let pending=0,last=0,active=null,renderFence=null,restTimer=0,submitted=0;
+function moving(){return spin||(site<0&&!crop&&!isolate&&!forkView&&$("#wind").checked)}
+// Give pointer events time to reach the UI after a slow software-rendered frame.
+function resumeMotion(now){
+ pending=0;
+ if(!active||!moving())return;
+ const gl=canvas.getContext('webgl2');
+ if(renderFence){
+  if(gl.clientWaitSync(renderFence,0,0)===gl.TIMEOUT_EXPIRED){
+   pending=requestAnimationFrame(resumeMotion);return;
+  }
+  gl.deleteSync(renderFence);renderFence=null;
+ }
+ if(performance.now()-submitted>95){
+  restTimer=setTimeout(()=>{restTimer=0;if(moving())request()},240);
+ }else paint(now);
+}
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
 function paint(now){
  pending=0;
@@ -219,15 +235,20 @@ function paint(now){
  const hidden=forkView?['Leaves','Blade','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Blade','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
+ submitted=performance.now();
  active({az,el,isolate,leaf,twig,cut,breeze:site<0&&!crop&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
- if(spin||(site<0&&!crop&&!isolate&&!forkView&&$("#wind").checked)){
+ if(moving()){
   renderFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-  gl.flush();request();
+  gl.flush();pending=requestAnimationFrame(resumeMotion);
  }
 }
-function request(){if(!pending)pending=requestAnimationFrame(paint)}
+function request(){
+ if(restTimer){clearTimeout(restTimer);restTimer=0}
+ if(pending)cancelAnimationFrame(pending);
+ pending=requestAnimationFrame(paint);
+}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
  zoom=1;dx=dy=0;az=twig?[0,1.28,1.28][id]:isolate?[.39,.4,.4][id]:[-.43,.36,.27][id];el=twig?[0,-.09,-.09][id]:isolate?[1.04,-.061,-.061][id]:[.19,.13,.19][id];
