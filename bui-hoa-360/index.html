@@ -58,7 +58,7 @@ nav,aside,#quality{z-index:2}
 #release{align-self:center;font-size:12px;font-weight:700;padding:0 7px}#study button{min-height:35px}#quality button{min-width:34px}#info{font-size:13px;line-height:1.48;max-width:228px;margin:6px;color:#445440}
 #settings{width:min(255px,calc(100% - 76px))}#variants span{height:auto}
 @media(max-width:370px){#quality button{padding:0 6px}}
-</style>
+@media(max-width:480px){#study button{padding:0 5px;font-size:11px}}@media(max-width:348px){#study button{padding:0 3px;font-size:10px}}</style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay bụi cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải bụi cây…</div>
@@ -73,7 +73,7 @@ nav,aside,#quality{z-index:2}
 <button id="whole" aria-pressed="true">Toàn bụi</button>
 <button id="leafStudy">Lá</button>
 <button id="floretStudy">Hoa</button>
-<button id="fruitStudy">Quả</button>
+<button id="fruitStudy">Quả</button><button id="greenStudy" hidden>Quả xanh</button>
 </div>
 <nav id="variants" aria-label="Chọn dáng bụi"></nav>
 <aside>
@@ -97,7 +97,7 @@ nav,aside,#quality{z-index:2}
 <a href="#" id="bundle">Tải cả 3 dáng <small>ZIP · 9 GLB</small></a>
 </section>
 </main>
-<script src="./studio.js?v=bui-1"></script>
+<script src="./studio.js?v=bui-1a"></script>
 <script src="../thu-vien-3d/bo-cay.js?v=4"></script>
-<script src="./viewer.js?v=bui-1"></script>
+<script src="./viewer.js?v=bui-1a"></script>
 </html>

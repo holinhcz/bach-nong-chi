@@ -1037,13 +1037,16 @@ def organ(root, d, fruiting, bud=False):
         y = unit(p - root)
     w = 0.00068 if sp == 2 else 0.00134
     tube(tag, [root, p], [w, w * 0.8], col("6d8836"), [7, 5, 4][lod])
-    with (
-        study(
-            "fruitStudy" if fruiting else "floretStudy", y * 0.87 + frame(y)[0] * 0.61
-        )
-        if not bud
-        else blank()
-    ):
+    kind = "fruitStudy" if fruiting else "floretStudy"
+    inspect = not bud
+    if fruiting and sp == 5:
+        # Preview the berry's colour without advancing its per-fruit stream.
+        state = R.getstate()
+        maturity = R.random()
+        R.setstate(state)
+        kind = "greenStudy" if maturity > 0.955 else "fruitStudy"
+        inspect = maturity > 0.955 or 0.16 < maturity < 0.34
+    with study(kind, y * 0.87 + frame(y)[0] * 0.61) if inspect else blank():
         if fruiting:
             meta["fruitCount"] += 1
             fruit(p, y, r, R)

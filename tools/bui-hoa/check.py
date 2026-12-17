@@ -50,6 +50,7 @@ def check(path):
         for name, exists in [
             ("floretStudy", e["bloomCount"]),
             ("fruitStudy", e["fruitCount"]),
+            ("greenStudy", path.name == "hoa-sim-gia.glb"),
             ("leafStudy", True),
         ]:
             assert bool(exists) == (name in e)
