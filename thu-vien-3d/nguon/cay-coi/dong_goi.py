@@ -6,6 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
+    'trai-ngot': ('Trai-ngot-V1.zip', ['chom-chom', 'mang-cut', 'nhan', 'chom-chom-con', 'mang-cut-con', 'nhan-con', 'chom-chom-nghieng', 'mang-cut-nghieng', 'nhan-nghieng']),
     'qua-viet': ('Qua-viet-V2.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
     'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
@@ -73,12 +74,13 @@ def garden_packages(destination, models):
                 z.writestr('patch/vuon-qua-360/'+file,data)
         print(path,path.stat().st_size)
 
-def tropic_packages(destination, models):
+def tropic_packages(destination, models, group="qua-viet"):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
-    for i,stem in enumerate(('Vai-thieu','Na-dai','Sau-rieng')):
-        path = destination / (stem+'-V2.zip')
-        root = HERE / 'qua-viet'
+    stems, version = (('Chom-chom','Mang-cut','Nhan'), 'V1') if group == 'trai-ngot' else (('Vai-thieu','Na-dai','Sau-rieng'), 'V2')
+    for i,stem in enumerate(stems):
+        path = destination / (stem+'-'+version+'.zip')
+        root = HERE / group
         with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=8) as z:
             for p in sorted(root.iterdir()):
                 if p.is_file() and p.suffix in {'.py','.json','.txt','.cjs','.md','.jpg'}:
@@ -87,17 +89,17 @@ def tropic_packages(destination, models):
                 for suffix in ('.blend','.glb','-lod1.glb','-lod2.glb','.webp'):
                     folder = 'anh' if suffix=='.webp' else 'tep'
                     z.write(LIBRARY/folder/(model+suffix), 'patch/thu-vien-3d/'+folder+'/'+model+suffix)
-            viewer = LIBRARY.parent / 'qua-viet-360'
+            viewer = LIBRARY.parent / (group+'-360')
             for file in ('viewer.js','studio.js','index.html'):
                 data = (viewer/file).read_bytes()
                 if file=='index.html':
                     data=data.replace(b'<meta charset="utf-8">',b'<meta charset="utf-8"><meta name="orchard" content="%d">'%i)
                     assert b'name="orchard"' in data
-                z.writestr('patch/qua-viet-360/'+file,data)
+                z.writestr('patch/'+group+'-360/'+file,data)
         print(path,path.stat().st_size)
 
 def package(group, destination):
-    if group == 'qua-viet':return tropic_packages(destination,GROUPS[group][1])
+    if group in ('qua-viet', 'trai-ngot'):return tropic_packages(destination,GROUPS[group][1],group)
     if group == 'vuon-qua':return garden_packages(destination,GROUPS[group][1])
     if group == 'cay-an-trai':
         return orchard_packages(destination, GROUPS[group][1])
