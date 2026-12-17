@@ -18,7 +18,8 @@ zero=V((0,0,0))
 W,D,F=3.1,4.41,.205
 E,H,P=.32,.812,1.604
 dark='55331c';teak='9b6231';rope='c89756';iron='423934';gold='ba8342';bronze='79693e';cream='e9d8ad';jade='336457';indigo='274851';rust='ac5431';ash='aba497'
-mats={'celadon','muslin','su','palm','rings','iron','rattan','reedmat','wood','earth','grit','khan','split','straw','weave','daub','cloth'}
+mats={'cut','bark','steel','celadon','muslin','su','palm','rings','iron','rattan','reedmat','wood','earth','grit','khan','split','straw','weave','daub','cloth'}
+mapped=mats | {'clay','metal','glaze','fruit','skin','leaf','petal','leather','coir'}
 wood='wood';reed='straw';weave='weave'
 groups={};anchors={};bounds=[]
 def group(n,o=(0,0,0)):
@@ -55,6 +56,13 @@ def emit(pts,tri,c,uv=None,norm=None,lights=1):
     else:tex.extend([(0,0)]*len(pts))
 def face(pts,c,uv=None,light=1,n=None):
     p=list(map(V,pts))
+    if uv is None and c in ('iron','steel','grit','wood','cut','rings'):
+        # Project onto the broadest plane, including non-quad faces and caps.
+        normal=(p[1]-p[0]).cross(p[2]-p[0])
+        drop=max(range(3),key=lambda i:abs(normal[i]))
+        a,b=[i for i in range(3) if i!=drop]
+        period={'iron':.351,'steel':.193,'wood':.67,'grit':.44}.get(c,.305)
+        uv=[(v[a]/period,v[b]/period) for v in p]
     if uv is None and len(p)==4:uv=[(0,0),(1,0),(1,1),(0,1)]
     emit(p,[(0,i-1,i) for i in range(2,len(p))],c,uv,n,light)
 def surface(rows,c,uv=None,lights=1,rev=False):
@@ -70,7 +78,14 @@ def surface(rows,c,uv=None,lights=1,rev=False):
                 no.normalize()
                 for v in t:norm[v]+=no
                 tris.append(t)
-    if uv is None:uv=[(i/(n-1),j/(m-1)) for j in range(m) for i in range(n)]
+    if uv is None:
+        tx,ty=1,1
+        if c in ('muslin','cloth','khan'):
+            span=max(sum((q-p).length for p,q in zip(row,row[1:])) for row in rows)
+            height=max(sum((q-p).length for p,q in zip(col,col[1:])) for col in zip(*rows))
+            tile={'muslin':.19,'cloth':.373,'khan':.692}[c]
+            tx=span/tile;ty=height/tile
+        uv=[(tx*i/(n-1),ty*j/(m-1)) for j in range(m) for i in range(n)]
     if all((row[-1]-row[0]).length<1e-6 for row in rows):
         for k in range(0,m*n,n):
             norm[k]=norm[k+n-1]=norm[k]+norm[k+n-1]
@@ -88,13 +103,17 @@ def tube(path,r,c,n=8,light=1,cap=True):
         for i in range(n+1):
             v=a*cos(tau*i/n)+b*sin(tau*i/n)
             pts.append(p+r[j]*v);norm.append(v)
-            tex.append((off+i/n*max(.06,r[0]*4.2),dist*.6))
+            if c.startswith('fruit:'):tex.append((i/n,j/(len(path)-1)))
+            elif c=='bark':tex.append((off+i/n,dist*1.1))
+            elif c.startswith('coir:'):tex.append((off+i/n,dist*2.45))
+            elif c.startswith('metal:') or c=='iron':tex.append((off+i/n,dist*3.58))
+            else:tex.append((off+i/n*max(.06,r[0]*4.2),dist*.72))
             if j and i:
                 ix=len(pts)-1
                 tri.extend([(ix-n-2,ix-n-1,ix),(ix-n-2,ix,ix-1)])
     emit(pts,tri,c,tex,norm,light)
     if cap:
-        m='rings' if c==wood else c
+        m='rings' if c in ('wood','bark') else c
         enduv=[(.5+.48*cos(tau*i/n),.5+.48*sin(tau*i/n)) for i in range(n)]
         face(pts[:n][::-1],m,enduv[::-1],light)
         face(pts[-n-1:-1],m,enduv,light)
@@ -104,7 +123,23 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
     rows=[];uv=[];lights=[]
     for r,z,*l in prof:
         rows.append([o+z*d+r*(cos(tau*i/n)*a+sin(tau*i/n)*b) for i in range(n+1)])
-        if c==wood:
+        mat=c.split(':')[0]
+        if mat=='skin':
+            uv.extend([(i/n,(z-prof[0][1])/.079) for i in range(n+1)])
+        elif mat in ('cut','rings'):
+            uv.extend([(.5+(p-o).dot(a)*2.93,.5+(p-o).dot(b)*2.93) for p in rows[-1]])
+        elif mat=='metal' and prof[0][0]>.2:
+            uv.extend([(.5+(p-o).dot(a)*2.68,.5+(p-o).dot(b)*2.68) for p in rows[-1]])
+        elif mat=='glaze' and c=='glaze:639482' and prof[0][1]==.087:
+            # Project across the domed teapot lid, avoiding streaks at the finial.
+            uv.extend([(.5+(p-o).dot(a)*3.9,.5+(p-o).dot(b)*3.9) for p in rows[-1]])
+        elif mat=='coir':
+            uv.extend([(i/n,(z+.069)/.101) for i in range(n+1)])
+        elif mat in ('glaze','iron','clay','metal',weave):
+            turns=max(1,round(max(r0[0] for r0 in prof)*tau*1.46))
+            scale={'iron':2.74,weave:2.68}.get(mat,1.95)
+            uv.extend([(i/n*turns,z*scale) for i in range(n+1)])
+        elif c==wood:
             uv.extend([(.5+(p-o).dot(a)*1.6,.5+(p-o).dot(b)*1.6+z*.72) for p in rows[-1]])
         else:
             uv.extend([(i/n*prof[0][0]*7,z*1.9) for i in range(n+1)])
@@ -112,7 +147,12 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
     surface(rows,c,uv,lights)
     if cap:
         for row,s in [(rows[0],-1),(rows[-1],1)]:
-            ring=row[:-1:];face(ring[::s],c,[(.5+.43*cos(tau*i/n),.5+.43*sin(tau*i/n)) for i in range(n)][::s],light)
+            rr=row[:-1]
+            # Match the radial grain on the face and edge of the chopping block.
+            if mat in ('cut','rings'):uv=[(.5+(p-o).dot(a)*2.93,.5+(p-o).dot(b)*2.93) for p in rr]
+            elif mat=='metal' and prof[0][0]>.2:uv=[(.5+(p-o).dot(a)*2.68,.5+(p-o).dot(b)*2.68) for p in rr]
+            else:uv=[(.5+.47*cos(tau*i/n),.5+.47*sin(tau*i/n)) for i in range(n)]
+            face(rr[::s],c,uv[::s],light)
 def ring(p,r,t,c,n=16,ax=Z,light=1):
     lathe(p,[(r+t*cos(i*tau/5),t*sin(i*tau/5))for i in range(6)],c,n,ax,light,False)
 aged='73472a'
@@ -128,9 +168,9 @@ def beam(start,end,w,h,c=wood,l=1,bevel=0,across=None):
     f=u(0,1);y0=u(0,1);length=(start-end).length
     for i,p in enumerate(rows[0]):
         j=(i+1)%len(profile);q=rows[0][j];width=(p-q).length
-        scale=1.2 if c==wood else .86
+        scale=1.38 if c==wood else 1.54
         if c==weave:scale=1.9
-        k=f+width*scale;g=y0+length*(.61 if c==wood else scale)
+        k=f+width*scale;g=y0+length*(.928 if c==wood else scale)
         face([p,q,rows[1][j],rows[1][i]],c,[(f,y0),(k,y0),(k,g),(f,g)],l*(1.1 if v and i%2 else 1));f=k
 def box(x,y,z,w,d,h,c=wood,l=1,bev=0):
     p=V((x,y,z))
@@ -144,14 +184,14 @@ def bamboo(p,q,r=.038,l=1):
         t=(j+.52)/round(d.length/.36)
         pt=V(p)+t*d
         rod(pt-.007*a,pt+.006*a,r*(1.159-.099*t),gold,9,l*.84)
-def bind(p,axis,r,num=4):
+def bind(p,axis,r,num=4,tail=-.039):
     a,b,d=basis(axis);p=V(p)
     # One continuous lash with two crossing turns and a tucked end.
     def point(t,h,dr=0):return p+(r+dr)*(a*cos(t)+b*sin(t))+h*d
     path=[point(j*tau/11,j*.011/11,.004+.001*sin(j*1.73)) for j in range(num*11+1)]
     tube(path,.0058,rope,5,.81)
     tube([point(i*tau/15,num*.011*(1-i/15),.012) for i in range(16)],.0054,'ae8651',5)
-    tube([point(-.46,.014,.009),point(-.15,.022,.02),point(.08,.012,.021),point(.15,-.039,.008)],.0064,'947043',5)
+    tube([point(-.46,.014,.009),point(-.15,.022,.02),point(.08,.012,.021),point(.15,tail,.008)],.0064,'947043',5)
 def vessel(x,y,z,sz,c):
     lathe((x,y,z),[(a*sz,b*sz,l) for a,b,l in [(.139,.006,.53),(.147,0,.67),(.164,0,.71),(.167,.003,.63),(.171,.016,.42),(.201,.055,.67),(.245,.15,.84),(.285,.319,1),(.283,.445,1),(.266,.512,.98),(.235,.56,.85),(.162,.597,.72),(.148,.619,.55),(.147,.639,.94),(.167,.644,1.05),(.169,.667,.92),(.131,.668,.89),(.128,.61,.31),(.174,.58,.16),(.238,.466,.11),(.249,.321,.11),(.13,.034,.12)]],c,48)
     for h,r in [(.499,.275),(.517,.267),(.574,.213)]:ring((x,y,z+h*sz),r*sz,.005*sz,'glaze:6f4224',24)
@@ -166,7 +206,7 @@ def bowl(x,y,z,s=1):
              (.075,.086,.49),(.073,.082,.523),(.07,.064,.57),(.062,.043,.639),
              (.052,.032,.713),(.038,.024,.803),(.024,.021,.9),(.006,.02,.994)]
     rows=[];uv=[]
-    n=40 if s<1 else 32
+    n=64 if s<1 else 48
     for r,h,t in outline:
         rows.append([o+s*V((r*cos(tau*i/n),r*sin(tau*i/n),h)) for i in range(n+1)])
         uv.extend([(i/n,t) for i in range(n+1)])
@@ -825,7 +865,7 @@ def brew():
                 row.append(V((cx+scale*(r*cos(theta)+.006*cos(t)),cy+scale*r*sin(theta),z+.018+scale*(.053-.052*cos(t)-.006*max(0,-cos(t))**9))))
                 colors.append(u(.808,1.083)*(.783+.224*sin(t)))
             rows.append(row)
-        surface(rows,['a1ac48','8d9b3f','bec456'][i],lights=colors)
+        surface(rows,'fruit:'+['b2b956','97aa45','c9d064'][i],lights=colors)
         stem=rows[-1][0]
         rod(stem,stem+Z*.023+X*.005,.003,dark,7)
         v=V((cos(a),sin(a),0));w=v.cross(Z)
@@ -890,7 +930,7 @@ def rack():
             o=base-Y*(.069+.004*j)-Z*(j*.019)
             tip=o+V((.072*cos(a+.09*j),-.032+.041*sin(a),-.089-.019*cos(2.14*j)))
             v=radial(a)
-            tube([o,o.lerp(tip,.16)+v*.007,o.lerp(tip,.34)+v*.014,o.lerp(tip,.64)+v*.018,o.lerp(tip,.88)+v*.009,tip],[.006,.014,.0145,.01,.004,.0006],pick(['982711','bd391c','aa2a14','ce4220']),10)
+            tube([o,o.lerp(tip,.16)+v*.007,o.lerp(tip,.34)+v*.014,o.lerp(tip,.64)+v*.018,o.lerp(tip,.88)+v*.009,tip],[.006,.014,.0145,.01,.004,.0006],'fruit:'+pick(['ad2111','d43a1b','b8220b','dc431d']),14)
             tube([o+Z*.012,o,o.lerp(tip,.102)+v*.004],[.0025,.005,.011],'52602c',7)
 def dishes(x,y,h,sz):
     lathe((x,y,h),[(sz*r,sz*z) for r,z in [(.11,0),(.175,.042),(.206,.091),(.212,.17),(.177,.214),(.171,.236),(.184,.251),(.187,.269),(.173,.271)]],'iron',36,light=.61)
@@ -911,7 +951,7 @@ def stove():
         x=1.514+.909*i;y=3.797+.058*i
         # Clay horseshoe firebox with arched open mouth, flared rim and three pot rests.
         rows=[];uv=[];lights=[]
-        for r,z,a,l in [(.35,0,.6,.65),(.344,.064,.58,.76),(.319,.259,.561,.9),(.296,.348,.41,.81),(.262,.397,.048,.57),(.229,.392,.043,.25),(.224,.336,.351,.219),(.232,.237,.535,.094),(.237,.029,.65,.13)]:
+        for r,z,a,l in [(.35,0,.6,.65),(.344,.064,.58,.76),(.319,.259,.561,.9),(.296,.348,.41,.81),(.262,.397,.048,.57),(.229,.392,.043,.25),(.224,.336,.351,.219),(.232,.237,.535,.094),(.237,.019,.65,.13)]:
             row=[]
             for j in range(25):
                 v=-pi/2+a+(tau-2*a)*j/24
@@ -919,11 +959,18 @@ def stove():
                 uv.append((j/24,z));lights.append(l*(1-.59*exp(-((z-.37)/.071)**2))*(.853+u(-.19,.14)))
             rows.append(row)
         surface(rows,'earth',uv,lights)
-        for side in [0,-1]:face([r[side] for r in rows],'663825')
+        # Follow the arch with four bands. A fan would cut across the concave mouth.
+        for side in [0,-1]:
+            for j in range(4):
+                wall=[rows[k][side] for k in [j,j+1,7-j,8-j]]
+                if j==3:wall.pop(2)
+                if side==0:wall.reverse()
+                face(wall,'earth',[(v.y*2,v.z*2) for v in wall],.49-.07*j)
+        surface([rows[-1],rows[0]],'earth',[(i/24,j*.074) for j in range(2) for i in range(25)],.27)
         for j in range(3):
             a=j*tau/3+pi/2
             lathe((x+.216*cos(a),y+.216*sin(a),.639),[(.074,0),(.057,.071),(.042,.089)],'grit',9,light=.21)
-        rod((x,y,.29),(x,y,.313),.238,'grit',16,.146)
+        rod((x,y,.286),(x,y,.313),.25,'grit',40,.146)
         group('Than_'+str(i+1))
         # Fragments of charcoal, ash crust and small seams of glowing embers.
         for n in range(46):
@@ -1020,17 +1067,15 @@ def stove():
             z=F+r+k*sqrt(3)*r
             logwood((2.416+u(-.02,.027),y,z),(2.907,y,z),r)
     group('Thot')
-    lathe((2.632,2.628,F+.552),[(.157,0),(.166,.012),(.167,.053),(.158,.06)],'rings',30,light=.791)
-    for j in range(19):
-        x=2.632+u(-.083,.083);y=2.628+u(-.061,.06)
-        v=V((x,y,F+.6125))
-        face([v-Y*.043,v+Y*.052+X*u(-.04,.04),v+X*.002-Y*.028],dark)
+    lathe((2.632,2.628,F+.552),[(.157,0),(.166,.012),(.167,.053),(.158,.06)],'cut',56,light=.815)
+    # Keep the scene seed stable after moving 19 cut marks into the material.
+    for _ in range(57):rng.random()
     group('Dao_bep')
     # Full tang, ground bevel and sharpened edge.
     x0=2.562;y0=2.621;z0=F+.628
     top=[V((x0+a,y0+b,z0)) for a,b in [(0,.023),(.155,.022),(.186,.009),(.182,-.027),(.16,-.035),(.012,-.036),(0,-.016)]]
     bottom=[p-Z*.005 for p in top]
-    face(top[::-1],'iron',light=1.95);face(bottom,'iron',light=1.47)
+    face(top[::-1],'steel',light=.89);face(bottom,'steel',light=.79)
     for k in range(len(top)):
         face([top[k-1],top[k],bottom[k],bottom[k-1]],'metal:aaac9e')
     # A continuous cutting edge sharpened on both sides, ferrule and two rivets.
@@ -1143,13 +1188,11 @@ def taro(x,y,z,sz):
         def leaf(t,s):
             width=(1-t)**.66*(.21+.17*sin(t*4.21)+.092*sin(pi*t))
             return end+length*(v*(t-.297*sin(abs(s)*pi*.8)*(1-t)**6)+w*s*width+Z*(sin(t*pi)*.16-droop*t*t+.172*abs(s)*sin(t*pi+.5)+.032*sin(12*t+s)*s))
-        rows=[[leaf(j/9,i/3)for i in range(-3,4)]for j in range(10)]
-        surface(rows,color,lights=[u(.746,1.19) for j in range(70)])
-        tube([leaf(j/8,0)+Z*.004 for j in range(9)],[.006*sz*(1-j/9)for j in range(9)],'889448',4,cap=False)
-        for j in [1,2,3,4]:
-            for s in [-1,1]:
-                a1=leaf(j/7,0)+Z*.004;a2=leaf(j/7+.107,.815*s)+Z*.005
-                face([a1-.003*v,a2,a1+.003*v],'93a24a')
+        rows=[[leaf(j/17,i/7) for i in range(-7,8)] for j in range(18)]
+        # Keep the previous random stream for all objects following this plant.
+        brightness=[u(.746,1.19) for j in range(70)]
+        surface(rows,'leaf:'+color,lights=[(.83+.17*brightness[(t*15+s)%70])*(.956+.066*cos(t*.67)+.058*sin(s*.71)) for t in range(18) for s in range(15)])
+        tube([leaf(j/16,0)+Z*.001 for j in range(17)],[.005*sz*(1-j/17)for j in range(17)],'8d9d42',6,cap=False)
 def pumpkin(p,r,col):
     p=V(p)
     rows=[];shade=[]
@@ -1162,27 +1205,24 @@ def pumpkin(p,r,col):
             row.append(p+V((a0*cos(a),a0*sin(a),r*(.703*sin(t)+.075*sin(t*4)))))
             shade.append(.81+.184*cos(a*8))
         rows.append(row)
-    surface(rows,col,lights=shade)
+    surface(rows,'fruit:'+col,lights=shade)
     tube([p+Z*.556*r,p+Z*.78*r,p+Z*.996*r+X*.164*r,p+Z*1.06*r+X*.263*r],[.019,.012,.009,.008],'696538',9)
     for k in range(6):
         v=radial(k*tau/6)
         tube([p+Z*.77*r,p+Z*.697*r+v*.16*r,p+Z*.69*r+v*.29*r],[.002,.004,.001],'677138',4)
 def logwood(p,q,r):
     p,q=V(p),V(q)
-    a,b,d=basis(q-p);tube([p,q],r,wood,12,u(.415,.856))
-    for j in range(4):
-        t=j*tau/4+sin(p.y*64+p.z*37)
-        v=a*cos(t)+b*sin(t);w=v.cross(d)
-        o=p.lerp(q,.052*(j+1))+v*r
-        e=p.lerp(q,.925-.066*j)+v*r
-        face([o,e-.006*w,e+v*.0016,o+.003*w+v*.002], '59361f',light=.74)
-        face([q+v*r*.09+d*.0005,q+v*r*.93+d*.0006,q+v*r*.89+d*.0005+w*.004],dark,light=.44)
+    a,b,d=basis(q-p);tube([p,q],r,'bark',12,u(.622,1.024))
+    # A few tapered checks on the sawn ends. Longitudinal grain lives in the bark map.
     for j in range(3):
         t=u(0,tau)
-        v=a*cos(t)+b*sin(t);e=v.cross(d)
-        face([p-.001*d+r*.12*v,p-.001*d+r*.965*v,p-.001*d+r*.965*v+.006*e],dark,light=.41)
-        if j==0:
-            face([p+r*v,p.lerp(q,.69)+r*v,p+r*v+.006*e],'3c2416')
+        for pos,normal,angle in [(p,-d,t),(q,d,t*1.51)]:
+            v=a*cos(angle)+b*sin(angle);e=v.cross(normal)
+            pos=pos+normal*.00012
+            start=pos+v*r*(.23+.16*j)
+            tip=pos+v*r*.946
+            mid=pos+v*r*.75+e*r*.061
+            face([start,mid-e*r*.014,tip,mid+e*r*.014],'402915',light=.63)
 def yard():
     group('Sap_tre')
     bench(-1.937,-.828,1.727,.816,.487,True)
@@ -1212,12 +1252,12 @@ def yard():
     # Rest the straight bamboo shaft on both lips. Bowl faces up, clear of the ceramic.
     h=F+.668*1.376+.01704
     p=V((1.868,-.715,h))
-    lathe(p,[(.023,-.069),(.049,-.066),(.088,-.028),(.11,.021),(.11,.029),(.101,.029),(.098,.009),(.076,-.026),(.039,-.054),(.023,-.055)],'552f1c',32)
-    rod(p+X*.099,p+X*.88,.017,'c99e5e',16)
+    lathe(p,[(.023,-.069),(.049,-.066),(.088,-.028),(.11,.021),(.11,.029),(.101,.029),(.098,.009),(.076,-.026),(.039,-.054),(.023,-.055)],'coir:77411f',48)
+    rod(p+X*.1015,p+X*.88,.017,'coir:dcb06e',20)
     for n in [.282,.448,.74]:
         lathe(p+X*n,[(.017,-.006),(.0189,-.003),(.019,0),(.0177,.002),(.017,.008)],'b27b38',20,X,cap=False)
     ring(p+X*.848,.018,.002,'9c632e',18,X)
-    bind(p+X*.116,X,.017,3)
+    bind(p+X*.116,X,.017,3,tail=.002)
     ring(p+X*.853,.018,.003,dark,14,X)
     for i in range(18):
         v=V((cos(tau*i/18),sin(tau*i/18),0))
@@ -1334,7 +1374,7 @@ def veranda():
             a=i*pi/16
             p=c+w*.049*cos(a)+v*.057+Z*(.021+.067*sin(a))
             strap.append([p+v*e for e in [-.022,.022]])
-        surface(strap,'693726')
+        surface(strap,'leather:894832')
         for idx in (0,1):
             for k in range(1,16):
                 q=strap[k][idx]
@@ -1354,11 +1394,11 @@ def veranda():
         a=i*2.399;c=p-Z*(.173+i*.03)+V((.05*cos(a),.05*sin(a),0))
         tip=p+Z*(-.076-i*.029)
         tube([c+Z*.022,c.lerp(tip,.7)+.013*X,tip],[.012,.007,.004],pick(['b59158','94754c','cca970']),6)
-        lathe(c,[(.007,-.033),(.028,-.022),(.033,.001),(.029,.022),(.011,.038),(.006,.046)],pick(['8c3942','9b4a4a','b2585a','853b35']),13)
+        lathe(c,[(.007,-.033),(.028,-.022),(.033,.001),(.029,.022),(.011,.038),(.006,.046)],'skin:'+pick(['a55265','ad5456','c06c65','9d4541']),26)
         for j in range(7):
             v=radial(j*tau/7+a)
             tube([c+v*r+Z*h for h,r in [(-.031,.012),(-.022,.0285),(.001,.0334),(.022,.0294),(.038,.011)]],
-                 .00074,'d78d69' if j%2 else '712432',4,cap=False)
+                 .00027,'d78d69' if j%2 else '712432',4,cap=False)
         for j in range(3):
             o=c-Z*.03
             face([o,o+X*.004,o-Z*.017+V((u(-.011,.011),u(-.011,.011),0))],'cca986')
@@ -1371,7 +1411,7 @@ def flowering_pot(o,right):
     # Pointed leaf lobes, ray florets and a raised disc on each flower head.
     state=rng.getstate()
     rng.seed(723 if right else 453)
-    clay='glaze:ac5630' if right else 'glaze:864127'
+    clay='clay:b75e36' if right else 'clay:9c4928'
     lathe(o,[(.079,.011),(.084,0),(.111,0),(.117,.008),(.119,.02),
         (.115,.031),(.126,.05),(.146,.12),(.162,.222),(.166,.242),
         (.177,.248),(.181,.253),(.18,.285),(.174,.291),(.16,.291),
@@ -1394,13 +1434,20 @@ def flowering_pot(o,right):
             width=k*l*.262
             rows.append([center+width*f*w+Z*width*(.28*f*f+.14*f*sin(8*t)) for f in [-1,0,1]])
             lighting.extend([.71+t*.33,1.16,.85+t*.13])
-        surface(rows,col,lights=lighting)
+        surface(rows,'leaf:'+col,lights=lighting)
         tube([row[1]+.00045*Z for row in rows[::2]],[.00145-j*.000197 for j in range(7)],'859641',4,cap=False)
     def bloom_head(p,d,r,bud):
         a,b,d=basis(d)
         lathe(p,[(.05*r,-.27*r),(.23*r,-.19*r),(.36*r,-.08*r),(.31*r,.024*r)],'586923',10,d)
         if bud:
-            lathe(p,[(.25*r,-.117*r),(.34*r,.04*r),(.26*r,.32*r),(.11*r,.411*r)],'dd8c15',12,d)
+            lathe(p,[(.25*r,-.117*r),(.34*r,.04*r),(.31*r,.21*r),(.24*r,.32*r),(.11*r,.411*r)],'dd8c15',16,d)
+            for i in range(7):
+                f=tau*i/7
+                v=cos(f)*a+sin(f)*b
+                w=d.cross(v)
+                surface([[p+r*(v*R+d*h+w*s*width) for s in (-1,0,1)]
+                         for R,h,width in [(.22,-.17,.07),(.35,.04,.144),(.32,.22,.048),(.305,.281,.004)]],
+                        'leaf:788a37')
         else:
             # A spiral of three staggered whorls, curled up at the sides.
             phase=u(0,pi)
@@ -1411,16 +1458,22 @@ def flowering_pot(o,right):
                     length=r*u(.88,1.04)*(1-.215*layer)
                     curve=u(-.144,.031)+.157*layer
                     rows=[]
-                    for f,width in [(0,.23),(.41,.82),(.8,1),(.964,.91),(1,.48)]:
+                    lateral=(-1,-.38,.28,1)
+                    twist=.018*sin(7*t)
+                    for f,width in [(0,.23),(.24,.67),(.55,.94),(.79,1),(.91,.94),(.98,.75),(1,.42)]:
                         center=p+v*(.106*r+length*f)+d*r*(.028*layer+.108*sin(pi*f)+curve*f*f)+w*r*.049*f*f
-                        rows.append([center+w*(q*width*r*.119)+d*r*width*(.044*q*q-.016*(f==1)) for q in [-1,0,1]])
+                        rows.append([center+w*(q*width*r*.125)+d*r*width*(.041*q*q+twist*f*q-.012*f**6)
+                                     +v*r*(.013*q*q*f**9) for q in lateral])
                     color=pick(['ffb511','ffca23','ffc224','ffae09'] if right else ['ffe188','fff0b3','ffd957','ffcb42'])
-                    surface(rows,color,lights=[h*v0 for h in [.52,.91,1.08,1,.84] for v0 in [.93,1.12,.97]])
+                    surface(rows,'petal:'+color,lights=[h*v0 for h in [.57,.84,1.04,1.14,1.11,1.05,.98] for v0 in [.95,1.09,1.045,.94]])
             lathe(p,[(r*.181,0),(r*.223,.107*r),(r*.139,.174*r)],'ae5408',14,d)
-            for j in range(21):
+            # Short tubular florets follow the curved central disc.
+            disc_colors=[pick(['d9820a','f3a718','ffbd21']) for _ in range(21)]
+            for j in range(37):
                 v=a*cos(2.4*j)+b*sin(2.4*j)
-                base=p+v*r*.183*sqrt(j/21)+d*r*(.16-.08*j/21)
-                lathe(base,[(.0014,0),(.0022,.0036)],pick(['d1770e','eda41a','ffbc18']),4,d)
+                base=p+v*r*.193*sqrt(j/37)+d*r*(.152-.066*j/37)
+                lathe(base,[(.0014,0),(.00183,.0029),(.00132,.0035),(.00079,.0031)],
+                      disc_colors[j%len(disc_colors)],6,d+v*.34)
     # Each branch grows from a node, and the weight of the flower bends its stem.
     for i in range(11):
         theta=i*2.399+(0 if right else .55)
@@ -1465,7 +1518,7 @@ def teapot(o):
         ring(o+Z*h,r,t,brass,52)
     lathe(o,[(.036,.087),(.038,.088),(.038,.095),(.045,.096),(.046,.098),(.045,.101),
              (.036,.102),(.032,.105),(.023,.11),(.013,.113),(.008,.114),(.007,.118),
-             (.01,.121),(.012,.126),(.011,.129),(.006,.132),(.001,.133)],enamel,52)
+             (.01,.121),(.012,.126),(.0116,.128),(.0104,.1296),(.008,.1312),(.006,.132),(.003,.1328),(.001,.133)],enamel,52)
     ring(o+.119*Z,.008,.001,brass,32)
     # Recessed steam vent on the upper slope of the cover.
     p=o+V((.017,-.017,.1096));axis=V((.31,-.31,1)).normalized()
@@ -1493,7 +1546,7 @@ def teapot(o):
         tangent=(handle(t+.001)-handle(t-.001)).normalized()
         axis=Y.cross(tangent)
         binding.append(handle(t)+.0081*(Y*cos(j*tau/10)+axis*sin(j*tau/10)))
-    tube(binding,.00165,'be9053',6)
+    tube(binding,.00165,'coir:c99a59',7)
     for t in (.199,.795):
         ring(handle(t),.0085,.0019,'714125',18,handle(t+.005)-handle(t-.005))
     rng.setstate(state)
@@ -1515,7 +1568,7 @@ def broom():
             q=tip+V((u(-.018,.018),u(-.027,.027),u(-.002,.014)))
             v=V((u(-.006,.006),u(-.027,.027),0))
             tube([q,q.lerp(mid,.57)+v*.6,mid+v,top+v*.72,p+v*.45+Z*.042],
-                [.002,.004,.006,.004,.003],pick(['b77a2d','c39754','e0b065','996230','b08641']),4,cap=False)
+                [.002,.004,.006,.004,.003],'coir:'+pick(['c3873e','c39754','e0b065','996230','b08641']),5,cap=False)
         ring(mid,.028,.0028,'704123',12,Z)
     for j in range(4):
         q=p+Z*.008*j

@@ -9,7 +9,7 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const detailed=id==='nha-dat-hien-tre', views=$('#views');
-const version=detailed?'hien5':'dat1';
+const version=detailed?'hien6':'dat1';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -53,7 +53,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=hien5').then(r=>r.json()),
+   fetch('./mat-bang.json?v=hien6').then(r=>r.json()),
    new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -62,7 +62,9 @@ async function run(){
  house.traverse(o=>{
     if(!o.isMesh)return;
     o.castShadow=true;o.receiveShadow=true;
-    if(o.material.map)o.material.map.anisotropy=anisotropy;
+    for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap]){
+        if(texture)texture.anisotropy=anisotropy;
+    }
  });
  scene.add(house);
  const orbit=new T.OrbitControls(cam,canvas);
@@ -120,12 +122,30 @@ async function run(){
     grid.scrollTop=0;
     grid.querySelector('[aria-current=true]')?.scrollIntoView({block:'nearest'});
  }
+ const magnify=$('#zoomPart');
+ function zoomLabel(active){
+    current.magnified=active;
+    magnify.hidden=false;
+    magnify.setAttribute('aria-pressed',String(active));
+    magnify.querySelector('span').textContent=active?'Xem toàn món':'Soi gần';
+    $('#plus').style.display=active?'none':'';
+    hint.textContent=active?'Chạm để đổi điểm soi · Chụm để thu phóng':'Kéo để xoay · Chạm vào chi tiết để soi gần';
+ }
+ function focusPoint(point){
+    const eye=cam.position.clone().sub(point).normalize();
+    const distance=current.magnified?cam.position.distanceTo(orbit.target):Math.min(current.fitDistance*.32,1.14/Math.min(1,cam.aspect));
+    orbit.target.copy(point);
+    cam.position.copy(point).addScaledVector(eye,distance);
+    orbit.minDistance=.056;
+    orbit.enablePan=true;
+    zoomLabel(true);orbit.update();draw();
+ }
  function fitItem(){
     const {size,angle}=current;
     const h=stage.clientHeight,w=stage.clientWidth;
     if(!w||!h)return;
     renderer.setSize(w,h,false);
-    cam.aspect=w/h;cam.fov=34;cam.near=.025;cam.updateProjectionMatrix();
+    cam.aspect=w/h;cam.fov=34;cam.near=.008;cam.updateProjectionMatrix();
     const center=vec(0,size.y/2,0);
     const direction=vec(Math.sin(angle),current.elevation,Math.cos(angle)).normalize();
     const right=vec().crossVectors(vec(0,1,0),direction).normalize(), up=vec().crossVectors(direction,right);
@@ -140,6 +160,8 @@ async function run(){
     d=Math.max(d,2.52);
     orbit.target.copy(center);
     cam.position.copy(center).addScaledVector(direction,d);
+    current.fitDistance=d;zoomLabel(false);
+    orbit.enablePan=true;
     orbit.minDistance=.46;orbit.maxDistance=d*3;
     orbit.maxPolarAngle=Math.PI-.01;
     orbit.update();draw();
@@ -218,6 +240,7 @@ async function run(){
     ground.visible=true;ground.position.y=0;
     $('#objectTools').hidden=$('#detail').hidden=true;
     $('.tools').hidden=views.hidden=false;
+    orbit.enablePan=false;magnify.hidden=true;
     orbit.enabled=saved.enabled;orbit.minDistance=saved.min;orbit.maxDistance=saved.max;
     orbit.maxPolarAngle=Math.PI*.493;
     orbit.target.copy(saved.target);cam.position.copy(saved.position);cam.rotation.copy(saved.rotation);
@@ -263,7 +286,7 @@ async function run(){
    let tap;
    canvas.addEventListener('pointerdown',e=>{
      pointers.add(e.pointerId);
-     tap=pointers.size===1&&e.button===0&&!current?[e.clientX,e.clientY,performance.now()]:null;
+     tap=pointers.size===1&&e.button===0?[e.clientX,e.clientY,performance.now()]:null;
    });
    canvas.addEventListener('pointermove',e=>{
      if(tap&&Math.hypot(e.clientX-tap[0],e.clientY-tap[1])>7)tap=null;
@@ -271,19 +294,48 @@ async function run(){
    canvas.addEventListener('pointercancel',e=>{tap=null;pointers.delete(e.pointerId)});
    canvas.addEventListener('pointerup',e=>{
      pointers.delete(e.pointerId);
-     if(!tap||current||performance.now()-tap[2]>470)return;
+     if(!tap||performance.now()-tap[2]>470)return;
      tap=null;
      const rect=canvas.getBoundingClientRect();
      const pt=vec((e.clientX-rect.left)*2/rect.width-1,1-(e.clientY-rect.top)*2/rect.height,.5);
+     const hit=pickSurface(pt);
+     if(current){
+       if(hit.mesh)focusPoint(hit.point);
+       return;
+     }
+     for(let o=hit.mesh;o;o=o.parent){
+       if(itemByName.has(o.name)){
+         if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi'].includes(o.name)){
+           const [cat,i,variant]=itemByName.get(o.name);
+           requestAnimationFrame(()=>isolate(cat,i,variant));
+         }
+         break;
+       }
+     }
+   });
+   magnify.onclick=()=>{
+     if(!current)return;
+     if(current.magnified){fitItem();return}
+     // Try the subject centre, then search the nearby visible silhouette.
+     for(const [x,y] of [[0,0],[0,.24],[0,-.26],[-.33,0],[.33,0],[-.47,.22],[.46,-.18]]){
+        const hit=pickSurface(vec(x,y,.5));
+        if(hit.mesh){focusPoint(hit.point);return}
+     }
+     focusPoint(orbit.target.clone());
+   };
+   function pickSurface(pt){
+     const root=current?model:house;
+     root.updateMatrixWorld(true);cam.updateMatrixWorld();
      const origin=cam.position,dir=pt.unproject(cam).sub(origin).normalize();
      let distance=Infinity,match=null;
      const a=vec(),b=vec(),c=vec(),h=vec(),s=vec(),q=vec();
-     house.traverseVisible(mesh=>{
+     root.traverseVisible(mesh=>{
        if(!mesh.isMesh)return;
        const g=mesh.geometry;
        if(!g.boundingSphere)g.computeBoundingSphere();
        const center=g.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).sub(origin);
-       const t=center.dot(dir),r=g.boundingSphere.radius;
+       const scale=mesh.matrixWorld.getMaxScaleOnAxis();
+       const t=center.dot(dir),r=g.boundingSphere.radius*scale;
        if(t+r<0||t-r>distance||center.lengthSq()-t*t>r*r)return;
        const inv=mesh.matrixWorld.clone().invert();
        const o=origin.clone().applyMatrix4(inv),d=dir.clone().transformDirection(inv);
@@ -301,20 +353,12 @@ async function run(){
          q.crossVectors(s,b);
          const v=d.dot(q)/det;
          if(v<0||u+v>1)continue;
-         const z=c.dot(q)/det;
+         const z=c.dot(q)*scale/det;
          if(z>cam.near&&z<distance){distance=z;match=mesh}
        }
      });
-     for(let o=match;o;o=o.parent){
-       if(itemByName.has(o.name)){
-         if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi'].includes(o.name)){
-           const [cat,i,variant]=itemByName.get(o.name);
-           requestAnimationFrame(()=>isolate(cat,i,variant));
-         }
-         break;
-       }
-     }
-   });
+     return {mesh:match,point:match?origin.clone().addScaledVector(dir,distance):null};
+   }
  }
 
  function draw(){
