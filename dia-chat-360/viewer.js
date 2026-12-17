@@ -8,7 +8,7 @@ const [name,forms,zone]=types[type];
 const variants=forms.map((form,j)=>[family+'-'+(j+1),form,name+' · '+form]);
 let id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const preview=$('#preview'),nav=$('#variants');
-const version=slug=>Number(slug.split('-')[1])>=49?'dc3':'dc2';
+const version=slug=>Number(slug.split('-')[1])>=49?'dc4':'dc2';
 nav.style.setProperty('--cols',variants.length);
 nav.style.setProperty('--wide',Math.min(910,variants.length*154)+'px');
 nav.classList.toggle('many',variants.length>5);
@@ -97,6 +97,16 @@ function paint(now){
  let [tw,th,cx,cy]=framing(az,el);
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
+ // Orthographic scale. prepare() fits the largest dimension to 1.38 units.
+ if([77,96,97,98,99,100,114].includes(type+1)){
+  const px=unit*1.38/Math.max(...dimensions)/1000;
+  const mm=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1000].filter(m=>m*px<=Math.min(124,width*.28)).pop()||.1;
+  const ruler=$('#ruler');
+  ruler.hidden=false;
+  ruler.style.bottom=(bottom+10)+'px';
+  ruler.querySelector('i').style.width=(px*mm)+'px';
+  ruler.querySelector('span').textContent=mm>=10?mm/10+' cm':mm.toLocaleString('vi-VN')+' mm';
+ }
  const clay=$('#clay').checked;
  active({az,el,clay,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,

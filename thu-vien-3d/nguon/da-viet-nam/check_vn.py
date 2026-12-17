@@ -15,6 +15,12 @@ def validate(k,j):
   sealed(data,[key])
   a,b,c=p.astype(float)[f].transpose(1,0,2)
   assert np.sum(np.cross(b-a,c-a)*a)>0,(stem,key)
+ if k==119:
+  # Relief and arched backing are a single shell, with the carved side in front.
+  assert len(data)==(11 if j==4 else 7)
+  relief,faces=list(data.values())[-2]
+  assert relief[:,2].max()>.17 and relief[:,2].min()<.11
+  assert np.count_nonzero(relief[:,2]>.16)>100
  if k==71:
   assert min(np.hypot(pos[:,0],pos[:,2]))>.4,stem
  if k in (96,97,98):

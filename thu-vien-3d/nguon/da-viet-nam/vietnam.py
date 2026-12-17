@@ -9,11 +9,11 @@ def register(start,zone,items):
   types[i]=(name,color,forms.split(','),zones[zone])
 register(49,0,"""
 Đá xanh Thanh Hóa|647177|Khối xanh,Phiến ngang,Mặt chẻ,Vỉa vát,Tảng nứt
-Đá trắng Nghệ An|e1dbd1|Đỉnh trắng,Phiến sữa,Mặt vỡ,Gân chéo,Vân xám
+Đá trắng Nghệ An|dbd7ce|Đỉnh trắng,Phiến sữa,Mặt vỡ,Gân chéo,Vân xám
 Đá ong Đường Lâm|b6683e|Tảng ong,Phiến thấp,Mặt cắt,Góc sứt,Lõi đỏ
-Bazan phong hóa Tây Nguyên|754735|Lõi đen,Tảng bè,Mặt tách,Cạnh gãy,Khối đỏ
+Bazan phong hóa Tây Nguyên|955f51|Lõi đen,Tảng bè,Mặt tách,Cạnh gãy,Khối đỏ
 Đá vôi xám Hà Giang|777b78|Sống cao,Lưỡi dẹt,Chóp cụt,Gân xiên,Sống kép
-Đá vôi Ninh Bình|9a9b8c|Khối tai,Phiến chân,Mỏm vỡ,Lưng dốc,Cụm karst
+Đá vôi Ninh Bình|afa994|Khối tai,Phiến chân,Mỏm vỡ,Lưng dốc,Cụm karst
 Granit Bình Định|bd9282|Tảng hồng,Phiến lớn,Mặt thô,Cạnh vát,Đỉnh gãy
 Đá tổ ong xám|888b81|Khối rỗ,Phiến dẹt,Mặt rỗ,Góc nghiêng,Hốc sâu
 Đá phiến sét|65636a|Vỉa dày,Lá mỏng,Đứt lớp,Lớp xiên,Bậc chồng
@@ -58,8 +58,8 @@ register(88,3,"""
 Đá lát đường cổ|887f73|Lát lệch,Hàng dọc,Ô nhỏ,Ngõ hẹp,Phố rộng
 Granit đánh bóng|787577|Tấm đơn,Tấm đôi,Tấm vuông,Dải dài,Bốn tấm
 Đá hoa cương nhám|b9a299|Khổ lớn,Chữ nhật,Ô vuông,Lối dọc,Khổ nhỏ
-Đá ốp tường|ad967d|Thanh dài,Hàng lệch,Viên ngắn,Nẹp mỏng,Bản lớn
-Đá chẻ xây móng|8a847b|Một hàng,Hai hàng,Chân dày,Móng cong,Ba hàng
+Đá ốp tường|ad967d|Thanh dài,Hàng lệch,Viên ngắn,Nẹp cong,Bản lớn
+Đá chẻ xây móng|8a847b|Một hàng,Hai hàng,Chân dày,Móng cong,Bốn hàng
 Đá hộc công trình|81807d|Khối đơn,Cặp hộc,Cụm ba,Hàng hộc,Mảng hộc
 Đá dăm 1×2|9f9b90|Dải ngắn,Vệt đôi,Ổ đá,Mảng rộng,Ven mép,Rải thưa,Rải dày,Dải cong
 Đá dăm 2×4|969592|Dải ngắn,Vệt đôi,Ổ đá,Mảng rộng,Ven mép,Rải thưa,Rải dày,Dải cong
@@ -68,7 +68,7 @@ Granit đánh bóng|787577|Tấm đơn,Tấm đôi,Tấm vuông,Dải dài,Bốn
 Đá mi|aca699|Dải hẹp,Vệt đôi,Ổ đá,Mảng rộng,Ven mép,Rải thưa,Rải dày,Dải cong
 Đá kè taluy|797a76|Dốc thấp,Sườn dài,Giật cấp,Cung cong,Mái cao
 Đá lát công viên|b4a492|Hàng lệch,Hàng dọc,Ô vuông,Lối hẹp,Sân rộng
-Đá bậc tam cấp|a9a79e|Cấp thẳng,Chiếu rộng,Cấp lệch,Bậc hẹp,Bo đầu
+Đá bậc tam cấp|a9a79e|Cấp thẳng,Chiếu rộng,Cấp lệch,Bậc hẹp,Hai má
 Đá trang trí sân vườn|88877a|Chủ đơn,Song thạch,Ba tảng,Bốn tảng,Tiểu cảnh
 """)
 register(105,4,"""
@@ -92,7 +92,7 @@ Bia đá phong hóa|8c8c81|Trán tròn,Bia cao,Trán vòm,Bia thấp,Đế kép
 Lan can đá|989687|Một nhịp,Hai nhịp,Trụ cao,Bản thấp,Ba nhịp
 Trụ đá cổ|949184|Trụ vuông,Trụ tròn,Trụ cao,Bát giác,Đầu búp
 Đá cầu cổ|888577|Một nhịp,Hai nhịp,Mặt ghép,Nhịp hẹp,Ba nhịp
-Đá xây mộ|89857b|Mộ đơn,Viền cao,Mộ đôi,Bậc thấp,Đế kép
+Đá xây mộ|89857b|Mộ đơn,Viền cao,Mộ đôi,Bậc thấp,Nắp kín
 Đá cổng làng|978a76|Cổng đơn,Trụ cao,Ba cửa,Mái bằng,Cổng rộng
 """)
 assert list(types)==list(range(49,125))

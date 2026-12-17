@@ -16,7 +16,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const view=page.frameLocator('iframe'),btn=k=>view.locator('#'+k);
   const ready=async()=>{await btn('auto').waitFor();await view.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const snap=key=>page.screenshot({path:(live?'live-':'test-')+key+'.jpg',quality:92});
-  await page.goto(site+'thu-vien-3d/?nhom=dia-chat&v=dc3',{waitUntil:'domcontentloaded'});
+  await page.goto(site+'thu-vien-3d/?nhom=dia-chat&v=dc4',{waitUntil:'domcontentloaded'});
   const cards=page.locator('.card[data-group="dia-chat"]');
   assert.equal(await cards.count(),124);
   await page.locator('.card[data-model="dc-49"] img').evaluate(img=>img.decode());
@@ -38,7 +38,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   await page.selectOption('#terrain','');
   await page.fill('#geoSearch','thach anh');
   assert((await cards.count())>=3);
-  for(const [term,count] of [['V3',76],['V2',48],['da dam 1x2',1],['gieng lang',1]]){
+  for(const [term,count] of [['V4',76],['V2',48],['da dam 1x2',1],['gieng lang',1]]){
    await page.fill('#geoSearch',term);
    assert.equal(await cards.count(),count,term);
    if(term.startsWith('V'))assert((await cards.locator('.release').allTextContents()).every(t=>t===term));
@@ -59,7 +59,11 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(m.id+'.'+suffix.toLowerCase()+'?v='+m.assetVersion));
     assert.equal(await b.getAttribute('aria-pressed'),'true');
     assert.equal(await view.locator('canvas').evaluate(c=>c.getContext('webgl2').getError()),0);
-    assert.equal(await page.locator('#itemRelease').textContent(),m.assetVersion==='dc3'?'V3':'V2');
+    assert.equal(await page.locator('#itemRelease').textContent(),m.assetVersion==='dc4'?'V4':'V2');
+    if(item.id==='dc-96'){
+     await btn('ruler').waitFor();
+     assert((await btn('ruler').innerText()).includes('cm'));
+    }
     if(j===0)await snap(item.id);
    }
    if(i===22){

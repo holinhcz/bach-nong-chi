@@ -1,6 +1,6 @@
-# Đá Việt Nam · V3
+# Đá Việt Nam · V4
 
-[Mở thư viện](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=dia-chat&v=dc3). Gõ V3 để lọc bộ này, hoặc tìm theo tên, ví dụ “giếng làng”, “đá ong”, “đá dăm 1x2”. Trong khung 3D, vuốt hàng ảnh để tìm dáng, chạm để đổi, dùng hai ngón để phóng to. Có thể dùng phím 1–8 để chọn dáng và phím 0 để trở về góc ban đầu.
+[Mở thư viện](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=dia-chat&v=dc4). Gõ V4 để lọc bộ này, hoặc tìm theo tên, ví dụ “giếng làng”, “đá ong”, “đá dăm 1x2”. Trong khung 3D, vuốt hàng ảnh để tìm dáng, chạm để đổi, dùng hai ngón để phóng to. Có thể dùng phím 1–8 để chọn dáng và phím 0 để trở về góc ban đầu.
 
 | Nhóm | Mã | Loại | Dáng |
 | --- | --- | ---: | ---: |
@@ -11,11 +11,19 @@
 | Sông nước và ven biển | 105–114 | 10 | 53 |
 | Kiến trúc cổ Việt Nam | 115–124 | 10 | 50 |
 
-V3 bổ sung 401 dáng thuộc 76 loại. Các mã 01–48 giữ nguyên 144 dáng [V2](../dia-chat/). Mỗi tệp có một mức chi tiết. Đơn vị trong GLB và Blender là mét. Kích thước hiển thị là hộp bao toàn mẫu, kể cả khi mẫu là cụm nhiều viên.
+V4 dựng lại 401 dáng thuộc 76 loại. Các mã 01–48 giữ nguyên 144 dáng [V2](../dia-chat/). Mỗi tệp có một mức chi tiết. Đơn vị trong GLB và Blender là mét. Kích thước hiển thị là hộp bao toàn mẫu, kể cả khi mẫu là cụm nhiều viên.
 
 Đây là mô hình tạo theo tham số để ghép cảnh. Địa danh, cỡ đá và kiểu kiến trúc mang tính gợi tả. Không dùng để nhận diện khoáng vật, xác thực nguồn gốc đá hay đo đạc di tích. Các chi tiết như vệt nước, tảo, rêu và rỗ nhỏ được thể hiện trên bề mặt. Từng bộ phận là một khối kín. Các khối ghép có thể ăn vào nhau ở chỗ tiếp xúc, ví dụ đá và vữa, rễ và tảng đá. Chưa mô phỏng tải trọng hoặc dòng nước.
 
 Ảnh xem trước dùng chính GLB và trình xem WebGL của trang. Blender có thể cho độ sáng và màu khác tùy môi trường và quản lý màu. Các ảnh vật liệu nguồn CC0 của Poly Haven và tác giả được ghi trong [tài liệu nguồn](../dia-chat/README.md#nguồn-và-kiểm-tra).
+
+## Các điểm thay đổi trong V4
+
+- Mã và đường dẫn của 401 dáng được giữ nguyên. Hình bao và vị trí chi tiết có thay đổi. Nếu đã dùng V3 trong cảnh, kiểm tra lại mặt đất, khoảng cách và vị trí tiếp giáp khi thay tệp.
+- Tách hình học vỉa sét, nếp gneiss, than vỡ và đá vôi. Cuội kết có các viên lộ trên khối mẹ. Tường xếp khan có đá chèn. Kè biển và mái đê có tiết diện riêng.
+- Nền bùn, cát và đá nghiền dùng mặt lưới có cao độ biến thiên. Chân viên đá được đặt theo tam giác nền tại chỗ. Vỏ sò có mặt lõm. Trình xem có thước tỷ lệ tự thay đổi theo mức thu phóng ở nhóm đá rải, sỏi và đá dăm. Cỡ hạt là danh nghĩa.
+- Hoa trán bia được tạo trực tiếp trên lưới của mặt bia. Góc bờ, bậc ao, rãnh dây giếng, khớp vòm cổng và hai đầu cầu có hình học mới. Khi ghép giếng, cần khoét nền bên dưới lòng giếng.
+- Mỗi tệp dùng ba ảnh vật liệu và màu đỉnh. Sắc thái thay đổi theo ánh sáng. Các dáng là tài sản dựng cảnh độc lập, chưa đóng gói bộ địa hình, nước hoặc cảnh hoàn chỉnh.
 
 ## Dựng và kiểm tra
 

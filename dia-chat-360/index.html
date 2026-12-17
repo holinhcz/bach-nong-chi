@@ -74,11 +74,15 @@ nav,aside,#quality{z-index:2}
 #variants img{height:clamp(42px,9vw,76px);object-fit:contain}
 @media(max-width:650px){#variants.many{grid-template-columns:repeat(8,minmax(74px,1fr))}#variants span{font-size:11px;line-height:1.18}}
 @media(max-height:465px){#variants img{display:none}}
+#ruler{position:fixed;left:14px;z-index:2;pointer-events:none;color:#20342b;background:#fffaf0e6;padding:3px 9px 6px;border-radius:6px;font-size:11px;font-variant-numeric:tabular-nums;text-align:center}
+#ruler i{display:block;border:solid currentColor;border-width:0 1px 2px;height:5px}
+@media(max-height:350px){#ruler{display:none}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay đá, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải đá…</div>
 <main hidden>
+<div id="ruler" hidden><span></span><i></i></div>
 <div id="quality"><strong id="label"></strong><span id="size"></span></div>
 <nav id="variants" aria-label="Chọn mẫu đá"></nav>
 <aside>
@@ -98,7 +102,7 @@ nav,aside,#quality{z-index:2}
 <a href="../thu-vien-3d/?nhom=dia-chat" target="_top">Đá &amp; Địa chất <small>124 loại</small></a>
 </section>
 </main>
-<script src="./catalog.js?v=dc3"></script>
-<script src="./studio.js?v=dc3"></script>
-<script src="./viewer.js?v=dc3"></script>
+<script src="./catalog.js?v=dc4"></script>
+<script src="./studio.js?v=dc4"></script>
+<script src="./viewer.js?v=dc4"></script>
 </html>
