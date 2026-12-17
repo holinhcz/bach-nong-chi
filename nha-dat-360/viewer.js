@@ -8,8 +8,10 @@ const names=new Map([
 ]);
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
+const detailed=id==='nha-dat-hien-tre', views=$('#views');
+const version=detailed?'hien2':'dat1';
 document.title=names.get(id)+' · Nông Bách Chí';
-still.src='../thu-vien-3d/anh/'+id+'.webp?v=dat1';
+still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
 canvas.setAttribute('aria-label',names.get(id));
 
@@ -21,11 +23,15 @@ async function run(){
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.toneMapping=T.ACESFilmicToneMapping;
- renderer.toneMappingExposure=1.02;
+ renderer.toneMappingExposure=detailed?1.035:1.02;
+ if(detailed){
+    renderer.shadowMap.autoUpdate=false;
+    renderer.shadowMap.needsUpdate=true;
+ }
  const pm=new T.PMREMGenerator(renderer);
  scene.environment=pm.fromScene(new T.RoomEnvironment(),.035).texture;
  pm.dispose();
- scene.environmentIntensity=.41;
+ scene.environmentIntensity=detailed ? .61:.41;
  const sky=new T.HemisphereLight(0xfffaf0,0xe9b992,1.19);
  scene.add(sky);
  const sun=new T.DirectionalLight(0xffedd0,2.21);
@@ -35,11 +41,20 @@ async function run(){
  sun.shadow.mapSize.set(2048,2048);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00032;
  scene.add(sun);
+ if(detailed){
+   sun.position.set(5,8,5);
+   sun.intensity=1.935;
+   sky.intensity=1.24;
+   // The GLB already includes short-range occlusion. A warm fill brings up the shadow side.
+   const fill=new T.DirectionalLight(0xffe5c5,.67);
+   fill.position.set(-4,3,-1);
+   scene.add(fill);
+ }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json').then(r=>r.json()),
-   new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v=dat1')
+   fetch('./mat-bang.json?v=hien2').then(r=>r.json()),
+   new T.GLTFLoader().loadAsync('../thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
  const leaves=[house.getObjectByName('Cua_trai'),house.getObjectByName('Cua_phai')];
@@ -48,6 +63,7 @@ async function run(){
  const orbit=new T.OrbitControls(cam,canvas);
  orbit.maxPolarAngle=Math.PI*.493;orbit.enablePan=false;
  const keys=new Set();
+ let closeup=false;
  let walk=false,opened=false,progress=0,travel=0,yaw=0,pitch=0,drag=null;
  let queued=false,prev=0;
  function draw(){
@@ -60,6 +76,7 @@ async function run(){
    if(progress!==target){
      progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*1.48);
      const t=progress*progress*(3-2*progress);
+     renderer.shadowMap.needsUpdate=true;
      for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*t;
      draw();
    }
@@ -99,13 +116,14 @@ async function run(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
    renderer.setSize(w,h,false);
-   cam.aspect=w/h;cam.fov=walk?73:35;cam.updateProjectionMatrix();
+   cam.aspect=w/h;cam.fov=walk?(detailed?(w<h?78:64):73):35;cam.updateProjectionMatrix();
+   if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=plan.center;
-     const size=id==='nha-dat-hien-tre'?10.34:13.96;
-     const dist=Math.max(size/cam.aspect,cover.visible?(size>11?9.51:8.46):size*.826)/(2*Math.tan(35*Math.PI/360));
+     const size=detailed?10.45:13.96;
+     const dist=Math.max(size/cam.aspect,cover.visible?(detailed?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
      orbit.target.set(x,cover.visible?z:1.1,-y);
-     cam.position.copy(new T.Vector3(...(cover.visible?[.49,.355,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
+     cam.position.copy(new T.Vector3(...(cover.visible?[.49,detailed ? .299:.355,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
@@ -119,17 +137,53 @@ async function run(){
    hint.textContent=walk?'Kéo để nhìn quanh · Giữ mũi tên hoặc WASD để đi':'Kéo để xoay · Chụm hai ngón hoặc cuộn để thu phóng';
  }
  function mode(inside){
-   walk=inside;orbit.enabled=!inside;cover.visible=true;
+   closeup=false;walk=inside;orbit.enabled=!inside;cover.visible=true;
+   renderer.shadowMap.needsUpdate=true;
+   if(views)views.value=inside?'inside':'home';
    keys.clear();drag=null;
    if(walk){
-     travel=0;yaw=0;pitch=-.19;opened=true;
+     travel=0;yaw=0;pitch=detailed?-.174:-.19;opened=true;
      cam.position.set(plan.door,1.728,plan.porch+.22);
    }
    labels();home();
  }
  enter.onclick=()=>mode(!walk);
  door.onclick=()=>{opened=!opened;labels();draw()};
- roof.onclick=()=>{cover.visible=!cover.visible;labels();home()};
+ roof.onclick=()=>{
+   closeup=false;
+   cover.visible=!cover.visible;
+   renderer.shadowMap.needsUpdate=true;
+   if(views)views.value=cover.visible?'home':'top';
+   labels();home();
+ };
+ if(detailed&&views){
+   views.hidden=false;
+   const rooms={
+     kitchen:[1.18,2.13,1.524,.52,-.338],
+     bed:[-.273,1.418,1.497,-.961,-.256],
+     tea:[.615,2.021,1.506,2.091,-.434],
+     shelf:[.044,2.09,1.46,-.002,-.164]
+   };
+   views.onchange=()=>{
+     const v=views.value;
+     if(v==='home'||v==='inside'){mode(v==='inside');return}
+     if(v==='top'){mode(false);roof.click();return}
+     const room=rooms[v];mode(!!room);views.value=v;
+     if(room){
+       const [x,y,z,a,b]=room;
+       yaw=a;pitch=b;travel=1;progress=1;
+       for(const o of leaves)o.rotation.y=o.userData.hinge*1.56;
+       cam.position.set(x,z,-y);
+     }else{
+       closeup=true;
+       const canopy=v==='thatch';
+       orbit.target.set(...(canopy?[1.12,3.512,.482]:[-1.865,1.262,.882]));
+       cam.position.set(...(canopy?[3.059,5.23,4.88]:[-2.232,1.64,4.862]));
+       orbit.minDistance=.72;orbit.update();
+     }
+     draw();
+   };
+ }
  $('#reset').onclick=()=>{opened=false;mode(false)};
  orbit.addEventListener('change',draw);
  canvas.addEventListener('pointerdown',e=>{

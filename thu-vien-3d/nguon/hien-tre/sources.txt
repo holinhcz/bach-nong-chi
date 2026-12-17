@@ -1,0 +1,50 @@
+Nhà tranh hiên tre V2 • Nông Bách Chí
+
+Đơn vị là mét. Mặt trước nhìn về phía −Y trong Blender, +Z trong glTF.
+Mái nằm trong nhóm Mai_thao_roi. Cua_trai và Cua_phai có tâm xoay tại bản lề.
+GLB và Blender đã chứa sẵn ảnh vật liệu. Không cần tải thêm để mở mô hình.
+
+Cách dựng lại
+Chạy từ thư mục này với Python 3, NumPy, SciPy, Pillow và Blender 4.3.2.
+Bước đầu tải ảnh 1K rồi xử lý màu và tạo bản đồ pháp tuyến.
+
+    python surfaces.py
+    AO=40 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+
+Hai tệp mô hình xuất ra ../../tep/. Dữ liệu va chạm nằm ở studio/plan.json.
+Trong nha-dat-360/mat-bang.json, thay giá trị của khóa nha-dat-hien-tre
+bằng nội dung plan.json nếu đã thay đổi kích thước hoặc vị trí đồ đạc.
+Để dựng ảnh từ GLB đã có bằng Cycles trên Linux, dùng lệnh sau.
+
+    BUILD=0 SAVE=0 SPP=19 SCALE=100 VIEWS=home,front,tea,plan,porch,main,cook,bed,roof blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+
+Ảnh ở studio/stills/. Các ảnh minh họa đóng gói đã được khử nhiễu
+bằng Intel Open Image Denoise 2.5.1 ở chế độ LDR sRGB.
+
+Ảnh vật liệu gốc của Poly Haven • CC0 1.0
+https://polyhaven.com/license
+
+Rough Wood — Rob Tuytel
+https://polyhaven.com/a/rough_wood
+
+Bamboo Wall 03 — Amal Kumar
+https://polyhaven.com/a/bamboo_wall_03
+
+Clay Plaster — Amal Kumar
+https://polyhaven.com/a/clay_plaster
+
+Brown Mud Dry — Rob Tuytel
+https://polyhaven.com/a/brown_mud_dry
+
+Worn Cracked Plaster — Amal Kumar
+https://polyhaven.com/a/worn_cracked_plaster
+
+Clay Floor 001 — Dimitrios Savva, Rico Cilliers
+https://polyhaven.com/a/clay_floor_001
+
+Thatch Roof Angled — Rob Tuytel, Dimitrios Savva
+https://polyhaven.com/a/thatch_roof_angled
+
+Rough Linen — colormass, Rico Cilliers
+https://polyhaven.com/a/rough_linen
+

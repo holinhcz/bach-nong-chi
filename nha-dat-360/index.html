@@ -24,10 +24,23 @@ button:hover{background:#eeebda}
 @media(max-width:760px){footer{flex-direction:column}#hint{font-size:12px}button{padding:7px 11px;font-size:13px}}
 @media(max-width:360px){button{padding:6px 8px;font-size:12px}.tools{gap:3px}}
 @media(max-height:410px){#hint{display:none}footer{padding:3px}}
+
+#views{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;max-width:calc(100% - 20px);font:600 14px system-ui;color:#243e30;background:#fffdf3ed;border:1px solid #cbbd9d;padding:9px 12px;border-radius:9px;box-shadow:0 2px 9px #30251610}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
 <img alt="" id="still">
+<select id="views" aria-label="Góc xem nhanh" hidden>
+<option value="home">Toàn cảnh</option>
+<option value="porch">Ngoài hiên</option>
+<option value="thatch">Mái lá</option>
+<option value="inside">Vào nhà</option>
+<option value="tea">Bàn trà</option>
+<option value="kitchen">Bếp củi</option>
+<option value="bed">Chỗ ngủ</option>
+<option value="shelf">Chạn bát</option>
+<option value="top">Mặt bằng</option>
+</select>
 <div id="pad" hidden>
 <button data-key="KeyW" aria-label="Tiến">↑</button>
 <button data-key="KeyA" aria-label="Sang trái">←</button>
@@ -44,5 +57,5 @@ button:hover{background:#eeebda}
 </div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js"></script>
+<script type="module" src="./viewer.js?v=hien2"></script>
 </html>

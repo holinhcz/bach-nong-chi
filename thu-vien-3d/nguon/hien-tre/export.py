@@ -1,0 +1,150 @@
+# This file is evaluated in house.py's scene namespace by Blender.
+def export():
+    # Samples of short and long rays capture creases as well as shade under the canopy.
+    verts=[];tris=[]
+    for key,obj in groups.items():
+        if key.startswith('Cua_'):continue
+        for m,(points,tri,ns,cs,uv) in obj.items():
+            off=len(verts)
+            tris.extend((a+off,b+off,c+off) for a,b,c in tri)
+            verts.extend(points)
+    print(len(verts),'vertices',len(tris),'triangles',flush=True)
+    tree=BVHTree.FromPolygons(verts,tris,all_triangles=True)
+    samples=int(os.getenv('AO','20'))
+    kernel=[]
+    for i in range(samples):
+        az=2.399963*(i+.4)
+        r=sqrt((i+.5)/samples)
+        kernel.append((r*cos(az),r*sin(az),sqrt(1-r*r)))
+    @lru_cache(None)
+    def ao(x,y,z,nx,ny,nz):
+        if not samples:return .85
+        p=V((x,y,z));a,b,n=basis((nx,ny,nz));p+=n*.006
+        if n.length<.9:return .65
+        amount=0
+        for dx,dy,dz in kernel:
+            d=a*dx+b*dy+n*dz
+            hit=tree.ray_cast(p,d,3.44)[3]
+            if hit is not None:amount+=.47*max(0,1-hit*.26)+.49*exp(-hit*4.55)
+        return max(.115,(1-.965*amount/samples)**1.82)
+    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 2','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
+    buf=bytearray()
+    def blob(by):
+        i=len(g['bufferViews'])
+        g['bufferViews'].append({'buffer':0,'byteLength':len(by),'byteOffset':len(buf)})
+        buf.extend(by);buf.extend(b'\0'*(-len(buf)%4))
+        return i
+    @lru_cache(None)
+    def material(m):
+        shiny=m in ('metal','glaze','glass')
+        spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.265,'wood':.71}.get(m,.93)}}
+        if m=='ember':spec['emissiveFactor']=[.82,.086,.009]
+        if m in mats:
+            for suffix in ['','-n']:
+                p=studio/'tex'/(m+suffix+'.jpg')
+                if not p.is_file():continue
+                ident=len(g['textures'])
+                g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),'mimeType':'image/jpeg'})
+                g['textures'].append({'source':ident})
+                if suffix:spec['normalTexture']={'index':ident,'scale':.758}
+                else:spec['pbrMetallicRoughness']['baseColorTexture']={'index':ident}
+        g['materials'].append(spec)
+        return len(g['materials'])-1
+    def attr(data,ty='VEC3',code=5126,position=False):
+        data=np.asarray(data,dtype={5126:'<f',5121:'u1',5123:'<u2',5125:'<u4'}[code])
+        assert np.all(np.isfinite(data))
+        spec={'bufferView':blob(data.tobytes()),'componentType':code,'count':len(data),'type':ty}
+        if code==5121:spec['normalized']=True
+        if position:spec.update(min=data.min(0).tolist(),max=data.max(0).tolist())
+        g['accessors'].append(spec);return len(g['accessors'])-1
+    def axis(p):return (p[0],p[2],-p[1])
+    for key,obj in groups.items():
+        node={'name':key,'mesh':len(g['meshes']),'translation':axis(anchors[key])}
+        if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1}
+        g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
+        mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
+        for m,(points,tri,ns,cs,uv) in obj.items():
+            colors=[]
+            for p,n,col in zip(points,ns,cs):
+                f=ao(*(round(float(v),3) for v in (*p,*n)))
+                colors.append([max(1,min(255,round(f*v*255))) for v in col]+[255])
+            attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
+                'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}
+            if m in mats:attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
+            prim={'material':material(m),'attributes':attrs,'indices':attr(np.asarray(tri).ravel(),'SCALAR',5123 if len(points)<65535 else 5125)}
+            mesh['primitives'].append(prim)
+        print(key,ao.cache_info(),flush=True)
+    g['buffers']=[{'byteLength':len(buf)}]
+    meta=json.dumps(g,separators=(',',':')).encode('utf8');meta+=b' '*(-len(meta)%4)
+    path=out/(slug+'.glb')
+    path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,len(meta)+len(buf)+28,len(meta),b'JSON')+meta+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
+    plan={'half':H,'door':E,'w':W,'d':D,'porch':P,'center':[0,1.05,2.003],'blocks':[[round(float(x),4) for x in b]for b in bounds]}
+    (studio/'plan.json').write_text(json.dumps(plan,separators=(',',':')))
+    print(path,path.stat().st_size,flush=True)
+def load_house():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.context.preferences.filepaths.save_version=0
+    bpy.context.scene.unit_settings.system='METRIC'
+    bpy.ops.import_scene.gltf(filepath=str(out/(slug+'.glb')),merge_vertices=True,import_pack_images=True)
+    bpy.ops.object.select_all(action='DESELECT')
+    for area in bpy.context.screen.areas:
+        if area.type=='VIEW_3D':
+            sp=area.spaces.active
+            sp.shading.color_type='TEXTURE'
+            sp.region_3d.view_location=(0,1.0,2.05);sp.region_3d.view_distance=12
+            sp.region_3d.view_rotation=V((-.49,1,-.31)).to_track_quat('-Z','Y')
+    if os.getenv('SAVE','1')=='1':
+        bpy.ops.wm.save_as_mainfile(filepath=str(out/(slug+'.blend')),compress=True)
+def photo():
+    sc=bpy.context.scene
+    sc.render.engine='CYCLES';sc.cycles.samples=int(os.getenv('SPP','6'))
+    sc.cycles.use_denoising=False;sc.cycles.max_bounces=5
+    sc.render.resolution_x=1450;sc.render.resolution_y=948;sc.render.resolution_percentage=int(os.getenv('SCALE','72'))
+    sc.view_settings.view_transform='AgX';sc.view_settings.look='AgX - Medium High Contrast'
+    sc.world=bpy.data.worlds.new('Day');sc.world.use_nodes=True
+    bg=sc.world.node_tree.nodes.get('Background')
+    bg.inputs[0].default_value=(.914,.882,.825,1);bg.inputs[1].default_value=.865
+    def light(typ,loc,power,tint,size,target=(0,0,0)):
+        bpy.ops.object.light_add(type=typ,location=loc)
+        ob=bpy.context.object;ob.rotation_euler=(V(target)-V(loc)).to_track_quat('-Z','Y').to_euler()
+        ob.data.energy=power;ob.data.color=tint
+        if typ=='SUN':ob.data.angle=size
+        elif typ=='AREA':ob.data.size=size
+        else:ob.data.shadow_soft_size=size
+    light('SUN',(5,-5,7),3.55,(1,.856,.667),.102)
+    light('AREA',(0,-5.1,3.3),585,(1,.877,.74),5)
+    light('POINT',(1.507,3.448,.46),5,(1,.147,.014),.106)
+    light('POINT',(0,1.67,2.28),244,(1,.821,.63),1.1)
+    light('POINT',(-2.236,2.6,2.23),149,(.815,.891,1),.76)
+    light('POINT',(2.323,2.56,2.155),147,(1,.779,.543),.735)
+    # Continuous sweep behind the studio floor
+    path=[(-50,-.004),(9,-.004)]+[(9+7*sin(i*pi/24),6.996-7*cos(i*pi/24)) for i in range(1,13)]+[(16,45)]
+    sweep=bpy.data.meshes.new('Backdrop')
+    sweep.from_pydata([(x,y,z) for y,z in path for x in (-85,85)],[],[(i,i+1,i+3,i+2) for i in range(0,2*(len(path)-1),2)])
+    for f in sweep.polygons:f.use_smooth=True
+    backdrop=bpy.data.objects.new('Backdrop',sweep);bpy.context.collection.objects.link(backdrop)
+    floor=bpy.data.materials.new('Studio');floor.diffuse_color=(.58,.538,.449,1)
+    backdrop.data.materials.append(floor)
+    bpy.ops.object.camera_add()
+    cam=bpy.context.object;sc.camera=cam
+    views={
+      'home':((5.77,-12.67,4.98),(0,.916,2.037),40),
+      'front':((-3.316,-12.38,3.106),(0,.955,2.045),39),
+      'porch':((-3.76,-4.13,1.674),(-.828,-.467,1.427),32),
+      'door':((.528,-3.762,1.564),(.45,-.12,1.39),34),
+      'cook':((.15,1.147,1.829),(2.04,3.601,1.07),27),
+      'bed':((.554,.826,1.685),(-1.929,2.539,1.143),26),
+      'tea':((.681,2.325,1.566),(2.044,1.249,.925),36),
+      'main':((.34,.132,1.711),(.18,3.341,1.32),19),
+      'plan':((.08,-2.13,13),(0,1.072,.76),36),
+      'roof':((4.432,-4.41,4.98),(1.788,.052,3.182),45)
+    }
+    for name in os.getenv('VIEWS','home').split(','):
+        eye,target,f=views[name]
+        bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
+        for obj in sc.objects:
+            if obj.name.startswith('Cua_'):
+                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name=='door' else 1.525)
+        cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f
+        sc.render.filepath=str(studio/'stills'/(name+'.png'));bpy.ops.render.render(write_still=True)
+
