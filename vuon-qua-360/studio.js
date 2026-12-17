@@ -205,6 +205,13 @@ function studio(canvas,bin,bitmap){
    float wrinkle=noise(vec2((P.x*.76+P.z*.56)*219.+film*4.,P.y*18.6));
    float crack=smoothstep(.63,.91,wrinkle)*barkFade*smoothstep(.19,1.1,P.y);
    c*=1.-.295*crack;
+   if(${g.extras.species.startsWith('oi-ta')?'true':'false'}){
+    vec2 p=vec2(P.x*.88+P.z*.62,P.y*.53);
+    float skin=.61*noise(p*15.)+.27*noise(p*36.)+.12*noise(p*128.);
+    vec3 hue=mix(vec3(.226,.114,.07),vec3(.511,.36,.211),smoothstep(.425,.452,skin));
+    hue=mix(hue,vec3(.25,.294,.148),smoothstep(.59,.61,skin));
+    c=mix(c,hue*(.872+.261*film),.48*smoothstep(.03,.27,P.y));
+   }
    lightness=.55;
   }
   if(kind==6||kind==12){
@@ -233,7 +240,7 @@ function studio(canvas,bin,bitmap){
     float edge=smoothstep(.42,.95,abs(x))*fade;
     c*=1.-.074*edge+.065*mesh;
     c+=vec3(.029,.041,.011)*edge;
-    c=mix(c,vec3(.47,.58,.128),.42*rib+.158*lateral*(1.-.56*abs(x)));
+    c=mix(c,vec3(.47,.58,.128),${g.extras.species.startsWith('du-du-ta')?'.145*rib+.074*lateral':'.38*rib+.158*lateral'}*(1.-.56*abs(x)));
     c*=1.+.095*tanh(13.*x)*fade;
    }
    if(!gl_FrontFacing)c=mix(c,vec3(.24,.364,.14),.17);
@@ -258,7 +265,7 @@ function studio(canvas,bin,bitmap){
    c=mix(c,vec3(.254,.126,.028),russet*.39);
    c*=.896+.208*broad;
    vec3 micro=vec3(noise(cell.yz),noise(cell.zx+31.),noise(cell.yx+8.))-.5;
-   n=normalize(n+micro*mask*${g.extras.species.startsWith('khe-ngot')?'.31':'.122'});
+   n=normalize(n+micro*mask*${g.extras.species.startsWith('oi-ta')?'.33':'.11'});
    d=max(0.,dot(n,light));
    c+=vec3(.089,.068,.013)*pores;
   }

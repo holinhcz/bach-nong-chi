@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'vuon-qua': ('Vuon-qua-V1.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
+    'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
     'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
     'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
@@ -53,7 +53,7 @@ def garden_packages(destination, models):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
     for i,stem in enumerate(('Du-du-ta','Oi-ta','Khe-ngot')):
-        path = destination / (stem+'-V1.zip')
+        path = destination / (stem+'-V2.zip')
         root = HERE / 'vuon-qua'
         with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=3) as z:
             for p in sorted(root.iterdir()):

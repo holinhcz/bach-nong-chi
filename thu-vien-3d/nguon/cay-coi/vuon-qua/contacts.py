@@ -28,7 +28,8 @@ for f in files:
  for _ in range(4):touch.update({i for i,j in pairs if j in touch})
  ids={i for i,j in links(A,P) if j in touch}
  hits={(i,j) for i,j in links(A,A) if i<j}
- print(f.name, 'missing',sorted(set(range(len(g['extras']['fruit'])))-ids),'collisions',hits,'foliage',links(A,'Leaves'),'wood',links(A,'Trunk'),flush=True)
+ print(f.name, 'missing',sorted(set(range(len(g['extras']['fruit'])))-ids),'collisions',hits,'foliage',links(A,'Leaves'),'wood',links(A,'Trunk'),'other',[(n,links(A,n)) for n in ('Petioles','Twigs','Blossoms') if n in B and links(A,n)],flush=True)
  assert len(ids)==len(g['extras']['fruit']) and not hits and not links(A,'Leaves') and not links(A,'Trunk'),f
- for name in ['Petioles','Twigs']:
-  if name in B:assert not links(A,name),f
+
+ for n in ('Petioles','Twigs','Blossoms'):
+  if n in B:assert not links(A,n),f

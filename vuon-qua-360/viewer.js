@@ -10,8 +10,8 @@ let id=variants.findIndex(v=>v[0]===key),level=0;
 if(id<0)id=1;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=vuon-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=vuon-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=vuon-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=vuon-2';
 const names=['Cây con','Trưởng thành','Dáng nghiêng'];
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -23,7 +23,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Cây ăn trái V1';
+ document.title=title+' · Cây ăn trái V2';
  preview.src=thumb(slug);
  preview.alt=title;
  const hasFruit=extra.fruit.length>0;
@@ -32,7 +32,7 @@ function reflectSelection(){
  nav.setAttribute('aria-label',variants[1][1]);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  const zip=['Du-du-ta','Oi-ta','Khe-ngot'][sp];
- $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V1.zip';
+ $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V2.zip';
  $('#packageName').textContent='Tải bộ '+variants[1][1];
 
  $('#grass').disabled=level===2;
@@ -107,7 +107,7 @@ function paint(now){
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],fruit:['Fruit','Calyx','Peduncle'],base:['Roots'],grass:['Grass','Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],fruit:['Fruit','Calyx','Peduncle','Blossoms'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,

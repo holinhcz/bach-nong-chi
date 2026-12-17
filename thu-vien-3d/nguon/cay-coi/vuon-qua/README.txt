@@ -1,5 +1,5 @@
-VƯỜN QUẢ V1   ·   Đu đủ ta, ổi ta, khế ngọt
-https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=vuon-1
+VƯỜN QUẢ V2   ·   Đu đủ ta, ổi ta, khế ngọt
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=vuon-2
 
 Mỗi gói chứa ba dáng của một loài, bản Blender chi tiết, ba mức GLB cho mỗi dáng và trình xem 3D. Giải nén và chạy từ thư mục có README.txt
     python3 -m http.server 8000 --directory patch

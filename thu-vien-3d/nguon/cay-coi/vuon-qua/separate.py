@@ -1,5 +1,5 @@
 import bpy,os
-names={'Petioles':'Cuống lá','Trunk':'Thân và cành','Leaves':'Lá','Roots':'Rễ','Grass':'Cỏ','Fruit':'Quả','Peduncle':'Cuống','Calyx':'Đài','Litter':'Lá rụng'}
+names={'Blossoms':'Hoa','Petioles':'Cuống lá','Trunk':'Thân và cành','Leaves':'Lá','Roots':'Rễ','Grass':'Cỏ','Fruit':'Quả','Peduncle':'Cuống','Calyx':'Đài','Litter':'Lá rụng'}
 import json,sys
 from mathutils import Vector
 args=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []

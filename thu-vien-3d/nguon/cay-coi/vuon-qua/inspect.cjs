@@ -6,8 +6,8 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  const errors=[]
  p.on('pageerror',e=>console.log(String(e)))
  await p.route('**/*',r=>{let path='patch'+new URL(r.request().url()).pathname.replace(/^\/bach-nong-chi/,'');if(path.endsWith('/'))path+='index.html';return fs.existsSync(path)?r.fulfill({path}):r.fulfill({status:204})})
- for(const sp of [0,1,2]){
- await p.goto('https://holinhcz.github.io/bach-nong-chi/vuon-qua-360/?mon='+['du-du-ta','oi-ta','khe-ngot'][sp]+'-con&v=vuon-1',{waitUntil:'domcontentloaded'})
+ for(const sp of (process.argv[2]?[+process.argv[2]]:[0,1,2])){
+ await p.goto('https://holinhcz.github.io/bach-nong-chi/vuon-qua-360/?mon='+['du-du-ta','oi-ta','khe-ngot'][sp]+'-con&v=vuon-2',{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>typeof active!=="undefined"&&!!active&&!pending)
  for(let l of [0,1,2])for(let i of [sp+3,sp,sp+6]){
   let shots=await p.evaluate(async([i,l])=>{
@@ -20,8 +20,8 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
     out[tag]=canvas.toDataURL('image/jpeg',.957).split(',')[1]
    }
    if(!l&&!window.frame)window.frame={}
-   for(let [tag,az,el] of [['front',-.055,.198],['rts',-.64,.896]]){
-    if(l&&tag==="front")continue; if(!l)window.frame[tag+i]=framing(az,el)
+   for(let [tag,az,el] of [['front',-.055,.198],['rts',-.64,.896],['top',0,1.555],['side',1.64,.049]]){
+    if((l&&tag!=="rts"&&tag!=="top")||(i%3&&tag==="top"))continue; if(!l)window.frame[tag+i]=framing(az,el)
     let [w,h,x,y]=window.frame[tag+i]
     shot(tag,az,el,x,y,Math.max(w,h)*1.066)
     if(!l&&tag==='front')shot('bare',az,el,x,y,Math.max(w,h)*1.066,['Leaves','Petioles','Grass','Litter'])
