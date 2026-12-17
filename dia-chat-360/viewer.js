@@ -8,8 +8,8 @@ const [name,forms,zone]=types[type];
 const variants=forms.map((form,j)=>[family+'-'+(j+1),form,name+' · '+form]);
 let id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const preview=$('#preview'),nav=$('#variants');
-const asset=slug=>'../thu-vien-3d/tep/'+slug+'.glb?v=dc1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dc1';
+const asset=slug=>'../thu-vien-3d/tep/'+slug+'.glb?v=dc2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=dc2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.model=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -28,7 +28,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=dc1';
+  const file=slug+'.'+ext,cache='?v=dc2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -66,6 +66,7 @@ function framing(az,el){
 }
 function pose(k){
  if([11,18,40,41,42].includes(k))return [.21,1.03];
+ if(k===47)return [.17,1.04];
  if([8,9,10,12,15,20,21,31,32,33,43,47].includes(k))return [.41,.69];
  if([17,39,44,14,28].includes(k))return [.17,.17];
  return [.39,.36];

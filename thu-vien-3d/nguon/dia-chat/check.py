@@ -68,5 +68,20 @@ if __name__=='__main__':
   sealed(data,list(data))
   pos=np.vstack([p for p,f in data.values()])
   assert np.allclose(meta['dimensions'],np.ptp(pos,axis=0)[[0,2,1]])
-  assert all(abs(p[:,1].min())<1.e-6 for p,f in data.values())
+  assert abs(pos[:,1].min())<1.e-6
+  if n//3 not in (43,45):assert all(abs(p[:,1].min())<1.e-6 for p,f in data.values())
+  if n//3==43:assert len(data)>30
+  if n//3 in (45,47) or n==29:assert len(data)==2
+  if n//3==47:
+   # Both walls span the length of the pass with a gap at every section.
+   left,right=sorted((p for p,f in data.values()),key=lambda a:a[:,0].mean())
+   depth=meta['dimensions'][1]
+   for z in np.linspace(-.38*depth,.38*depth,32):
+    a=left[np.abs(left[:,2]-z)<.022*depth,0]
+    b=right[np.abs(right[:,2]-z)<.022*depth,0]
+    assert len(a) and len(b) and b.min()-a.max()>.27,stem
+  if n//3==45:
+   base,cap=data.values()
+   assert 0<cap[0][:,1].min()-base[0][:,1].max()<.001
+
   print(stem,len(data),sum(len(f) for p,f in data.values()),flush=True)

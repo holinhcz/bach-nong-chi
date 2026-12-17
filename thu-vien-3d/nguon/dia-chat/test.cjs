@@ -16,7 +16,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
   const view=page.frameLocator('iframe'),btn=k=>view.locator('#'+k);
   const ready=async()=>{await btn('auto').waitFor();await view.locator('[aria-busy]').first().waitFor({state:'detached'});assert(await btn('status').isHidden())};
   const snap=key=>page.screenshot({path:(live?'live-':'test-')+key+'.jpg',quality:92});
-  await page.goto(site+'thu-vien-3d/?nhom=dia-chat&v=dc1',{waitUntil:'domcontentloaded'});
+  await page.goto(site+'thu-vien-3d/?nhom=dia-chat&v=dc2',{waitUntil:'domcontentloaded'});
   const cards=page.locator('.card[data-group="dia-chat"]');
   assert.equal(await cards.count(),48);
   await page.locator('.card[data-model="dc-01"] img').evaluate(img=>img.decode());
@@ -50,7 +50,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     const b=view.locator('[data-model="'+m.id+'"]');
     if(j){await b.click();await ready()}
     await page.waitForURL(new RegExp('mon='+m.id+'(&|$)'));
-    for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(m.id+'.'+suffix.toLowerCase()+'?v=dc1'));
+    for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(m.id+'.'+suffix.toLowerCase()+'?v=dc2'));
     assert.equal(await b.getAttribute('aria-pressed'),'true');
     assert.equal(await view.locator('canvas').evaluate(c=>c.getContext('webgl2').getError()),0);
     if(j===0&&[44,36,11,17].includes(i))await snap(item.id);

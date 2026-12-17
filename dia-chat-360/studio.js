@@ -141,8 +141,9 @@ async function studio(canvas,bin){
   s/=9.;
   vec3 albedo=base;
   float rough=noise(P.xz*543.+P.y*493.)*.55+noise(P.xy*896.+P.z*713.)*.45;
-  float polish=0.;
+  float polish=0., metal=0.;
   if(kind==1 && !clay){
+   metal=texture(finish,st).b;
    polish=1.-smoothstep(.19,.89,texture(finish,st).g);
    vec3 t=normalize(T.xyz-n*dot(n,T.xyz));
    vec3 b=cross(normalize(N),t)*T.w;
@@ -157,6 +158,7 @@ async function studio(canvas,bin){
   float h=max(0.,dot(n,normalize(light+eye)));
   outC+=vec3(.98,.99,1.)*(.012+.22*polish*polish)*s*pow(h,mix(19.,104.,polish))*(.68+.62*rough);
   outC+=vec3(.032,.037,.042)*polish*pow(1.-max(dot(n,eye),0.),3.)*max(.0,n.y+.35);
+  outC=mix(outC,outC*.65+albedo*(.37+1.67*s*pow(h,43.)),metal);
   outC*=.60+.48*smoothstep(.0,.17,P.y);
   outC*=1.15;
   outC=outC*(1.14+.12*outC)/(1.+.63*outC);

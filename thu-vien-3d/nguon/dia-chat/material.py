@@ -62,4 +62,4 @@ def bake(model,lib):
   stream=io.BytesIO()
   im.save(stream,'JPEG',quality=quality,subsampling=(2 if width==size else 0),optimize=True)
   return stream.getvalue()
- return v,f,uv,tangent,[jpg(color,size,89),jpg(relief,512,86),jpg(finish,size//2,81)]
+ return v,f,uv,tangent,[jpg(color,size,93),jpg(relief,768,91),jpg(finish,size//2,90)]
