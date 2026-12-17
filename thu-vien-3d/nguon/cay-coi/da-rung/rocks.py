@@ -47,7 +47,7 @@ class Model:
   p=path[:,None]+np.array(rings)*np.asarray(r).reshape(-1,1,1)*(1+.035*wave[None,:,None])
   color=np.asarray(c).reshape(-1,1,3)*(1+fiber*wave[None,:,None])
   self.surface(key,p,color,ends=True)
- def build(self,p,f,groups,lib):
+ def build(self,p,f,groups,lib,fragments=None):
   self.group=groups
   self.p=p;self.f=f
   normals=np.zeros_like(p)
@@ -73,25 +73,67 @@ class Model:
   c=mix(rgb([0x625e51,0x6b584a,0x5f6361,0x59524a][k]),rgb([0xdbd4c4,0xd5b188,0xebebd8,0xb9bcb4][k]),clip(.54+.43*stain+.26*bloom))
   # Moss grows mostly on shaded shoulders, around fissures and at damp feet.
   damp=phase(.014*x+.006*z+k,.016*y-.009*z)+.41*bloom+.13*rough
-  damp+=.27*N[:,2]+.5*clip(4*shadow)+.33*clip(1-z/125)
-  mat=clip((damp-[.27,.54,.45,1][k])*2.8)*clip((z-16)/31)*clip(.58+N[:,2]*1.4)
+  damp+=.19*N[:,2]+.74*clip(5*shadow)+.36*clip(1-z/125)+.14*phase(x*.044,y*.03+z*.003)
+  mat=clip((damp-[.53,.61,.58,1][k])*2.8)*clip((z-16)/31)*clip(.58+N[:,2]*1.4)
   if k==3:
-   hues=[0x8a8175,0x9b8264,0x6d7276,0xb8986d,0xa4b0a5,0x717365,0xb5a794,0xc38357,0x605c5c,0xbcc3bd,0x946648,0xa69c84,0x525655,0x80705b]
+   hues=[0x988f83,0x9b8264,0x585e61,0x918778,0xa4b0a5,0x717365,0xb5a794,0x98563a,0x605c5c,0xbcc3bd,0x946648,0xa69c84,0x525655,0x80705b]
    c=np.array([rgb(h) for h in hues])[groups]*(1.16+.33*stain+.18*bloom)[:,None]
    mat*=0
   green=mix(rgb(0x263619),rgb(0x95a346),clip(.41+.45*bloom+.2*rough))
   c=mix(c,green,mat*.85)
   c*=((.46+.54*clip(z/(49 if k==3 else 116)))*ao)[:,None]
-  self.mask=vec(.44+.43*bloom+.31*stain+.31*mat,shadow,mat)
+  self.mask=vec(.28+.35*bloom+.23*stain+.51*mat,shadow,mat)
   self.mat=mat[f].mean(1)
   self.add('Rock',p,f,c)
   self.maps=bake(self,lib)
   if k!=3:self.moss()
+  if fragments is None:self.chips()
+  else:self.parts["Chips"]=fragments
   self.focus=dict(zip(('end','detail','base'),[
    [[45,20,537,895],[262,-277,381,739],[-255,-326,178,681]],
    [[62,32,345,1081],[58,-330,196,761],[-359,-328,149,745]],
    [[-65,0,802,813],[53,-120,408,765],[-304,-219,205,719]],
-   [[-179,43,98,492],[126,104,97,452],[53,-121,60,442]]][k]))
+   [[-174,42,68,482],[125,154,54,428],[94,-96,50,447]]][k]))
+ def chips(self):
+  # Place angular fragments in small fans near the foot. Use the same
+  # scatter at all distances so the ground pattern does not jump.
+  from scipy.spatial import ConvexHull
+  k=self.k;g=np.random.default_rng(959+k)
+  hubs=[[(294,-360),(-395,-323),(-532,294),(595,0)],
+        [(143,-383),(-463,-255),(588,-342),(-645,82),(450,408)],
+        [(-318,-298),(168,-315),(424,143),(-450,247)],
+        [(-138,-176),(46,25),(168,-26),(334,53),(-321,17),(209,-176),(-29,169)]][k]
+  palette=[[0x858177,0x665f53,0xa5a198],[0x856951,0xb7936b,0x695440],
+           [0x8c8d84,0x727674,0xaca99f],[0x816858,0x55514a,0xb4aa90,0x616860,0x926445]][k]
+  placed=[]
+  for hub in hubs:
+   for i in range(90):
+    if len(placed)>=[32,45,31,68][k]:break
+    radius=g.uniform(5,18) if k==3 else g.uniform(8,27)
+    if i<7:radius*=1.56
+    center=np.array(hub)+g.normal(size=2)*([67,76,61,43][k])
+    if any(np.linalg.norm(center-xy)<radius+r+1 for xy,r in placed):continue
+    if abs(center[0])>[652,730,556,453][k] or abs(center[1])>[473,452,367,247][k]:continue
+    # Conservative footprint at fragment height, including the ground contact.
+    near=self.p[self.p[:,2]<radius*1.55+22,:2]
+    if np.min(np.linalg.norm(near-center,axis=1))<radius+[24,28,24,9][k]:continue
+    if sum(np.linalg.norm(xy-hub)<100 for xy,r in placed)>=([6,9,7,10][k]):break
+    placed.append((center,radius))
+    u=unit(g.normal(size=(32,3)))*g.uniform(.67,1,(32,1))
+    angle=g.uniform(-pi,pi) if k!=3 else g.normal(-.57,.5)
+    u[:,1]*=g.uniform(.42,.9)
+    u[:,2]=np.maximum(-.42,u[:,2])*g.uniform(.24,.42 if k==1 else .78)
+    u[:,:2]=u[:,:2]@np.array([[cos(angle),sin(angle)],[-sin(angle),cos(angle)]])
+    u*=radius;u[:,:2]+=center;u[:,2]-=u[:,2].min()
+    hull=ConvexHull(u)
+    f=hull.simplices.copy()
+    a,b,c=u[f].transpose(1,0,2)
+    flip=(np.cross(b-a,c-a)*hull.equations[:,:3]).sum(1)<0
+    f[flip]=f[flip,::-1]
+    ids,idx=np.unique(f,return_inverse=True)
+    tone=rgb(int(g.choice(palette)))*g.uniform(.74,1.1)
+    self.add('Chips',u[ids],idx.reshape(-1,3),tone*(.45+.72*u[ids,2:]/u[:,2].max()))
+  assert len(placed)>=10,(k,len(placed))
  def picks(self,weights,count,g):
   weights=weights*self.area
   assert weights.sum()>0
@@ -147,7 +189,7 @@ class Model:
    self.tube('Spores',line,[.45,.32,1.12,.57],rgb(0x9d652d),5)
  def write(self):
   data=bytearray()
-  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Forest stones 1'},'scene':0,'scenes':[{'nodes':[]}],
+  g={'asset':{'version':'2.0','generator':'Bach Nong Chi / Forest stones 2'},'scene':0,'scenes':[{'nodes':[]}],
      'meshes':[],'nodes':[],'materials':[],'bufferViews':[],'accessors':[],
      'extras':{'form':self.stem,'title':names[self.k],'level':self.lod,'focus':{k:list(np.array(v)[[0,2,1,3]]*[.001,.001,-.001,.001]) for k,v in self.focus.items()}}}
   def push(a,typ,kind,idx=False,position=False):
@@ -162,7 +204,7 @@ class Model:
    return len(g['accessors'])-1
   remap,triangles,uv,tangent,maps=self.maps
   g['images']=[];g['textures']=[]
-  for label,image in zip(('Vân đá','Độ nổi'),maps):
+  for label,image in zip(('Vân đá','Độ nổi','Độ nhám'),maps):
    while len(data)%4:data.append(0)
    view=len(g['bufferViews'])
    g['bufferViews'].append(dict(buffer=0,byteOffset=len(data),byteLength=len(image)))
@@ -213,7 +255,7 @@ class Model:
    g['meshes'].append(dict(name=name,primitives=[dict(attributes=attrs,indices=idx,material=i)]))
    g['materials'].append(dict(name=name,doubleSided=True,pbrMetallicRoughness=dict(metallicFactor=0,roughnessFactor=.73)))
    if label=='Rock':
-    g['materials'][-1]['pbrMetallicRoughness'].update(baseColorTexture=dict(index=0),roughnessFactor=.38 if self.k==3 else .86)
+    g['materials'][-1]['pbrMetallicRoughness'].update(baseColorTexture=dict(index=0),roughnessFactor=1.,metallicRoughnessTexture=dict(index=2))
     g['materials'][-1]['normalTexture']=dict(index=1,scale=1.0)
    return len(f)
 if __name__=='__main__':
@@ -224,7 +266,9 @@ if __name__=='__main__':
   lib=ct.CDLL(str(shared))
   lib.volume.restype=None
   for k in list(map(int,sys.argv[1:])) or range(4):
+   fragments=None
    for lod in range(3):
     model=Model(k,lod)
-    model.build(*geometry(k,lod,lib),lib)
+    model.build(*geometry(k,lod,lib),lib,fragments)
+    fragments=model.parts["Chips"]
     model.write()

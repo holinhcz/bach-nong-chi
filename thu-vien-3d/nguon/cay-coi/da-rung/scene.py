@@ -67,12 +67,12 @@ for area in bpy.context.screen.areas:
   v=area.spaces.active;v.shading.type='MATERIAL';v.overlay.show_overlays=False;v.region_3d.view_location=target;v.region_3d.view_rotation=o.rotation_euler.to_quaternion()
   v.region_3d.view_distance=4.1;v.region_3d.view_perspective='ORTHO'
 bpy.ops.object.select_all(action='DESELECT')
-scene.render.filepath='//Da-rung-V1-bon-dang.png'
-dest=str(Path('Da-rung-V1-bon-dang.blend').resolve())
+scene.render.filepath='//Da-rung-V2-bon-dang.png'
+dest=str(Path('Da-rung-V2-bon-dang.blend').resolve())
 bpy.ops.wm.save_as_mainfile(filepath=dest,compress=True)
 bpy.ops.wm.open_mainfile(filepath=dest)
 assert len(bpy.data.libraries)==0
-assert len(bpy.data.images)==8 and all(img.packed_file for img in bpy.data.images)
-assert sum(len(ob.data.polygons) for ob in bpy.context.scene.objects if ob.type=='MESH')==123408+113312+103672+71680+1
+assert len(bpy.data.images)==12 and all(img.packed_file for img in bpy.data.images)
+assert sum(len(ob.data.polygons) for ob in bpy.context.scene.objects if ob.type=='MESH')==149370+130660+139814+73982+1
 assert len(bpy.context.scene.collection.children)==5
 bpy.ops.render.render(write_still=True)

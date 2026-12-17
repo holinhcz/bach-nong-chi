@@ -31,6 +31,26 @@ async function studio(canvas,bin){
   if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   return map;
  });
+ // Accumulate contact shadows from the low vertices of the loose fragments.
+ const foot=gl.createTexture();
+ const side=768,mask=new Uint8Array(side*side);
+ const loose=g.meshes.find(m=>m.name==='Chips');
+ if(loose){
+  const attr=g.accessors[loose.primitives[0].attributes.POSITION];
+  const xyz=new Float32Array(bin,28+size+g.bufferViews[attr.bufferView].byteOffset,3*attr.count);
+  for(let i=0;i<xyz.length;i+=3){
+   const x=(xyz[i]*.5+.5)*side,z=(xyz[i+2]*.5+.5)*side;
+   const r=pebbles?3.5:6,amplitude=53*Math.exp(-xyz[i+1]*87);
+   for(let a=Math.floor(x-r);a<=x+r;a++)for(let b=Math.floor(z-r);b<=z+r;b++){
+    const v=Math.max(0,1-((a-x)**2+(b-z)**2)/(r*r));
+    mask[a+b*side]=Math.max(mask[a+b*side],amplitude*v*v);
+   }
+  }
+ }
+ gl.bindTexture(gl.TEXTURE_2D,foot);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,side,side,0,gl.RED,gl.UNSIGNED_BYTE,mask);
+ for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+ gl.generateMipmap(gl.TEXTURE_2D);
  const buffers=[];
  const objects=g.meshes.map(m=>{
   const p=m.primitives[0],vao=gl.createVertexArray();
@@ -52,7 +72,7 @@ async function studio(canvas,bin){
   const axis=[0,2];
   const footprint=axis.map(j=>(bounds.min[j]+bounds.max[j])/2)
        .concat(axis.map(j=>2/(bounds.max[j]-bounds.min[j])));
-  return {vao,componentType,count,footprint,name:m.name,id:m.name==='Moss'||m.name==='Spores'?2:1}
+  return {vao,componentType,count,footprint,name:m.name,id:m.name==='Moss'||m.name==='Spores'?2:m.name==='Chips'?3:1}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -99,7 +119,7 @@ async function studio(canvas,bin){
  uniform sampler2DShadow shade;
  in vec2 st;
  in vec4 T;
- uniform sampler2D stone,relief;
+ uniform sampler2D stone,relief,finish;
  in vec3 base,P,N,sun;
  uniform vec3 eye;
  uniform int kind;
@@ -124,7 +144,9 @@ async function studio(canvas,bin){
   s/=9.;
   vec3 albedo=base;
   float rough=noise(P.xz*543.+P.y*493.)*.55+noise(P.xy*896.+P.z*713.)*.45;
+  float polish=0.;
   if(kind==1 && !clay){
+   polish=1.-smoothstep(.19,.89,texture(finish,st).g);
    vec3 t=normalize(T.xyz-n*dot(n,T.xyz));
    vec3 b=cross(normalize(N),t)*T.w;
    vec3 local=texture(relief,st).rgb*2.-1.;
@@ -136,8 +158,8 @@ async function studio(canvas,bin){
   vec3 outC=albedo*(vec3(.47,.51,.56)+n.y*.15+s*vec3(1.16,1.07,.94)*max(0.,nd)+vec3(.42,.39,.31)*max(0.,dot(n,vec3(.37,.62,-.69))));
   if(kind==2)outC+=albedo*vec3(.72,.78,.28)*s*max(0.,-nd);
   float h=max(0.,dot(n,normalize(light+eye)));
-  float wet=smoothstep(.47,.76,noise(P.xz*33.+P.y*16.));
-  outC+=vec3(.032,.032,.031)*(.31+wet)*${pebbles?'3.6':'1.'}*s*pow(h,33.)*(.48+rough);
+  outC+=vec3(.98,.99,1.)*(.012+.22*polish*polish)*s*pow(h,mix(19.,104.,polish))*(.68+.62*rough);
+  outC+=vec3(.032,.037,.042)*polish*pow(1.-max(dot(n,eye),0.),3.)*max(.0,n.y+.35);
   outC*=.60+.48*smoothstep(.0,.17,P.y);
   outC*=1.15;
   outC=outC*(1.14+.12*outC)/(1.+.63*outC);
@@ -154,7 +176,8 @@ async function studio(canvas,bin){
  uniform sampler2DShadow shade;
  uniform vec4 floorAxes;
  uniform vec4 floorInfo;
- uniform float pale;
+ uniform float pale,showChips;
+ uniform sampler2D contact;
  uniform vec4 footprints[14];
  uniform int stones;
  out vec4 pixel;
@@ -177,6 +200,7 @@ async function studio(canvas,bin){
     color*=1.-.4*exp(-r*1.14)-.37*exp(-r*3.);
    }
   }else color*=1.-.32*exp(-dist*1.71)-.24*exp(-dist*5.3);
+  color*=1.-showChips*texture(contact,floorXZ*.5+.5).r;
   vec3 sh=projectSun(vec3(floorXZ.x,-.00002,floorXZ.y))*.5+.5;
   if(floorInfo.x> -10. && z<20. && all(greaterThan(sh,vec3(.016))) && all(lessThan(sh,vec3(.984)))){
    float direct=0.;
@@ -228,8 +252,13 @@ async function studio(canvas,bin){
   gl.uniform4f(bg.u('floorInfo'),(el<0?-50:.5)+dx,.5+offset+dy-y*C(el)*sy,groundWidth*sx,groundWidth*Math.max(.002,Math.abs(S(el)))*sy);
   gl.uniform4f(bg.u('floorAxes'),groundWidth*C(az),-groundWidth*S(az),-groundWidth*S(az),-groundWidth*C(az));
   gl.uniform1i(bg.u('shade'),0);
-  gl.uniform1i(bg.u('stones'),pebbles?visible.length:0);
-  if(pebbles)gl.uniform4fv(bg.u('footprints[0]'),visible.flatMap(o=>o.footprint));
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,foot);
+  gl.uniform1i(bg.u('contact'),4);
+  gl.uniform1f(bg.u('showChips'),hidden.includes('Chips')?0:1);
+  gl.activeTexture(gl.TEXTURE0);
+  const stones=visible.filter(o=>o.name.startsWith('Pebble'));
+  gl.uniform1i(bg.u('stones'),stones.length);
+  if(pebbles)gl.uniform4fv(bg.u('footprints[0]'),stones.flatMap(o=>o.footprint));
   gl.uniform1f(bg.u('pale'),pale?1:0);gl.drawArrays(gl.TRIANGLES,0,3);
   gl.useProgram(mesh.pr);
   gl.uniform3f(mesh.u('right'),C(az),0,-S(az));
@@ -240,7 +269,7 @@ async function studio(canvas,bin){
   gl.uniform1f(mesh.u('invSize'),1/res);gl.uniform1i(mesh.u('shade'),0);
   maps.forEach((map,i)=>{
    gl.activeTexture(gl.TEXTURE1+i);gl.bindTexture(gl.TEXTURE_2D,map);
-   gl.uniform1i(mesh.u(i?'relief':'stone'),1+i);
+   gl.uniform1i(mesh.u(['stone','relief','finish'][i]),1+i);
   });
   gl.activeTexture(gl.TEXTURE0);
   gl.uniform1i(mesh.u('clay'),clay?1:0);
@@ -252,7 +281,7 @@ async function studio(canvas,bin){
   for(const shader of [depth,bg,mesh])gl.deleteProgram(shader.pr);
   gl.deleteFramebuffer(fb);
   maps.forEach(t=>gl.deleteTexture(t));
-  gl.deleteTexture(tex);
+  gl.deleteTexture(foot);gl.deleteTexture(tex);
  };
  return draw;
 }

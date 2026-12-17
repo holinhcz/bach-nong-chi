@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from check import read
 
-names={'Rock':'Khối đá','Moss':'Rêu','Spores':'Túi bào tử',**{f'Pebble{i:02d}':f'Viên {i:02d}' for i in range(1,15)}}
+names={'Chips':'Đá vụn','Rock':'Khối đá','Moss':'Rêu','Spores':'Túi bào tử',**{f'Pebble{i:02d}':f'Viên {i:02d}' for i in range(1,15)}}
 for path in sorted((Path(__file__).resolve().parents[3]/'tep').glob('da-rung-*.glb')):
  if '-lod' in path.stem:continue
  bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -40,7 +40,7 @@ for path in sorted((Path(__file__).resolve().parents[3]/'tep').glob('da-rung-*.g
  dest=str(path.with_suffix('.blend'))
  bpy.ops.wm.save_as_mainfile(filepath=dest,compress=True)
  bpy.ops.wm.open_mainfile(filepath=dest)
- assert len(bpy.data.images)==2 and all(i.packed_file for i in bpy.data.images)
+ assert len(bpy.data.images)==3 and all(i.packed_file for i in bpy.data.images)
  rock=bpy.data.objects[title+' · '+names[next(iter(parts))]]
  assert rock.data.uv_layers.active
  assert any(n.type=='NORMAL_MAP' for n in rock.data.materials[0].node_tree.nodes)

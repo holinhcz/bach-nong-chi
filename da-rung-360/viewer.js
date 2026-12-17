@@ -1,15 +1,15 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["da-rung-tang", "Đá tảng", "Tảng lớn nứt chéo, mảng rêu vắt qua vai đá và chân khuất sáng."], ["da-rung-phien", "Đá phiến", "Vỉa đá thấp gồm nhiều lớp nghiêng, mép vỡ và hốc nhỏ dưới gờ."], ["da-rung-voi", "Đá vôi", "Mỏm đá vôi có rãnh nước chảy, đỉnh khuyết và hốc xuyên ngang."], ["da-rung-cuoi", "Cuội suối", "Mười bốn viên đá mài tròn, xen các vệt khoáng sáng và chân đá sẫm."]];
+const variants=[["da-rung-tang", "Đá tảng", "Tảng lớn nứt chéo, mảng rêu vắt qua vai đá và chân khuất sáng."], ["da-rung-phien", "Đá phiến", "Vỉa đá thấp gồm nhiều lớp nghiêng, mép vỡ và hốc nhỏ dưới gờ."], ["da-rung-voi", "Đá vôi", "Mỏm đá vôi có rãnh nước chảy, đỉnh khuyết và hốc xuyên ngang."], ["da-rung-cuoi", "Cuội suối", "Mười bốn viên cuội dẹt, tròn và vát cạnh xen sỏi nhỏ. Vệt khoáng sáng chạy qua vùng đá ướt."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=Number(new URLSearchParams(location.search).get('lod'))||0;
 if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=da-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=da-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=da-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=da-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Đá rừng V1';
+ document.title=title+' · Đá rừng V2';
  $('#bio').textContent=id===3?'Cuội nhỏ':'Chồi rêu';
  $('#extra').textContent=id===3?'Cuội vừa':'Túi bào tử';
  $('#cap').textContent=id===3?'Viên trái':'Mặt trên';
@@ -34,7 +34,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=da-1';
+  const file=slug+'.'+ext,cache='?v=da-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -110,6 +110,7 @@ function paint(now){
  if(!$('#base').checked)hidden.push(...(id===3?['Pebble09','Pebble10','Pebble11','Pebble12','Pebble13','Pebble14']:['Moss']));
  if(!$('#decor').checked)hidden.push(...(id===3?['Pebble05','Pebble06','Pebble07','Pebble08']:['Spores']));
  const clay=$('#clay').checked;
+ if(!$('#chips').checked)hidden.push('Chips');
  if(clay)hidden.push('Moss','Spores');
  active({az,el,clay,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
@@ -151,7 +152,7 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    active?.dispose();
    active=next;
    const reset=id!==nextId||focus;
-   if((id===3)!==(nextId===3))$('#base').checked=$('#decor').checked=true;
+   if((id===3)!==(nextId===3))$('#chips').checked=$('#base').checked=$('#decor').checked=true;
    id=nextId;level=nextLevel;
    if(reset)resetCamera();
    $('main').hidden=false;

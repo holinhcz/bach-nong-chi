@@ -26,14 +26,14 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await page.goto(library+query,{waitUntil:'domcontentloaded'});
     assert.match(await page.locator('iframe').getAttribute('src'),/cay-da-360\/\?mon=da-rung(&|$)/);
    }
-   await page.goto(library+'nhom=tham-nen&v=da-1',{waitUntil:'domcontentloaded'});
+   await page.goto(library+'nhom=tham-nen&v=da-2',{waitUntil:'domcontentloaded'});
    await page.locator('[data-group="tham-nen"][data-model="da-rung"]').click();
    assert.match(await page.locator('iframe').getAttribute('src'),/da-rung-360\/\?mon=da-rung-tang(&|$)/);
    await ready();
    await page.locator('#back').click();
    await page.locator('dialog').waitFor({state:'hidden'});
   }
-  await page.goto(site+(standalone?'da-rung-360/':'thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-1'),{waitUntil:'domcontentloaded'});
+  await page.goto(site+(standalone?'da-rung-360/':'thu-vien-3d/?nhom=tham-nen&mon=da-rung-tang&v=da-2'),{waitUntil:'domcontentloaded'});
   await ready();
   {
    for(const id of variants){
@@ -41,7 +41,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await frame.locator('[data-tree="'+name+'"]').click();
     await ready();
     await page.waitForURL(new RegExp('mon='+name));
-    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=da-1'));
+    if(!standalone)for(const suffix of ['GLB','Blend'])assert((await page.locator('#download'+suffix).getAttribute('href')).includes(name+'.'+suffix.toLowerCase()+'?v=da-2'));
     assert.equal(await frame.locator('nav button:visible').count(),variants.length);
     await snap(id);
     for(const key of ['cap','under','foot','whole']){
@@ -55,7 +55,7 @@ const site=live?'https://holinhcz.github.io/bach-nong-chi/':'https://local.test/
     await b.click();await ready();assert.equal(await b.getAttribute('aria-pressed'),'true');
    }
    await btn('layers').click();
-   for(const key of ['base','decor','bright','clay']){await btn(key).uncheck();await btn(key).check()}
+   for(const key of ['base','decor','chips','bright','clay']){await btn(key).uncheck();await btn(key).check()}
    for(const w of [320,390,620,860,1340]){
     await page.setViewportSize({width:w,height:w>600?472:830});
     const info=await btn('settings').evaluate(el=>[el.getBoundingClientRect().left,el.scrollWidth-el.clientWidth]);

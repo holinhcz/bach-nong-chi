@@ -12,7 +12,7 @@ def grid(k,step,lib):
  lib.volume(k,nx,ny,nz,ptr(o),ct.c_float(step),ptr(d))
  assert all(np.take(d,[0,-1],axis=i).min()>0 for i in range(3)),'Clipped volume'
  from scipy.ndimage import gaussian_filter
- d=gaussian_filter(d.clip(-18,18),1.08,truncate=3)
+ d=gaussian_filter(d.clip(-18,18),.89,truncate=3)
  # Fill sub-grid pores without sealing the larger channels.
  from scipy.ndimage import grey_closing,grey_opening,binary_fill_holes
  d=grey_closing(grey_opening(d,(2,2,2)),(3,3,3))
@@ -43,8 +43,7 @@ def surface(d,o,step):
  sm=vtk.vtkSmoothPolyDataFilter();sm.SetInputConnection(clean.GetOutputPort());sm.SetRelaxationFactor(.29);sm.SetNumberOfIterations(4);sm.Update()
  return sm.GetOutput()
 def simplify(model,count):
- dec=vtk.vtkDecimatePro();dec.SetInputData(model);dec.PreserveTopologyOn();dec.SplittingOff()
- dec.SetFeatureAngle(95);dec.SetMaximumError(1.0)
+ dec=vtk.vtkQuadricDecimation();dec.SetInputData(model);dec.VolumePreservationOn()
  dec.SetTargetReduction(max(0,1-count/model.GetNumberOfPolys()));dec.Update()
  m=dec.GetOutput()
  p=vtk_to_numpy(m.GetPoints().GetData()).copy()
@@ -53,13 +52,20 @@ def simplify(model,count):
 
 # All positions and radii in mm. Each pebble is a separate closed shell.
 pebbles=[
- (-179,43,172,134,98,-.21),(117,116,134,103,88,.34),
- (88,-119,117,97,68,-.37),(313,-30,93,99,99,.52),
- (-101,-181,73,62,42,.34),(-282,-153,90,49,66,-.42),
- (-381,169,57,69,53,-.1),(271,202,39,46,35,.32),
- (274,-183,63,33,40,-.42),(16,256,67,38,33,.31),
- (-403,-48,49,32,32,-.66),(405,100,34,29,25,.12),
- (-198,-227,26,23,18,.23),(-35,-260,28,23,22,-.3)]
+ (-174,42,177,117,68,-0.27),
+ (125,154,139,91,54,-0.56),
+ (93.69,-95.59,128,84,51,-0.28),
+ (293.85,-19.44,108,62,32,-0.86),
+ (-66.54,-165.46,75,49,28,-0.38),
+ (-274.61,-114.84,86,52,56,-0.46),
+ (-401.38,155.08,77,51,32,-0.61),
+ (262.28,127.21,44,33,23,-0.92),
+ (257.86,-179.44,66,36,24,-0.39),
+ (65.35,287.53,76,43,25,-0.18),
+ (-388.83,-29.25,51,38,24,-0.51),
+ (374.33,68.68,41,33,29,0.12),
+ (-42.86,-253.66,31,23,14,0.23),
+ (28.33,-259.62,36,22,18,-0.3)]
 def stones(lod):
  src=vtk.vtkPlatonicSolidSource();src.SetSolidTypeToIcosahedron();src.Update()
  v=vtk_to_numpy(src.GetOutput().GetPoints().GetData()).astype(float)
@@ -78,19 +84,32 @@ def stones(lod):
   depth=([5,4,3] if i<2 else [4,3,3] if i<6 else [3,3,2])[lod]
   v,f=levels[depth]
   u,w,h=v.T
-  folds=.058*sin(3*u+2*w+i)*cos(2*h-i)+.029*sin(4*w-3*h+i)+.012*cos(9*u-4*w+2*h+i)
-  r=1+folds
-  x=u*A*r+.103*B*w*h+.055*A*h
-  y=w*B*r+.11*C*(1-u*u)*h
-  z=(h*r+.139*sin(i+1.3)*u-.07*w)*C
-  p=np.stack((cx+cos(ang)*x-sin(ang)*y,cy+sin(ang)*x+cos(ang)*y,np.maximum(z-z.min()-.066*C,0)),1)
+  # Rounded remnants of shear planes. The varying exponents control wear.
+  power=[2.7,2.11,2.5,3.42,2.4,2.85,2.15,2.5,3.1,2.75,2.25,2.6,2.8,2.1][i]
+  r=(abs(u)**power+abs(w)**power+abs(h)**power)**(-1/power)
+  turn=[0,2.63,0,.94,3.8,1.53,0,.55,-.68,0,1.9,0,2.2,-1.7][i]
+  U=u*cos(turn)-w*sin(turn);W=u*sin(turn)+w*cos(turn)
+  for d in (U*.86+W*.57+.23*h,-U*.65+W*.59+.62*h,.49*U-.71*W-.57*h):
+   limit=(.91+.09*cos(i*3.2))/np.maximum(.35,d)
+   r=np.minimum(r,limit)-np.maximum(0,.31-abs(r-limit))**2/.31*.25
+  r+=.071*sin(3*u+2*w+i)*cos(2*h-i)+.039*sin(4*w-3*h+i)+.011*cos(9*u-4*w+2*h+i)
+  x=u*A*r+.18*B*w*h+.09*A*h
+  y=w*B*r+.19*C*(1-u*u)*h
+  z=(h*r+.129*sin(i+1.3)*u-.09*w)*C
+  dip=[-.091,.18,-.11,.123,.09,-.22,.12,.28,.07,-.075,.17,-.24,.13,.2][i]
+  y,z=cos(dip)*y-sin(dip)*z,sin(dip)*y+cos(dip)*z
+  floor=max(z.min()+.066*C,z[f].max(1).min()+.001)
+  p=np.stack((cx+cos(ang)*x-sin(ang)*y,cy+sin(ang)*x+cos(ang)*y,np.maximum(z-floor,0)),1)
   pp.append(p);ff.append(f+start);group.extend([i]*len(p));start+=len(p)
  return np.vstack(pp),np.vstack(ff),np.array(group)
+from functools import lru_cache
+@lru_cache(maxsize=1)
+def master(k,lib):
+ step=[5.7,5.6,5.35][k]
+ return surface(*grid(k,step,lib),step)
 def geometry(k,l,lib):
  if k==3:return stones(l)
- step=[[7.3,10.5,17],[6.95,10.3,15.5],[5.9,9.6,14.4]][k][l]
- d,o=grid(k,step,lib)
- p,f=simplify(surface(d,o,step),[81000,32800,10800][l])
+ p,f=simplify(master(k,lib),[106000,41000,20500 if k==2 else 15500][l])
  p=p.astype(float)
  p[:,2]=np.maximum(0,p[:,2]-p[:,2].min()-1.72)
  return p,f[:,::-1].copy(),np.zeros(len(p),int)

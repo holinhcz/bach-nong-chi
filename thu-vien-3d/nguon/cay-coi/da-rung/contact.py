@@ -58,6 +58,14 @@ for path in paths:
   assert len(flat)>0,(label,key,'ground')
  for key,(p,f) in meshes.items():
   if key in shells:continue
+  if key=='Chips':
+   cuts=objects(f)
+   owner=np.repeat(np.arange(len(cuts)-1),np.diff(cuts))
+   assert all(owner[a]==owner[b] for a,b in bodies[key].overlap(bodies[key])),label
+   assert all(not bodies[key].overlap(bodies[m]) for m in shells),label
+   assert all(p[f[a:b],1].min()==0 for a,b in zip(cuts,cuts[1:])),label
+   print(label,len(cuts)-1,'fragments')
+   continue
   marked=np.zeros(len(f),bool)
   marked[[a for a,b in bodies[key].overlap(bodies['Rock'])]]=True
   ranges=objects(f)
