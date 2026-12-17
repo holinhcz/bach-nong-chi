@@ -288,9 +288,15 @@ function studio(canvas,bin,bitmap){
    d=max(0.,dot(n,light));
    c+=vec3(.027,.019,.012)*pores;
    if(${g.extras.species.startsWith('nhan')?'true':'false'}){
-    float russetDots=noise((P.xz+P.y*vec2(.72,-.21))*456.);
-    c*=1.-.42*mask*smoothstep(.69,.92,grain);
-    c=mix(c,vec3(.135,.058,.012),.78*smoothstep(.63,.84,russetDots)*(1.-smoothstep(.72,2.2,length(fwidth(P))*456.)));
+    // Project pores on three planes so marks remain round around the entire fruit.
+    vec3 p3=P*785.;
+    p3+=.23*sin(p3.zxy*2.04+1.16*p3.yzx);
+    vec3 grain3=vec3(noise(p3.yz),noise(p3.zx+31.),noise(p3.xy-19.));
+    vec3 amount=pow(abs(n),vec3(2.2));amount/=max(dot(amount,vec3(1.)),.001);
+    float flecks=dot(amount,smoothstep(vec3(.708),vec3(.931),grain3));
+    float crisp=1.-smoothstep(.61,1.93,length(fwidth(P))*785.);
+    c*=1.-.29*mask*smoothstep(.69,.92,grain);
+    c=mix(c,vec3(.16,.063,.018),.56*flecks*crisp);
     n=normalize(n+.19*mask*micro);
     c=mix(c,vec3(.23,.087,.023),.35*mask*smoothstep(.58,.82,grain)*smoothstep(.45,.81,broad));
    }
