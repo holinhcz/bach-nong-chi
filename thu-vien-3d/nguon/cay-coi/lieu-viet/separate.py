@@ -1,11 +1,11 @@
 import bpy,os
-names={'Trunk':'Thân','Leaves':'Lá liễu','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả liễu','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
+names={'Trunk':'Thân và cành','Leaves':'Lá liễu','Roots':'Rễ','Boughs':'Cành khung','Grass':'Cỏ','Fruit':'Quả liễu','Twigs':'Cành nhỏ','Litter':'Lá rụng','Blossoms':'Hoa và nụ'}
 for name,title,y,dist in [('lieu-non', 'Liễu non', 1.98, 7.8), ('lieu-ru', 'Liễu rủ', 4.2, 18.8), ('lieu-ben-nuoc', 'Liễu bến nước', 3.5, 22.0)]:
  bpy.ops.wm.read_factory_settings(use_empty=True)
  path=os.path.abspath('patch/thu-vien-3d/tep/'+name)
  bpy.ops.import_scene.gltf(filepath=path+'.glb')
  count=len(bpy.context.scene.objects)
- assert count>=6
+ assert count==5
  for ob in bpy.context.scene.objects:
   assert len(ob.data.color_attributes)>0
   ob.name=title+' · '+names[ob.name];ob.data.name=ob.name

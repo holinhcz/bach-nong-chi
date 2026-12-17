@@ -1,3 +1,4 @@
+"""Validate V4 root support and expose possible bark collisions for inspection."""
 from mathutils.bvhtree import BVHTree as BV
 import numpy as np,json,struct,pathlib
 files=list(pathlib.Path('patch/thu-vien-3d/tep').glob('lieu-*.glb'))
@@ -9,22 +10,22 @@ for f in files:
   return np.frombuffer(buf,dtype={5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']],count=a['count']*n,offset=b['byteOffset']).reshape((-1,3))
  data={};B={}
  for m in g['meshes']:
-  if m['name'] not in ('Roots','Trunk','Boughs'):continue
+  if m['name'] not in ('Roots','Trunk'):continue
   p=m['primitives'][0];v=read(p['attributes']['POSITION'],3);F=read(p['indices'],1)
   B[m['name']]=BV.FromPolygons(v.tolist(),F.tolist(),all_triangles=True);data[m['name']]=(v,F)
  lod=g['extras']['lod']
- for name in ('Roots','Boughs'):
-  v,F=data[name]
-  end=np.flatnonzero(np.maximum.accumulate(F.max(axis=1))[:-1] < np.minimum.accumulate(F.min(axis=1)[::-1])[::-1][1:])+1
-  starts=np.r_[0,end];stops=np.r_[end,len(F)];size=stops-starts
-  label=np.repeat(np.arange(len(size)),size)
-  main=set(np.where(size>=([352,84,24] if name=='Roots' else [400,150,60])[lod])[0])
-  assert len(main)==((5 if 'non' in f.name else 7) if name=='Roots' else (9 if 'non' in f.name else 14))
-  touch={label[i] for i,j in B[name].overlap(B['Trunk'])}
-  assert main<=touch,(f,name,main-touch)
-  if name=='Roots':
-   assert all(v[F[starts[i]:stops[i]],1].min()<0<v[F[starts[i]:stops[i]],1].max() for i in main)
-   pairs=[(label[i],label[j]) for i,j in B[name].overlap(B[name])]
-   for _ in range(5):touch.update({a for a,b in pairs if b in touch})
-   assert len(touch)==len(size),(f,set(range(len(size)))-touch)
- print('OK',f.name)
+ v,F=data['Roots']
+ end=np.flatnonzero(np.maximum.accumulate(F.max(axis=1))[:-1] < np.minimum.accumulate(F.min(axis=1)[::-1])[::-1][1:])+1
+ starts=np.r_[0,end];stops=np.r_[end,len(F)];size=stops-starts
+ label=np.repeat(np.arange(len(size)),size)
+ main=set(np.where(size>=[352,84,24][lod])[0])
+ assert len(main)==(5 if 'non' in f.name else 7)
+ touch={label[i] for i,j in B['Roots'].overlap(B['Trunk'])}
+ assert main<=touch,(f,main-touch)
+ assert all(v[F[starts[i]:stops[i]],1].min()<0<v[F[starts[i]:stops[i]],1].max() for i in main)
+ pairs=[(label[i],label[j]) for i,j in B['Roots'].overlap(B['Roots'])]
+ for _ in range(5):touch.update({a for a,b in pairs if b in touch})
+ assert len(touch)==len(size),(f,set(range(len(size)))-touch)
+ v,F=data['Trunk']
+ hits=[(i,j) for i,j in B['Trunk'].overlap(B['Trunk']) if i<j and not set(F[i]).intersection(F[j])]
+ print(f.name,'root support OK, overlapping nonadjacent triangles:',len(hits))

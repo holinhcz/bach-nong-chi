@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bứa rừng V2 · Thư viện 3D</title>
+<title>Bứa rừng V2.1 · Thư viện 3D</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#e5dfcc;color:#25382c;font:14px system-ui,sans-serif}
@@ -82,7 +82,7 @@ nav,aside,#quality{z-index:2}
 <div id="status" role="status">Đang tải cây bứa rừng…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V2</span>
+<span id="release" hidden>V2.1</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
@@ -97,18 +97,17 @@ nav,aside,#quality{z-index:2}
 <button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
 <button id="plus" aria-label="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button>
-<a id="forest" aria-label="Xem rừng bứa 90 cây" title="Xem rừng bứa 90 cây" href="./rung.html?v=bua-2" target="_blank" rel="noopener"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 15C1 16 1 10 4 9C2 3 12 2 12 8C16 10 13 16 8 15ZM8 12V21M16 15C24 16 23 10 20 9C21 5 18 2 14 4M17 12V21M4 21H21"/></svg></a>
+<a id="forest" aria-label="Xem rừng bứa 90 cây" title="Xem rừng bứa 90 cây" href="./rung.html?v=bua-2.1" target="_blank" rel="noopener"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" stroke-linecap="round"><path d="M8 15C1 16 1 10 4 9C2 3 12 2 12 8C16 10 13 16 8 15ZM8 12V2.11M16 15C24 16 23 10 20 9C21 5 18 2 14 4M17 12V2.11M4 21H21"/></svg></a>
 </aside>
 <section id="settings" hidden>
 <label><input type="checkbox" id="leaves" checked>Lá và cuống</label>
-<label><input type="checkbox" id="boost" checked>Phóng rõ hoa, quả khi nhìn xa</label>
 <label><input type="checkbox" id="flowers" checked>Hoa và quả</label>
 <label><input type="checkbox" id="base" checked>Rễ nổi</label>
 <label><input type="checkbox" id="litter" checked>Lá rụng</label>
 <label><input type="checkbox" id="wind">Gió nhẹ</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
 
-<a href="./rung.html?v=bua-2" target="_blank" rel="noopener">Rừng bứa <small>90 cây</small></a>
+<a href="./rung.html?v=bua-2.1" target="_blank" rel="noopener">Rừng bứa <small>90 cây</small></a>
 <strong>Tải mẫu đang xem</strong>
 <a id="near-file">GLB <small>Bản chi tiết</small></a>
 <a id="blend-file">Blender <small>Tệp chỉnh sửa</small></a>
@@ -117,6 +116,6 @@ nav,aside,#quality{z-index:2}
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
 </section>
 </main>
-<script src="./studio.js?v=bua-2"></script>
-<script src="./viewer.js?v=bua-2"></script>
+<script src="./studio.js?v=bua-2.1"></script>
+<script src="./viewer.js?v=bua-2.1"></script>
 </html>

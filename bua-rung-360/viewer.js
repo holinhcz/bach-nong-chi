@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bua-2';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bua-2';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bua-2.1';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bua-2.1';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Bứa rừng V2';
+ document.title=title+' · Bứa rừng V2.1';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=bua-2';
+  const file=slug+'.'+ext,cache='?v=bua-2.1';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -98,7 +98,6 @@ function setSite(n){
  site=n>=0&&sites.length&&!forkView&&!isolate?n%sites.length:-1;
  const enabled=site>=0;
  $('#sitebar').hidden=!sites.length||forkView||isolate;
- $('#boost').closest('label').hidden=!sites.length||forkView||isolate||enabled;
  locate.textContent=enabled?'Xem toàn cây':id===1?'Soi hoa trên cây':'Soi quả trên cây';
  locate.setAttribute('aria-pressed',String(enabled));
  nextsite.hidden=!enabled;
@@ -187,11 +186,10 @@ function paint(now){
  const top=width<=530&&height>350?94:48;
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
- const boost=site>=0||isolate||forkView||!id||!$('#boost').checked?1:Math.min(id===1?7.7:4.65,Math.max(1,(id===1?339:204)/unit));
  const hidden=forkView?['Leaves','Blade','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Blade','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({boost,az,el,isolate,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({az,el,isolate,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
  if(spin||(!isolate&&!forkView&&$("#wind").checked))request();

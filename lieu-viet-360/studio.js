@@ -62,7 +62,35 @@ function studio(canvas,bin,bitmap){
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
   const {componentType,count}=bind(p.indices,-1);
-  return {vao,componentType,count,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Grass:4,Blossoms:5,Fruit:8,Litter:6})[m.name]}
+  // Cap just the cut sockets in the optional branch-hidden view.
+  const core=m.name==='Trunk'?g.extras?.coreIndices:0;
+  const whole=gl.getParameter(gl.ELEMENT_ARRAY_BUFFER_BINDING);
+  let pruned,shortCount;
+  if(core && core<count){
+   const view=g.bufferViews[g.accessors[p.indices].bufferView];
+   const Type=componentType===gl.UNSIGNED_SHORT ? Uint16Array : Uint32Array;
+   const a=new Type(bin,28+size+view.byteOffset,core),boundary=new Map();
+   for(let i=0;i<core;i++){
+    const u=a[i],v=a[i%3===2?i-2:i+1];
+    if(!boundary.delete(v*65536+u))boundary.set(u*65536+v,[u,v]);
+   }
+   const next=new Map(boundary.values()),indices=Array.from(a);
+   while(next.size){
+    const root=next.keys().next().value;
+    let i=next.get(root);next.delete(root);
+    while(next.has(i)){
+     const j=next.get(i);next.delete(i);
+     if(j!==root)indices.push(root,j,i);
+     i=j;
+    }
+   }
+   pruned=gl.createBuffer();buffers.push(pruned);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,pruned);
+   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Type(indices),gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,whole);
+   shortCount=indices.length;
+  }
+  return {vao,componentType,count,whole,pruned,shortCount,name:m.name,id:({Trunk:1,Leaves:2,Boughs:1,Twigs:6,Roots:1,Grass:4,Blossoms:5,Fruit:8,Litter:6})[m.name]}
  });
  gl.bindVertexArray(null);
  function program(v,f){
@@ -296,10 +324,12 @@ function studio(canvas,bin,bitmap){
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
    gl.useProgram(p.pr);
-   for(const {id,vao,count,componentType} of visible){
+   for(const {id,vao,count,componentType,whole,pruned,shortCount} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
-    gl.drawElements(gl.TRIANGLES,count,componentType,0)
+    const cut=pruned&&hidden.includes("Twigs");
+    if(pruned)gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,cut?pruned:whole);
+    gl.drawElements(gl.TRIANGLES,cut?shortCount:count,componentType,0)
    }
    gl.bindVertexArray(null)
   };
