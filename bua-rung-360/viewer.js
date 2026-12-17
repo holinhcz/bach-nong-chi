@@ -8,8 +8,8 @@ if(![0,1,2].includes(level))level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bua-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bua-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=bua-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=bua-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -20,7 +20,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Bứa rừng V1';
+ document.title=title+' · Bứa rừng V2';
  preview.src=thumb(slug);
  preview.alt=title;
  $('#flowers').disabled=id===0;
@@ -30,7 +30,7 @@ function reflectSelection(){
  const android=location.hostname==='holinhcz.github.io'&&(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android');
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v=bua-1';
+  const file=slug+'.'+ext,cache='?v=bua-2';
   a.href=(android?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -91,6 +91,38 @@ function showTwig(flag){
  sprig.setAttribute('aria-pressed',String(twig));
  resetCamera();
 }
+let sites=[],site=-1;
+const locate=$('#locate'),nextsite=$('#nextsite');
+const initialSite=Number(new URLSearchParams(location.search).get('canh'))||0;
+function setSite(n){
+ site=n>=0&&sites.length&&!forkView&&!isolate?n%sites.length:-1;
+ const enabled=site>=0;
+ $('#sitebar').hidden=!sites.length||forkView||isolate;
+ $('#boost').closest('label').hidden=!sites.length||forkView||isolate||enabled;
+ locate.textContent=enabled?'Xem toàn cây':id===1?'Soi hoa trên cây':'Soi quả trên cây';
+ locate.setAttribute('aria-pressed',String(enabled));
+ nextsite.hidden=!enabled;
+ const url=new URL(location.href);
+ if(enabled){url.searchParams.set('canh',site+1);$('#flowers').checked=true}
+ else url.searchParams.delete('canh');
+ if(location.protocol!=='file:')history.replaceState(null,'',url);
+ resetCamera();
+}
+locate.onclick=()=>setSite(site<0?0:-1);
+nextsite.onclick=()=>setSite(site+1);
+function pickSites(buf){
+ const data=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true))));
+ const a=data.meshes.find(m=>m.name==='Cluster')?.extras.sites||[];
+ const selected=[];
+ for(let k=0;k<8&&a.length;k++){
+  const angle=.77+k*2.39996;
+  const score=p=>p[2]*Math.sin(angle)+p[4]*Math.cos(angle)+.65*p[8]-.19*Math.abs(p[3]-4.2);
+  const match=a.filter(p=>!p[9]&&!selected.some(s=>Math.hypot(p[2]-s[2],p[3]-s[3],p[4]-s[4])<.45)).sort((p,q)=>score(q)-score(p))[0];
+  if(match)selected.push(match);
+ }
+ if(selected.length===8&&level===0) selected.push(...selected.splice(0,id===1?6:1));
+ return selected;
+}
 const macro=$('#macro'),forkButton=$('#fork');
 let forkView=new URLSearchParams(location.search).get('khop')==='1';
 function displayFork(enabled){
@@ -102,7 +134,7 @@ function displayFork(enabled){
  if(forkView)url.searchParams.set('khop','1');else url.searchParams.delete('khop');
  if(location.protocol!=='file:')history.replaceState(null,'',url);
  for(const name of ['leaves','flowers','litter','wind'])$('#'+name).closest('label').hidden=isolate||forkView;
- resetCamera();
+ setSite(-1);
 }
 forkButton.onclick=()=>displayFork(!forkView);
 function toggleDetail(on){
@@ -121,6 +153,10 @@ macro.onclick=()=>toggleDetail(!isolate);
 
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+ if(site>=0){
+  const [,,x,y,z]=sites[site],r=id===1?.067:.104;
+  return [2*r,2*r,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
+ }
  if(forkView){
   const [x,y,z,r]=[[.05,.95,0,.38],[.16,3.36,0,1.31],[.31,1.69,0,1.12]][id];
   return [2*r,2*r,x*ca-z*sa,y*ce-se*(x*sa+z*ca)];
@@ -146,15 +182,16 @@ function paint(now){
  const density=Math.min(devicePixelRatio||1,2,Math.sqrt(3500000/(width*height)));
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
- const bottom=nav.offsetHeight+15;
+ const bottom=nav.offsetHeight+15+(!$("#sitebar").hidden?42:0);
  const [tw,th,cx,cy]=framing(az,el);
  const top=width<=530&&height>350?94:48;
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
- const hidden=forkView?['Leaves','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
- for(const [box,names] of Object.entries({leaves:['Leaves','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
+ const boost=site>=0||isolate||forkView||!id||!$('#boost').checked?1:Math.min(id===1?7.7:4.65,Math.max(1,(id===1?339:204)/unit));
+ const hidden=forkView?['Leaves','Blade','ShowLeaf','ShowStalk','Detail','Specimen','Cluster','Litter']:[];
+ for(const [box,names] of Object.entries({leaves:['Leaves','Blade','ShowLeaf','Petiole','ShowStalk'],flowers:['Specimen','Cluster','Detail'],base:['Roots'],litter:['Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
- active({az,el,isolate,twig,cut,breeze:!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
+ active({boost,az,el,isolate,twig,cut,breeze:site<0&&!isolate&&!forkView&&$("#wind").checked?now*.001:0,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
   dy:dy-cy*unit/height,offset:(bottom-top)*.5/height,hidden,pale:!isolate&&$('#bright').checked});
  if(spin||(!isolate&&!forkView&&$("#wind").checked))request();
@@ -164,6 +201,10 @@ function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);re
 function resetCamera(){
  zoom=1;dx=dy=0;az=twig?[0,-.14,.41][id]:isolate?[-.09,-.17,-.21][id]:[.65,.82,.68][id];el=twig?[0,.41,-.51][id]:isolate?[.71,.61,.66][id]:[.19,.13,.19][id];
  if(forkView){az=[-.22,-.27,-.18][id];el=.15}
+ if(site>=0){
+  const [,,x,y,z,u,v,w]=sites[site];
+  az=Math.atan2(u,w)+.26;el=id===1?-.29:-.45;
+ }
  if(cut){az=-.24;el=.24}
  setSpin(false);
 }
@@ -197,6 +238,7 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
     if(change!==seq)return;
     next=studio(canvas,buf,bitmap);
    }finally{bitmap.close?.()}
+   const firstLoad=!active;
    const startClose=!active&&new URLSearchParams(location.search).get('can')==='1';
    treeBounds=outline(buf);detailBounds=outline(buf,true);twigBounds=outline(buf,2);cutBounds=outline(buf,3);
    active?.dispose();
@@ -204,7 +246,9 @@ async function loadTree(nextLevel=requestedLevel,nextId=requestedId){
    if(id!==nextId)resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
+   sites=pickSites(buf);
    reflectSelection();toggleDetail(startClose);
+   if(firstLoad&&initialSite>0&&Number.isInteger(initialSite))setSite(initialSite-1);
    qualities.forEach((b,k)=>b.setAttribute('aria-pressed',level===k));
    preview.hidden=statusBox.hidden=true;
    request();
@@ -235,7 +279,7 @@ function scale(f,x,y){
  const next=cap(zoom*f,.43,55),ratio=next/zoom;
  const r=canvas.getBoundingClientRect();
  const fx=x==null?0:(x-r.left)/w-.5;
- const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15-(w<=530&&h>350?94:48))*.5/h;
+ const fy=y==null?0:.5-(y-r.top)/h-(nav.offsetHeight+15+(!$("#sitebar").hidden?42:0)-(w<=530&&h>350?94:48))*.5/h;
  zoom=next;
  dx=panLimit(fx+(dx-fx)*ratio);
  dy=panLimit(fy+(dy-fy)*ratio);
@@ -244,7 +288,7 @@ function scale(f,x,y){
 $('#plus').onclick=()=>scale(1.22);
 $('#minus').onclick=()=>scale(1/1.22);
 $('#auto').onclick=()=>setSpin(!spin);
-$('#reset').onclick=()=>resetCamera();
+$('#reset').onclick=()=>site>=0?setSite(-1):resetCamera();
 
 
 all('input').forEach(b=>b.onchange=()=>{request()});
@@ -281,7 +325,7 @@ canvas.ondblclick=()=>resetCamera();
 canvas.oncontextmenu=e=>e.preventDefault();
 canvas.addEventListener('wheel',e=>{e.preventDefault();scale(Math.exp(-cap(e.deltaY*(e.deltaMode?15:1),-180,180)*.0013),e.clientX,e.clientY)},{passive:false});
 window.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if(tray.hidden&&forkView)displayFork(false);else if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
+ if(e.key==='Escape'){if(tray.hidden&&site>=0)setSite(-1);else if(tray.hidden&&forkView)displayFork(false);else if(tray.hidden&&isolate)toggleDetail(false);openTray(false)}
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;
