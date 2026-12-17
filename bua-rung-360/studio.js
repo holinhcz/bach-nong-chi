@@ -75,19 +75,6 @@ function studio(canvas,bin,bitmap,grove=null){
    gl.enableVertexAttribArray(id);gl.vertexAttribPointer(id,n,a.componentType,!!a.normalized,0,0)
   }
   if(p.attributes.TEXCOORD_0!==undefined)bind(p.attributes.TEXCOORD_0,3,2);bind(p.attributes.POSITION,0,3);bind(p.attributes.NORMAL,1,3);bind(p.attributes.COLOR_0,2,4);
-  if(m.extras?.sites){
-   const centers=new Float32Array(3*g.accessors[p.attributes.POSITION].count);
-   const positions=g.bufferViews[g.accessors[p.attributes.POSITION].bufferView];
-   const xyz=new Float32Array(bin,28+size+positions.byteOffset,centers.length);
-   for(const [first,last,x,y,z] of m.extras.sites){
-    for(let n=3*first;n<3*last;n+=3){
-     centers[n]=xyz[n]-x;centers[n+1]=xyz[n+1]-y;centers[n+2]=xyz[n+2]-z;
-    }
-   }
-   const shift=gl.createBuffer();buffers.push(shift);gl.bindBuffer(gl.ARRAY_BUFFER,shift);
-   gl.bufferData(gl.ARRAY_BUFFER,centers,gl.STATIC_DRAW);
-   gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,3,gl.FLOAT,false,0,0);
-  }
   const {componentType,count}=bind(p.indices,-1);
   {
    gl.bindBuffer(gl.ARRAY_BUFFER,transforms);
@@ -124,8 +111,6 @@ function studio(canvas,bin,bitmap,grove=null){
  `;
  const transform=`
  uniform bool isolate;
- uniform float emphasis;
- layout(location=6) in vec3 fromNode;
  layout(location=4) in vec4 place;
  layout(location=5) in vec4 spin;
  vec3 rot(vec3 p){if(isolate)return p;return vec3(p.x*spin.x-p.z*spin.y,p.y,p.z*spin.x+p.x*spin.y);}
@@ -146,7 +131,7 @@ function studio(canvas,bin,bitmap,grove=null){
  const depth=program(common+windShader+transform+`layout(location=0) in vec3 position;
  layout(location=3) in vec2 tc;
  out vec2 t;
- void main(){t=tc;gl_Position=vec4(projectSun(sway(inst(position+fromNode*emphasis))),1.);}`,`in vec2 t;
+ void main(){t=tc;gl_Position=vec4(projectSun(sway(inst(position))),1.);}`,`in vec2 t;
  uniform sampler2D surface;
  uniform int kind;
  void main(){if((kind==2||kind==9) && texture(surface,t).a<.32)discard;}`);
@@ -160,7 +145,7 @@ function studio(canvas,bin,bitmap,grove=null){
  uniform vec3 right,up,eye,target;
  uniform vec4 framing;
  void main(){
-  uv=grain;P=inst(position+fromNode*emphasis);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);P=sway(P);sun=projectSun(P)*.5+.5;
+  uv=grain;P=inst(position);N=rot(normal);base=color.rgb*spin.z*vec3(1.+spin.w,.993,1.-spin.w*.87);P=sway(P);sun=projectSun(P)*.5+.5;
   vec3 rel=P-target;
   vec2 xy=vec2(dot(rel,right),dot(rel,up))*framing.xy;
   gl_Position=vec4(xy+framing.zw,-dot(rel,eye)/${grove?'280.':'63.'},1.);
@@ -417,11 +402,12 @@ function studio(canvas,bin,bitmap,grove=null){
  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
  gl.enable(gl.DEPTH_TEST);
  let old='';
- function draw({boost=grove?3:1,az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false,twig=false,cut=false}={}){
-  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>cut?a.name==='Cut':isolate?(twig?a.name==='Detail':a.hero):a.name!=='Cut'&&(!a.hero||zoom>24)&&!hidden.includes(a.name));
+ function draw({az=0,el=.19,zoom=1,y=5.92,offset=0,dx=0,dy=0,hidden=[],isolate=false,breeze=0,pale=false,twig=false,cut=false}={}){
+  // Zoom affects projection only. Keep model coordinates and shadow casters identical.
+  const w=canvas.width,h=canvas.height,visible=objects.filter(a=>cut?a.name==='Cut':isolate?(twig?a.name==='Detail':a.hero):a.name!=='Cut'&&!hidden.includes(a.name));
   gl.bindTexture(gl.TEXTURE_2D,tex);
   const paint=(p)=>{
-   gl.useProgram(p.pr);gl.uniform1f(p.u('emphasis'),boost-1);gl.uniform1i(p.u('isolate'),isolate?1:0);gl.uniform1f(p.u('breeze'),breeze);
+   gl.useProgram(p.pr);gl.uniform1i(p.u('isolate'),isolate?1:0);gl.uniform1f(p.u('breeze'),breeze);
    for(const {copies,id,vao,count,componentType} of visible){
     gl.bindVertexArray(vao);
     gl.uniform1i(p.u('kind'),id);
@@ -430,7 +416,7 @@ function studio(canvas,bin,bitmap,grove=null){
    }
    gl.bindVertexArray(null)
   };
-  const key='shadows'+isolate+twig+cut+(zoom>24)+':'+boost+':'+breeze+hidden.join();
+  const key='shadows'+isolate+twig+cut+'|'+breeze+hidden.join();
   if(key!==old){
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,res,res);
    gl.useProgram(depth.pr);gl.uniform1i(depth.u("surface"),1);gl.clear(gl.DEPTH_BUFFER_BIT);paint(depth);old=key;gl.bindFramebuffer(gl.FRAMEBUFFER,null);
