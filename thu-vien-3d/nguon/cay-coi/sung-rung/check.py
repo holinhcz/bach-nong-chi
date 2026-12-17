@@ -71,7 +71,7 @@ def read(p):
         allpts.append(pos)
     return (
         sum(counts[g["meshes"][z["mesh"]]["name"]] for z in g["nodes"]),
-        counts.get("Specimen", 0) + counts.get("ShowLeaf", 0),
+        counts.get("Cut", 0) + counts.get("ShowLeaf", 0),
         len(buf),
         np.round(np.vstack(allpts).max(0), 2).tolist(),
         sha256(img).hexdigest(),
@@ -80,9 +80,9 @@ def read(p):
 
 root = Path(__file__).resolve().parent / "build"
 for name, expected in [
-    ("non", [28273, 7356, 2881]),
-    ("xanh", [182736, 38492, 14034]),
-    ("chin", [229547, 56450, 20013]),
+    ("non", [30548, 7734, 3049]),
+    ("xanh", [610651, 214816, 56407]),
+    ("chin", [1091107, 386190, 105704]),
 ]:
     for lod, suffix in enumerate(["", "-lod1", "-lod2"]):
         file = root / ("sung-rung-" + name + suffix + ".glb")

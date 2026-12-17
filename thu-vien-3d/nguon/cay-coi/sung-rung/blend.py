@@ -29,6 +29,12 @@ for f in sorted(root.glob("sung-rung-*.glb")):
             o.name = "Mặt cắt minh họa"
             o.hide_render = True
             o.hide_set(True)
+    bpy.context.scene["Sung rừng V2 · số chùm"] = (
+        0 if "non" in f.stem else 84 if "xanh" in f.stem else 158
+    )
+    bpy.context.scene["Số quả trên cây"] = (
+        0 if "non" in f.stem else 3489 if "xanh" in f.stem else 6921
+    )
     bpy.ops.object.select_all(action="DESELECT")
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(f.with_suffix(".blend")), compress=True)

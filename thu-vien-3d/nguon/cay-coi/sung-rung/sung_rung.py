@@ -106,6 +106,10 @@ def atlas():
             -((w / (0.026 + 0.021 * (1 - t))) ** 2)
         )
         c += 3 * rng.normal(size=c.shape) + 5 * np.cos(t * 74 - abs(w) * 22)
+        damage = ((A - 0.111) ** 2 + (B - 0.513) ** 2 < 0.00077) | (
+            (A + 0.127) ** 2 + (B - 0.432) ** 2 < 0.00038
+        )
+        mask &= ~(damage & (abs(w) > 0.53))
         return mask, c
 
     def place(x0, y0, mask, v):
@@ -289,9 +293,21 @@ def wood(layer, pts, rs, sides, n, seed):
                 shade = shade * 0.83 + color((138, 154, 119)) * 0.21
             if p[1] < 0.46:
                 shade = shade * 0.8 + color((76, 85, 38)) * 0.17
+            # Flatten the sides and extend the dorsal ridge of the main buttresses.
+            side = unit(cross(d, Y))
+            up = unit(cross(side, d))
+            lift = (
+                (1.18 + 0.99 * exp(-(((j / (n - 1) - 0.28) / 0.215) ** 2)))
+                if seed % 4 != 1
+                else 1.0
+            )
+            if n < 7 and lod == 0:
+                lift = 1.0
+            w2 = side * (w @ side) * 0.79 + up * (w @ up) * lift
+            normal = unit(side * (w @ side) / 0.79 + up * (w @ up) / lift)
             m.add(
-                p + w * r * (1 + ridge),
-                unit(w + d * 0.049),
+                p + w2 * r * (1 + ridge),
+                normal,
                 shade,
                 i / sides,
                 0.014 + 0.463 * j / (n - 1),
@@ -514,23 +530,7 @@ def syconium(layer, p, d, r, seed, stage):
     v = R.Random(seed * 179).uniform
     feature = layer == "Detail"
     close = layer in ["Specimen", "Detail"]
-    shade = color(
-        (78, 131, 44)
-        if stage < 0.22
-        else (
-            (131, 156, 53)
-            if stage < 0.42
-            else (
-                (204, 150, 53)
-                if stage < 0.6
-                else (
-                    (211, 87, 29)
-                    if stage < 0.76
-                    else (182, 50, 26) if stage < 0.95 else (134, 32, 30)
-                )
-            )
-        )
-    )
+    shade = figshade(stage)
     shade *= v(0.88, 1.11)
     A, B = axis(d)
 
@@ -542,6 +542,7 @@ def syconium(layer, p, d, r, seed, stage):
         z = (
             x
             * taper
+            * (1 + (0.153 if stage > 1 else 0.008) * sin(9 * a + t + seed))
             * (
                 1
                 + 0.021 * cos(a * 3 + t + seed)
@@ -551,14 +552,14 @@ def syconium(layer, p, d, r, seed, stage):
         )
         return p + r * (
             w * z
-            + A * (0.05 * x * x)
+            + A * (0.058 * x * x)
             + d * (1.225 * (1 + h) - 0.134 * exp(-44 * t * t))
         )
 
     m = meshes[layer]
     start = len(m.verts)
     n, bands = (
-        (56, 39) if feature else (18, 13) if close else [(10, 7), (7, 5), (5, 3)][lod]
+        (56, 39) if feature else (18, 13) if close else [(9, 6), (6, 4), (4, 2)][lod]
     )
     m.add(p, -d, shade * 0.61)
     m.add(surf(0, 0), d, color((86, 49, 21)))
@@ -581,7 +582,7 @@ def syconium(layer, p, d, r, seed, stage):
                 0.91
                 + 0.076 * sin(4 * a + seed + t)
                 + 0.052 * sin(t * 4 + a * 7)
-                + v(-0.035, 0.035)
+                + v(-0.069, 0.048)
             )
             blush = color((177, 119, 40) if stage > 0.55 else (138, 168, 53))
             c = pigment * (1 - 0.41 * g) + blush * 0.41 * g
@@ -596,7 +597,7 @@ def syconium(layer, p, d, r, seed, stage):
                 m.quad(k - n, z - n, z, k)
             if j == bands - 1:
                 m.idx.extend([start + 1, k, z])
-    if not lod:
+    if not lod and layer != "Fallen":
         # Flattened ostiole surrounded by overlapping bracts.
         tip = surf(0, 0)
         orb(
@@ -610,6 +611,21 @@ def syconium(layer, p, d, r, seed, stage):
             3 if close else 2,
         )
         if close:
+            if feature:
+                # Fine sparse hairs on the epidermis.
+                for k in range(430 if tree == 1 else 155):
+                    t = acos(v(-0.93, 0.92))
+                    a = v(0, 2 * pi)
+                    loc = surf(t, a)
+                    normal = unit(loc - p - d * r * 1.3)
+                    point(
+                        layer,
+                        loc - normal * 0.000025,
+                        loc + normal * v(0.000057, 0.000145) + A * 0.000043,
+                        0.000022,
+                        shade,
+                        color((216, 201, 143)),
+                    )
             for k in range(8):
                 a = k * pi * 0.25
                 u = A * cos(a) + B * sin(a)
@@ -635,10 +651,10 @@ def syconium(layer, p, d, r, seed, stage):
                     color((77, 92, 34)),
                     color((160, 113, 46)),
                 )
-            for k in range(220 if feature else 28):
+            for k in range(390 if feature else 21):
                 q = surf(acos(v(-0.92, 0.96)), v(0, 2 * pi))
                 out = unit(q - p - d * r * 1.32)
-                sz = r * v(0.004, 0.0126)
+                sz = r * v(0.003, 0.0119)
                 orb(
                     layer,
                     q,
@@ -656,15 +672,175 @@ def clip01(a):
     return max(0.0, min(1.0, a))
 
 
+positions = {}
+layout = []
+
+
+def truss(layer, base, w, key, hero=False):
+    # Build one woody infructescence. Share its mesh at multiple bark sockets by node transforms.
+    v = R.Random(18632 + key * 433 + tree * 92).uniform
+    S = unit(cross(Y, w))
+    occupied = []
+    old = color((112, 71, 42))
+    young = color((131, 137, 52))
+    ripe = (
+        [0.22, 0.25, 0.12, 0.28, 0.32, 0.20, 0.17, 0.27, 0.18, 0.37, 0.12, 0.33]
+        if tree == 1
+        else [0.84, 0.78, 0.92, 0.62, 0.26, 0.88, 0.74, 0.37, 0.81, 0.98, 0.60, 0.91]
+    )[key]
+    end = base + w * v(0.032, 0.051) - Y * 0.009
+    count = 0
+    tube(
+        layer,
+        [base - w * 0.022, base + w * 0.009, end],
+        [0.019, 0.016, 0.009],
+        10 if not lod else 4,
+        [old * 0.57, old, old * 1.32],
+    )
+    orb(
+        layer,
+        base + w * 0.006,
+        w,
+        0.026,
+        0.016,
+        color((118, 83, 54)),
+        11 if not lod else 5,
+        5 if not lod else 2,
+        0.12,
+    )
+    if lod:
+        for _ in range(6):
+            v(0.62, 1.16)
+    else:
+        for a in range(6):
+            u = unit(S * cos(a) + Y * sin(a))
+            p = base + w * 0.014 + u * 0.017
+            orb(layer, p, unit(w + u * 0.71), 0.0063, 0.008, old * v(0.62, 1.16), 6, 3)
+            orb(layer, p + w * 0.006, w, 0.0042, 0.002, old * 0.39, 6, 2)
+    arms = [9, 5, 7, 4, 6, 8, 5, 4, 8, 7, 6, 9][key]
+    length = v(0.81, 1.32)
+    for j in range(arms):
+        theta = 2.39996 * j + v(-0.27, 0.27) + key * 0.67
+        toward = unit(S * cos(theta) + Y * sin(theta))
+        reach = v(0.036, 0.062)
+        tip = end + toward * reach + w * v(0.031, 0.078) - Y * v(0.036, 0.091) * length
+        if j == 0:
+            tip = end + w * 0.079 - Y * 0.051 - S * 0.011
+        if j == 2:
+            tip = end + w * 0.032 - Y * 0.118 + S * 0.025
+        if j == 4:
+            tip = end + w * 0.055 - Y * 0.011 - S * 0.04
+        elbow = 0.58 * end + 0.42 * tip + toward * v(0.007, 0.021) + Y * 0.009
+        spine = smooth([end, elbow, tip], 9)
+        sel = [[0, 1, 2, 3, 4, 5, 6, 7, 8], [0, 2, 4, 6, 8], [0, 4, 8]][lod]
+        tube(
+            layer,
+            spine[sel],
+            np.linspace(0.0046, 0.0016, len(sel)),
+            [6, 4, 3][lod],
+            [old * (1 - u) + young * u for u in np.linspace(0, 1, len(sel))],
+            cap=False,
+        )
+        for z in range(int(v(5.7, 8.7))):
+            node = spine[[8, 6, 4, 7, 5, 3, 2, 8][z]]
+            seed = 2881 + key * 1039 + j * 51 + z
+            rv = R.Random(seed)
+            stage = clip01(ripe + rv.uniform(-0.194, 0.116))
+            if tree == 1:
+                stage = min(0.41, stage)
+            focus = hero and j == 0 and z == 0
+            dry = seed % 39 == 0 and tree == 2 and not focus
+            radius = rv.uniform(0.0083, 0.0125) * (0.88 + 0.12 * stage)
+            if focus:
+                radius = 0.0122
+                stage = ripe
+            if dry:
+                radius *= 0.73
+                stage = 1.25
+            for attempt in range(36):
+                ang = rv.uniform(-pi, pi)
+                d = unit(w * rv.uniform(-0.8, 1) + S * sin(ang) + Y * (cos(ang) - 0.31))
+                if focus and not attempt:
+                    d = unit(w - Y * 0.81)
+                q = node + d * rv.uniform(0.0088, 0.0136)
+                center = q + d * 1.32 * radius
+                if (center - base) @ w < 0.022:
+                    continue
+                if all(
+                    (center - pt) @ (center - pt) > 1.074 * (radius + r) ** 2
+                    for pt, r in occupied
+                ):
+                    break
+            else:
+                continue
+            occupied.append((center, radius))
+            count += 1
+            if lod == 2:
+                point(layer, node, q + d * 0.003, 0.00195, old, young)
+                orb(layer, center, d, radius, 1.18 * radius, figshade(stage), 4, 2)
+                continue
+            if lod or not hero:
+                tube(
+                    layer,
+                    [node, q],
+                    [0.00151, 0.00115],
+                    3,
+                    [young * 0.72, young],
+                    cap=False,
+                )
+            else:
+                orb(layer, node, d, 0.0035, 0.003, old, 5, 3)
+                tube(
+                    layer,
+                    [node, 0.48 * node + 0.52 * q + Y * 0.00078, q],
+                    [0.00147, 0.00111, 0.00123],
+                    6,
+                    [young * 0.57, young * 0.76, young],
+                    cap=False,
+                )
+            syconium("Detail" if focus else layer, q, d, radius, seed, stage)
+    return count
+
+
+def figshade(s):
+    return color(
+        (85, 51, 31)
+        if s > 1
+        else (
+            (69, 121, 37)
+            if s < 0.16
+            else (
+                (111, 144, 41)
+                if s < 0.30
+                else (
+                    (145, 159, 54)
+                    if s < 0.42
+                    else (
+                        (198, 143, 44)
+                        if s < 0.57
+                        else (
+                            (211, 87, 29)
+                            if s < 0.76
+                            else (179, 48, 31) if s < 0.95 else (118, 33, 32)
+                        )
+                    )
+                )
+            )
+        )
+    )
+
+
 def trunk_figs(lines, radii):
-    # Shoot a ray from the branch centre to the first intersection with the finished bark.
-    mesh = meshes["Trunk"]
-    xyz = np.asarray(mesh.verts)[:, :3]
-    a, b, c = xyz[np.asarray(mesh.idx).reshape(-1, 3)].transpose(1, 0, 2)
-    e = b - a
-    g = c - a
+    # Intersect horizontal rays with the actual bark mesh. Cull faces outside each horizontal slice.
+    xyz = np.asarray(meshes["Trunk"].verts)[:, :3]
+    tri = xyz[np.asarray(meshes["Trunk"].idx).reshape(-1, 3)]
+    lo = tri[:, :, 1].min(1)
+    hi = tri[:, :, 1].max(1)
 
     def root(p, w):
+        a, b, c = tri[(lo <= p[1]) & (hi >= p[1])].transpose(1, 0, 2)
+        e = b - a
+        g = c - a
         h = np.cross(w, g)
         den = (e * h).sum(1)
         den[abs(den) < 1.0e-15] = 1.0e-15
@@ -674,162 +850,188 @@ def trunk_figs(lines, radii):
         v = (t * w).sum(1) / den
         dist = (t * g).sum(1) / den
         valid = (u >= 0) & (v >= 0) & (u + v <= 1) & (dist > 0)
+        if not valid.any():
+            return None
         return p + w * dist[valid].min()
 
+    counts = {}
+    for key in range(1, 12):
+        name = "Cluster" if key == 1 else "Cluster" + str(key)
+        meshes[name] = Mesh()
+        positions[name] = []
+        counts[key] = truss(name, O, ray(0), key)
+    target = 84 if tree == 1 else 158
     record = []
-    occupied = []
-    n = [0, 18, 28][tree]
-    front = ray(pi / 2 - 0.36)
-    locations = [
-        (0, 1.46, 1.21),
-        (0, 1.05, 2.18),
-        (0, 1.98, 0.49),
-        (0, 0.73, 0.86),
-        (0, 2.38, 1.82),
-        (0, 1.28, 0.06),
-        (0, 1.89, 2.58),
-        (0, 2.67, 0.53),
-    ]
-    for j in range(8, n):
-        v = R.Random(881 + j * 39 + tree).uniform
-        k = j % len(lines) if j % 4 else 0
-        line = lines[k]
-        y = (
-            v(0.71, 4.44 if tree == 2 else 3.73)
-            if not k
-            else v(line[0, 1] + 0.96, line[-1, 1] - 0.97)
-        )
-        locations.append((k, y, v(-pi, pi)))
-    for j, (k, y, angle) in enumerate(locations):
-        v = R.Random(11942 + tree * 417 + j * 79).uniform
+    front = []
+    rand = R.Random(21849 + tree * 959)
+    v = rand.uniform
+
+    def place(k, y, angle, key, scale):
         line = lines[k]
         p = np.array([np.interp(y, line[:, 1], x) for x in line.T])
         w = ray(angle)
         base = root(p, w)
-        S = unit(cross(Y, w))
-        if any(np.linalg.norm(base - q) < 0.22 for q in record):
-            continue
-        record.append(base)
-        close = not lod and j == 0
-        layer = "Specimen" if close else "Cluster"
-        old = color((115, 76, 43))
-        young = color((129, 130, 47))
-        end = base + w * 0.038 - Y * 0.006
-        tube(
-            layer,
-            [base - w * 0.012, base + w * 0.011, end],
-            [0.017, 0.014, 0.008],
-            9 if not lod else 5,
-            [old * 0.67, old, old * 1.37],
-        )
-        orb(
-            layer,
-            base + w * 0.007,
-            w,
-            0.023,
-            0.014,
-            color((113, 83, 51)),
-            9 if not lod else 5,
-            4 if not lod else 2,
-        )
-        start = len(meshes["Cluster"].verts)
-        number = 0
-        ripe = v(0.71, 0.95) if tree == 2 and (j == 0 or j % 4 != 2) else v(0.09, 0.42)
-        if j == 0:
-            ripe = 0.84 if tree == 2 else 0.27
-        for k2 in range(6 if not j else 4 if j % 3 else 3):
-            # The spurs are short, woody and irregular. They recur at a single knot.
-            theta = 2.39996 * k2 + v(-0.52, 0.52) + 0.62
-            toward = unit(S * cos(theta) + Y * sin(theta))
-            reach = v(0.022, 0.047)
-            tip = end + toward * reach + w * v(0.024, 0.054) - Y * v(0.024, 0.051)
-            if k2 == 1:
-                tip = end + w * 0.067 - Y * 0.037 - S * 0.011
-            if k2 == 2:
-                tip = end + w * 0.038 - Y * 0.071 + S * 0.019
-            if k2 == 3:
-                tip = end + w * 0.039 - Y * 0.008 - S * 0.039
-            elbow = 0.54 * end + 0.46 * tip + toward * v(0.002, 0.012) + Y * 0.009
-            spur = smooth([end, elbow, tip], 7 if not lod else 4)
-            tube(
-                layer,
-                spur,
-                np.linspace(0.0048, 0.0021, len(spur)),
-                7 if not lod else 3,
-                [old * (1 - u) + young * u for u in np.linspace(0, 1, len(spur))],
-                cap=False,
+        if base is None:
+            return False
+        centre = base + scale * (w * 0.098 - Y * 0.074)
+        if (
+            not lod
+            and record
+            and (
+                np.linalg.norm(np.array(record) - base, axis=1).min() < 0.123
+                or np.linalg.norm(np.array(front) - centre, axis=1).min() < 0.14
             )
-            for z in range(6 if close else 4 if lod < 2 else 2):
-                t = [1, 0.61, 0.88, 0.36, 0.76, 0.96][z]
-                node = spur[round(t * (len(spur) - 1))]
-                seed = 581 + j * 51 + k2 * 9 + z
-                rv = R.Random(seed)
-                stage = clip01(ripe + rv.uniform(-0.316, 0.158))
-                if tree == 1:
-                    stage = min(0.41, stage)
-                if k2 == 1 and z == 0:
-                    stage = ripe
-                r = rv.uniform(0.0096, 0.01222) * (0.83 + 0.17 * stage)
-                if close and k2 == 1 and z == 0:
-                    r = 0.0122
-                for attempt in range(34):
-                    ang = rv.uniform(-pi, pi)
-                    d = unit(
-                        w * rv.uniform(-0.81, 1) + S * sin(ang) + Y * (cos(ang) - 0.18)
-                    )
-                    if k2 == 1 and not z and not attempt:
-                        d = unit(w - Y * 0.81)
-                    q = node + d * rv.uniform(0.0088, 0.0126)
-                    center = q + d * 1.32 * r
-                    if (center - base) @ w < 0.021:
-                        continue
-                    if all(
-                        np.linalg.norm(center - pt) > 1.058 * (r + rad)
-                        for pt, rad in occupied[-40:]
-                    ):
-                        break
-                else:
-                    continue
-                occupied.append((center, r))
-                number += 1
-                if not lod:
-                    orb(layer, node, d, 0.00362, 0.0035, old * 1.04, 5, 3)
-                    tube(
-                        layer,
-                        [node, 0.48 * node + 0.52 * q + Y * 0.00087, q],
-                        [0.00147, 0.00111, 0.00123],
-                        6,
-                        [young * 0.57, young * 0.76, young],
-                        cap=False,
-                    )
-                else:
-                    tube(
-                        layer,
-                        [node, q],
-                        [0.00141, 0.00111],
-                        3,
-                        [young * 0.69, young],
-                        cap=False,
-                    )
-                syconium(
-                    "Detail" if close and k2 == 1 and not z else layer,
-                    q,
-                    d,
-                    r,
-                    seed,
-                    stage,
+        ):
+            return False
+        if not record:
+            number = truss("Specimen", base, w, 0, True)
+        else:
+            name = "Cluster" if key == 1 else "Cluster" + str(key)
+            number = counts[key]
+            positions[name].append(
+                dict(
+                    translation=base.tolist(),
+                    rotation=[0.0, -sin(angle * 0.5), 0.0, cos(angle * 0.5)],
+                    scale=[scale] * 3,
                 )
-        sitesInfo.append(
-            [
-                start,
-                len(meshes["Cluster"].verts),
-                *(end + w * 0.041 - Y * 0.036).tolist(),
-                *w.tolist(),
-                number,
-                0,
-            ]
-        )
-    print("trusses", tree, lod, len(sitesInfo), len(occupied), file=sys.stderr)
+            )
+        if not lod:
+            layout.append((k, y, angle, key, scale))
+        record.append(base)
+        front.append(centre)
+        sitesInfo.append([0, 0, *centre.tolist(), *w.tolist(), number, key])
+        return True
+
+    # Irregular colonies follow old spurs, with clear stretches of bark between them.
+    anchors = (
+        [
+            (1.44, 1.21),
+            (2.16, 2.53),
+            (2.85, 0.42),
+            (1.08, 3.89),
+            (1.77, 5.34),
+            (3.3, 1.85),
+            (2.33, 4.1),
+            (1.17, 0.01),
+        ]
+        if tree == 1
+        else [
+            (1.58, 1.21),
+            (2.54, 2.26),
+            (2.02, 0.13),
+            (1.17, 3.72),
+            (2.66, 5.48),
+            (3.41, 1.48),
+            (1.81, 4.65),
+            (1.12, 2.42),
+        ]
+    )
+    if lod:
+        for args in layout:
+            if not place(*args):
+                raise ValueError(args)
+    else:
+        layout.clear()
+        for j, (y, a) in enumerate(anchors):
+            place(0, y, a, [0, 5, 3, 8, 4, 2, 7, 11][j], 1.0)
+        zones = [(0, y, a) for y, a in anchors]
+        for k, line in enumerate(lines):
+            for j in range(9 if not k else 5):
+                zones.append(
+                    (
+                        k,
+                        v(0.84 if not k else line[0, 1] + 0.54, line[-1, 1] * 0.73),
+                        v(0, 2 * pi),
+                    )
+                )
+        for it in range(2300):
+            if len(record) >= target:
+                break
+            lower = len(record) < (0.63 * target)
+            k, y, a = rand.choice(zones[:8] if lower else zones[8:])
+            y += v(-0.51, 0.51)
+            a += v(-0.84, 0.84)
+            if y < (0.58 if tree == 1 else 0.89) or y < lines[k][0, 1] + 0.34:
+                continue
+            key = rand.randint(1, 11)
+            if tree == 2 and key in (3, 4, 7) and rand.random() > 0.32:
+                key = rand.choice([5, 8, 11, 9])
+            place(k, y, a, key, v(0.87, 1.025))
+    assert len(record) == target
+    if not lod:
+        # Raised bark lips and recessed centres where short limbs were shed.
+        for k, line in enumerate(lines):
+            for h in range(7):
+                height = (
+                    (1.21 if not k else line[0, 1] + 0.61) + h * 0.69 + v(-0.18, 0.18)
+                )
+                angle = 2.4 * h + 1.06 + k
+                p = np.array([np.interp(height, line[:, 1], x) for x in line.T])
+                w = ray(angle)
+                socket = root(p, w)
+                if (
+                    socket is None
+                    or np.linalg.norm(np.array(record) - socket, axis=1).min() < 0.114
+                ):
+                    continue
+                m = meshes["Boughs"]
+                side = unit(cross(Y, w))
+                size = v(0.021, 0.052)
+                for j, (r, depth, shade) in enumerate(
+                    [
+                        (1.35, -0.76, 0.68),
+                        (1.04, 0.21, 0.81),
+                        (0.82, 0.37, 1.22),
+                        (0.65, 0.27, 0.79),
+                        (0.51, 0.17, 0.42),
+                        (0.34, 0.15, 0.39),
+                        (0.23, 0.18, 0.68),
+                        (0.017, 0.22, 0.47),
+                    ]
+                ):
+                    for i in range(19):
+                        a = i * pi / 9
+                        u = Y * sin(a) + side * cos(a)
+                        q = socket + size * (
+                            r
+                            * (1 + 0.1 * sin(a * 3 + height))
+                            * (1.28 * Y * sin(a) + side * cos(a))
+                            + w * (depth + 0.055 * sin(a * 4))
+                        )
+                        m.add(
+                            q,
+                            unit(w + u * (1 if j < 2 else -0.45)),
+                            bark * shade,
+                            i / 18,
+                            0.04 + j * 0.029,
+                        )
+                        if j and i:
+                            ix = len(m.verts) - 1
+                            m.quad(ix - 20, ix - 19, ix, ix - 1)
+                ix = len(m.verts) - 19
+                for t in range(1, 17):
+                    m.idx.extend([ix, ix + t, ix + t + 1])
+        for j in range(12 if tree == 1 else 52):
+            w = ray(v(0, 6.28))
+            p = w * v(1.06, 3.33) + Y * 0.011
+            syconium(
+                "Fallen",
+                p,
+                ray(v(0, 6.28)),
+                v(0.0078, 0.011),
+                9316 + j,
+                v(0.76, 1.36) if tree == 2 else v(0.08, 0.39),
+            )
+            orb("Fallen", p - Y * 0.008, Y, 0.014, 0.0016, color((65, 47, 26)), 7, 2)
+    print(
+        "trusses",
+        tree,
+        lod,
+        len(record),
+        sum(p[8] for p in sitesInfo),
+        [p[8] for p in sitesInfo[:12]],
+        file=sys.stderr,
+    )
 
 
 def section():
@@ -891,7 +1093,7 @@ def section():
                 m.add(
                     A * (1 - u) + B * u + Z * 0.00014 * sin(pi * u),
                     Z,
-                    tint * v(0.92, 1.08),
+                    tint * v(0.84, 1.14),
                 )
                 if i and j:
                     k = len(m.verts) - 1
@@ -912,11 +1114,14 @@ def section():
     for j in range(15):
         q = at(0.119 + j * 0.029, pi * (0.05 + 0.9 * (j % 2)), True)
         point("Cut", q, q * 0.36 - Y * 0.0085, 0.00041, rose * 0.91, outer * 0.78)
-    for j in range(376):
+    for j in range(358 if tree == 1 else 415):
         t = acos(v(-0.98, 0.956))
         a = 0.04 + (pi - 0.08) * ((j * 0.618034) % 1)
+        a += v(-0.029, 0.029)
         q = at(t, a, True)
-        w = unit(-q * 0.8 - Y * 0.0014 + Z * 0.00044)
+        w = unit(
+            -q * 0.8 - Y * 0.0014 + Z * 0.00044 + ray(4.0 * a, v(-0.91, 0.92)) * 0.0017
+        )
         male = t < 0.66
         bloom = color(
             (229, 181, 81)
@@ -949,7 +1154,19 @@ def section():
                     2,
                 )
         else:
-            orb("Cut", tip, w, 0.00021, 0.00025, outer * v(0.67, 1.09), 5, 2)
+            if tree == 1:
+                point("Cut", tip, tip + w * 0.00042, 0.00014, outer, rose * 1.32)
+            else:
+                orb(
+                    "Cut",
+                    tip,
+                    w,
+                    0.00029,
+                    0.00036,
+                    color((228, 169, 93)) * v(0.64, 1.15),
+                    5,
+                    3,
+                )
     tube(
         "Cut",
         [Y * 0.013, Y * 0.016, Y * 0.0215 + ray(0.21) * 0.003],
@@ -987,7 +1204,7 @@ def stem(points, widths, sides, seed, kind=1):
         + 0.017 * np.cos(3 * phi + h * 2.3 + seed)
     )
     if kind == 0:
-        ridges += 0.022 * np.sin(11 * phi - h * 8) + 0.16 * np.cos(
+        ridges += 0.022 * np.sin(11 * phi - h * 8) + 0.19 * np.cos(
             7 * phi + 1.6 * h
         ) * np.exp(-np.maximum(0, P[:, 1:2]) * 1.93)
     X = (P[:, None] + W * (ridges * np.array(widths)[:, None])[:, :, None]).reshape(
@@ -1230,12 +1447,12 @@ def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
         * (0.78 + 0.42 * crown)
         * v(0.82, 1.19)
     )
-    size = [0.139, 0.219, 0.269][tree] * v(0.82, 1.17)
+    size = [0.139, 0.222, 0.288][tree] * v(0.77, 1.23)
     if feature and not tree and not lod:
         specimen(Q)
     for k in range(int([v(4.88, 7.64), 3, 2][lod])):
         angle = a + 2.38 * k + v(-0.39, 0.39)
-        V = ray(angle, v(-0.4, 1.11)) + d * 0.6
+        V = ray(angle, v(-0.66, 1.17)) + d * 0.6
         span = size * v(2.11, 3.12) * [1, 1.2, 1.4][lod]
         origin = p + d * L * (0.12 + 0.161 * k if lod < 2 else 0.16)
         if lod == 2:
@@ -1248,7 +1465,7 @@ def spray(p, a, L, seed, crown, feature, twig_axis, twig_size):
             span * v(0.39, 0.50),
             tint * v(0.76, 1.27),
             v(-1.24, 1.24),
-            v(0.17, 0.47),
+            v(0.17, 0.69),
             True,
         )
     if not lod:
@@ -1278,6 +1495,7 @@ def model(i):
     global tree, meshes, bark
     tree = i
     sitesInfo.clear()
+    positions.clear()
     meshes = {
         k: Mesh()
         for k in [
@@ -1291,6 +1509,7 @@ def model(i):
             "Detail",
             "Specimen",
             "Cluster",
+            "Fallen",
             "Litter",
         ]
     }
@@ -1379,7 +1598,7 @@ def model(i):
         curve0 = smooth(pts, [79, 79, 79][lod])
         knots = [0, 0.08, 0.23, 0.36, 0.49, 0.69, 0.91, 1.0]
         sizes = (
-            [1.72, 1.12, 0.946, 0.831, 0.686, 0.56, 0.337, 0.121]
+            [1.93, 1.19, 0.946, 0.831, 0.686, 0.56, 0.337, 0.121]
             if not j
             else [1.21, 1.03, 0.866, 0.697, 0.58, 0.449, 0.27, 0.142]
         )
@@ -1401,20 +1620,20 @@ def model(i):
         s = ray(a + pi * 0.5)
         r = radius * v(0.23, 0.58) * (0.62 if not i else 1)
         L = radius * v(3.35, 8.18) * (0.59 if not i else 1)
-        h = radius * v(1.81, 3.23)
+        h = radius * v(1.65, 4.32)
         path = [
             Y * h + d * radius * 0.48,
             d * radius * 1.02 + Y * h * 0.51,
-            d * L * 0.44 + Y * r * 0.49 + s * r * v(-0.5, 0.5),
-            d * L * 0.77 + Y * r * v(-0.29, 0.15) + s * r * v(-1.72, 1.72),
+            d * L * 0.44 + Y * r * 0.58 + s * r * v(-0.5, 0.5),
+            d * L * 0.77 + Y * r * v(-0.31, 0.02) + s * r * v(-1.72, 1.72),
             d * L - Y * r * 0.22,
         ]
         wood(
             "Roots",
             path,
             [r * 0.61, r, r * 0.64, r * 0.26, 0.004],
-            [10, 6, 3][lod],
-            [12, 6, 4][lod],
+            [15, 8, 5][lod],
+            [19, 8, 5][lod],
             j,
         )
         if lod < 2:
@@ -1498,8 +1717,8 @@ def model(i):
             [1, 0.908, 0.765, 0.559, 0.396, 0.192],
         )
         flare = np.exp(-(((lengths - R0 * 0.79) / (r * 1.26)) ** 2))
-        wr *= 1 + (0.1 if t == 1 else 0.335) * flare
-        branch -= Y[None, :] * (flare * r * 0.161)[:, None]
+        wr *= 1 + (0.1 if t == 1 else 0.47) * flare
+        branch -= Y[None, :] * (flare * r * 0.22)[:, None]
         count = [4, 6, 6][i] - (j % 3 == 1) + (j % 5 == 1)
         sites = np.rint(np.linspace(7, 31, count)).astype(int)
         use = np.unique(np.r_[np.arange(0, 32, [1, 2, 4][lod]), sites])
@@ -1511,7 +1730,9 @@ def model(i):
             q = branch[idx]
             ax = unit(q - branch[idx - 1])
             a2 = a + (-1) ** k * v(0.69, 1.64)
-            way = unit(ray(a2, v(0.12, 0.96)) + 0.23 * ax)
+            way = unit(ray(a2, v(-0.12, 1.11)) + 0.23 * ax)
+            if tree and j % 5 == 2 and k == 2:
+                way = unit(way - Y * 1.12)
             if k == count - 1:
                 way = unit(way * 0.55 + ax)
             reach = scale * v(0.59, 1.117) * (0.74 + 0.27 * (1 - t))
@@ -1553,6 +1774,8 @@ def model(i):
             turn = stem(shaft[keep], rad[keep], [7, 5, 4][lod], seed)
             shaft = (shaft - q) @ turn.T + q
             for h, node in enumerate(nodes):
+                if (seed * 19 + h) % 31 == 0 and not (not tree and j == 0):
+                    continue
                 twig_axis = unit(shaft[node] - shaft[node - 1])
                 twig_size = rad[node] * (0.86 if node == 10 else 0.548)
                 spray(
@@ -1672,8 +1895,8 @@ def export(name):
         if layer in ("Trunk", "Roots", "Boughs", "Leaves", "Litter", "ShowLeaf"):
             attrs["TEXCOORD_0"] = accessor(uv, "VEC2", 5126)
             pbr["baseColorTexture"] = {"index": 0}
-        if layer in ("Specimen", "Cluster", "Detail"):
-            pbr["roughnessFactor"] = 0.52
+        if layer.startswith("Cluster") or layer in ("Specimen", "Detail", "Fallen"):
+            pbr["roughnessFactor"] = 0.67
         parts.append(
             dict(
                 name=layer,
@@ -1690,7 +1913,7 @@ def export(name):
             parts[-1]["extras"] = dict(sites=sitesInfo)
         materials.append(mat)
     gltf = dict(
-        asset={"version": "2.0", "generator": "Bach Nong Chi - Sung rung V1"},
+        asset={"version": "2.0", "generator": "Bach Nong Chi - Sung rung V2"},
         scene=0,
         scenes=[dict(nodes=list(range(len(parts))))],
         nodes=[dict(mesh=i, name=m["name"]) for i, m in enumerate(parts)],
@@ -1702,10 +1925,22 @@ def export(name):
         textures=[{"source": 0}],
         images=[dict(mimeType="image/png", bufferView=png)],
     )
+    nodes = []
+    for i, m in enumerate(parts):
+        for number, trans in enumerate(positions.get(m["name"], [{}])):
+            nodes.append(
+                dict(
+                    mesh=i,
+                    name=m["name"] + ("-%03d" % number if number else ""),
+                    **trans,
+                )
+            )
+    gltf["nodes"] = nodes
+    gltf["scenes"][0]["nodes"] = list(range(len(nodes)))
     if "Cut" in meshes:
         gltf["scenes"][0]["nodes"].pop()
         gltf["scenes"].append(
-            dict(name="Longitudinal section (illustration)", nodes=[len(parts) - 1])
+            dict(name="Longitudinal section (illustration)", nodes=[len(nodes) - 1])
         )
     b = json.dumps(gltf, separators=(",", ":")).encode()
     b += b" " * (-len(b) % 4)
@@ -1716,7 +1951,12 @@ def export(name):
         + buf
     )
     (OUT / (name + ".glb")).write_bytes(glb)
-    print(name, len(glb), sum(len(m.idx) // 3 for m in meshes.values()), flush=True)
+    print(
+        name,
+        len(glb),
+        sum(len(meshes[parts[node["mesh"]]["name"]].idx) // 3 for node in nodes),
+        flush=True,
+    )
 
 
 for i, name in enumerate(names):

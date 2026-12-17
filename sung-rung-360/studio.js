@@ -84,7 +84,7 @@ function studio(canvas,bin,bitmap,grove=null){
     gl.vertexAttribDivisor(4+j,1)
    }
   }
-  return {hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.extras?.botany?"Blossoms":m.name,id:m.extras?.botany?5:({Trunk:1,Leaves:2,Cut:14,Blade:13,ShowLeaf:13,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
+  return {hero:m.name==="Detail"||m.name==="ShowLeaf"||m.name==="ShowStalk"||m.name==="Specimen",copies:placements.length,vao,componentType,count,name:m.name.startsWith("Cluster")||m.name==="Fallen"?"Cluster":m.extras?.botany?"Blossoms":m.name,id:m.name.startsWith("Cluster")||m.name==="Fallen"?5:m.extras?.botany?5:({Trunk:1,Leaves:2,Cut:14,Blade:13,ShowLeaf:13,ShowStalk:6,Petiole:7,Boughs:1,Twigs:6,Roots:1,Litter:2,Specimen:5,Cluster:5,Detail:5})[m.name]}
  });
  });
  gl.bindVertexArray(null);
@@ -243,6 +243,9 @@ function studio(canvas,bin,bitmap,grove=null){
    float lichen=.46*noise(st*14.)+.28*noise(st*35.)+.26*noise(st*82.);
    c=mix(c,vec3(.394,.436,.282),smoothstep(.675,.754,lichen)*.46);
    c=mix(c,vec3(.087,.141,.027),damp*smoothstep(.39,.71,tarnish+.07*film)*.48);
+   float crust=noise(st*10.+.62*streak)+.32*noise(st*74.)+.2*film;
+   c=mix(c,vec3(.386,.41,.285),.45*smoothstep(.98,1.12,crust));
+   c*=1.-.17*smoothstep(.78,.91,fracture+grain*.085);
    lightness=.57;
   }
   if(kind==6||kind==12){
@@ -294,7 +297,18 @@ function studio(canvas,bin,bitmap,grove=null){
    float freckles=.41*noise(P.yz*1689.)+.29*noise(P.xz*1573.)+.30*noise(P.xy*1647.);
    float warp=noise(P.yz*335.)*.34+noise(P.xz*448.)*.28+noise(P.xy*243.)*.26+.12*freckles;
    float bloom=smoothstep(.67,.83,warp+.16*freckles);
-   c*=.85+.25*warp;
+   c*=.81+.31*warp;
+   vec3 wn=pow(abs(n),vec3(4.));wn/=max(.0001,wn.x+wn.y+wn.z);
+   float pores=dot(wn,vec3(noise(P.yz*2285.+.57*warp),noise(P.xz*2263.+.61*warp),noise(P.xy*2250.+.62*warp)));
+   float peel=noise(st*353.+freckles);
+   float sharp=1.-smoothstep(.000043,.00045,length(dFdx(P)));
+   c*=1.+sharp*.26*(pores-.5);
+   if(kind==5){
+    float fleck=smoothstep(.77,.89,pores)*smoothstep(.42,.7,peel);
+    c=mix(c,vec3(.84,.61,.31),.6*fleck*sharp);
+    c=mix(c,vec3(.116,.041,.011),.53*sharp*smoothstep(.78,.94,peel+.11*freckles));
+    c+=vec3(.06,.052,.039)*pow(1.-abs(dot(n,eye)),3.)*sharp*(.32+pores);
+   }
    if(kind==5){
     c=mix(c,vec3(.14,.065,.018),.13*bloom);
     c*=1.-.24*smoothstep(.728,.86,freckles)*smoothstep(.54,.71,warp);
