@@ -1,7 +1,7 @@
 from mathutils.bvhtree import BVHTree as BV
 import numpy as np,json,struct,pathlib
 files=list(pathlib.Path('patch/thu-vien-3d/tep').glob('*.glb'))
-assert len(files)==9
+assert len(files) in (9,18,27)
 for f in files:
  raw=f.read_bytes();l=struct.unpack('<I',raw[12:16])[0];g=json.loads(raw[20:20+l]);buf=raw[28+l:]
  def read(idx,n):

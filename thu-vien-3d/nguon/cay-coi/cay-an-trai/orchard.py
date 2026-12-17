@@ -2,11 +2,12 @@
 from math import *
 import numpy as np, random, json, struct, sys, pathlib
 from collections import defaultdict
-var,lod=map(int,sys.argv[1:3])
-if var not in range(3) or lod not in range(3):raise SystemExit('python orchard.py [0..2] [0..2]')
+model,lod=map(int,sys.argv[1:3])
+habit,var=divmod(model,3)
+if model not in range(9) or lod not in range(3):raise SystemExit('python orchard.py [0..8] [0..2]')
 pathlib.Path('patch/thu-vien-3d/tep').mkdir(parents=True,exist_ok=True)
-ids=['xoai-cat','mit-dai','buoi-da-xanh']
-stem=ids[var];dry=var==2
+ids=['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-to', 'mit-dai-to', 'buoi-da-xanh-to', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']
+stem=ids[model];dry=var==2
 groups=defaultdict(list)
 uvs=defaultdict(list)
 rng=random.Random(63)
@@ -90,9 +91,21 @@ profile=[
  [(0,0),(-.133,.028),(.018,.096),(.28,.07),(.38,-.22),(.61,-.32)],
  [(0,0),(.076,.049),(-.04,.087),(-.117,.01),(.026,-.11),(.121,-.09)],
  [(0,0),(.065,-.035),(-.06,-.08),(-.17,.04),(-.25,.06),(-.179,.13)]][var]
+if habit==1:
+ H,r,S=[(2.71,.089,.615),(3.43,.104,.69),(1.99,.068,.53)][var]
+ aged=False
+ bark=bark*1.145
+ profile=[(0,0),(.044,-.01),(.094,.04),(.071,.052),(-.026,.078),(-.122,.055)]
+ if var==1:profile=[(-x*.61,y) for x,y in profile]
+elif habit==2:
+ H,r,S=[(3.26,.265,.925),(4.21,.267,.925),(2.5,.161,.74)][var]
+ aged=True
+ profile=[[(0,0),(.25,.045),(.73,.095),(1.31,-.11),(1.64,-.19),(2.01,-.23)],
+          [(0,0),(-.29,.04),(-.83,-.011),(-1.17,.14),(-1.19,.25),(-1.48,.36)],
+          [(0,0),(.139,.037),(.378,.114),(.75,.04),(1.07,-.046),(1.31,-.12)]][var]
 curve=CubicSpline(np.linspace(0,1,len(profile)),profile,bc_type='natural')
-seed(8242+var)
-nr=[7,6,5][var]
+seed(8242+var+habit*426)
+nr=[7,6,5][var]+[0,-1,1][habit]
 roots=[(j*tau/nr+R(-.319,.319),R(.694,1.174),R(-1,1)) for j in range(nr)]
 def axis(t):return pt(*curve(max(t,0)),t*H)
 def rad(t):
@@ -190,17 +203,28 @@ def quality(a,b,c):return (a,b,c)[lod]
 # Low wide mango, upright jackfruit with a long leader, rounded low citrus.
 rootwood(r)
 limbs=[];sprays=[];branchinfo=[]
-count=[13,14,12][var]
+count=[[13,14,12],[8,9,8],[14,13,12]][habit][var]
 for j in range(count):
- seed(9042+var*101+j*13)
+ seed(9042+habit*371+var*101+j*13)
  f=j/(count-1)
  t=[.235,.293,.209][var]+f*[.698,.65,.74][var]+R(-.014,.014)
  a=2.398*j+[3.43,.16,-.59][var]+R(-.27,.26)
  reach=[2.54,1.69,1.54][var]*(1-.69*f**2.39)*R(.88,1.15)
  lift=[1.08,1.16,.93][var]*(1-.42*f)+R(-.29,.31)
+ if habit==1:
+  t=.291+f*.64+R(-.011,.011)
+  a+=.88
+  reach=[1.02,.825,.806][var]*(1-.77*f**1.8)*R(.79,1.16)
+  lift=[.905,1.13,.727][var]*(1-.6*f)+R(-.12,.13)
+ elif habit==2:
+  t=.252+.675*f+R(-.009,.009)
+  a+=[-.52,.55,.73][var]
+  alignment=cos(a)*(-1 if var==1 else 1)
+  reach*=(1.155+.28*alignment)
+  lift=lift*.76+.155-.31*alignment+.25*sin(3*j)
  limbs.append((t,degrees(a),reach,t*H+lift,.11))
 for j,(t,az,reach,high,_) in enumerate(limbs):
- seed(147+101*j+var*17)
+ seed(147+habit*363+101*j+var*17)
  a=radians(az);d=vec(a);s=vec(a+pi*.5)
  start=axis(t)
  w=min(rad(t)*.65,r*reach/[2.42,1.82,1.49][var]*.61)
@@ -217,8 +241,12 @@ for j,(t,az,reach,high,_) in enumerate(limbs):
   orient=a+(-1 if (k+j)%2 else 1)*R(.72,1.38) if k<10 else a+R(-.37,.37)
   side=vec(orient)
   reach2=R(.71,1.18)*[.898,.745,.695][var]*(1-.22*t)
+  if habit==1:reach2*=.64
+  if habit==2:reach2*=1.083
   up=R(.22,.84)*S+(.17 if k in (4,5) else 0)
   if k==10:up*=.42
+  if habit==2 and k>=8:up-=.18
+  if habit==1:up+=.074
   end=P[k]
   path=[end+side*reach2*q+d*reach2*.14*sin(pi*q)+Z*(up*q+.077*sin(4.1*q)) for q in np.linspace(0,1,6)]
   w2=min(r*.184,widths[k]*.73)
@@ -327,7 +355,7 @@ def pendant(anchor,az,reach,drop,w):
  clearances=[{33:(-.064,-.039,-.019),42:(.032,-.029,-.044)},
              {4:(-.031,.055,-.016)},
              {0:(-.015,-.004,-.053),5:(-.024,-.046,-.014),12:(-.096,-.014,.011),18:(.067,-.100,.052)}]
- shift=np.array(clearances[var].get(serial,(0.,0.,0.))) if w>.005 else np.zeros(3)
+ shift=np.array(clearances[var].get(serial,(0.,0.,0.))) if not habit and w>.005 else np.zeros(3)
  end=anchor+vec(az)*reach-Z*drop+shift
  P=[anchor,anchor+vec(az)*reach*.49-Z*drop*.21,anchor+vec(az)*reach*.88-Z*drop*.56,end]
  P[1]+=shift*.36;P[2]+=shift*.81
@@ -337,7 +365,41 @@ def pendant(anchor,az,reach,drop,w):
  if lod==2:P=[P[0],P[2],P[-1]]
  stemwood(P,np.linspace(w,w*.67,len(P)),rgb([0x947530,0x73762c,0x637728][var]))
  return end
-if var==1:
+if habit:
+ # Fruit clusters on distinct bearing shoots. Keep the same bearing sites in all LODs.
+ skip={4:{2},5:{41},6:{60,67},7:{2,6,7,13},8:{46,51,60}}.get(model,set())
+ if var==1:
+  sites=[(.28,-1.46,.61),(.414,-.13,.52),(.531,-2.71,.47)] if habit==1 else [
+    (.226,-1.47,.94),(.29,-2.8,1.01),(.371,-.32,.88),(.45,-1.82,1.06),
+    (.485,.92,.85),(.578,-2.72,.95),(.642,-1.02,.834),(.761,-.31,.789)]
+  for j,(t,az,size) in enumerate(sites):
+   if j in skip:continue
+   top=pendant(axis(t),az,rad(t)*1.29+.184*size,.109*size,.029*size)
+   fruit(top,-Z+vec(az)*.21,size,az,.18+j*.071)
+  if habit==2:
+   for j in range(7):
+    if j+8 in skip:continue
+    a=radians(limbs[j][1]);anchor=limb_nodes[j][0][6]
+    top=pendant(anchor,a,.134,.201,.024)
+    fruit(top,-Z+vec(a)*.141,.84,a,.56)
+ else:
+  for ix,(j,k,a) in enumerate(branchinfo):
+   if ix in skip or j>count-3 or k not in ((10,) if habit==1 else (6,8,10)):continue
+   seed(8183+ix*789+model)
+   root=sockets[ix][-1]
+   az=a+R(-.361,.361)
+   size=R(.65,.85) if habit==1 else R(.83,1.11)
+   if not var:
+    pivot=pendant(root,az,R(.098,.203),R(.129,.253),.0068)
+    num=pick([1,1,2]) if habit==1 else pick([1,2,2,3,3])
+    for k1 in range(num):
+     angle=az+pi/2+tau*k1/num
+     top=pendant(pivot,angle,.112 if num>1 else .035,R(.088,.24),.0043)
+     fruit(top,-Z+vec(angle)*.128,size*R(.84,1.09),angle+.68,R(.068,.45) if habit==1 else R(.32,.981))
+   else:
+    top=pendant(root,az,R(.083,.17),R(.109,.21),.009)
+    fruit(top,-Z+vec(az)*.115,size,az,R(.045,.72))
+elif var==1:
  # Cauliflory along the trunk at staggered heights.
  for j,(t,az,size) in enumerate([(.241,-1.82,.99),(.31,-.29,1.09),(.39,-2.83,.87),(.49,-1.19,.95),(.575,.94,.71),(.692,-2.14,.74)]):
   top=pendant(axis(t),az,rad(t)*1.22+.139*size+[0,0,0,.067,.146,.093][j],.115*size,.028*size)
@@ -367,11 +429,18 @@ else:
    out,lower=delta.get(serial,(0,0))
    top=pendant(root,az,reach+out,fall+lower,.009)
    fruit(top,-Z+vec(az)*.115,size,az,R(.046,.73))
-focus=[[8,16,1,22],[0,3,6,7,8],[11,6,1,9,14]][var]
+focus=sorted(range(len(fruits)),key=lambda i:-fruits[i][2]+.18*fruits[i][1])[:4] if habit else [[8,16,1,22],[0,3,6,7,8],[11,6,1,9,14]][var]
+if habit:
+ # Put the most visible cluster first and avoid revisiting its neighbours.
+ order=sorted(range(len(fruits)),key=lambda i:-fruits[i][2]+.18*fruits[i][1])
+ focus=[]
+ for i in order:
+  if all(dist(fruits[i][:3],fruits[j][:3])>.385 for j in focus):focus.append(i)
+  if len(focus)==4:break
 leafCount=0
 def foliage(path,angle,serial):
  global leafCount
- gen=np.random.default_rng(12917+serial*117+var)
+ gen=np.random.default_rng(12917+habit*812+serial*117+var)
  D=np.r_[0,np.linalg.norm(np.diff(path,axis=0),axis=1).cumsum()]
  count=int(gen.integers(13,20))
  t=np.linspace(.032,.993,count)[:,None]**.78
@@ -394,6 +463,7 @@ def foliage(path,angle,serial):
  camber=gen.uniform(.09,.26,t.shape)
  hue=mix(rgb([0x254f29,0x24542e,0x275520][var]),rgb([0x78983c,0x759534,0x85ac30][var]),gen.uniform(.08,.84,t.shape))
  hue=mix(hue,rgb(0x9bb950),t**6*.72)
+ if habit==1:hue=mix(hue,rgb(0xa1bd45),.128)
  if juvenile:hue=mix(hue,rgb([0xbb652e,0xa4bf50,0xc4ce48][var]),t**2*.78)
  hue*=.806+.246*min(1,pivot[-1,2]/H)+.061*cos(angle)
  hue*=gen.uniform(.83,1.08,t.shape)
@@ -472,7 +542,7 @@ if lod<2:
   b=np.cross(Z,d)*(.096)
   col=rgb(pick([0x9a7a28,0xa79a46,0x9f8836,0x7c913a]))
   emit('Litter',[o,o+d*.54-b,o+d*.91-b*.723+Z*.008,o+d+Z*.014,o+d*.94+b*.71+Z*.011,o+d*.53+b,o+d*.58+Z*.003],[[6,i,(i+1)%6] for i in range(6)],col)
-g=dict(asset=dict(version='2.0',generator='Lac Viet / Cay an trai V1'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
+g=dict(asset=dict(version='2.0',generator='Lac Viet / Cay an trai V2'),scene=0,scenes=[dict(nodes=[])],nodes=[],meshes=[],materials=[],bufferViews=[],accessors=[])
 g['extras']={'species':stem,'fruit':fruits,'focus':focus,'terminals':len(sprays),'individualLeaves':leafCount,**woodmeta,'lod':lod}
 data=bytearray()
 def acc(vals,dtype,typ,ct,normal=False,bounds=False):

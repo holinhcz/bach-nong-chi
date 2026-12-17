@@ -5,7 +5,7 @@ from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 root=Path('patch/thu-vien-3d/tep')
 files=sorted(root.glob('*.glb'))
-assert len(files)==9
+assert len(files) in (9,18,27)
 for file in files:
  raw=file.read_bytes()
  magic,ver,total,size=struct.unpack('<4s3I',raw[:16])

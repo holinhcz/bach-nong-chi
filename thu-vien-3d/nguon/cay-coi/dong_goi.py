@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'cay-an-trai': ('Cay-an-trai-V1.zip', ['xoai-cat','mit-dai','buoi-da-xanh']),
+    'cay-an-trai': ('Cay-an-trai-V2.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-to', 'mit-dai-to', 'buoi-da-xanh-to', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
     'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
     'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
     'co-ta': ('Co-ta-V2.zip', ['co-ta-non', 'co-ta-truong-thanh', 'co-ta-lau-nam']),
@@ -25,7 +25,32 @@ GROUPS = {
     'cau-viet': ('Cau-Viet-3D-V5.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
 }
 
+def orchard_packages(destination, models):
+    """Each species ships with its source, a local viewer and three complete LOD sets."""
+    destination.mkdir(parents=True, exist_ok=True)
+    for i,stem in enumerate(('Xoai-cat','Mit-dai','Buoi-da-xanh')):
+        path = destination / (stem+'-V2.zip')
+        root = HERE / 'cay-an-trai'
+        with ZipFile(path,'x',compression=ZIP_DEFLATED,compresslevel=3) as z:
+            for p in sorted(root.iterdir()):
+                if p.is_file() and p.suffix in {'.py','.json','.txt','.cjs','.md','.jpg'} and '-V1' not in p.name:
+                    z.write(p,p.name)
+            for model in models[i::3]:
+                for suffix in ('.blend','.glb','-lod1.glb','-lod2.glb','.webp'):
+                    folder = 'anh' if suffix=='.webp' else 'tep'
+                    z.write(LIBRARY/folder/(model+suffix), 'patch/thu-vien-3d/'+folder+'/'+model+suffix)
+            viewer = LIBRARY.parent / 'cay-an-trai-360'
+            for file in ('viewer.js','studio.js','index.html'):
+                data = (viewer/file).read_bytes()
+                if file=='index.html':
+                    data=data.replace(b'<meta charset="utf-8">',b'<meta charset="utf-8"><meta name="orchard" content="%d">'%i)
+                    assert b'name="orchard"' in data
+                z.writestr('patch/cay-an-trai-360/'+file,data)
+        print(path,path.stat().st_size)
+
 def package(group, destination):
+    if group == 'cay-an-trai':
+        return orchard_packages(destination, GROUPS[group][1])
     name, models = GROUPS[group]
     paths = sorted(p for p in (HERE / group).iterdir()
                    if p.is_file() and p.suffix in {'.py', '.md', '.txt', '.glb', '.jpg', '.json', '.cjs'})

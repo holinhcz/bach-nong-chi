@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cây ăn trái V1 · Thư viện 3D</title>
+<title>Cây ăn trái V2 · Thư viện 3D</title>
 <style>
 :root{color-scheme:only light}
 *{box-sizing:border-box}
@@ -56,18 +56,26 @@ nav,aside,#quality{z-index:2}
 #look button[hidden]{display:none}
 @media(max-width:480px){#look{top:53px;left:7px}}
 @media(max-height:450px){#look{top:55px;left:7px}}
+#variants{display:flex;flex-direction:column}
+#variants button[hidden]{display:none}
+#species,#shapes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#species button{min-height:32px;padding:1px;font-weight:700}
+#shapes button{border:1px solid #3a54302b}
+#shapes span{height:auto}
+#shapes img{height:clamp(34px,7vh,56px)}
+@media(max-height:465px){#shapes img{display:none}#variants button{min-height:27px}}
 </style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây ăn trái, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây ăn trái…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<button data-lod="0" aria-pressed="true">V1 · Chi tiết</button>
+<button data-lod="0" aria-pressed="true">V2 · Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
 <div id="look"><button id="pick">Soi quả</button><button id="whole" hidden>Toàn cây</button></div>
-<nav id="variants" aria-label="Chọn mẫu cây"></nav>
+<nav id="variants" aria-label="Cây ăn trái"><div id="species" role="group" aria-label="Chọn loài"></div><div id="shapes" role="group" aria-label="Chọn dáng"></div></nav>
 <aside>
 <button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
 <button id="layers" aria-label="Tùy chỉnh" aria-expanded="false" aria-controls="settings"><svg width="21" height="21" style="vertical-align:middle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg></button>
@@ -82,9 +90,9 @@ nav,aside,#quality{z-index:2}
 <strong>Tải GLB cho game</strong>
 <a id="lod1">LOD 1 <small>Tầm trung</small></a>
 <a id="lod2">LOD 2 <small>Tầm xa</small></a>
-<a href="https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Cay-an-trai-V1.zip" target="_blank" rel="noopener">Tải trọn bộ <small>ZIP · 3 mẫu</small></a>
+<a id="package" target="_blank" rel="noopener"><span id="packageName"></span> <small>ZIP · 3 dáng</small></a>
 </section>
 </main>
-<script src="./studio.js?v=trai-1"></script>
-<script src="./viewer.js?v=trai-1"></script>
+<script src="./studio.js?v=trai-2"></script>
+<script src="./viewer.js?v=trai-2"></script>
 </html>

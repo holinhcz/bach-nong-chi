@@ -1,27 +1,40 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const variants=[["xoai-cat", "Xoài cát", "Tán xòe rộng, lá non màu đồng. Quả xanh và vàng rủ thành chùm ở đầu cành."], ["mit-dai", "Mít dai", "Thân đứng, lá bầu dày. Quả gai xanh ôm sát thân và những cành lớn."], ["buoi-da-xanh", "Bưởi da xanh", "Tán thấp, cuống lá có cánh. Quả tròn, vỏ xanh hơi sần dưới tán."]];
+const variants=[["xoai-cat", "Xoài cát", "Tán xòe rộng, lá non màu đồng. Quả xanh và vàng rủ thành chùm ở đầu cành."], ["mit-dai", "Mít dai", "Thân đứng, lá bầu dày. Quả gai xanh ôm sát thân và những cành lớn."], ["buoi-da-xanh", "Bưởi da xanh", "Tán thấp, cuống lá có cánh. Quả tròn, vỏ xanh hơi sần dưới tán."], ["xoai-cat-to", "Xoài cát tơ", "Thân mảnh, cành vươn cao, đọt đồng và lứa xoài đầu mùa."], ["mit-dai-to", "Mít dai tơ", "Ngọn cao thuôn, thân nhỏ và ít quả non mọc gần gốc."], ["buoi-da-xanh-to", "Bưởi da xanh tơ", "Tán tròn nhỏ, lộc xanh nhạt và trái đầu vụ."], ["xoai-cat-nghieng", "Xoài cát nghiêng", "Gốc lớn, thân đổ sang phải, cành sà ngang mang chùm xoài chín."], ["mit-dai-nghieng", "Mít dai nghiêng", "Thân cong sang trái, cành thấp vươn dài, quả bám thân và nách cành."], ["buoi-da-xanh-nghieng", "Bưởi da xanh nghiêng", "Thấp, tán trải sang phải, cành trĩu quả sát đất."]];
 const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
+const only=Number($('meta[name=orchard]')?.content??-1);
+if(only>=0 && id%3!==only)id=only;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=trai-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=trai-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=trai-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=trai-2';
+const names=['Trưởng thành','Cây tơ','Dáng nghiêng'];
+const species=variants.slice(0,3).map(([slug,title],sp)=>{
+ const btn=document.createElement('button');
+ btn.type='button';btn.textContent=title;btn.dataset.species=slug;
+ btn.onclick=()=>loadTree(level,3*Math.floor(id/3)+sp);
+ if(only<0||sp===only)$('#species').append(btn);return btn;
+});
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
- pic.alt='';pic.src=thumb(slug);name.textContent=title;
- btn.append(pic,name);nav.append(btn);
+ pic.alt='';if(only<0||i%3===only)pic.src=thumb(slug);name.textContent=names[Math.floor(i/3)];
+ btn.append(pic,name);$('#shapes').append(btn);btn.hidden=i%3!==id%3;
  btn.onclick=()=>loadTree(level,i);
  return btn;
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Cây ăn trái V1';
+ document.title=title+' · Cây ăn trái V2';
  preview.src=thumb(slug);
  preview.alt=title;
- picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
+ species.forEach((btn,i)=>btn.setAttribute('aria-pressed',i===id%3));
+ picks.forEach((btn,i)=>{btn.hidden=i%3!==id%3;btn.setAttribute('aria-pressed',id===i)});
+ const zip=['Xoai-cat','Mit-dai','Buoi-da-xanh'][id%3];
+ $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V2.zip';
+ $('#packageName').textContent='Tải bộ '+variants[id%3][1];
 
  $('#grass').disabled=level===2;
 
@@ -54,7 +67,7 @@ let bounds,extra,point=-1;
 function target(){
  const [x,y,z,h]=extra.fruit[extra.focus[point]];
  const side=x*Math.cos(az)-z*Math.sin(az),high=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
- const span=h*[4.15,2.64,3.31][id];
+ const span=h*[4.15,2.64,3.31][id%3];
  return [span,span,side,high]
 }
 function pickFruit(){
@@ -221,7 +234,7 @@ window.addEventListener('keydown',e=>{
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);
  else if(e.key==='0')resetCamera();
- else if(/^[1-3]$/.test(e.key))loadTree(level,Number(e.key)-1);
+ else if(/^[1-3]$/.test(e.key))loadTree(level,id%3+3*(Number(e.key)-1));
  else return;
  e.preventDefault();request()
 });
