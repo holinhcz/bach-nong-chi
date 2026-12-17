@@ -6,8 +6,8 @@ const key=new URLSearchParams(location.search).get('mon');
 let id=Math.max(0,variants.findIndex(v=>v[0]===key)),level=0;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=lieu-3';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=lieu-3';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=lieu-4';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=lieu-4';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -18,12 +18,13 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Liễu Việt V3';
+ document.title=title+' · Liễu Việt V4';
  preview.src=thumb(slug);
  preview.alt=title;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
 
  $('#grass').disabled=level===2;
+ $('#candles').disabled=level===2;
  for(const lod of [1,2]){
   const a=$('#lod'+lod);
   a.download=slug+'-lod'+lod+'.glb';a.href=asset(slug,lod);

@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  p.on('response',res=>{let path=new URL(res.url()).pathname
  if(path.endsWith('.glb')||path.endsWith('studio.js')||path.endsWith('/viewer.js'))tests.push(res.body().then(buf=>[path,buf.equals(fs.readFileSync('patch'+path.replace('/bach-nong-chi','')))]))})
  if(process.argv[2])await p.route('**/*',r=>{let path='patch'+new URL(r.request().url()).pathname.replace(/^\/bach-nong-chi/,'');if(path.endsWith('/'))path+='index.html';return fs.existsSync(path)?r.fulfill({path}):r.fulfill({status:204})})
- await p.goto('https://holinhcz.github.io/bach-nong-chi/lieu-viet-360/?mon=lieu-ru&v=lieu-3',{waitUntil:'domcontentloaded'})
+ await p.goto('https://holinhcz.github.io/bach-nong-chi/lieu-viet-360/?mon=lieu-ru&v=lieu-4',{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>!!active&&!pending)
  const ids=['lieu-non','lieu-ru','lieu-ben-nuoc']
  for(let i of [1,2,0])for(let l of [0,1,2]){

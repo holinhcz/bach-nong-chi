@@ -7,14 +7,14 @@ const mode=process.argv[2]||'trial'
  p.on('pageerror',e=>console.error(e.message));
  await p.route('**/*',route=>{
  let path='patch'+new URL(route.request().url()).pathname
- if(path==='patch/Ben-lieu-V3.glb')path='Ben-lieu-V3.glb';if(path.endsWith('/'))path+='index.html';
+ if(path==='patch/Ben-lieu-V4.glb')path='Ben-lieu-V4.glb';if(path.endsWith('/'))path+='index.html';
  if(fs.existsSync(path))return route.fulfill({path})
  return route.fulfill({status:204})
  })
  await p.goto('https://local.test/lieu-viet-360/',{waitUntil:'domcontentloaded'})
  await p.locator('#auto').waitFor()
  const photo=await p.evaluate(async()=>{
- let raw=await (await fetch('/Ben-lieu-V3.glb')).arrayBuffer()
+ let raw=await (await fetch('/Ben-lieu-V4.glb')).arrayBuffer()
  let script=await (await fetch('studio.js')).text()
  script=script.replace('Litter:6','Litter:6,Ground:10,Stone:3,Wild:5,River:9,Pads:4,Petals:5').replace('*.113;','*.052;').replace('outC*=1.095;',`
  if(kind==9){
@@ -29,6 +29,6 @@ const mode=process.argv[2]||'trial'
  draw({az:.18,el:.719,zoom:.758,y:3.86,dx:0,dy:0,offset:0,hidden:[],pale:true})
  return canvas.toDataURL('image/jpeg',.96).split(',')[1]
  })
- fs.writeFileSync('Ben-lieu-V3.jpg',Buffer.from(photo,'base64'))
+ fs.writeFileSync('Ben-lieu-V4.jpg',Buffer.from(photo,'base64'))
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
