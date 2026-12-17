@@ -1,8 +1,10 @@
 # Lim xanh đại thụ V2.1
 
+> [Hướng dẫn cho bản hiện tại](../TAN-LA-V3.md). Các số liệu và ảnh bên dưới thuộc bản trước.
+
 *Erythrophleum fordii* · [Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=lim-than-tru&v=lim-21) · [Rừng thử 90 cây](https://holinhcz.github.io/bach-nong-chi/lim-xanh-360/rung.html?v=lim-21)
 
-![Lim xanh đại thụ với ba dáng](Lim-xanh-V2.1.jpg)
+![Lim xanh đại thụ với ba dáng](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/lim-xanh/Lim-xanh-V2.1.jpg)
 
 Ba cây đều ở giai đoạn trưởng thành. Chiều cao tính từ mặt đất đến đỉnh tán ở bản chi tiết. Ba cột cuối là số tam giác của từng tệp GLB.
 
@@ -31,7 +33,7 @@ Lá kép lông chim hai lần có ba đôi nhánh lá. LOD 0 dùng cuống riên
 
 LOD 2 dùng các cụm lá đan chéo và lược bỏ quả, cỏ, lá rụng và rễ phụ. Giữ màu đỉnh, UV, vật liệu hai mặt và alpha MASK ngưỡng 0,32. GLB tĩnh dùng trục Y hướng lên. Gió là hiệu ứng trong trình xem WebGL.
 
-![Cảnh thử 90 cây lim xanh](Rung-lim-xanh-V2.1.jpg)
+![Cảnh thử 90 cây lim xanh](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/lim-xanh/Rung-lim-xanh-V2.1.jpg)
 
 Cảnh thử dùng 30 cây mỗi dáng, tổng 610.260 tam giác ở mức xa. Các cây cùng dáng dùng chung lưới và cả rừng dùng chung một bản đồ họa tiết. Khi tích hợp cần đo tốc độ khung hình, bộ nhớ và khả năng che khuất nhân vật trên máy đích.
 

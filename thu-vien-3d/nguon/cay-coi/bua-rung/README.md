@@ -1,8 +1,10 @@
 # Bứa rừng V2.1
 
+> [Hướng dẫn cho bản hiện tại](../la-rung/README.md). Các số liệu và ảnh bên dưới thuộc bản trước.
+
 [Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bua-rung&v=bua-2.1) · [Lối rừng với 90 cây bứa](https://holinhcz.github.io/bach-nong-chi/bua-rung-360/rung.html?v=bua-2.1)
 
-[GLB non và hoa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-GLB-Non-Hoa-V2.zip) · [GLB quả](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-GLB-Qua-V2.zip) · [Blender non và hoa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-Blender-Non-Hoa-V2.zip) · [Blender quả](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-Blender-Qua-V2.zip)
+[GLB non và hoa](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-GLB-Non-Hoa-V2.zip) · [GLB quả](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-GLB-Qua-V2.zip) · [Blender non và hoa](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-Blender-Non-Hoa-V2.zip) · [Blender quả](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Bua-rung-Blender-Qua-V2.zip)
 
 [Soi chạc cây non](https://holinhcz.github.io/bach-nong-chi/bua-rung-360/?mon=bua-rung-non&khop=1&v=bua-2.1) · [Cây hoa](https://holinhcz.github.io/bach-nong-chi/bua-rung-360/?mon=bua-rung-hoa&khop=1&v=bua-2.1) · [Cây quả](https://holinhcz.github.io/bach-nong-chi/bua-rung-360/?mon=bua-rung-qua&khop=1&v=bua-2.1)
 
@@ -43,4 +45,4 @@ blender -b --python-exit-code 1 -P blend.py
 
 GLB dùng mét, màu đỉnh, vật liệu hai mặt và kết cấu nhúng. Dùng Material Preview trong Blender để xem màu. Trình xem web tạo thêm gió, ánh sáng và bóng đổ.
 
-![Bứa rừng V2.1](Bua-rung-V2.jpg)
+![Bứa rừng V2.1](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bua-rung/Bua-rung-V2.jpg)

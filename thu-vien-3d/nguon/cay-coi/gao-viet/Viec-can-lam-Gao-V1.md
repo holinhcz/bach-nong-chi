@@ -1,6 +1,6 @@
 # Gạo Việt V1
 
-[Đối chiếu 5 dáng cây](Gao-Viet-V1.jpg) · [Hoa, lá và gốc](Gao-V1-chi-tiet.jpg) · [So sánh ba mức chi tiết](Gao-V1-LOD.jpg) · [Cảnh bến nước](Ben-gao-V1.jpg)
+[Đối chiếu 5 dáng cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-Viet-V1.jpg) · [Hoa, lá và gốc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V1-chi-tiet.jpg) · [So sánh ba mức chi tiết](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V1-LOD.jpg) · [Cảnh bến nước](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Ben-gao-V1.jpg)
 
 Số tam giác trong từng GLB, tính cả cỏ và hoa rụng nếu có.
 

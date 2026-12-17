@@ -1,6 +1,6 @@
 # Sao đen V1
 
-[Ba dáng](Sao-den-V1.jpg) · [Lá](Sao-den-V1-la.jpg) · [Lộc non và quả hai cánh](Sao-den-V1-qua.jpg) · [Rễ nổi và chạc](Sao-den-V1-goc.jpg) · [Góc dàn trận](Sao-den-V1-dan-tran.jpg) · [Rừng 90 cây](Rung-sao-V1.jpg)
+[Ba dáng](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V1.jpg) · [Lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V1-la.jpg) · [Lộc non và quả hai cánh](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V1-qua.jpg) · [Rễ nổi và chạc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V1-goc.jpg) · [Góc dàn trận](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V1-dan-tran.jpg) · [Rừng 90 cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Rung-sao-V1.jpg)
 
 ## Đã kiểm tra
 - Thân, cổ rễ và chạc chính tạo thành một lưới kín ở cả ba mức. Đã kiểm tra từng cành khung và rễ nổi có tiếp xúc với thân, trực tiếp hoặc qua nhánh khác.

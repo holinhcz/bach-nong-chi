@@ -1,6 +1,6 @@
 # Gạo Việt V2
 
-[So sánh V1 và V2](Gao-V2-doi-chieu.jpg) · [Năm mẫu](Gao-Viet-V2.jpg) · [Cận cảnh](Gao-V2-chi-tiet.jpg) · [Ba mức chi tiết](Gao-V2-LOD.jpg) · [Bến nước](Ben-gao-V2.jpg)
+[So sánh V1 và V2](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V2-doi-chieu.jpg) · [Năm mẫu](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-Viet-V2.jpg) · [Cận cảnh](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V2-chi-tiet.jpg) · [Ba mức chi tiết](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V2-LOD.jpg) · [Bến nước](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Ben-gao-V2.jpg)
 
 Ảnh đối chiếu dùng cùng hướng và góc nghiêng. Mỗi cây được căn vừa khung. Để so kích thước giữa các cây, mở cảnh bến nước.
 

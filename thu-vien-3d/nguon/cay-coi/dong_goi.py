@@ -11,20 +11,20 @@ GROUPS = {
     'qua-viet': ('Qua-viet-V2.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
     'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
     'cay-an-trai': ('Cay-an-trai-V4.zip', ['xoai-cat', 'mit-dai', 'buoi-da-xanh', 'xoai-cat-con', 'mit-dai-con', 'buoi-da-xanh-con', 'xoai-cat-nghieng', 'mit-dai-nghieng', 'buoi-da-xanh-nghieng']),
-    'sao-den': ('Sao-den-V2.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
-    'cho-chi': ('Cho-chi-V2.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
+    'sao-den': ('Sao-den-V3.zip', ['sao-non', 'sao-truong-thanh', 'sao-co-thu']),
+    'cho-chi': ('Cho-chi-V3.zip', ['cho-truong-thanh', 'cho-dai-thu', 'cho-ngan-nam']),
     'co-ta': ('Co-ta-V2.zip', ['co-ta-non', 'co-ta-truong-thanh', 'co-ta-lau-nam']),
     'duong-xi-than-go': ('Duong-xi-V2.zip', ['duong-xi-non', 'duong-xi-truong-thanh', 'duong-xi-rung-gia']),
-    'dau-rai': ('Dau-rai-V2.zip', ['dau-non', 'dau-truong-thanh', 'dau-co-thu', 'dau-moc-lech', 'dau-rung-gia']),
-    'si-viet': ('Si-Viet-V2.zip', ['si-non', 'si-co-thu', 'si-om-da']),
+    'dau-rai': ('Dau-rai-V3.zip', ['dau-non', 'dau-truong-thanh', 'dau-co-thu', 'dau-moc-lech', 'dau-rung-gia']),
+    'si-viet': ('Si-Viet-V3.zip', ['si-non', 'si-co-thu', 'si-om-da']),
     'lieu-viet': ('Lieu-Viet-V4.zip', ['lieu-non', 'lieu-ru', 'lieu-ben-nuoc']),
-    'phuong-vi': ('Phuong-Vi-V1.1.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
+    'phuong-vi': ('Phuong-Vi-V2.2.zip', ['phuong-non', 'phuong-tan-xanh', 'phuong-do']),
     'bang-viet': ('Bang-Viet-V2.1.zip', ['bang-non', 'bang-truong-thanh', 'bang-la-do']),
     'chuoi-viet': ('Chuoi-Viet-V3.2.zip', ['chuoi-non', 'chuoi-truong-thanh', 'chuoi-tro-hoa', 'chuoi-triu-buong', 'chuoi-moc-bui']),
     'thong-viet': ('Thong-Viet-V3.2.zip', ['thong-non', 'thong-truong-thanh', 'thong-don-gio', 'thong-co-thu', 'thong-song-doi']),
     'gao-viet': ('Gao-Viet-V5.zip', ['gao-non', 'gao-truong-thanh', 'gao-thang-ba', 'gao-co-thu', 'gao-linh-thieng']),
     'dua-viet': ('Dua-Viet-V9.zip', ['dua-non', 'dua-truong-thanh', 'dua-sai-qua', 'dua-gia', 'dua-moc-cum']),
-    'cay-da': ('Cay-da-V10.zip', ['da-lang', 'da-ben', 'da-rung']),
+    'cay-da': ('Cay-da-V11.zip', ['da-lang', 'da-ben', 'da-rung']),
     'tre-viet': ('Bo-tre-Viet-V5.zip', ['tre-lang', 'tre-gai', 'tre-rung', 'tre-ven-song', 'tre-gia-kho']),
     'cau-viet': ('Cau-Viet-3D-V5.zip', ['cau-non', 'cau-truong-thanh', 'cau-sai-qua', 'cau-gia', 'cau-moc-cum']),
 }
@@ -123,7 +123,7 @@ def package(group, destination):
     if group == 'dau-rai':
         paths = [p for p in paths if '-V1' not in p.name]
     if group == 'cay-da':
-        paths = [p for p in paths if '-V10' in p.name or p.name in {'banyan.py', 'README.txt', 'shoot.cjs', 'verify_da.py', 'separate.py'}]
+        paths = [p for p in paths if '-V11' in p.name or p.name in {'banyan.py', 'README.txt', 'shoot.cjs', 'verify_da.py', 'separate.py'}]
     if group == 'gao-viet':
         paths = [p for p in paths if p.name in ['bombax.py', 'poses.json', 'lod1.json', 'blossoms.json', 'geometry.py', 'separate.py', 'bank.py', 'shoot.cjs', 'targets.json', 'targets.py', 'README.txt', 'Viec-can-lam-Gao-V5.md']]
     if group in ('tre-viet','cau-viet'):
@@ -142,8 +142,6 @@ def package(group, destination):
         entry = 'anh/' + model + '.webp'
         files['patch/thu-vien-3d/' + entry] = LIBRARY / entry
     viewers = ['index.html', 'studio.js', 'viewer.js']
-    if group == 'cay-da':
-        viewers += ['v9.html', 'v9-studio.js', 'v9-viewer.js']
     if group in ('duong-xi-than-go', 'co-ta'):
         for tree in ['truong-thanh', 'moc-lech', 'rung-gia']:
             entry = 'tep/dau-' + tree + '-lod2.glb'

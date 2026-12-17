@@ -1,8 +1,10 @@
 # Bằng lăng rừng V2
 
+> [Hướng dẫn cho bản hiện tại](../PHUONG-BANG-LANG-SI.md). Các số liệu và ảnh bên dưới thuộc bản trước.
+
 [Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=bang-lang-than-thang&v=bl-2) · [Xoay cây 360°](https://holinhcz.github.io/bach-nong-chi/bang-lang-rung-360/?v=bl-2) · [Xem rừng 90 cây](https://holinhcz.github.io/bach-nong-chi/bang-lang-rung-360/rung.html?v=bl-2)
 
-![Ba dáng bằng lăng rừng V2](Bang-lang-rung-V2.jpg)
+![Ba dáng bằng lăng rừng V2](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-lang-rung/Bang-lang-rung-V2.jpg)
 
 Chiều cao đo từ mặt đất đến đỉnh chùm hoa ở bản chi tiết. Ba cột cuối là số tam giác mỗi cây.
 
@@ -12,7 +14,7 @@ Chiều cao đo từ mặt đất đến đỉnh chùm hoa ở bản chi tiết.
 | Thân đôi | 7,6 m | 267 | 2.392 | 484.696 | 58.294 | 6.870 |
 | Thân nghiêng | 7,7 m | 252 | 2.284 | 446.938 | 52.542 | 6.364 |
 
-Thân thẳng có một nhánh thấp lệch khỏi trục tán. Thân đôi tách ở chạc chữ Y, hai vòm có độ cao khác nhau. Thân nghiêng có rễ bạnh dài về phía đối diện hướng vươn của tán. [Xem ba dáng V1 để đối chiếu](Bang-lang-rung-V1.jpg).
+Thân thẳng có một nhánh thấp lệch khỏi trục tán. Thân đôi tách ở chạc chữ Y, hai vòm có độ cao khác nhau. Thân nghiêng có rễ bạnh dài về phía đối diện hướng vươn của tán. [Xem ba dáng V1 để đối chiếu](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-lang-rung/Bang-lang-rung-V1.jpg).
 
 ## Xem và chỉnh cây
 
@@ -22,7 +24,7 @@ Trên trang 360°, kéo để xoay. Dùng hai ngón để phóng hoặc di chuy�
 
 Bản chi tiết dùng lưới riêng cho sáu cánh, nhị và nụ. LOD 1 dùng một mặt phẳng cắt theo hình mỗi bông. LOD 2 dùng các mặt phẳng đan chéo có vùng trong suốt cho cụm lá và hoa. Giữ màu đỉnh, vật liệu hai mặt và chế độ alpha mask khi nhập vào game.
 
-![Rừng bằng lăng nhìn từ trên cao](Rung-bang-lang-V2.jpg)
+![Rừng bằng lăng nhìn từ trên cao](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-lang-rung/Rung-bang-lang-V2.jpg)
 
 Cảnh WebGL dùng 30 cây mỗi dáng, xoay và thay đổi tỉ lệ từng cây. Tổng cộng 576.060 tam giác ở LOD 2, giảm 44,7% so với 1.040.880 ở V1. Cần đo tốc độ khung hình và bộ nhớ trên thiết bị đích khi tích hợp vào game.
 

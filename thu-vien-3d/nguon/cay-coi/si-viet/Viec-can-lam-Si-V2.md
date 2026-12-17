@@ -1,6 +1,6 @@
 # Cây si V2
 
-Ba mẫu tĩnh, mỗi mẫu có ba mức chi tiết. Ở LOD 0 và 1, mã kiểm tra đối chiếu từng điểm nối từ cành đến cuống và từ cuống đến sống lá. Xem [cận lá](Si-V2-can-la.jpg) và [đối chiếu với V1](Si-V2-doi-chieu.jpg). Ở LOD 2, cụm lá dùng mặt cắt theo độ trong suốt. Cần bật hiển thị hai mặt, màu đỉnh và alpha clipping khi đưa vào game.
+Ba mẫu tĩnh, mỗi mẫu có ba mức chi tiết. Ở LOD 0 và 1, mã kiểm tra đối chiếu từng điểm nối từ cành đến cuống và từ cuống đến sống lá. Xem [cận lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/si-viet/Si-V2-can-la.jpg) và [đối chiếu với V1](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/si-viet/Si-V2-doi-chieu.jpg). Ở LOD 2, cụm lá dùng mặt cắt theo độ trong suốt. Cần bật hiển thị hai mặt, màu đỉnh và alpha clipping khi đưa vào game.
 
 ## Mức chi tiết
 

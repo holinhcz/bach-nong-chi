@@ -29,7 +29,6 @@ function reflectSelection(){
  for(const b of all('#study button'))b.title=level&&b.id!=='whole'?'Mở bản chi tiết để xem cận cảnh':b.textContent;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
 
- $('#legacy').href='./v9.html?mon='+slug;
  $('#silk').closest('label').hidden=id!==0;
  $('#ivy').closest('label').hidden=id!==2;
  $('#stone').closest('label').hidden=id!==1;

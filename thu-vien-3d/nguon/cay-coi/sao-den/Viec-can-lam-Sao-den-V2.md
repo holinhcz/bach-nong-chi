@@ -1,6 +1,6 @@
 # Sao đen V2
 
-[Ba dáng](Sao-den-V2.jpg) · [Lá](Sao-den-V2-la.jpg) · [Quả hai cánh](Sao-den-V2-qua.jpg) · [Gốc và chạc](Sao-den-V2-goc.jpg) · [Góc dàn trận](Sao-den-V2-dan-tran.jpg) · [Rừng 90 cây](Rung-sao-V2.jpg)
+[Ba dáng](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2.jpg) · [Lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2-la.jpg) · [Quả hai cánh](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2-qua.jpg) · [Gốc và chạc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2-goc.jpg) · [Góc dàn trận](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2-dan-tran.jpg) · [Rừng 90 cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Rung-sao-V2.jpg)
 
 ## Thay đổi
 
@@ -23,7 +23,7 @@ Số tam giác tính riêng cho một mô hình. Mức xa tăng chi phí hình h
 
 - Kiểm tra lưới thân khép kín và tự giao, sự tiếp xúc từng cành khung và từng rễ phụ ở cả chín tệp. Kiểm tra hai đầu cuống lá ở LOD 0 và 1.
 - Mở lại ba tệp Blender, kiểm tra màu đỉnh và họa tiết. Xem hướng dẫn dựng lại trong [README.txt](README.txt).
-- [So V1 và V2 ở góc dàn trận](Sao-den-V2-doi-chieu.jpg). Hàng trên là V1, hàng dưới là V2. Cả hai dùng LOD 2.
+- [So V1 và V2 ở góc dàn trận](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/sao-den/Sao-den-V2-doi-chieu.jpg). Hàng trên là V1, hàng dưới là V2. Cả hai dùng LOD 2.
 
 ## Khi ghép vào bản đồ
 

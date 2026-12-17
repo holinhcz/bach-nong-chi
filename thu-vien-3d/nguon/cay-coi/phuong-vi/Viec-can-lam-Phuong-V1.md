@@ -1,6 +1,6 @@
 # Phượng vĩ V1 · Delonix regia
 
-[Ba dáng cây](Phuong-Vi-V1.jpg) · [Bốn góc xoay](Phuong-V1-bon-goc.jpg) · [Lá, quả, hoa và gốc](Phuong-V1-chi-tiet.jpg) · [So sánh LOD](Phuong-V1-LOD.jpg) · [Hàng phượng](Hang-phuong-V1.jpg)
+[Ba dáng cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Phuong-Vi-V1.jpg) · [Bốn góc xoay](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Phuong-V1-bon-goc.jpg) · [Lá, quả, hoa và gốc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Phuong-V1-chi-tiet.jpg) · [So sánh LOD](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Phuong-V1-LOD.jpg) · [Hàng phượng](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Hang-phuong-V1.jpg)
 
 | Dáng | Đặc điểm | Tam giác ở mức gần | LOD 1 | LOD 2 |
 |---|---|---:|---:|---:|
@@ -10,7 +10,7 @@
 
 Các lá kép mọc trên lưới cong hai mặt. Hàm dựng vật liệu tạo hình từng lá chét qua kênh alpha. Ở mức gần, hoa có cánh cờ vàng điểm đỏ, bốn cánh đỏ, nhị và nụ bên cạnh. Mẫu đỏ cho phép ẩn hoa riêng. Mức xa dùng hoa giản lược, bỏ quả và chi tiết sát đất. Kích thước của lá kép và hoa đã được tăng để nhìn rõ ở góc dàn trận.
 
-[Dùng mã kiểm tra](verify_phuong.py) để kiểm tra lưới, vật liệu và điểm mọc lá của chín GLB. [Cảnh thử](Hang-phuong-V1.glb) dùng sáu cây LOD 1. [Mẫu cũ](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=cay-phuong) vẫn mở qua liên kết riêng.
+[Dùng mã kiểm tra](verify_phuong.py) để kiểm tra lưới, vật liệu và điểm mọc lá của chín GLB. [Cảnh thử](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/phuong-vi/Hang-phuong-V1.glb) dùng sáu cây LOD 1. [Mẫu cũ](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=cay-phuong) vẫn mở qua liên kết riêng.
 
 ## Khi đưa vào game
 

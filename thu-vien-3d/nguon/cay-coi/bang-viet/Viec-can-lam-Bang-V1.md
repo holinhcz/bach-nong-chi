@@ -1,6 +1,6 @@
 # Bàng Việt V1
 
-[Ba dáng cây](Bang-Viet-V1.jpg) · [Bốn góc xoay](Bang-V1-bon-goc.jpg) · [Cành và gốc](Bang-V1-chi-tiet.jpg) · [So sánh LOD](Bang-V1-LOD.jpg) · [Hàng bàng](Hang-bang-V1.jpg)
+[Ba dáng cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-viet/Bang-Viet-V1.jpg) · [Bốn góc xoay](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-viet/Bang-V1-bon-goc.jpg) · [Cành và gốc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-viet/Bang-V1-chi-tiet.jpg) · [So sánh LOD](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-viet/Bang-V1-LOD.jpg) · [Hàng bàng](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/bang-viet/Hang-bang-V1.jpg)
 
 | Mẫu | Tam giác ở mức chi tiết | LOD 1 | LOD 2 |
 |---|---:|---:|---:|

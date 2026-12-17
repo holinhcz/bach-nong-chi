@@ -1,6 +1,6 @@
 # Chò chỉ V2
 
-[So với V1](Cho-chi-V2-doi-chieu.jpg) · [Gốc và chạc](Cho-chi-V2-goc.jpg) · [Cận lá](Cho-chi-V2-la.jpg) · [Góc dàn trận](Cho-chi-V2-dan-tran.jpg) · [Rừng thử](Rung-cho-V2.jpg)
+[So với V1](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cho-chi/Cho-chi-V2-doi-chieu.jpg) · [Gốc và chạc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cho-chi/Cho-chi-V2-goc.jpg) · [Cận lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cho-chi/Cho-chi-V2-la.jpg) · [Góc dàn trận](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cho-chi/Cho-chi-V2-dan-tran.jpg) · [Rừng thử](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cho-chi/Rung-cho-V2.jpg)
 
 ## Tạo hình
 - Chò trưởng thành có đường thân uốn nhẹ và tầng tán vươn cao. Chò đại thụ có vòm rộng, bạnh rễ phân nhánh. Chò ngàn năm có ngọn lệch, một khoảng tán khuyết, chạc khô, dây leo và hốc gỗ.

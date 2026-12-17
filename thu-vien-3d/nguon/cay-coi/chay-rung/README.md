@@ -1,8 +1,10 @@
 # Chay rừng V4.1
 
+> [Hướng dẫn cho bản hiện tại](../la-rung/README.md). Các số liệu và ảnh bên dưới thuộc bản trước.
+
 [Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=chay-rung&v=chay-4.1) · [Lối rừng với 90 cây chay](https://holinhcz.github.io/bach-nong-chi/chay-rung-360/rung.html?v=chay-4.1)
 
-[GLB non và hoa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-GLB-Non-Hoa-V4.zip) · [GLB quả](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-GLB-Qua-V4.zip) · [Blender non và hoa](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-Blender-Non-Hoa-V4.zip) · [Blender quả](https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-Blender-Qua-V4.zip)
+[GLB non và hoa](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-GLB-Non-Hoa-V4.zip) · [GLB quả](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-GLB-Qua-V4.zip) · [Blender non và hoa](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-Blender-Non-Hoa-V4.zip) · [Blender quả](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/_goi/Chay-rung-Blender-Qua-V4.zip)
 
 [Soi chạc cây non](https://holinhcz.github.io/bach-nong-chi/chay-rung-360/?mon=chay-rung-non&khop=1&v=chay-4.1) · [Cây hoa](https://holinhcz.github.io/bach-nong-chi/chay-rung-360/?mon=chay-rung-hoa&khop=1&v=chay-4.1) · [Cây quả](https://holinhcz.github.io/bach-nong-chi/chay-rung-360/?mon=chay-rung-qua&khop=1&v=chay-4.1)
 
@@ -41,4 +43,4 @@ blender -b --python-exit-code 1 -P blend.py
 
 GLB dùng mét, màu đỉnh, vật liệu hai mặt và kết cấu nhúng. Dùng Material Preview trong Blender để xem màu. Trình xem web tạo thêm gió, ánh sáng và bóng đổ.
 
-![Chay rừng V4.1](Chay-rung-V4.jpg)
+![Chay rừng V4.1](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/chay-rung/Chay-rung-V4.jpg)

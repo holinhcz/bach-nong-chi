@@ -5,7 +5,7 @@
 - Tách năm lá chét, chỉnh độ rủ, gân, cuống và sắc độ hai mặt. Giữ Gạo tháng ba trụi lá ở mùa hoa.
 - Làm dày cánh, uốn mép, đổi độ mở và sắc đỏ. Bổ sung đài, nụ, nhị có bao phấn, vòi nhụy và cánh rụng. Đặt cuống ở phía sau đài.
 - Chỉnh tiếp giáp bạnh rễ với thân và chạc cành. Bổ sung gió nhẹ tùy chọn trong trình xem.
-- [Đối chiếu](Gao-V4-doi-chieu.jpg) · [Toàn cây](Gao-Viet-V4.jpg) · [Lá](Gao-V4-la.jpg) · [Hoa](Gao-V4-hoa.jpg) · [Gốc](Gao-V4-goc.jpg) · [Ba cự ly](Gao-V4-LOD.jpg) · [Bến gạo](Ben-gao-V4.glb)
+- [Đối chiếu](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V4-doi-chieu.jpg) · [Toàn cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-Viet-V4.jpg) · [Lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V4-la.jpg) · [Hoa](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V4-hoa.jpg) · [Gốc](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V4-goc.jpg) · [Ba cự ly](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Gao-V4-LOD.jpg) · [Bến gạo](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/gao-viet/Ben-gao-V4.glb)
 
 ## Số tam giác theo cự ly
 

@@ -1,8 +1,10 @@
 # Trám đen tầm trung V2
 
+> [Hướng dẫn cho bản hiện tại](../TAN-LA-V3.md). Các số liệu và ảnh bên dưới thuộc bản trước.
+
 *Canarium tramdenum* · [Thư viện 3D](https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-xanh&mon=tram-than-thang&v=tram-2) · [Xoay cây 360°](https://holinhcz.github.io/bach-nong-chi/tram-den-360/?v=tram-2) · [Rừng trám 90 cây](https://holinhcz.github.io/bach-nong-chi/tram-den-360/rung.html?v=tram-2)
 
-![Ba dáng trám đen mùa quả](Tram-den-V2.jpg)
+![Ba dáng trám đen mùa quả](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/tram-den/Tram-den-V2.jpg)
 
 Ba dáng dùng chung kiểu lá và quả, mỗi dáng có đường thân và các tầng cành riêng. Chiều cao đo từ mặt đất đến đỉnh lá ở mức chi tiết nhất. Ba cột cuối là số tam giác của từng tệp GLB.
 
@@ -32,7 +34,7 @@ Giải nén gói ZIP vào thư mục riêng. Từ thư mục chứa `tram-den-36
 
 Đơn vị là mét, gốc tọa độ ở chân cây. GLB dùng trục Y hướng lên. Giữ màu đỉnh, UV, vật liệu hai mặt và alpha MASK ngưỡng 0,32. LOD 0 có từng lá chét cong, cuống riêng và quả khối. LOD 1 gộp lá chét trên một mặt phẳng cho mỗi lá kép. LOD 2 giữ khoảng 42% số lá kép của LOD 1 tại đúng vị trí cũ, bỏ quả, rễ nhỏ, cỏ cùng lá rụng. Khi dựng, chương trình chiếu lá từ 12 hướng để ưu tiên giữ viền tán và những lá ít bị che. Gió do trình xem WebGL tạo ra.
 
-![Rừng thử trám đen](Rung-tram-den-V2.jpg)
+![Rừng thử trám đen](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/tram-den/Rung-tram-den-V2.jpg)
 
 Rừng dùng 30 cây mỗi dáng, tổng 916.440 tam giác ở LOD 2, tăng so với 582.840 của V1 để giảm thay đổi viền lá khi chuyển mức. Các cây cùng dáng dùng chung lưới. Thử **Góc dàn trận 56°** và bật tắt **Tán lá** để xem khoảng trống ven đường. Chạm vào một tán để nhìn xuyên xuống gốc. Chạm lại cùng chỗ hoặc kéo xoay để khép tán. Hiệu năng cần được đo trên thiết bị đích.
 

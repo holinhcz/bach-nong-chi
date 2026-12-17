@@ -1,6 +1,6 @@
 # Cây đa V10
 
-[Ba dáng cây](Cay-da-V10.jpg) · [Cận lá](Da-V10-can-la.jpg) · [Đối chiếu V9](Da-V10-doi-chieu.jpg) · [Ba mức chi tiết](Da-V10-LOD.jpg)
+[Ba dáng cây](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cay-da/Cay-da-V10.jpg) · [Cận lá](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cay-da/Da-V10-can-la.jpg) · [Đối chiếu V9](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cay-da/Da-V10-doi-chieu.jpg) · [Ba mức chi tiết](https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a197a42fbd687fbee051e4ca9682a28372f818f2/thu-vien-3d/nguon/cay-coi/cay-da/Da-V10-LOD.jpg)
 
 - Đa làng có dải lụa xếp nếp theo mặt thân, viền vàng và hai đuôi dài ngắn khác nhau.
 - Đa bến nước có cành thấp vươn lệch. Rễ ôm mặt đá tính từ các mặt phẳng của khối đá rêu.
