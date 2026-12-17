@@ -127,3 +127,46 @@ porcelain()
 # Pale palm leaf with a fibre running down each panel. The long edge wraps the hat.
 grain=field(109,6)*.08+fine*.049
 mapout('palm',(1+grain)[:,:,None]*[215,180,120],512,.014)
+
+# Underglaze sprigs on the teapot, laid out in cylindrical coordinates.
+def tea_glaze():
+    image=Image.new('RGB',(3072,768),(117,167,151))
+    brush=ImageDraw.Draw(image,'RGBA')
+    r=np.random.default_rng(7330)
+    def stroke(pts,tone,width):
+        brush.line([(round(x),round(y)) for x,y in pts],tone,width,joint='curve')
+    def daub(x,y,a,L,W,ink):
+        t=np.arange(25)*np.pi/12
+        v=L*(.5-.5*np.cos(t))
+        w=W*np.sin(t)*(.86-.31*np.cos(t))
+        c=np.cos(a);s=np.sin(a)
+        xy=list(zip(x+c*v-s*w,y+c*w+s*v))
+        brush.polygon(xy,ink)
+        stroke([xy[0],(x+v[9]*c,y+v[9]*s)],(94,78,23,113),2)
+    bark=(49,69,48,224)
+    for center in (768,2304):
+        points=[(-403,480),(-326,444),(-285,449),(-205,404),(-129,418),(-32,396),(80,338),(142,344),(225,291),(320,309)]
+        for j,pt in enumerate(points[1:]):
+            ax,ay=points[j];bx,by=pt
+            stroke([(center+ax,ay),(center+bx,by)],bark,14-j)
+            if j%2==1:
+                stroke([(center+bx,by),(center+bx+9,by+41),(center+bx+104,by+87)],bark,5)
+                for i in range(4):
+                    daub(center+bx+44+i*15,by+60+i*7,.94-1.45*(i%2),r.uniform(55,83),11,(27,84,61,196))
+        for x0,y0 in [(-246,302),(-86,357),(56,256),(174,389),(318,274),(-132,502),(70,473)]:
+            x0+=center
+            ax,ay=min(points,key=lambda pt:(pt[0]+center-x0)**2+(pt[1]-y0)**2)
+            stroke([(center+ax,ay),(x0-14,y0+19),(x0,y0)],bark,6)
+            daub(x0-25,y0,3.75,78,12,(37,75,45,200))
+            for k in range(5):
+                daub(x0,y0,k*np.pi*.4+.19,r.uniform(39,61),r.uniform(19,27),(255,242,198,239))
+            for k in range(11):
+                xx=x0+17*np.cos(k*2.4);yy=y0+17*np.sin(k*2.4)
+                stroke([(x0,y0),(xx,yy)],(201,94,21,222),2)
+                brush.ellipse((xx-3,yy-3,xx+3,yy+3),(146,58,26,247))
+            brush.ellipse((x0-7,y0-7,x0+7,y0+7),(222,134,57,251))
+    for j in (123,143,616,631):
+        stroke([(0,j),(3071,j)],(31,80,65,176),6 if j%2 else 3)
+    a=np.array(image.resize((1024,1024)),float)
+    mapout('celadon',a*(1+.031*field(21,24)+.015*field(91,82)+.019*fine)[:,:,None],1024,.001,94)
+tea_glaze()

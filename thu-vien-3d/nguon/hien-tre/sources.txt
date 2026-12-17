@@ -1,4 +1,4 @@
-Nhà tranh hiên tre V4 • Nông Bách Chí
+Nhà tranh hiên tre V5 • Nông Bách Chí
 
 Đơn vị là mét. Mặt trước nhìn về phía −Y trong Blender, +Z trong glTF.
 Mái nằm trong nhóm Mai_thao_roi. Cua_trai và Cua_phai có tâm xoay tại bản lề.
@@ -9,7 +9,7 @@ Chạy từ thư mục này với Python 3, NumPy, SciPy, Pillow và Blender 4.3
 Bước đầu tải ảnh 1K rồi xử lý màu và tạo bản đồ pháp tuyến.
 
     python surfaces.py
-    AO=28 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+    AO=24 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Hai tệp mô hình xuất ra ../../tep/. Dữ liệu va chạm nằm ở studio/plan.json.
 Trong nha-dat-360/mat-bang.json, thay giá trị của khóa nha-dat-hien-tre
@@ -29,7 +29,7 @@ Khi cập nhật hình học, nhớ đổi số phiên bản của tài nguyên 
 
 Để dựng ảnh từ GLB đã có bằng Cycles trên Linux, dùng lệnh sau.
 
-    BUILD=0 SAVE=0 SPP=16 SCALE=100 VIEWS=home,front,main,porch,bed,cook,tea,lantern,behind,right,plan,jar,lock,logs,roof,chop blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
+    BUILD=0 SAVE=0 SPP=14 SCALE=100 VIEWS=home,flowers,pot,front,main,porch,bed,cook,tea,lantern,behind,right,plan,jar,lock,logs,roof,chop blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Ảnh ở studio/stills/. Các ảnh minh họa đóng gói đã được khử nhiễu
 bằng Intel Open Image Denoise 2.5.1 ở chế độ LDR sRGB.

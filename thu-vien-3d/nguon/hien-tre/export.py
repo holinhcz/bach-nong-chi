@@ -27,7 +27,7 @@ def export():
             hit=(local if local is not None else tree).ray_cast(p,d,3.44)[3]
             if hit is not None:amount+=.47*max(0,1-hit*.26)+.49*exp(-hit*4.55)
         return max(.115,(1-.965*amount/samples)**1.82)
-    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 4','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
+    g={'asset':{'version':'2.0','generator':'Nong Bach Chi | Hien tre 5','copyright':'CC0 textures from Poly Haven. See sources.txt.'},'scenes':[{'nodes':[0]}],'scene':0,'nodes':[{'name':slug,'children':[]}],'meshes':[],'accessors':[],'bufferViews':[],'images':[],'textures':[],'materials':[]}
     buf=bytearray()
     def blob(by):
         i=len(g['bufferViews'])
@@ -39,7 +39,7 @@ def export():
         shiny=m in ('metal','glaze','glass')
         spec={'name':m,'doubleSided':True,'pbrMetallicRoughness':{'metallicFactor':.55 if m=='metal' else 0,'roughnessFactor':{'metal':.53,'glass':.14,'glaze':.325,'wood':.71}.get(m,.93)}}
         if m=='muslin':spec.update(alphaMode='BLEND',pbrMetallicRoughness={'metallicFactor':0,'roughnessFactor':.84,'baseColorFactor':[.98,.928,.817,.61]})
-        if m=='su':spec['pbrMetallicRoughness']['roughnessFactor']=.26
+        if m in ('su','celadon'):spec['pbrMetallicRoughness']['roughnessFactor']=.26
         if m=='flame':spec['emissiveFactor']=[1,.61,.109]
         if m=='chimney':
             spec.update(alphaMode='BLEND')
@@ -71,14 +71,7 @@ def export():
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(groups)>12 and key in (
-            'Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Ban_tra','Sap_tre',
-            'Ghe_trong','Ghe_ngoai','Goi_trai','Goi_phai','Lo_1',
-            'Lo_2','Khay_dong','Vo_1','Vo_2','Vo_3',
-            'Noi_dat','Chao','Non_la','Chum_nho','Lu_nuoc',
-            'Gao_dua','Chan_bat','Giuong_chieu','Thot','Ke_bep',
-            'Chieu_tra','Chieu_coi','Dem_ngoi','Bep_cui',
-        ):
+        if len(groups)>12 and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)
@@ -161,6 +154,8 @@ def photo():
     bpy.ops.object.camera_add()
     cam=bpy.context.object;sc.camera=cam
     views={
+      'flowers':((2.641,-3.072,1.26),(2.302,-1.677,.58),48),
+      'pot':((1.631,.763,1.097),(1.843,1.16,.917),48),
       'behind':((-6.02,11.38,3.32),(0,2.75,2.04),32),
       'right':((9.94,5.887,2.211),(2,1.67,1.799),33),
       'left':((-9,-4.6,2.11),(-1,1.373,1.738),33),
