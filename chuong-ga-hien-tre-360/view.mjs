@@ -4,7 +4,7 @@ import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
 const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
 for(const ext of ['glb','blend']){
- el(ext).href=src+ext+'?v=ga-ra-1';
+ el(ext).href=src+ext+'?v=ga-ra-2';
  if(window!==window.top)el(ext).hidden=true;
 }
 if(window!==window.top)document.querySelector('h1').hidden=true;
