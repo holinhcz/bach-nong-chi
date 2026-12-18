@@ -277,7 +277,7 @@ async function run(){
  function isolate(category,idx,variant){
     if(!current){
        saved={position:cam.position.clone(),rotation:cam.rotation.clone(),target:orbit.target.clone(),
-              fov:cam.fov,near:cam.near,min:orbit.minDistance,max:orbit.maxDistance,enabled:orbit.enabled};
+              fov:cam.fov,near:cam.near,polar:orbit.maxPolarAngle,min:orbit.minDistance,max:orbit.maxDistance,enabled:orbit.enabled};
        house.visible=false;keys.clear();drag=null;orbit.enabled=true;
        $('#objectTools').hidden=$('#detail').hidden=false;
        $('.tools').hidden=views.hidden=pad.hidden=true;
@@ -336,7 +336,7 @@ async function run(){
     $('.tools').hidden=views.hidden=false;
     orbit.enablePan=false;magnify.hidden=true;
     orbit.enabled=saved.enabled;orbit.minDistance=saved.min;orbit.maxDistance=saved.max;
-    orbit.maxPolarAngle=Math.PI*.493;
+    orbit.maxPolarAngle=saved.polar;
     orbit.target.copy(saved.target);cam.position.copy(saved.position);cam.rotation.copy(saved.rotation);
     cam.near=saved.near;cam.fov=saved.fov;cam.updateProjectionMatrix();
     if(!walk)orbit.update();
@@ -624,7 +624,7 @@ async function run(){
      const dist=Math.max(size/cam.aspect,timber?(cover.visible?19.25:26.52):courtyardHouse?(cover.visible?17.58:23.14):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
      orbit.target.set(timber&&cover.visible?x-.35:courtyardHouse&&cover.visible?x+.37:x,cover.visible?z:canal?1.91:1.1,-y);
      cam.position.copy(new T.Vector3(...(timber?(cover.visible?[.339,.531,1]:[.001,1,.026]):courtyardHouse?(cover.visible?[.385,.456,1]:[.001,1,.039]):canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
-     orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
+     orbit.maxPolarAngle=Math.PI*.493;orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
  }
@@ -883,7 +883,7 @@ async function run(){
          basin:[[0,.883,6.67],[.632,2.295,3.068]],
          ridge:[[0,6.429,-2],[2.384,6.841,2.569]],
          silk:[[-2.261,2.465,1.61],[-2.013,2.534,3.441]],
-         carving:[[-1.75,3.059,2.157],[-1.428,3.01,3.926]],
+         carving:[[-1.75,3.059,2.18],[-1.601,2.313,3.074]],
          door:[[0,1.826,.232],[.213,1.964,5.512]],
          light:[[2.948,2.349,1.914],[3.176,2.363,3.005]],
          jar:[[-6.015,.667,-7.629],[-3.629,1.911,-7.296]],
@@ -901,6 +901,7 @@ async function run(){
        cam.position.set(...eye);
        const zoom={screen:0,basin:0,ridge:0,silk:0,carving:0,inlay:0,seasons:0,bench:0,panels:0,stone:0,tile:0,door:.91,window:.912,lily:.73,lo:.84,wash:.8,jar:.48,prep:.57,stove:.56,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
        cam.position.sub(orbit.target).multiplyScalar(canal&&v==='jar'?1.28:courtyardHouse&&['thatch','inscription'].includes(v)?1:courtyardHouse&&['pot','light','jar'].includes(v)?(cam.aspect<.75?1.28:1):Math.max(1,(hue&&v==='door'?0:zoom)/cam.aspect)).add(orbit.target);
+       orbit.maxPolarAngle=Math.PI*(hue&&v==='carving' ? .81 : .493);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
      draw();
