@@ -2,19 +2,27 @@ import * as T from 'three';
 import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
-const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
+const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f4cfa2bfd970906f796f55a35b2b7c5fd6d72d35/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
 const yard=document.body.hasAttribute('data-yard');
-const coopUrl=new URL(src+'glb?v=ga-ra-4',location.href);
-if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp?v=3';
+const coopUrl=new URL(src+'glb',location.href);
+
 if(!yard)for(const ext of ['glb','blend']){
- el(ext).href=src+ext+'?v=ga-ra-4';
+ el(ext).href=src+ext;
  if(window!==window.top)el(ext).hidden=true;
 }
 if(window!==window.top)document.querySelector('h1').hidden=true;
 try{
  const scene=new T.Scene(), V=(...a)=>new T.Vector3(...a);
  const loader=new GLTFLoader();
- const [coop,house]=await Promise.all([loader.loadAsync(coopUrl.href),yard?loader.loadAsync(new URL('nha-dat-hien-tre.glb?v=hien6',coopUrl).href):null]);
+ const received=[0,0];
+ function load(url,index){
+   return loader.loadAsync(url,e=>{
+     if(stage.dataset.renderer==='photo')return;
+     received[index]=e.loaded;
+     el('status').textContent='Đang tải 3D · '+((received[0]+received[1])/1e6).toFixed(1)+' MB';
+   });
+ }
+ const [coop,house]=await Promise.all([load(coopUrl.href,0),yard?load(new URL('nha-dat-hien-tre.glb',coopUrl).href,1):null]);
  const model=coop.scene;
  if(yard){
    model.position.set(6.04,0,1.44);
@@ -128,11 +136,13 @@ try{
  orbit.addEventListener('change',draw);
  el('status').textContent=yard?'Khung chuồng 3,2 × 2 m · Mái nhà rộng 7,64 m':'3,2 × 2 m · Kéo để xoay, chụm để thu nhỏ';
  for(const e of document.querySelectorAll('select,button'))e.disabled=false;
- setView(new URLSearchParams(location.search).get('goc'));
+ const requested=new URLSearchParams(location.search).get('goc');
+ setView(yard&&requested!=='plan'?el('poster').dataset.angle:requested);
  pose();new ResizeObserver(size).observe(stage);
  stage.dataset.renderer='webgl';el('poster').hidden=true;
 }catch(err){
  console.warn(err);
  stage.querySelector('canvas')?.remove();
- el('status').textContent='Đang hiện ảnh mẫu. Tải lại để thử mở chế độ 3D.';
+ stage.dataset.renderer='photo';
+ window.showPhoto();
 }

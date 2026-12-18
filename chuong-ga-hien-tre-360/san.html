@@ -27,11 +27,35 @@ p{display:inline-block;background:#eee9dfed;border-radius:9px;padding:4px 8px;fo
 <script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
 </head>
 <body data-yard>
-<main id="stage"><img id="poster" alt="Chuồng gà sát bên hiên nhà" src="san.webp?v=3"></main>
+<main id="stage"><img id="poster" alt="Chuồng gà sát bên hiên nhà" src="san.webp?v=f4cfa2b"></main>
 <header><h1>Nhà tranh và chuồng gà</h1>
 <nav><button id="home" disabled>Toàn cảnh</button><button id="near" disabled>Sát hiên</button><button id="plan" disabled>Từ trên</button></nav></header>
-<footer><nav><a href="./">Xem riêng chuồng</a><button disabled id="door">Đóng cửa</button>
+<footer><nav><a href="./?v=hientre-f4cfa2b">Xem riêng chuồng</a><button disabled id="door">Đóng cửa</button>
 <button disabled id="roof">Tháo mái</button><button disabled id="reset" aria-label="Về toàn cảnh">↺</button>
 </nav><p id="status" role="status">Đang tải hai mô hình 3D…</p></footer>
-<script type="module" src="view.mjs?v=san3"></script>
+<script>
+const preview=document.getElementById('poster');
+const statusLine=document.getElementById('status');
+if(document.body.hasAttribute('data-yard')){
+  function photo(key){
+    preview.dataset.angle=key;
+    preview.src=(key==='near'?'sat':'san')+'.webp?v=f4cfa2b';
+    for(const id of ['home','near']){
+      const button=document.getElementById(id);
+      button.disabled=false;
+      button.setAttribute('aria-pressed',id===key);
+      button.onclick=()=>photo(id);
+    }
+  }
+  photo(new URLSearchParams(location.search).get('goc')==='near'?'near':'home');
+}
+function showPhoto(){
+  statusLine.textContent='Đang xem ảnh · ';
+  const retry=document.createElement('button');
+  retry.textContent='Thử lại 3D';
+  retry.onclick=()=>location.reload();
+  statusLine.append(retry);
+}
+</script>
+<script type="module" src="view.mjs?v=f4cfa2b" onerror="showPhoto()"></script>
 </body></html>
