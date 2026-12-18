@@ -11,6 +11,13 @@ for f in files:
  for m in g['meshes']:
   p=m['primitives'][0];v=read(p['attributes']['POSITION'],3);F=read(p['indices'],1)
   B[m['name']]=BV.FromPolygons(v.tolist(),F.tolist(),all_triangles=True);data[m['name']]=(v,F)
+ if 'Pads' in B:
+  if 'Calyx' in B:assert not B['Calyx'].overlap(B['Pads']),f
+  height=.79 if '-con' in f.name else (1.73 if '-nghieng' in f.name else 1.81)
+  v,faces=data['Props']
+  for k in ([.213,.436] if '-con' in f.name else [.27,.59,.843]):
+   tri=faces[np.abs(v[faces,1].mean(axis=1)-k*height)<.036]
+   assert len(tri) and not BV.FromPolygons(v.tolist(),tri.tolist(),all_triangles=True).overlap(B['Pads']),f
  if '-con' in f.name:
   assert not g['extras']['fruit'] and not g['extras']['focus'] and not {'Fruit','Peduncle','Calyx'}.intersection(B)
   if 'Pads' in B:assert B['Pads'].overlap(B['Roots']) and B['Pads'].overlap(B['Trunk'])

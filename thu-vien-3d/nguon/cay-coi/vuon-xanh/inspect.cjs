@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  p.on('pageerror',e=>console.log(String(e)))
  await p.route('**/*',r=>{let path='patch'+new URL(r.request().url()).pathname.replace(/^\/bach-nong-chi/,'');if(path.endsWith('/'))path+='index.html';return fs.existsSync(path)?r.fulfill({path}):r.fulfill({status:204})})
  for(const sp of [0,1,2]){
- await p.goto('https://holinhcz.github.io/bach-nong-chi/vuon-xanh-360/?mon='+['thanh-long','man-roi','bo-sap'][sp]+'-con&v=xanh-1',{waitUntil:'domcontentloaded'})
+ await p.goto('https://holinhcz.github.io/bach-nong-chi/vuon-xanh-360/?mon='+['thanh-long','man-roi','bo-sap'][sp]+'-con&v=xanh-2',{waitUntil:'domcontentloaded'})
  await p.waitForFunction(()=>typeof active!=="undefined"&&!!active&&!pending)
  for(let l of [0,1,2])for(let i of [sp+3,sp,sp+6]){
   let shots=await p.evaluate(async([i,l])=>{
@@ -35,7 +35,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
    for(let [idx,n] of extra.focus.entries()){
     if(l||idx>=3)break
     const [x,y,z,h]=fruitTarget(extra,n),az=Math.atan2(x,z)+(i%3===0?.68:0),el=i%3===1?-.28:i%3===0?.42:.13
-    shot('pick'+idx,az,el,x*Math.cos(az)-z*Math.sin(az),y*Math.cos(el)-(x*Math.sin(az)+z*Math.cos(az))*Math.sin(el),h*[2.71,5.6,3.19][i%3])
+    shot('pick'+idx,az,el,x*Math.cos(az)-z*Math.sin(az),y*Math.cos(el)-(x*Math.sin(az)+z*Math.cos(az))*Math.sin(el),h*[2.63,5.53,2.93][i%3])
    }
    if(!l&&i%3===1&&extra.focus.length){
     const [x,y,z,h]=extra.fruit[extra.focus[0]],az=Math.atan2(x,z),el=-1.13;

@@ -6,7 +6,7 @@ from argparse import ArgumentParser
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parents[1]
 GROUPS = {
-    'vuon-xanh': ('Vuon-xanh-V1.zip', ['thanh-long', 'man-roi', 'bo-sap', 'thanh-long-con', 'man-roi-con', 'bo-sap-con', 'thanh-long-nghieng', 'man-roi-nghieng', 'bo-sap-nghieng']),
+    'vuon-xanh': ('Vuon-xanh-V2.zip', ['thanh-long', 'man-roi', 'bo-sap', 'thanh-long-con', 'man-roi-con', 'bo-sap-con', 'thanh-long-nghieng', 'man-roi-nghieng', 'bo-sap-nghieng']),
     'trai-ngot': ('Trai-ngot-V2.zip', ['chom-chom', 'mang-cut', 'nhan', 'chom-chom-con', 'mang-cut-con', 'nhan-con', 'chom-chom-nghieng', 'mang-cut-nghieng', 'nhan-nghieng']),
     'qua-viet': ('Qua-viet-V2.zip', ['vai-thieu', 'na-dai', 'sau-rieng', 'vai-thieu-con', 'na-dai-con', 'sau-rieng-con', 'vai-thieu-nghieng', 'na-dai-nghieng', 'sau-rieng-nghieng']),
     'vuon-qua': ('Vuon-qua-V2.zip', ['du-du-ta', 'oi-ta', 'khe-ngot', 'du-du-ta-con', 'oi-ta-con', 'khe-ngot-con', 'du-du-ta-nghieng', 'oi-ta-nghieng', 'khe-ngot-nghieng']),
@@ -79,7 +79,7 @@ def tropic_packages(destination, models, group="qua-viet"):
     """Each species ships with its source, a local viewer and three complete LOD sets."""
     destination.mkdir(parents=True, exist_ok=True)
     stems, version = (('Chom-chom','Mang-cut','Nhan'), 'V2') if group == 'trai-ngot' else (('Vai-thieu','Na-dai','Sau-rieng'), 'V2')
-    if group=='vuon-xanh':stems,version=('Thanh-long','Man-roi','Bo-sap'),'V1'
+    if group=='vuon-xanh':stems,version=('Thanh-long','Man-roi','Bo-sap'),'V2'
     for i,stem in enumerate(stems):
         path = destination / (stem+'-'+version+'.zip')
         root = HERE / group

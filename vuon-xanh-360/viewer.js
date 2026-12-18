@@ -61,8 +61,8 @@ if(sp===0){
 }
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=xanh-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=xanh-1';
+const asset=(slug,lod)=>'../thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=xanh-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=xanh-2';
 const names=['Cây con','Trưởng thành','Dáng nghiêng'];
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -74,7 +74,7 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Cây ăn trái V1';
+ document.title=title+' · Cây ăn trái V2';
  preview.src=thumb(slug);
  preview.alt=title;
  const hasFruit=extra.fruit.length>0;
@@ -83,7 +83,7 @@ function reflectSelection(){
  nav.setAttribute('aria-label',variants[1][1]);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
  const zip=['Thanh-long','Man-roi','Bo-sap'][sp];
- $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V1.zip';
+ $('#package').href='https://github.com/holinhcz/bach-nong-chi/raw/refs/heads/main/thu-vien-3d/nguon/cay-coi/_goi/'+zip+'-V2.zip';
  $('#packageName').textContent='Tải bộ '+variants[1][1];
 
  $('#grass').disabled=level===2;
@@ -124,7 +124,7 @@ function fruitTarget(model,n){
 function target(){
  const [x,y,z,h]=fruitTarget(extra,extra.focus[point]);
  const side=x*Math.cos(az)-z*Math.sin(az),high=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
- const span=h*[2.71,5.6,3.19][sp];
+ const span=h*[2.63,5.53,2.93][sp];
  return [span,span,side,high]
 }
 function pickFruit(){

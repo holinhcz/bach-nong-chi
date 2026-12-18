@@ -6,6 +6,7 @@ from scipy.spatial import cKDTree
 root=Path('patch/thu-vien-3d/tep')
 files=sorted(root.glob('*.glb'))
 assert len(files) in (9,18,27)
+seen={}
 for file in files:
  raw=file.read_bytes()
  magic,ver,total,size=struct.unpack('<4s3I',raw[:16])
@@ -21,6 +22,8 @@ for file in files:
   assert np.all(np.isfinite(v)) and 0<=f.min() and f.max()<len(v)
   assert np.max(abs(np.linalg.norm(read(a['NORMAL']),axis=1)-1))<.001
   if 'TEXCOORD_0' in a:assert np.all(np.isfinite(read(a['TEXCOORD_0'])))
+  a,b,c=v[f].transpose(1,0,2)
+  assert np.linalg.norm(np.cross(b-a,c-a),axis=1).min()>0,(file,mesh['name'])
   parts[mesh['name']]=(v,f);nt+=len(f)
   if mesh['name'] in ('Trunk','Fruit','Peduncle'):
    x=f.ravel();y=np.roll(f,1,axis=1).ravel()
@@ -35,3 +38,10 @@ for file in files:
    assert area.min()>0,(file,mesh['name'])
  info=g['extras'];lod=info['lod']
  print(file.name,nt,len(info['fruit']),'fruit',info['individualLeaves'],'leaves',info['focus'],flush=True)
+
+ key=info['species']
+ other=seen.setdefault(key,info)
+ assert info['focus']==other['focus'] and info['tags']==other['tags'],file
+ assert np.allclose(info['fruit'],other['fruit'],atol=1e-5),file
+ assert not info['fruit'] or len(info['focus'])==5,file
+ if lod:assert nt<=[0,45000,12000][lod],file

@@ -1,5 +1,5 @@
-VƯỜN XANH V1   ·   Thanh long, mận đỏ, bơ sáp
-https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=xanh-1
+VƯỜN XANH V2   ·   Thanh long, mận đỏ, bơ sáp
+https://holinhcz.github.io/bach-nong-chi/thu-vien-3d/?nhom=cay-an-trai&v=xanh-2
 
 Mỗi gói chứa ba dáng của một loài, bản Blender chi tiết, ba mức GLB cho mỗi dáng và trình xem 3D. Giải nén và chạy từ thư mục có README.txt
     python3 -m http.server 8000 --directory patch

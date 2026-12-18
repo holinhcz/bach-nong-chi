@@ -13,7 +13,7 @@ for suffix,title,tag,lod in [('','9 DÁNG','front',0),('-qua','ĐỌT VÀ QUẢ'
  pic=Image.new('RGB',(width,3*n+228),'#f4eedc')
  d=ImageDraw.Draw(pic)
  d.rectangle((0,0,width,72),fill='#183f35')
- d.text((width/2,36),'VƯỜN XANH   /   '+title+'   ·   V1',anchor='mm',font=font(26),fill='#fff3d9')
+ d.text((width/2,36),'VƯỜN XANH   /   '+title+'   ·   V2',anchor='mm',font=font(26),fill='#fff3d9')
  for c,label in enumerate(['Cây con','Trưởng thành','Dáng nghiêng']):
   x=8+c*n
   d.text((x+n/2,101),label,anchor='mm',font=font(22),fill='#183f35')
@@ -23,14 +23,14 @@ for suffix,title,tag,lod in [('','9 DÁNG','front',0),('-qua','ĐỌT VÀ QUẢ'
    y=125+r*(n+33)
    pic.paste(Image.open(path).resize((n-4,n-4),Image.Resampling.LANCZOS),(x,y))
    d.text((x+n/2,y+n+12),v[r][1],anchor='mm',font=font(19),fill='#37523a')
- pic.save('Vuon-xanh-V1'+suffix+'.jpg',quality=92)
+ pic.save('Vuon-xanh-V2'+suffix+'.jpg',quality=92)
 n=550
 out=Image.new('RGB',(n*3+24,n+134),'#f4eedc')
 d=ImageDraw.Draw(out)
 d.rectangle((0,0,out.width,68),fill='#183f35')
-d.text((out.width/2,34),'VƯỜN XANH    /    CẬN CẢNH    ·    V1',anchor='mm',font=font(25),fill='#fff3d9')
+d.text((out.width/2,34),'VƯỜN XANH    /    CẬN CẢNH    ·    V2',anchor='mm',font=font(25),fill='#fff3d9')
 for j,(fname,title) in enumerate([('pick00','Tai thanh long'),('under1','Đáy quả mận'),('pick02','Bơ sáp')]):
  x=12+n*j
  out.paste(Image.open(fname+'-0.jpg').resize((n-4,n-4),Image.Resampling.LANCZOS),(x,78))
  d.text((x+n/2,n+103),title,anchor='mm',font=font(22),fill='#183f35')
-out.save('Vuon-xanh-V1-soi.jpg',quality=94)
+out.save('Vuon-xanh-V2-soi.jpg',quality=94)

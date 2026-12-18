@@ -207,6 +207,8 @@ function studio(canvas,bin,bitmap){
    c*=1.-.41*crack;
    float fiss=noise(vec2(P.y*10.9+film*3.,(P.x-.46*P.z)*107.+3.*wrinkle));
    c*=1.-.24*smoothstep(.64,.82,fiss)*barkFade;
+   float microGroove=noise(P.xy*vec2(166.,21.)+P.z*106.+.61*sin(P.y*38.+P.x*11.));
+   c*=1.-.34*smoothstep(.693,.896,microGroove)*(1.-smoothstep(.4,1.8,length(fwidth(P*137.))));
    lightness=.55;
   }
   if(kind==6||kind==12){
@@ -233,7 +235,9 @@ function studio(canvas,bin,bitmap){
     float lateral=(1.-smoothstep(.014,.108,abs(fract(slope+.5)-.5)))*fade;
     float mesh=smoothstep(.82,.985,noise(vec2(x*34.,t*96.+k)))*fade;
     float edge=smoothstep(.42,.95,abs(x))*fade;
-    c*=1.-.085*edge+.082*mesh;
+    float cellVein=(1.-smoothstep(.03,.14,abs(fract(.43*slope+abs(x)*13.+.29*sin(36.*t+2.*x))-.5)))*fade;
+    c*=1.-.089*edge+.065*mesh+.075*cellVein;
+    n=normalize(n+.065*fade*vec3((lateral-rib)*sign(x),cellVein-.22,lateral*.6));
     float bronze=noise(vec2(t*19.+k,x*12.));
     c=mix(c,vec3(.244,.127,.021),.29*edge*smoothstep(.68,.87,bronze));
     c+=vec3(.029,.041,.011)*edge;
@@ -243,8 +247,8 @@ function studio(canvas,bin,bitmap){
    if(dot(n,eye)<0.){
     if(${g.extras.species.startsWith('man-roi')?'true':'false'}){
      float dust=noise(P.xz*167.+P.y*173.);
-     c=mix(c,vec3(.205,.305,.107)*(.86+.28*dust),.39);
-    }else c=mix(c,vec3(.247,.348,.145),.171);
+     c=mix(c,vec3(.205,.305,.107)*(.86+.28*dust),.474);
+    }else c=mix(c,vec3(.229,.344,.148),.32);
    }
    c=mix(c*vec3(.87,.95,.92),c*vec3(1.0,.95,.86),high);
    float cluster=noise(P.xz*.57+P.y*.28);
@@ -257,7 +261,9 @@ function studio(canvas,bin,bitmap){
   if(kind==9){
    float marbling=noise(P.xz*14.+P.y*5.8)*.61+noise(P.xy*43.+P.z*17.)*.39;
    float pore=noise(P.xz*211.+P.y*51.);
-   c*=.86+.31*marbling+.063*pore;
+   c*=.831+.333*marbling+.099*pore;
+   float fleck=smoothstep(.73,.921,pore)*smoothstep(.51,.82,marbling);
+   c=mix(c,vec3(.384,.267,.111),.47*fleck);
    c=mix(c,vec3(.27,.183,.052),smoothstep(.746,.935,marbling)*.59);
    c+=vec3(.024,.04,.002)*smoothstep(.48,.79,marbling);
    lightness=.54;
@@ -283,12 +289,12 @@ function studio(canvas,bin,bitmap){
     vec3 eq=vec3(noise(pit.zy),noise(pit.xz),noise(pit.xy));
     float bump=dot(w,eq);
     float closeUp=1.-smoothstep(.35,1.31,length(fwidth(pit)));
-    n=normalize(n+(.46*(eq-.5)+.14*micro)*closeUp);
-    c*=1.+(.49*(bump-.54)+.18*(grain-.5))*closeUp;
-    c=mix(c,vec3(.52,.421,.13),.48*dot(w,smoothstep(vec3(.768),vec3(.913),eq))*closeUp);
+    n=normalize(n+(.351*(eq-.5)+.14*micro)*closeUp);
+    c*=1.+(.39*(bump-.54)+.18*(grain-.5))*closeUp;
+    c=mix(c,vec3(.416,.351,.098),.293*dot(w,smoothstep(vec3(.768),vec3(.913),eq))*closeUp);
    }else if(${g.extras.species.startsWith('man-roi')?'true':'false'}){
     c*=.981+.072*broad;
-    c+=vec3(.056,.009,.004)*pores;
+    c+=vec3(.076,.018,.009)*pores;
     n=normalize(n+micro*.049*mask);
    }else{
     n=normalize(n+.103*micro*mask);
@@ -309,10 +315,14 @@ function studio(canvas,bin,bitmap){
    outC+=c*vec3(1.39,1.12,.49)*(.22+.59*scatter)*(.21+.79*s)*(.24+.76*through);
    outC+=vec3(.053,.047,.006)*s*rim*through;
   }
+  if(kind==2){
+   float sheen=pow(max(0.,dot(n,normalize(eye+light))),34.);
+   outC+=s*sheen*vec3(.083,.094,.067);
+  }
   if(kind==8){
    float wax=pow(max(dot(n,normalize(eye+light)),0.),31.);
    outC+=c*(.184+.048*s);
-   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('man-roi')?'.24':'.052'}*s;
+   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('man-roi')?'.378':'.047'}*s;
    outC+=vec3(.86,.43,.29)*.017*rim;
   }
   if(kind==3){
