@@ -14,8 +14,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===(key||species+"-no"))),level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=hoa-go-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=hoa-go-1';
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=hoa-go-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=hoa-go-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -40,7 +40,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'hoa-go-1';
+  const file=slug+'.'+ext,cache='?v='+'hoa-go-2';
   a.href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -123,6 +123,10 @@ markStudy('whole');
 for(const b of all('#study button:not(#whole)'))b.onclick=async()=>{
  const nextId=id;
  if(level)await loadTree(0,id);
+ if(b.id==='woodStudy'&&!level&&id===nextId){
+  resetCamera();ranges=studies.rootStudy.ranges;
+  markStudy(b.id);openTray(false);request();return;
+ }
  const sample=studies[b.id];
  if(!sample||level||nextId!==id)return;
  resetCamera();
@@ -258,4 +262,4 @@ canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
 
-bindTreeZip($('#bundle'),variants,asset,species+'-V1');
+bindTreeZip($('#bundle'),variants,asset,species+'-V2');

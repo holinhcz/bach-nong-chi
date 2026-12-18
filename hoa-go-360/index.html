@@ -58,13 +58,13 @@ nav,aside,#quality{z-index:2}
 #release{align-self:center;font-size:12px;font-weight:700;padding:0 7px}#study button{min-height:35px}#quality button{min-width:34px}#info{font-size:13px;line-height:1.48;max-width:228px;margin:6px;color:#445440}
 #settings{width:min(255px,calc(100% - 76px))}#variants span{height:auto}
 @media(max-width:370px){#quality button{padding:0 6px}}
-@media(max-width:480px){#study button{padding:0 5px;font-size:11px}}@media(max-width:348px){#study button{padding:0 3px;font-size:10px}}@media(max-width:430px){#study button{padding:0 4px}}@media(max-width:355px){#study button{padding:0 3px}} </style>
+@media(max-width:480px){#study button{padding:0 5px;font-size:11px}}@media(max-width:348px){#study button{padding:0 3px;font-size:10px}}@media(max-width:430px){#study button{padding:0 4px}}@media(max-width:355px){#study button{padding:0 3px}} @media(max-width:610px){#study{flex-wrap:wrap;max-width:calc(100% - 64px);gap:0}#study button{padding:0 4px;font-size:11px;min-height:30px}}@media(max-width:394px){#study button{padding:0 3px;font-size:10px}}</style>
 <img id="preview" alt="">
 <canvas aria-label="Kéo để xoay cây, dùng hai ngón tay hoặc con lăn để thu phóng" tabindex="0"></canvas>
 <div id="status" role="status">Đang tải cây…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<span id="release" hidden>V1</span>
+<span id="release" hidden>V2</span>
 <button data-lod="0" aria-pressed="true">Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
@@ -72,6 +72,8 @@ nav,aside,#quality{z-index:2}
 <div id="study" role="group" aria-label="Xem cận cảnh ở mức chi tiết">
 <button id="whole" aria-pressed="true">Toàn cây</button>
 <button id="rootStudy">Gốc</button>
+<button id="woodStudy">Cành</button>
+<button id="jointStudy">Chạc</button>
 <button id="leafStudy">Lá</button>
 <button id="budStudy">Nụ</button>
 <button id="sprayStudy">Chùm</button>
@@ -87,7 +89,7 @@ nav,aside,#quality{z-index:2}
 <section id="settings" hidden>
 <p id="info"></p>
 <label><input type="checkbox" id="leaves" checked>Lá</label>
-<label><input type="checkbox" id="candles" checked>Cành và cuống</label>
+<label><input type="checkbox" id="candles" checked>Cuống lá và hoa</label>
 <label><input type="checkbox" id="figs" checked>Quả và hạt</label>
 <label><input type="checkbox" id="blossoms" checked>Hoa và nụ</label>
 
@@ -101,7 +103,7 @@ nav,aside,#quality{z-index:2}
 <a href="#" id="bundle">Tải cả 3 dáng <small>ZIP · 9 GLB</small></a>
 </section>
 </main>
-<script src="./studio.js?v=hoa-go-1"></script>
+<script src="./studio.js?v=hoa-go-2"></script>
 <script src="../thu-vien-3d/bo-cay.js?v=4"></script>
-<script src="./viewer.js?v=hoa-go-1&assets=raw1"></script>
+<script src="./viewer.js?v=hoa-go-2&assets=raw1"></script>
 </html>

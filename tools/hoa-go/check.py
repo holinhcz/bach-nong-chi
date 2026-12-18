@@ -46,11 +46,36 @@ def check(path):
     e = g["extras"]
     leafcount = 0
     missing = []
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    p0, f0 = meshes["Trunk"]
+    graph = coo_matrix(
+        (np.ones(f0.size, dtype="B"), (f0.ravel(), f0[:, [1, 2, 0]].ravel())),
+        shape=(len(p0), len(p0)),
+    ).tocsr()
+    count = connected_components(graph, directed=False, return_labels=False)
+    sk = e["skeleton"]
+    assert count == 1 and sk["maxRatio"] < 1 and sk["maxAngle"] < 90
+    assert sk["primarySites"] == sk["counts"][0] and sk["measured"] == sum(sk["counts"])
+    print(
+        "Wood",
+        path.name,
+        count,
+        *sk["counts"],
+        sk["maxRatio"],
+        sk["maxAngle"],
+        flush=True
+    )
     if e["lod"] == 0:
         for name, exists in [
             ("floretStudy", e["bloomCount"]),
             ("fruitStudy", e["fruitCount"]),
-            ("leafStudy", True), ("budStudy", True), ("rootStudy", True), ("sprayStudy", e["bloomCount"]),
+            ("leafStudy", True),
+            ("budStudy", True),
+            ("jointStudy", True),
+            ("rootStudy", True),
+            ("sprayStudy", e["bloomCount"]),
         ]:
             assert bool(exists) == (name in e)
             if not exists:
@@ -99,6 +124,26 @@ def check(path):
                 pending.append(nxt)
         gaps = sorted(set(range(origin)) - seen)
         if gaps:
+            # A petiole may be fully enclosed in the trunk, without a surface crossing.
+            from mathutils import Vector
+
+            bark = tree(b, y)
+
+            def interior(i):
+                vertex = x[np.nonzero(pieces[: len(x)] == i)[0][0], 0]
+                q = Vector(a[vertex])
+                loc, normal, tri, dist = bark.find_nearest(q)
+                print(
+                    "Embedded?",
+                    path.name,
+                    i,
+                    round((q - loc).dot(normal), 6),
+                    flush=True,
+                )
+                return (q - loc).dot(normal) < 0
+
+            gaps = [i for i in gaps if not interior(i)]
+        if gaps:
             print("Separate twigs", path.name, len(gaps), gaps[:6], flush=True)
         print(
             "Contact",
@@ -116,7 +161,7 @@ def check(path):
 
 
 bad = 0
-for key in 'su-dai loc-vung muong-hoang-yen ken-hong'.split():
+for key in "su-dai loc-vung muong-hoang-yen ken-hong".split():
     for stage in ["non", "no", "gia"]:
         name = key + "-" + stage
         levels = [check(base / (name + s + ".glb")) for s in ("", "-lod1", "-lod2")]

@@ -118,6 +118,7 @@ function studio(canvas,bin,bitmap){
  uniform float invSize;
  out vec4 pixel;
  void main(){
+  if(kind==1 && P.y < -.0002)discard;
   vec3 n=normalize(N);
   if(dot(n,eye)<0.)n=-n;
   float lambert=dot(n,light);

@@ -7,9 +7,9 @@ from mathutils import Vector
 
 folder = Path(__file__).resolve().parents[2] / "thu-vien-3d/tep"
 labels = {
-    "Trunk": "Thân chính",
+    "Trunk": "Thân, rễ và cành gỗ",
     "Roots": "Rễ và rễ con",
-    "Twigs": "Cành, cuống và bẹ lá",
+    "Twigs": "Cuống hoa, cuống lá và bẹ",
     "Leaves": "Lá",
     "Veins": "Gân lá",
     "Fruit": "Quả và hạt",

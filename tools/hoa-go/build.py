@@ -321,7 +321,7 @@ def save(path):
     g["images"] = [dict(bufferView=block(tex), mimeType="image/png")]
     count = 0
     for name, m in M.items():
-        if not m.f:
+        if len(m.f) == 0:
             continue
         p = np.array(m.p, dtype="<f4")
         f = np.array(m.f, dtype="<u4")
@@ -382,6 +382,10 @@ def save(path):
 
 
 S, T, B, F, L, VN = "Trunk", "Twigs", "Blossoms", "Fruit", "Leaves", "Veins"
+import fast_simplification as fs
+from scipy.spatial import cKDTree
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 
 
 def ring(d, k, phase=0):
@@ -391,54 +395,337 @@ def ring(d, k, phase=0):
         yield u * cos(a) + v * sin(a)
 
 
-def wood(tag, path, r0, r1, base, tip, root=False):
-    # A continuous collar, irregular cambium and transported frame through each bend.
-    count = len(path) - 1
-    radii = [mix(r0, r1, (j / count) ** 0.8) for j in range(count + 1)]
-    tones = [mix(base, tip, j / count) for j in range(count + 1)]
-    if tag == T:
-        p = path[0]
-        delta = path[1] - p
-        axis = unit(delta)
-        step = axis * min(delta.length * 0.8, r0 * 2.45)
-        path = [p - axis * r0 * 0.29, p + step * 0.41, p + step, *path[1:]]
-        radii = [1.12 * r0, 1.32 * r0, r0, *radii[1:]]
-        tones = [base * 0.8, base, base, *tones[1:]]
-    elif not root:
-        radii[0] *= 1.69
-        radii[1] *= 1.34
-        radii[2] *= 1.16
-    m = M[tag]
-    start = len(m.p)
-    k = (
-        [34, 19, 12]
-        if tag == S and not root
-        else [15, 9, 6] if r0 > 0.03 else [8, 5, 4]
-    )[lod]
-    prev = None
-    strength = 0.036 if not sp else 0.127 if tag == S else 0.066
-    for j, (p, r, tone) in enumerate(zip(path, radii, tones)):
-        d = unit(path[min(j + 1, len(path) - 1)] - path[max(j - 1, 0)])
-        u = frame(d)[0] if prev is None else unit(prev - d * prev.dot(d))
+def ease(t):
+    return t * t * (3 - 2 * t)
+
+
+def smooth_path(controls, n):
+    # Interpolating Hermite spline. Tangents follow neighbouring internodes.
+    result = []
+    for j in range(n + 1):
+        w = j * (len(controls) - 1) / n
+        i = min(int(w), len(controls) - 2)
+        t = w - i
+        a, b = controls[i : i + 2]
+        u = (b - controls[i - 1]) * 0.5 if i else b - a
+        v = (controls[i + 2] - a) * 0.5 if i + 2 < len(controls) else b - a
+        result.append(mix(a, b, ease(t)) + t * (1 - t) * ((1 - t) * u - t * v))
+    return result
+
+
+class Limb:
+    def __init__(self, path, radius, end, rank, parent=None, node=None, dead=False):
+        self.p = path
+        self.rank = rank
+        self.dead = dead
+        self.parent = parent
+        self.node = node
+        self.uid = len(branches)
+        self.r = []
+        n = len(path) - 1
+        for j, q in enumerate(path):
+            t = j / n
+            v = mix(radius, end, 0.56 * t + 0.44 * ease(t))
+            if rank == 0:
+                v *= 1 + 0.465 * exp(-14 * t) + 0.112 * exp(-3 * t)
+            elif rank > 0:
+                v *= 1 + 0.056 * exp(-18 * t)
+            self.r.append(v)
+        if parent is not None and rank > 0:
+            d = unit(path[1] - path[0])
+            ratio = self.r[0] / parent.r[node]
+            ang = math.degrees(math.acos(max(-1, min(1, d.dot(parent.tangent(node))))))
+            assert ratio < 0.96 and ang < 89.99, (self.uid, ratio, ang)
+            stats.append([rank, round(ratio, 4), round(ang, 2), int(dead)])
+        branches.append(self)
+
+    def tangent(self, i):
+        return unit(self.p[min(i + 1, len(self.p) - 1)] - self.p[max(0, i - 1)])
+
+
+def sweep(limb, raw):
+    # Closed guide volumes, merged before export. No exposed caps at junctions.
+    rank = limb.rank
+    points = limb.p
+    radii = limb.r
+    if rank == 3 and not limb.dead:
+        end = points[-1]
+        axis = limb.tangent(len(points) - 1)
+        r = radii[-1]
+        points = points + [end + axis * r * 0.52, end + axis * r * 0.81]
+        radii = radii + [r * 0.82, r * 0.32]
+    k = 42 if rank == 0 else 18 if rank <= 1 else 12
+    old = None
+    start = len(raw.p)
+    n = len(points) - 1
+    for j, (center, r) in enumerate(zip(points, radii)):
+        d = limb.tangent(min(j, len(limb.p) - 1))
+        u = frame(d)[0] if old is None else unit(old - d * old.dot(d))
         v = d.cross(u)
-        prev = u
+        old = u
         for i in range(k):
             a = tau * i / k
-            ridge = (
-                0.61 * sin(5 * a + j * 0.279)
-                + 0.37 * sin(9 * a - j * 0.22)
-                + 0.26 * cos(14 * a + j * 0.39)
+            rough = 0.038 if not sp else [0.126, 0.078, 0.057, 0.027][max(0, rank)]
+            ripple = (
+                0.64 * sin(5 * a + j * 0.115 + limb.uid)
+                + 0.36 * sin(8 * a - j * 0.16)
+                + 0.17 * cos(17 * a + 0.096 * j)
             )
-            R = r * (1 + ridge * strength * (1.74 if j < 3 else 1))
-            m.point(
-                p + R * (u * cos(a) + v * sin(a)),
-                tone * (0.97 + 0.115 * ridge),
-                (0.023 + 0.452 * i / k, 0.023 + 0.45 * j / (len(path) - 1)),
-            )
-    m.join(start, len(path), k, True)
-    b = start + k * (len(path) - 1)
+            distance = r * (1 + rough * ripple)
+            if rank == 0:
+                distance *= 1 + 0.184 * (0.5 + 0.5 * sin(7 * a + j * 0.21)) * exp(
+                    -12 * j / n
+                )
+            raw.p.append(tuple(center + distance * (u * cos(a) + v * sin(a))))
+    raw.join(start, len(points), k, True)
     for j in range(1, k - 1):
-        m.f.extend([(start, start + j + 1, start + j), (b, b + j, b + j + 1)])
+        p = start + n * k
+        raw.f.extend([(start, start + j + 1, start + j), (p, p + j, p + j + 1)])
+
+
+def weld(voxel):
+    raw = Part()
+    for b in branches:
+        sweep(b, raw)
+    m = bpy.data.meshes.new("Union")
+    m.from_pydata(raw.p, [], raw.f)
+    m.update()
+    ob = bpy.data.objects.new("Union", m)
+    bpy.context.collection.objects.link(ob)
+    bpy.context.view_layer.objects.active = ob
+    m.remesh_voxel_size = voxel
+    m.remesh_voxel_adaptivity = 0.0
+    m.use_remesh_fix_poles = False
+    m.use_remesh_preserve_volume = False
+    bpy.ops.object.voxel_remesh()
+    m = ob.data
+    # Smooth the shoulder into the parent without erasing the distal tips.
+    mod = ob.modifiers.new("Bark", "SMOOTH")
+    mod.factor = 0.72
+    mod.iterations = 3
+    bpy.ops.object.modifier_apply(modifier=mod.name)
+    m = ob.data
+    p = np.empty(len(m.vertices) * 3, "f")
+    m.vertices.foreach_get("co", p)
+    m.calc_loop_triangles()
+    f = np.empty(len(m.loop_triangles) * 3, np.int32)
+    m.loop_triangles.foreach_get("vertices", f)
+    bpy.data.objects.remove(ob, do_unlink=True)
+    bpy.data.meshes.remove(m)
+    return p.reshape(-1, 3), f.reshape(-1, 3)
+
+
+def connected(p, f):
+    f = f[np.all(np.diff(np.sort(f, axis=1), axis=1) > 0, axis=1)]
+    graph = coo_matrix(
+        (np.ones(f.size, dtype="B"), (f.ravel(), f[:, [1, 2, 0]].ravel())),
+        shape=(len(p), len(p)),
+    ).tocsr()
+    count, idx = connected_components(graph, directed=False)
+    if count == 1:
+        return p, f
+    keep = idx == np.bincount(idx).argmax()
+    assert keep.sum() > 0.989 * len(p), (count, len(p) - keep.sum())
+    return p[keep], (np.cumsum(keep, dtype=np.int32) - 1)[f[keep[f[:, 0]]]]
+
+
+def simplify(p, f, target):
+    if len(f) > target:
+        p, f = fs.simplify(p, f, target_count=target, agg=6)
+    return connected(p, f)
+
+
+def bark(p, f, H):
+    # Continuous colour and grooves on the unified surface. Project onto the local wood grain.
+    centers = []
+    attributes = []
+    for limb in branches:
+        age = limb.rank
+        prev = None
+        for i in range(len(limb.p) - 1):
+            a, b = limb.p[i : i + 2]
+            axis = unit(b - a)
+            u = frame(axis)[0] if prev is None else unit(prev - axis * prev.dot(axis))
+            prev = u
+            steps = max(1, int((b - a).length / (H * 0.0032)))
+            for j in range(steps):
+                t = j / steps
+                centers.append(tuple(mix(a, b, t)))
+                attributes.append(
+                    [
+                        *axis,
+                        *u,
+                        (i + t) / (len(limb.p) - 1),
+                        age,
+                        limb.dead,
+                        limb.uid,
+                        mix(limb.r[i], limb.r[i + 1], t),
+                    ]
+                )
+    c = np.asarray(centers)
+    a = np.asarray(attributes)
+    k = cKDTree(c).query(p)[1]
+    ax = a[k, :3]
+    u = a[k, 3:6]
+    v = np.cross(ax, u)
+    q = p - c[k]
+    dot = lambda x, y: np.sum(x * y, axis=1)
+    t, rank, dead, seed, r = a[k, 6:].T
+    theta = np.arctan2(dot(q, v), dot(q, u))
+    y = p[:, 1] / H
+    x, z = p[:, 0] / H, p[:, 2] / H
+    wood = col(["a39883", "75533d", "785d42", "7b6059"][sp])
+    old = np.array(wood)[None, :]
+    sprout = np.array(col(["92a354", "82602e", "799746", "917248"][sp]))
+    new = np.where(
+        (rank == 3) & (dead == 0), 0.23 + 0.67 * t, np.where(rank == 2, 0.18 * t, 0)
+    )
+    cc = old + (sprout - old) * new[:, None]
+    grain = (
+        theta * 15.0
+        + 1.16 * np.sin(y * 24 + theta * 4)
+        + 0.71 * np.sin(z * 152 + x * 66)
+        + 0.31 * np.sin(y * 121)
+    )
+    crack = np.maximum(0, np.cos(grain)) ** 10
+    ridge = np.sin(7 * theta + seed + 1.14 * np.sin(y * 21 + x * 16))
+    fissure = 0.33 * ridge - 0.69 * crack + 0.18 * np.cos(2.3 * grain + theta)
+    age = (
+        np.clip(1.11 - 0.18 * rank, 0.35, 1.0)
+        * (0.46 + 0.24 * stage)
+        * (0.43 if sp == 0 else 1)
+    )
+    mottling = np.cos(93 * x + 7 * np.sin(y * 16)) * np.sin(196 * z - 79 * x + 37 * y)
+    tint = (
+        1.13
+        - 0.209 * np.exp(-18 * np.maximum(0, y))
+        + 0.072 * mottling
+        + 0.37 * age * fissure
+        - 0.12 * dead
+    )
+    # Shallow healed scars with broken rims, including staggered petiole marks on Plumeria.
+    relief = age * fissure * 0.044
+    for Lb, node, angle, scale in scars:
+        a0 = Lb.p[node]
+        w = Lb.r[node]
+        mask = np.flatnonzero(np.sum((p - np.array(a0)) ** 2, axis=1) < (1.64 * w) ** 2)
+        if not len(mask):
+            continue
+        tangent = Lb.tangent(node)
+        u0, v0 = frame(tangent)
+        out = np.array(u0 * cos(angle) + v0 * sin(angle))
+        side = np.cross(np.array(tangent), out)
+        d = p[mask] - np.array(a0)
+        across = (d @ side) / (w * scale)
+        along = (d @ np.array(tangent)) / (w * scale)
+        if sp == 0 and Lb.rank == 3:
+            along = 2.25 * along - 0.62 * across**2
+        dist = np.sqrt(across**2 + along**2)
+        halo = np.exp(-(((dist - 0.79) / 0.225) ** 2)) * (d @ out > 0)
+        pit = np.exp(-((dist / 0.54) ** 2)) * (d @ out > 0)
+        tint[mask] += 0.21 * halo - 0.36 * pit
+        relief[mask] += 0.076 * halo - 0.084 * pit
+    normal = np.zeros_like(p)
+    tri = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]])
+    for j in range(3):
+        np.add.at(normal, f[:, j], tri)
+    normal /= np.maximum(np.linalg.norm(normal, axis=1)[:, None], 1.0e-12)
+    p = p + normal * (r * relief)[:, None]
+    cc *= tint[:, None]
+    uv = np.stack(
+        [
+            0.249 + 0.167 * np.sin(1.7 * theta + y * 4 + x * 2),
+            0.246 + 0.221 * np.sin(y * 5 + z * 1.8 + x * 1.1),
+        ],
+        axis=1,
+    )
+    return p, cc, uv
+
+
+def make_skin(H, R, trunk):
+    global skin, wood_info
+    import time
+
+    start = time.monotonic()
+    smallest = min(min(limb.r) for limb in branches if limb.rank == 3)
+    cell = H / (568 if sp == 0 else 861)
+    print("Voxel", H, smallest, cell, len(branches), flush=True)
+    p, f = weld(cell)
+    print("union", len(f), round(time.monotonic() - start, 1), flush=True)
+    budget = [82000, 147000, 173000][stage]
+    p, f = simplify(p, f, budget)
+    p, cc, uv = bark(p, f, H)
+    # Distribute surface colour from the same continuous skin to both distance meshes.
+    skin = [(p, f, cc, uv)]
+    for scale in (0.42, 0.17):
+        xyz, tri = simplify(p, f, int(budget * scale))
+        ix = cKDTree(p).query(xyz)[1]
+        skin.append((xyz, tri, cc[ix], uv[ix]))
+    xyz = [b.p[-1] for b in branches if b.rank > 0]
+    print(
+        "wood",
+        len(f),
+        len(stats),
+        len(xyz),
+        round(time.monotonic() - start, 1),
+        flush=True,
+    )
+    joint = next(b for b in branches if b.rank == 1)
+    fork = next(b for b in branches if b.rank == 3 and b.node == len(b.parent.p) - 1)
+    wood_info = dict(
+        primarySites=len({b.node for b in branches if b.rank == 1}),
+        measured=len(stats),
+        rootCount=len([b for b in branches if b.rank < 0]),
+        heightRef=H,
+        counts=[len([b for b in branches if b.rank == i]) for i in (1, 2, 3)],
+        maxRatio=max(a[1] for a in stats),
+        maxAngle=max(a[2] for a in stats),
+        joint=list(joint.p[0]),
+        tip=list(fork.p[0]),
+        root=list(trunk.p[3]),
+        jointSpan=R * 8.4,
+        tipSpan=fork.r[0] * 19,
+        rootSpan=R * 7.8,
+    )
+
+
+def finish_skin(p, f, c, uv):
+    # Decimation can fold two opposing triangles onto the same three vertices.
+    # Cancel mirrored pairs and compact the indices before computing normals.
+    _, ix, count = np.unique(
+        np.sort(f, axis=1), axis=0, return_index=True, return_counts=True
+    )
+    f = f[np.sort(ix[count % 2 == 1])]
+    graph = coo_matrix(
+        (np.ones(f.size, dtype="B"), (f.ravel(), f[:, [1, 2, 0]].ravel())),
+        shape=(len(p), len(p)),
+    ).tocsr()
+    _, idx = connected_components(graph, directed=False)
+    keep = idx == np.bincount(idx).argmax()
+    assert keep.sum() > 0.989 * len(p), (keep.sum(), len(p))
+    f = (np.cumsum(keep, dtype=np.int32) - 1)[f[keep[f[:, 0]]]]
+    return p[keep], f, c[keep], uv[keep]
+
+
+def install_skin():
+    p, f, c, uv = finish_skin(*skin[lod])
+    m = M[S]
+    m.p = p
+    m.f = f
+    m.c = c
+    m.uv = uv
+    meta["skeleton"] = wood_info
+    if not lod:
+        for name, key, az, el in [
+            ("rootStudy", "root", 1.13, 0.335),
+            ("jointStudy", "joint", 0.41, 0.17),
+        ]:
+            meta[name] = dict(
+                ranges={S: [[0, len(f) * 3]]},
+                az=az,
+                el=el,
+                point=[*wood_info[key], wood_info[key + "Span"]],
+            )
 
 
 palettes = [
@@ -611,186 +898,247 @@ def young_veins(d):
     return abs(d.y) > 0.41
 
 
+def lateral(parent, node, rank, aim, span, ratio, taper, bow, sway, dead=False):
+    q = parent.p[node]
+    axis = parent.tangent(node)
+    aim = unit(aim)
+    # Bias continuations towards the parent tangent. A side bud starts on a wider arc.
+    cont = node == len(parent.p) - 1
+    side = unit(aim - axis * axis.dot(aim))
+    theta = math.acos(max(-1, min(1, aim.dot(axis))))
+    theta = min(theta * (0.89 if rank == 1 else 0.78), 0.55 if cont else 1.29)
+    launch = unit(axis * cos(theta) + side * sin(theta))
+    if not cont and theta < 0.55:
+        launch = unit(axis * 0.777 + side * 0.64)
+    side = unit(Y.cross(aim))
+    r = parent.r[node] * ratio
+    minima = [0, 0.0055, 0.00334, 0.00167]
+    minimum = branches[0].p[-1].y * minima[rank] / [0.451, 0.563, 0.635, 0.609][sp]
+    if not dead:
+        r = min(parent.r[node] * 0.86, max(r, minimum * 1.16))
+        taper = min(0.924, max(taper, minimum / r))
+    # Project the launch section clear of the parent before drooping.
+    direction = unit(launch * 0.43 + aim * 0.57)
+    a0 = q + launch * span * 0.205
+    a1 = a0 + span * (direction * 0.34 + side * sway * 0.68 + Y * bow * 0.37)
+    a2 = a1 + span * (aim * 0.252 + side * sway * 0.32 + Y * bow * 0.5)
+    a3 = a2 + span * (
+        aim * 0.194
+        - side * sway * 0.46
+        + Y * (bow * 0.16 + ((0.065 if rank != 3 else 0.123) if not dead else 0))
+    )
+    path = smooth_path([q, a0, a1, a2, a3], [0, 24, 17, 15][rank])
+    return Limb(path, r, r * taper, rank, parent, node, dead)
+
+
 def grow():
+    global branches, scars, stats
+    branches = []
+    scars = []
+    stats = []
     H = [
-        [1.33, 3.05, 4.04],
-        [1.94, 4.05, 5.18],
-        [2.33, 4.91, 6.09],
-        [2.18, 4.74, 5.76],
+        [1.29, 2.95, 3.95],
+        [1.82, 3.92, 5.02],
+        [2.36, 5.02, 6.14],
+        [2.12, 4.65, 5.68],
     ][sp][stage]
-    R = H * [0.034, 0.032, 0.0215, 0.023][sp] * [0.79, 1, 1.39][stage]
-    bark = col(["a39885", "6d4b38", "705640", "705750"][sp])
-    tip = col(["9eab59", "907237", "829544", "967558"][sp])
-    lean = rad([2.96, 0.43, 2.67][stage] + sp * 1.67)
-
-    # The old bole leans and turns back towards the crown. All branch bases are sweep nodes.
-    def axis(t):
-        return H * (
-            Y * t * [0.469, 0.59, 0.64, 0.641][sp]
-            + lean
-            * (
-                t * t * [0.028, 0.066, 0.169][stage]
-                + [0.017, 0.034, 0.011, 0.014][sp] * sin(t * (8 + sp))
-            )
-            + rad(0.82) * 0.016 * sin(t * 6)
+    R = H * [0.046, 0.041, 0.0275, 0.029][sp] * [0.89, 1, 1.26][stage]
+    Rng = random.Random(60218 + sp * 31 + stage * 803)
+    Vary = Rng.uniform
+    angle = Vary(0, tau)
+    lean = rad(angle)
+    side = Y.cross(lean)
+    rise = [0.451, 0.563, 0.635, 0.609][sp] * H
+    bend = [0.063, 0.099, 0.033, 0.056][sp] * [0.68, 0.94, 1.33][stage]
+    axis = [
+        Y * rise * t
+        + H
+        * bend
+        * (
+            lean * (0.68 * t * t + 0.41 * sin(6 * t) * t)
+            + side * (0.24 * sin(t * 8) + t * Vary(-0.19, 0.16))
         )
-
-    trunk = [axis(j / 15) for j in range(16)]
-    with study("rootStudy", unit(rad(1.21) + Y * 0.37)):
-        wood(S, trunk, R, R * 0.406, bark * 0.65, bark)
-        for j in range(9 if stage else 6):
-            a = j * 2.4 + 0.17 * sin(j * 47)
-            out = rad(a)
-            v = Y.cross(out)
-            base = trunk[1]
-            l = R * U(1.91, 3.99)
-            side = (-1) ** j
-            root = [
-                base
-                + out * l * t
-                + side * v * R * 0.56 * sin(4.5 * t) * t
-                + Y
-                * (
-                    -base.y * (1 - (1 - t) ** 3)
-                    + R * (0.13 * sin(4.7 * t) - 0.29 * t**4)
-                )
-                for t in [k / 10 for k in range(11)]
-            ]
-            wood(S, root, R * U(0.59, 0.86), R * 0.174, bark * 0.712, bark * 0.88, True)
-            if j % 2 == 0:
-                q = root[5]
-                wood(
-                    S,
+        for t in [0, 0.092, 0.26, 0.46, 0.61, 0.8, 1]
+    ]
+    trunk = Limb(smooth_path(axis, 68), R, R * [0.514, 0.396, 0.333, 0.409][sp], 0)
+    # Buttresses start at different heights. Root tips turn below grade.
+    number = [4, 6, 7][stage] + (sp == 1)
+    for j in range(number):
+        a = angle + tau * (j + Vary(-0.24, 0.24)) / number
+        e = rad(a)
+        s = Y.cross(e)
+        base = trunk.p[Rng.randint(2, 6)]
+        extent = R * Vary(1.69, 3.26) * (1.38 if sp == 1 else 1)
+        curve = Vary(-0.89, 0.94)
+        controls = [
+            base,
+            base * 0.4 + e * R * 0.78 + Y * R * 0.14,
+            e * extent * 0.58 + s * R * curve * 0.39 + Y * R * Vary(-0.092, 0.07),
+            e * extent * 0.88 + s * R * curve - Y * R * 0.24,
+            e * extent + s * R * curve * 0.66 - Y * R * 0.57,
+        ]
+        root = Limb(smooth_path(controls, 19), R * Vary(0.43, 0.75), R * 0.112, -1)
+        if stage and Rng.random() < 0.56:
+            p = root.p[10]
+            h = unit(e + s * Vary(0.74, 1.51) * (-1) ** j)
+            Limb(
+                smooth_path(
                     [
-                        q,
-                        q + R * (0.54 * out + 0.52 * side * v),
-                        q + R * (1.09 * out + 1.47 * side * v - Y * 0.39),
+                        p,
+                        p + h * R * 0.51 - Y * R * 0.07,
+                        p + h * R + e * R * 0.39 - Y * R * 0.24,
+                        p + h * R * 1.22 - Y * R * 0.55,
                     ],
-                    0.332 * R,
-                    0.13 * R,
-                    bark * 0.73,
-                    bark * 0.84,
-                    True,
-                )
-        if stage == 2:
-            for i in (2, 5, 8):
-                out = rad(i * 2.4)
-                ball(
-                    S,
-                    trunk[i] + out * R * 0.79,
-                    out,
-                    R * 0.265,
-                    R * 0.391,
-                    bark * 0.798,
-                    flute=0.091,
-                )
-    if not lod:
-        ctr = trunk[2]
-        meta["rootStudy"]["point"] = [*ctr, R * 7.8]
-    arms = [[4, 7, 8], [5, 10, 12], [5, 10, 12], [4, 9, 11]][sp][stage]
-    index = 0
-    for i in range(arms):
-        top = i == arms - 1
-        a = i * 2.4 + U(-0.37, 0.37)
-        out = rad(a)
-        v = Y.cross(out)
-        ratio = i / (arms - 1)
-        base = trunk[round(([7, 6, 8, 8][sp]) + (15 - [7, 6, 8, 8][sp]) * ratio)]
-        length = (
-            H
-            * [0.361, 0.41, 0.344, 0.34][sp]
-            * (1 - 0.71 * ratio**2.13)
-            * U(0.87, 1.13)
-        )
-        rise = H * (0.117 + ratio * 0.123) * U(0.83, 1.09)
-        if sp == 0:
-            rise += H * 0.071
-        if top:
-            rise *= 1.13
-
-        def limb(t):
-            return (
-                base
-                + out * (length * t)
-                + v * H * 0.044 * sin(t * 5) * t
-                + Y * rise * (t + 0.205 * sin(5.9 * t))
+                    11,
+                ),
+                R * 0.219,
+                R * 0.063,
+                -1,
             )
-
-        nodes = [limb(j / 8) for j in range(9)]
-        radius = R * (0.53 - 0.186 * ratio)
-        wood(T, nodes, radius, radius * 0.422, bark * 0.887, bark * 1.12)
-        for j in ([4, 6, 8] if sp == 0 or not stage else [3, 5, 7, 8]):
-            side = a + (0 if j == 8 else (-1) ** (j // 2) * U(0.75, 1.71))
-            width = H * U(0.094, 0.192)
-            lift = H * U(0.052, 0.164)
-            z = nodes[j]
-            e = rad(side)
-            b = Y.cross(e)
-
-            def fork(t):
-                return (
-                    z
-                    + width * (e * t + b * 0.118 * sin(t * 4.87))
-                    + Y * lift * (t + 0.142 * sin(t * 5.61))
-                )
-
-            paths = [fork(k / 6) for k in range(7)]
-            wood(T, paths, radius * 0.478, radius * 0.247, bark, bark * 1.13)
-            for k in ([3, 5, 6] if sp != 1 else [2, 4, 5, 6]):
+    if stage:
+        for j in range(2 + stage * 3):
+            scars.append((trunk, Rng.randint(9, 53), Vary(0, tau), Vary(0.18, 0.43)))
+    count = [[4, 6, 7], [5, 8, 9], [5, 9, 10], [4, 7, 9]][sp][stage]
+    low = [29, 28, 32, 32][sp]
+    jxs = [
+        round(mix(low, 68, (j + Vary(-0.17, 0.17)) / (count - 1)))
+        for j in range(count - 1)
+    ] + [68]
+    assert len(set(jxs)) == count
+    index = 0
+    for i, j0 in enumerate(jxs):
+        fraction = i / (count - 1)
+        top = i == count - 1
+        a = angle + 2.4 * i + Vary(-0.38, 0.38)
+        w = [0.416, 0.445, 0.374, 0.387][sp]
+        length = H * w * Vary(0.78, 1.13) * (1 - 0.145 * fraction)
+        aspect = [0.21, 0.116, 0.158, 0.266][sp] + fraction**2.15 * [
+            0.56,
+            0.82,
+            0.97,
+            0.81,
+        ][sp]
+        droop = Vary(-0.11, 0.046) if sp in (1, 2) else Vary(-0.067, 0.059)
+        if top:
+            length = H * [0.29, 0.266, 0.208, 0.261][sp]
+        whole = lateral(
+            trunk,
+            j0,
+            1,
+            rad(a) + Y * aspect,
+            length,
+            Vary(0.51, 0.68) if not top else 0.856,
+            Vary(0.572, 0.689),
+            droop,
+            Vary(-0.169, 0.165),
+        )
+        if stage == 2 and i % 3 == 0:
+            side = lateral(
+                whole,
+                9,
+                2,
+                rad(a - 1.62) + Y * 0.18,
+                length * 0.22,
+                0.32,
+                0.36,
+                -0.16,
+                0.077,
+                True,
+            )
+            scars.append((whole, 10, a + 0.33, 0.31))
+        forks = (
+            Rng.randint(*([(2, 4), (3, 5), (3, 6), (3, 5)][sp]))
+            if stage
+            else Rng.randint(2, 3)
+        )
+        nodes = [
+            round(mix(7, 21, (k + Vary(-0.18, 0.18)) / max(1, forks - 2)))
+            for k in range(forks - 1)
+        ] + [24]
+        for l, node in enumerate(nodes):
+            b = a + ((-1) ** l * Vary(0.72, 1.71) if node < 24 else Vary(-0.36, 0.45))
+            slope = Vary(0.16, 0.74) + 0.18 * fraction
+            if sp == 1 and fraction < 0.56:
+                slope -= 0.35
+            if sp == 0:
+                slope -= 0.03
+            extent = H * Vary(0.107, 0.216) * (1.06 if node == 24 else 0.96)
+            fork = lateral(
+                whole,
+                node,
+                2,
+                rad(b) + Y * slope,
+                extent,
+                Vary(0.58, 0.754) if node != 24 else Vary(0.784, 0.86),
+                Vary(0.59, 0.77),
+                Vary(-0.137, 0.058) if sp in (1, 2) else Vary(-0.035, 0.111),
+                Vary(-0.124, 0.139),
+            )
+            if stage and Rng.random() < 0.17:
+                scars.append((whole, node - 1, b + 0.61, 0.28))
+            n = Rng.randint(*[(2, 3), (3, 6), (2, 4), (2, 4)][sp])
+            if not stage:
+                n = min(n, 3)
+            for z in range(n):
                 index += 1
-                th = side + k * 2.41 + U(-0.46, 0.46)
-                d = rad(th)
-                v2 = Y.cross(d)
-                L = H * U(0.067, 0.142)
-                elev = U(0.26, 0.99) + (0.28 if not sp else 0)
-
-                def twig(t):
-                    return paths[k] + L * (
-                        d * (t - 0.23 * t * t)
-                        + v2 * 0.094 * sin(t * 4.8)
-                        + Y * (t * elev + 0.41 * t**3 - 0.22 * sin(t * 3))
-                    )
-
-                n = [11, 12, 4, 5][sp]
-                sprig = [twig(m / n) for m in range(n + 1)]
-                r = max(
-                    [0.015, 0.0049, 0.0041, 0.0056][sp],
-                    R * [0.154, 0.075, 0.082, 0.089][sp],
+                k = (
+                    17
+                    if z == n - 1
+                    else round(mix(6, 14, (z + Vary(-0.17, 0.17)) / max(1, n - 2)))
                 )
-                wood(T, sprig, r, r * (0.72 if sp == 0 else 0.42), bark * 1.09, tip)
-                for m, q in enumerate(sprig[1:], 1):
-                    if sp == 3 and stage == 1 and (index % 3 == 2 or m not in (3, 5)):
-                        continue
-                    if sp == 2 and m == 1:
-                        continue
-                    if sp == 0 and m < 3:
-                        continue
-                    heading = rad(th + 2.4 * m + U(-0.23, 0.23))
-                    tangent = unit(q - sprig[m - 1])
-                    if abs(heading.dot(tangent)) > 0.58:
-                        across = unit(Y.cross(tangent))
+                th = b + (
+                    (1 if z % 2 else -1) * Vary(0.72, 1.75)
+                    if k < 17
+                    else Vary(-0.58, 0.58)
+                )
+                elev = Vary(0.17, 1.16)
+                if sp == 0:
+                    elev += 0.33
+                if sp == 1 and fraction < 0.55:
+                    elev -= 0.25
+                ext = H * Vary(0.071, 0.146)
+                if sp == 3:
+                    ext *= Vary(0.51, 1.0)
+                branch = lateral(
+                    fork,
+                    k,
+                    3,
+                    rad(th) + Y * elev,
+                    ext,
+                    Vary(0.656, 0.826) if k < 17 else Vary(0.777, 0.865),
+                    Vary(0.701, 0.817) if sp == 0 else Vary(0.56, 0.704),
+                    Vary(-0.121, 0.079) if sp != 0 else 0.09,
+                    Vary(-0.11, 0.128),
+                )
+                if sp == 0:
+                    for s in range(2, 9, 2):
+                        scars.append((branch, s, th + s * 2.42, 0.64))
+                if sp == 3 and stage == 1 and index % 3 == 0:
+                    leaves = 0
+                else:
+                    leaves = Rng.randint(
+                        *[(8, 12), (9, 14), (2, 4), (1, 2) if stage == 1 else (3, 5)][
+                            sp
+                        ]
+                    )
+                for m in range(leaves):
+                    t = m / max(1, leaves - 1)
+                    j = round(mix(5 if not sp else 2, 15, t))
+                    q = branch.p[j]
+                    d = branch.tangent(j)
+                    heading = rad(th + m * 2.4 + Vary(-0.28, 0.28))
+                    if abs(heading.dot(d)) > 0.55:
+                        across = unit(Y.cross(d))
                         heading = unit(
                             across * (1 if across.dot(heading) > 0 else -1)
-                            + heading * 0.38
+                            + heading * 0.24
                         )
                     leaf(
                         q,
                         heading,
-                        m == n and index % 3 != 0,
-                        m < 4 and stage == 2 and U(0, 1) < 0.17,
+                        t > 0.91 and index % 3 != 0,
+                        t < 0.39 and stage == 2 and U(0, 1) < 0.162,
                     )
-                if not sp:
-                    for m in (1, 2):
-                        q = sprig[m]
-                        axisD = unit(q - sprig[m - 1])
-                        # Raised rings of old petiole scars on the bare sections of frangipani wood.
-                        tube(
-                            T,
-                            [q - axisD * 0.33 * r, q, q + axisD * 0.29 * r],
-                            [r * 0.91, r * 1.126, r * 0.91],
-                            bark * 0.86,
-                            [10, 6, 4][lod],
-                        )
                 if not stage and index % 4:
                     continue
                 mode = (
@@ -798,17 +1146,18 @@ def grow():
                     if not stage or index % 11 == 3
                     else 2 if stage == 2 and index % [8, 4, 4, 4][sp] == 1 else 1
                 )
-                if sp == 1 and stage and index % 7 == 0:
-                    continue
-                if sp == 0 and stage and index % 10 == 0:
+                if sp == 1 and stage and index % 6 == 0:
                     continue
                 if sp in (1, 2):
-                    p = sprig[n - 2]
+                    p = branch.p[13]
                     direction = unit(-Y + rad(th + 1.84) * 0.42)
                 else:
-                    p = sprig[-1]
-                    direction = unit(Y * 0.87 + rad(th) * 0.84)
+                    p = branch.p[-1]
+                    direction = unit(Y * 0.88 + rad(th) * 0.81)
                 terminal(p, direction, index, mode)
+    if not lod:
+        make_skin(H, R, trunk)
+    install_skin()
 
 
 def petal(p, d, e, l, w, lift, bottom, edge, R, kind):
@@ -912,7 +1261,7 @@ def bloom(p, d, R, tint):
                     R,
                     "sepal",
                 )
-            count = 106 if sample else [30, 17, 9][lod]
+            count = 106 if sample else [26, 15, 8][lod]
             for j in range(count):
                 a = 2.4 * j
                 k = sqrt((j + 0.3) / count)
@@ -1207,13 +1556,13 @@ def run(s, age):
     for lod in range(3):
         M = defaultdict(Part)
         U = random.Random(156292 + sp * 55 + stage).uniform
-        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=1, lod=lod)
+        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=2, lod=lod)
         name = names[sp] + "-" + ["non", "no", "gia"][stage]
         grow()
 
         for m in M.values():
             m.p = [(x, max(-0.009, y * 0.13) if y < 0 else y, z) for x, y, z in m.p]
-        pos = np.concatenate([np.asarray(m.p) for m in M.values() if m.p])
+        pos = np.concatenate([np.asarray(m.p) for m in M.values() if len(m.p)])
         meta.update(
             height=float(pos[:, 1].max()),
             depth=float(max(0.0, -pos[:, 1].min())),
