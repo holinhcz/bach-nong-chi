@@ -35,7 +35,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender
+          sudo apt-get install -y --no-install-recommends blender python3-numpy
       - name: Export and reopen 21 editable Blender files
         run: |
           node tools/rau-export/export.mjs "$RUNNER_TEMP/rau-glb"
