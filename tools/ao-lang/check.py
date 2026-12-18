@@ -79,11 +79,58 @@ def check(path):
     right = np.minimum.accumulate(f.min(axis=1)[::-1])[::-1]
     part = np.cumsum(np.r_[True, left[:-1] < right[1:]]) - 1
     hits = tree(p, f).overlap(tree(a, x))
+    blades = part % 2 == 0 if "pads" in e else np.ones(len(part), dtype=bool)
+    ids = part[blades]
+    t = tree(p, f[blades])
+    pairs = {(int(ids[i]), int(ids[j])) for i, j in t.overlap(t) if ids[i] < ids[j]}
+    print(
+        "Blades",
+        path.name,
+        len(set(ids)),
+        len(pairs),
+        sorted(pairs)[:8],
+        round(p[:, 1].min() * 1000, 2),
+        flush=True,
+    )
+    assert e["revision"] == 2 and not pairs, (path, pairs)
+    if "pads" in e:
+        groups = np.split(f, np.where(part[:-1] != part[1:])[0] + 1)
+        centers = {
+            i: p[g.min() : g.max() + 1][:3].mean(0)
+            for i, g in enumerate(groups)
+            if i % 2 == 0
+        }
+        far = {
+            int(part[i])
+            for i, j in hits
+            if blades[i] and np.linalg.norm(p[f[i]].mean(0) - centers[part[i]]) > 0.043
+        }
+        assert not far, (path, far)
+        print("Pad", path.name, "foreign", sorted(far), flush=True)
+    if "floats" in e:
+        assert e["floats"] == e["emergent"] and len(
+            {tuple(s) for s in e["rootSites"]}
+        ) == len(e["rootSites"])
+    if "tillers" in e:
+        tips = e["tillers"]
+        assert len(e["panicles"]) == e["fruitCount"] + e["bloomCount"]
+        for q, number, finish in tips:
+            if finish == "rolled":
+                assert np.min(np.linalg.norm(p - np.array(q), axis=1)) < 0.004
+        print(
+            "Shoots",
+            path.name,
+            len(tips),
+            len(e["panicles"]),
+            e["glumes"],
+            e["panicles"],
+            flush=True,
+        )
     count = int(part[-1] + 1)
     issues = sorted(set(range(count)) - {part[i] for i, j in hits})
     if issues:
         print("Gap", path.name, len(issues), issues[:10], flush=True)
-    return sum(len(v[1]) for v in meshes.values()), e, count, len(issues)
+    return sum(len(v[1]) for v in meshes.values()), e, len(set(ids)), len(issues)
 
 
 bad = 0

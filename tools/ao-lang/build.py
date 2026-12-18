@@ -443,12 +443,16 @@ def petal(p, d, h, length, width, spread, arch, colors, curve=0.09, sharp=0.78, 
     # Longitudinal camber, transverse cup, rolled edge and a slight twist.
     side = unit(d.cross(h))
     phase = U(0, tau)
-    twist = U(-0.18, 0.18)
+    twist = U(-0.26, 0.26)
     rows = []
     k = N(12, 6, 4)
     for t in steps(N(20, 10, 6)):
         a = spread * t + arch * sin(pi * t)
-        rise = sqrt(max(0.034, 1 - spread**2)) * t - 0.36 * arch * t * t
+        rise = (
+            sqrt(max(0.034, 1 - spread**2)) * t
+            - 0.36 * arch * t * t
+            - 0.084 * spread**4 * t**5
+        )
         center = p + length * (
             h * a + d * rise + side * 0.032 * t * t * sin(phase + 2 * t)
         )
@@ -482,11 +486,175 @@ def axis_body(tag, p, d, h, width, profile, colors, k):
     strip(tag, rows, 0)
 
 
+from mathutils.bvhtree import BVHTree
+from functools import lru_cache
+
+
+@lru_cache(None)
+def gridfaces(rows, k):
+    out = []
+    for i in range(rows - 1):
+        for j in range(k - 1):
+            a = i * k + j
+            out.extend([(a, a + 1, a + k), (a + 1, a + k + 1, a + k)])
+    return out
+
+
+def blade_fit(profile, levels, options):
+    if planning:
+        proposals.append((profile, levels))
+        return profile((0, 0, 1))
+    return profile(next(choices))
+
+
+def options():
+    yield 0.0, 0.0, 1.0
+    for j in range(36):
+        yield (-1) ** j * (0.155 + 0.147 * (j // 4)), (0.16, -0.19, 0.05, 0.32)[
+            j % 4
+        ], 0.98 - 0.063 * (j // 9)
+    for j in range(65):
+        yield j * 2.39996, (0.37, -0.436, -0.267, 0.087, -0.65)[j % 5], (
+            0.91,
+            0.74,
+            0.603,
+        )[j % 3]
+    for j in range(32):
+        yield j * 2.39, -0.09 * j % 1 - 0.66, 0.423
+
+
+def solve(proposals):
+    # Try each blade against the whole tuft in all meshes. Revisit blades
+    # that block later shoots. Keep one shared placement per blade across LODs.
+    opts = list(options())
+    cache = {}
+
+    def evaluate(i, n):
+        if (i, n) in cache:
+            return cache[i, n]
+        profile, levels = proposals[i]
+        f = profile(opts[n])
+        trees = []
+        for ts, k in levels:
+            pts = [f(t, 2 * j / k - 1) for t in ts for j in range(k + 1)]
+            if min(p.y for p in pts) < -0.00012:
+                cache[i, n] = None
+                return None
+            trees.append(
+                BVHTree.FromPolygons(pts, gridfaces(len(ts), k + 1), all_triangles=True)
+            )
+        cache[i, n] = trees
+        return trees
+
+    chosen = {}
+    candidates = {}
+    penalty = defaultdict(int)
+    queue = list(range(len(proposals)))[::-1]
+    for loops in range(len(queue) * 6):
+        if not queue:
+            break
+        i = queue.pop()
+        best = 1e9
+        for n in range(len(opts)):
+            new = evaluate(i, n)
+            if not new:
+                continue
+            conflicts = []
+            for j, prev in chosen.items():
+                if any(t.overlap(o) for t, o in zip(new, prev)):
+                    conflicts.append(j)
+                    if len(conflicts) > best:
+                        break
+            cost = sum(1 + penalty[j] for j in conflicts)
+            if cost < best:
+                best = cost
+                entry = (n, conflicts)
+                if not cost:
+                    break
+        assert best < 1e9, (i, "below grade")
+        n, bad = entry
+        penalty[i] += 2
+        for j in bad:
+            del chosen[j]
+            queue.append(j)
+        candidates[i] = n
+        chosen[i] = evaluate(i, n)
+    if queue:
+        raise ValueError(("unresolved blade", queue))
+    print("Placement", len(proposals), len(cache), loops, flush=True)
+    return [opts[candidates[i]] for i in range(len(proposals))]
+
+
+def stalk_path(start, end, bend, pod, offset, t):
+    a, b = offset
+    return (
+        bow(start, end, bend, t)
+        + (Y * 0.107 * sin(pi * t) * t**0.49 if pod else Y * 0)
+        + a * (4 * t * (1 - t))
+        + b * (4 * t * (1 - t) * (2 * t - 1))
+    )
+
+
+def route_stalks(sets, paths):
+    # Test each stalk against other blades at all levels. Earlier curvature
+    # steers the stalk clear of floating pads while late curvature clears high leaves.
+    alltrees = []
+    for leaves in sets:
+        alltrees.append(
+            [
+                BVHTree.FromPolygons(coords, gridfaces(n, k), all_triangles=True)
+                for coords, n, k in leaves
+            ]
+        )
+    result = []
+    for idx, (p, q, bend, pod, r) in enumerate(paths):
+        rng = random.Random(702 + idx + stage * 14)
+
+        def options():
+            zero = Y * 0
+            yield zero, zero
+            for j in range(550):
+                a = rad(j * 2.4) * (0.021 + 0.002 * min(j, 113))
+                b = rad(rng.uniform(0, tau)) * rng.uniform(0.0, 0.11 + 0.00031 * j)
+                yield a, b
+
+        for opt in options():
+            ok = True
+            for lam, trees in enumerate(alltrees):
+                n = [26, 15, 9][lam]
+                axis = [stalk_path(p, q, bend, pod, opt, t) for t in steps(n)]
+                for i, tree in enumerate(trees):
+                    if i == idx:
+                        continue
+                    for j, v in enumerate(axis):
+                        lim = 1.34 * r
+                        if tree.find_nearest(v, lim)[0] is not None:
+                            ok = False
+                            break
+                        if j:
+                            diff = axis[j - 1] - v
+                            if tree.ray_cast(v, diff, diff.length)[0] is not None:
+                                ok = False
+                                break
+                    if not ok:
+                        break
+                if not ok:
+                    break
+            if ok:
+                break
+        if not ok:
+            raise ValueError(("stalk blocked", idx))
+        result.append(opt)
+    return result
+
+
 def pad(p, d, a, r, floating, age):
     u = unit(rad(a) - d * d.dot(rad(a)))
     v = d.cross(u)
     phase = U(0, tau)
-    n = 16 if not sp else 14
+    n = int(U(15, 20)) if not sp else int(U(12, 16))
+    gap = U(0.107, 0.31)
+    teeth = int(U(36, 62))
     tones = (
         ["26574e", "347369", "5b976b", "86b556"]
         if not sp
@@ -496,22 +664,22 @@ def pad(p, d, a, r, floating, age):
         tones = ["73512c", "968131", "b7a042", "dac653"]
 
     def at(t, w):
-        th = (0.167 + w * (tau - 0.334)) if sp else tau * w
+        th = (gap + w * (tau - 2 * gap)) if sp else tau * w
         h = u * cos(th) + v * sin(th)
         ring = 0.027 * sin(5 * th + phase) + 0.057 * sin(3 * th + 2 * phase)
-        serr = 0.024 * ((53 * w) % 1) ** 1.4 if sp else 0.0
-        x = t * (1 + ring + serr + (0.138 * cos(th) if sp else -0.052 * sin(th)))
+        serr = 0.024 * ((teeth * w) % 1) ** 1.4 if sp else 0.0
+        x = t * (1 + ring + serr + (0.064 * cos(th) if sp else -0.052 * sin(th)))
         wave = (
             0.079 * sin(4 * th + phase)
             + 0.053 * sin(7 * th)
             + 0.02 * sin(16 * th + phase)
         )
         z = (
-            0.04 * t**7 + wave * 0.17 * t**4
+            0.04 * t**7 + wave * 0.124 * t**4
             if floating
             else 0.046 * t + 0.246 * t * t + wave * t**3
         )
-        z -= 0.012 * cos(tau * n * w) * sin(t * pi)
+        z -= (0.004 if floating else 0.014) * cos(tau * n * w) * sin(t * pi)
         return p + r * (x * h + z * d)
 
     with study("leafStudy", unit(d + 0.56 * rad(a + 1))):
@@ -522,7 +690,9 @@ def pad(p, d, a, r, floating, age):
             row = []
             for j in range(k + 1):
                 w = j / k
-                mottled = sin(w * 72 + 3 * sin(t * 8)) * cos(t * 21 + cos(w * 57) * 3)
+                mottled = sin(phase + w * tau * 12 + 3 * sin(t * 8)) * cos(
+                    t * 21 + cos(phase + w * tau * 9) * 3
+                )
                 cc = choose(
                     tones,
                     0.37
@@ -533,14 +703,20 @@ def pad(p, d, a, r, floating, age):
                 )
                 if sp and mottled > 0.52:
                     cc = mix(cc, col("843f38"), 0.74 * (mottled - 0.52) * 2)
+                if age:
+                    cc = mix(cc, col("795230"), 0.46 * max(0, mottled) + 0.24 * t**4)
                 if t > 0.999:
                     cc = mix(cc, col("d6b957" if not sp else "9c6043"), 0.44)
                 row.append((at(t, w), cc))
             rows.append(row)
         strip(L, rows, 0)
+        if planning:
+            plannedPads.append(
+                ([point for row in rows for point, c in row], len(rows), len(rows[0]))
+            )
         ball(L, p, d, r * 0.014, r * 0.048, col("b4c058" if not sp else "73943d"))
         for j in range(n):
-            w = j / n
+            w = (j + 0.123 * sin(6.5 * j + phase)) / n if j else 0
             tvals = steps(N(19, 10, 6))
             vein = col("a5bf70" if not sp else "79a354")
             pts = [at(0.008 + t * 0.955, w) + d * r * 0.0014 for t in tvals]
@@ -552,7 +728,11 @@ def pad(p, d, a, r, floating, age):
                     for i in range(4, 17, 2):
                         t = i / 19 * 0.955 + 0.008
                         b = [
-                            at(t + x * 0.128, w + side * x * 0.46 / n) + d * r * 0.001
+                            at(
+                                t + x * 0.128,
+                                w + side * x * (0.38 + 0.09 * cos(j * 2 + i)) / n,
+                            )
+                            + d * r * 0.001
                             for x in steps(6)
                         ]
                         tube(
@@ -565,79 +745,149 @@ def pad(p, d, a, r, floating, age):
 
 
 def receptacle(p, d, scale, old):
+    # The receptacle is one surface. Model the hollows in the disk itself.
     tag = F if old else B
-    r = scale * (0.052 if old else 0.018)
-    h = r * 1.02
-    palette = ["55452a", "977432", "b7a252"] if old else ["de7913", "ffb421", "ffdb44"]
+    seed = random.Random(735 + meta["fruitCount"] * 49 + meta["bloomCount"] * 103)
+    r = scale * (seed.uniform(0.042, 0.053) if old else 0.0178)
+    h = r * seed.uniform(0.82, 1.02)
+    ripe = old and meta["fruitCount"] == 2
+    colors = (
+        ["644329", "92512d", "a27d39"]
+        if ripe
+        else ["668429", "818f36", "bbba49"] if old else ["df8711", "ffb51b", "ffdd48"]
+    )
+    k = N(120, 64, 32)
+    nr = N(48, 25, 13)
     axis_body(
-        tag,
-        p,
-        d,
-        h,
-        r,
-        [0.11, 0.38, 0.63, 0.79, 0.90, 0.973, 1, 0.998, 0.92],
-        palette,
-        N(49, 24, 14),
+        tag, p, d, h, r, [0.115, 0.351, 0.53, 0.68, 0.816, 0.913, 0.984, 1], colors, k
     )
     top = p + d * h
-    ball(
-        tag,
-        top - d * r * 0.042,
-        d,
-        r * 0.081,
-        r * 0.954,
-        col(palette[-1]),
-        N(44, 22, 12),
-        N(10, 6, 4),
-    )
-    for ring, (count, dist) in enumerate([(1, 0), (6, 0.372), (11, 0.739)]):
-        for j in range(count):
-            a = tau * j / count + ring * 0.59 + 0.047 * sin(j * 11.42)
-            z = (
-                top
-                + d * (0.034 - 0.034 * dist**2) * r
-                + plane(d, a) * ((dist + 0.018 * cos(j * 4.28)) * r)
+    holes = []
+    count = seed.randrange(16, 23)
+    for j in range(count):
+        a = j * 2.39996 + seed.uniform(-0.065, 0.065)
+        t = 0.784 * sqrt((j + 0.19) / count)
+        holes.append(
+            (t * cos(a), t * sin(a), seed.uniform(0.113, 0.158), seed.random())
+        )
+    u, v = frame(d)
+    rows = []
+    for t in steps(nr):
+        t = 1 - t * 0.999
+        row = []
+        for i in range(k + 1):
+            a = tau * i / k
+            x = t * cos(a)
+            z = t * sin(a)
+            dist = min(((x - x0) ** 2 + (z - z0) ** 2) / w**2 for x0, z0, w, l in holes)
+            pit = exp(-1.39 * dist**2)
+            lip = exp(-(((dist - 1.14) / 0.39) ** 2))
+            w = (1 - t**6) * (
+                0.043
+                + 0.018 * x
+                + 0.017 * sin(a * 5 + t * 6) * t
+                + 0.021 * lip
+                - 0.187 * pit
             )
-            size = r * (0.125 + 0.013 * sin(j * 13.44 + ring))
-            ball(
-                tag,
-                z,
-                d,
-                r * 0.031,
-                size * 1.135,
-                col("473221" if old else "ea8a0c"),
-                N(15, 8, 5),
-                N(5, 4, 3),
+            cc = col(colors[-1]) * (
+                1
+                - 0.63 * pit
+                + 0.085 * lip
+                + 0.047 * sin(26 * x + 13 * z)
+                + 0.023 * sin(50 * z)
             )
-            if old and j == 5 and ring == 2:
-                continue
-            hue = (
-                choose(
-                    ["65522a", "818637", "a3a84b"], 0.48 + 0.46 * sin(j * 7.3 + ring)
-                )
-                if old
-                else col("ecd242")
+            row.append((top + (u * x + v * z + d * w) * r, cc))
+        rows.append(row)
+    strip(tag, rows, 0)
+    for x, z, w, amount in holes:
+        if ripe and amount < 0.38:
+            continue
+        pt = top + r * (u * x + v * z + d * (0.015 * x - 0.086 + 0.086 * amount))
+        hue = (
+            choose(
+                (
+                    ["4e3320", "765329", "957339"]
+                    if ripe
+                    else ["687223", "98a834", "c6c856"]
+                ),
+                amount,
             )
-            ball(
-                tag,
-                z - d * r * 0.027,
-                d,
-                r * (0.106 if old else 0.083),
-                size * 0.94,
-                hue,
-                N(14, 7, 5),
-                N(9, 5, 3),
+            if old
+            else col("f1b822")
+        )
+        tilt = unit(d + u * 0.16 * x + v * 0.115 * z)
+        ball(
+            tag,
+            pt,
+            tilt,
+            r * 0.11,
+            r * w * (0.636 + 0.18 * amount),
+            hue,
+            N(13, 7, 5),
+            N(9, 5, 3),
+        )
+        ball(
+            tag,
+            pt + tilt * r * 0.108,
+            tilt,
+            r * 0.008,
+            r * 0.016,
+            col("654322" if old else "9b600d"),
+            N(6, 4, 3),
+            N(4, 3, 2),
+        )
+
+
+def lilyberry(p, d, r):
+    # Seeds ripen under water. The persistent stigma is a low fluted disc.
+    u, v = frame(d)
+    k = N(64, 32, 16)
+    s = 11 + meta["fruitCount"] * 2
+    rows = []
+    for t in steps(N(24, 13, 8)):
+        row = []
+        for a in steps(k):
+            a *= tau
+            h = u * cos(a) + v * sin(a)
+            width = (0.083 + 0.874 * sin(pi * t**1.16) ** 0.61 + 0.326 * t**7) * (
+                1 + 0.021 * sin(a * s)
             )
-            ball(
-                tag,
-                z + d * r * (0.078 if old else 0.055),
-                d,
-                r * 0.009,
-                r * 0.021,
-                col("493423" if old else "886631"),
-                N(7, 4, 3),
-                N(4, 3, 2),
+            c = choose(["646633", "748840", "647734", "a4874b"], t) * (
+                0.94 + 0.071 * cos(a * s + 2 * t)
             )
+            row.append((p + r * (h * width + d * 2.23 * t), c))
+        rows.append(row)
+    strip(F, rows, 0)
+    q = p + d * r * 2.23
+    ball(F, q, d, r * 0.066, r * 0.425, col("96743b"), k, N(8, 5, 3))
+    for j in range(s):
+        h = plane(d, tau * j / s)
+        cord(
+            F,
+            q + d * r * 0.058 + h * r * 0.032,
+            q + h * r * 0.41,
+            h * 0.0001,
+            r * 0.029,
+            r * 0.014,
+            col("c8a455"),
+            N(4, 3, 2),
+            N(5, 4, 3),
+        )
+    for j in range(4):
+        h = plane(d, j * pi * 0.5)
+        petal(
+            p,
+            d,
+            h,
+            r * 1.42,
+            r * 0.385,
+            0.77,
+            0.165,
+            ["59572d", "78512e", "8c692d"],
+            0.34,
+            0.78,
+            F,
+        )
 
 
 def bloom(p, d, s, bud):
@@ -674,22 +924,25 @@ def bloom(p, d, s, bud):
                 col(c[3]),
             )
             return
-        for k, n in enumerate([4, 10, 10, 9] if sp else [5, 7, 6, 5]):
+        opened = U(0.74, 0.92) if meta["bloomCount"] > 1 else U(0.95, 1.0)
+        for k, n in enumerate([4, 11, 9, 7] if sp else [4, 8, 7, 5]):
             for j in range(n):
-                h = plane(d, tau * (j + U(-0.063, 0.063)) / n + 1.722 * k)
-                spread = [0.989, 0.953, 0.788, 0.525][k] + U(-0.036, 0.011)
-                size = [0.081, 0.112, 0.102, 0.084][k] * U(0.927, 1.08)
+                h = plane(d, tau * (j + U(-0.128, 0.128)) / n + 1.722 * k)
+                spread = min(
+                    0.998, [0.991, 0.94, 0.768, 0.527][k] * opened + U(-0.074, 0.063)
+                )
+                size = [0.081, 0.112, 0.102, 0.084][k] * U(0.89, 1.11)
                 petal(
                     p + d * s * (k - 1) * 0.003,
                     d,
                     h,
                     s * size,
-                    s * size * (0.155 if sp else 0.382),
+                    s * size * (U(0.14, 0.197) if sp else U(0.311, 0.409)),
                     spread,
                     U(0.028, 0.133),
                     c if k else sep,
-                    0.28,
-                    0.96 if sp else 0.665,
+                    U(0.18, 0.39),
+                    U(0.88, 1.27) if sp else U(0.54, 0.79),
                 )
         if not sp:
             receptacle(p, d, s, False)
@@ -762,128 +1015,253 @@ def bloom(p, d, s, bud):
 
 
 def pond():
-    o = Y * (-0.188 if sp else -0.244)
-    with study("rootStudy", unit(rad(1.12) + Y * 0.52)):
-        for j in [-1, 0, 1]:
-            p = o + X * j * 0.063
-            ball(
-                R,
-                p,
-                X,
-                0.043,
-                0.023,
-                col("967046" if sp else "dac486"),
-                N(16, 9, 6),
-                N(12, 6, 4),
-                0.048,
-            )
-            roots(p, 0.069, 9)
-
-    def peduncle(q, e, r):
-        a = o + X * U(-0.078, 0.078)
-        bend = e * U(-0.067, 0.043) + Y.cross(e) * U(-0.062, 0.065)
-        cord(
-            T,
-            a,
-            q,
-            bend,
-            r * 1.24,
-            r,
-            col("a35548" if sp else "809931"),
-            N(23, 14, 8),
-            N(12, 7, 5),
-        )
-        if not sp and not lod:
-            for j in range(7, 23):
-                p = bow(a, q, bend, j / 23)
-                h = rad(j * 2.4)
-                filament(
-                    T,
-                    p + h * r * 0.79,
-                    p + h * r * 1.64 - Y * r * 0.46,
-                    r * 0.36,
-                    col("968331"),
+    # Positions in centimetres. Submerged shoots on a runner or a short crown.
+    with study("rootStudy", unit(rad(1.12) + Y * 0.46)):
+        joints = []
+        if sp:
+            base = -Y * 0.203
+            for i in range(3):
+                p = base + rad(i * 2.39) * 0.026 * i
+                if i:
+                    cord(R, base, p, -Y * 0.019, 0.005, 0.003, col("60422a"))
+                ball(
+                    R,
+                    p,
+                    Y,
+                    0.033 - i * 0.006,
+                    0.025 - i * 0.004,
+                    col("68462a"),
+                    N(18, 10, 6),
+                    N(13, 8, 4),
+                    0.042,
+                )
+                roots(p, 0.063, 10 - i * 2)
+                for j in range(7):
+                    e = rad(j * 2.43 + i)
+                    cord(
+                        R,
+                        p + Y * 0.009,
+                        p + e * 0.016 + Y * U(0.021, 0.041),
+                        e * 0.012,
+                        0.0036,
+                        0.00066,
+                        col("8a503c"),
+                        6,
+                    )
+                joints.append(p + Y * 0.021)
+        else:
+            for i in range(5):
+                p = V(
+                    (
+                        (i - 2) * 0.093,
+                        -0.255 + 0.008 * cos(i * 3),
+                        0.032 * sin(i * 1.74),
+                    )
+                )
+                if i:
+                    q = joints[-1]
+                    u = U(0.009, 0.021)
+                    tube(
+                        R,
+                        [bow(q, p, -Y * 0.005, t) for t in steps(12)],
+                        [0.006 + u * sin(t * pi) ** 0.65 for t in steps(12)],
+                        col("ccb47a"),
+                        N(14, 8, 4),
+                    )
+                joints.append(p)
+                ball(R, p, X, 0.009, 0.011, col("95613e"))
+                roots(p, 0.066, 5 + i % 3)
+                e = rad(i * 4.1)
+                cord(
+                    R,
+                    p,
+                    p + e * 0.024 + Y * 0.022,
+                    Y * 0.006,
+                    0.006,
+                    0.00065,
+                    col("c68c57"),
+                    6,
                 )
 
-    count = ([5, 9, 10] if not sp else [5, 7, 8])[stage]
-    phase = U(0, tau)
-    for j in range(count):
-        a = phase + tau * (j + U(-0.065, 0.065)) / count
-        e = rad(a)
-        floating = sp or j % 3 == 0 or (stage == 0 and j % 2 == 0)
-        r = U(0.111, 0.155) if sp else U(0.155, 0.232)
-        if not stage:
-            r *= 0.82
-        dist = (0.282 if sp else 0.382) * U(0.938, 1.15) * (0.86 if not stage else 1.0)
-        if sp:
-            # Offset each leaf by a separate petiole length, keeping the floating pads apart.
-            dist = [
-                (0.158, 0.277, 0.225, 0.313, 0.217),
-                (0.165, 0.327, 0.207, 0.346, 0.269, 0.201, 0.339),
-                (0.334, 0.198, 0.352, 0.246, 0.343, 0.199, 0.327, 0.224),
-            ][stage][j]
-            r = min(r, 0.106 if dist < 0.23 else 0.138)
-        height = (
-            0.004
-            if floating
-            else (0.37 - 0.139 * e.z + U(-0.12, 0.095)) * (0.69 if not stage else 1)
+    def stalk(q, e, r, pod=False):
+        j = min(
+            range(len(joints)), key=lambda j: (joints[j] - q).length + U(-0.058, 0.058)
         )
-        q = e * dist + Y * height
-        d = Y if floating else unit(Y + rad(a + U(-0.81, 0.76)) * U(0.22, 0.81))
-        peduncle(q, e, 0.0051 if sp else 0.0064)
-        pad(q, d, a + pi + U(-0.37, 0.37), r, floating, stage == 2 and j == 1)
+        p = joints[j]
+        side = Y.cross(e)
+        p = p + e * U(0.001, 0.005)
+        bend = e * U(-0.032, 0.025) + side * U(-0.042, 0.046)
+        if planning:
+            plannedStalks.append((p, q, bend, pod, r))
+        offset = (Y * 0, Y * 0) if planning else next(routes)
+
+        def f(t):
+            return stalk_path(p, q, bend, pod, offset, t)
+
+        ts = steps(N(26, 15, 9))
+        tube(
+            T,
+            [f(t) for t in ts],
+            [r * (1.14 - 0.22 * t + 0.16 * exp(-30 * (1 - t))) for t in ts],
+            [
+                choose(
+                    (
+                        ["703635", "944f3b", "ba704d"]
+                        if sp
+                        else ["7f7233", "719235", "9eae44"]
+                    ),
+                    t,
+                )
+                for t in ts
+            ],
+            N(13, 8, 5),
+        )
+        if not sp and not lod:
+            for i in range(5, 26):
+                t = i / 26
+                d = unit(f(t) - f(t - 0.02))
+                h = plane(d, i * 2.4)
+                filament(
+                    T,
+                    f(t) + h * r * 0.77,
+                    f(t) + h * r * (1.51 + 0.24 * sin(i)) - d * r * 0.49,
+                    r * 0.36,
+                    col("887433"),
+                )
+        return unit(q - f(0.986))
+
+    # Open water lanes, older floating leaves outside and taller emergent leaves towards the back.
+    lotus = [
+        [
+            (-21, -10, 0, 14),
+            (9, -18, 0, 13),
+            (23, 9, 0, 14),
+            (-7, 20, 0, 13),
+            (-13, -13, 22, 14),
+            (18, -6, 14, 9),
+        ],
+        [
+            (-38, -4, 0, 17),
+            (2, -27, 0, 19),
+            (36, 2, 0, 18),
+            (-12, 28, 0, 15),
+            (-30, -20, 39, 18),
+            (14, -24, 49, 20),
+            (33, 10, 24, 14),
+            (-15, 19, 21, 15),
+            (-48, 13, 20, 12),
+        ],
+        [
+            (-36, -18, 0, 19),
+            (10, -28, 0, 17),
+            (43, -6, 0, 15),
+            (19, 22, 0, 16),
+            (-21, 23, 0, 19),
+            (-36, -12, 34, 19),
+            (6, -17, 44, 18),
+            (39, 6, 27, 15),
+            (-16, 20, 19, 13),
+            (-9, -44, 27, 13),
+        ],
+    ]
+    lily = [
+        [
+            (-15, -8, 0, 10),
+            (9, -19, 0, 11),
+            (19, 4, 0, 10),
+            (-6, 15, 0, 11),
+            (-28, 11, 0, 8),
+        ],
+        [
+            (-29, -9, 0, 13),
+            (-5, -24, 0, 12),
+            (21, -20, 0, 11),
+            (32, 6, 0, 13),
+            (10, 23, 0, 11),
+            (-16, 13, 0, 10),
+            (-34, 26, 0, 9),
+            (-2, -1, 0, 8),
+        ],
+        [
+            (-28, -18, 0, 13),
+            (3, -22, 0, 12),
+            (33, -18, 0, 13),
+            (29, 11, 0, 12),
+            (6, 24, 0, 10),
+            (-20, 17, 0, 13),
+            (-43, 4, 0, 9),
+            (-14, -3, 0, 7),
+            (10, 0, 0, 8),
+        ],
+    ]
+    layout = (lily if sp else lotus)[stage]
+    meta["pads"] = len(layout)
+    for j, (x, z, y, r) in enumerate(layout):
+        a = math.atan2(z, x)
+        e = rad(a)
+        floating = y == 0
+        q = V((x * 0.01, y * 0.01 if y else U(0.00076, 0.0024), z * 0.01))
+        d = Y if floating else unit(Y + rad(a + U(-1.3, 1.3)) * U(0.14, 0.674))
+        stalk(q, e, 0.0039 if sp else 0.0058)
+        pad(q, d, a + pi + U(-0.49, 0.49), r * 0.01, floating, stage == 2 and j == 0)
+    if not sp:
+        # The young lotus blade emerges tightly involute.
+        q = V((0.04, 0.12, 0.063))
+        stalk(q, X, 0.004)
+        d = unit(Y + X * 0.29)
+        for sign in (-1, 1):
+            rows = []
+            for t in steps(N(24, 13, 8)):
+                w = 0.0012 + 0.013 * sin(t * pi) ** 0.64
+                rows.append(
+                    [
+                        (
+                            q
+                            + d * (0.175 * t - 0.012)
+                            + X * sign * w * (1 - cos(6.9 * k))
+                            + rad(pi / 2) * w * sin(6.9 * k),
+                            green(0.17 + 0.46 * t + 0.18 * k),
+                        )
+                        for k in steps(N(16, 8, 4))
+                    ]
+                )
+            strip(VN, rows, 0)
     for i in range([1, 3, 4][stage]):
-        e = rad([1.38, 3.21, 5.51, 4.12][i] + U(-0.18, 0.18))
-        dist = [0.071, 0.214, 0.198, 0.132][i] * (0.61 if sp else 1)
+        x, z = [(0.052, 0.072), (-0.153, -0.051), (0.123, -0.092), (-0.086, 0.104)][i]
+        if sp:
+            x, z = [(0.06, 0.083), (-0.11, -0.094), (0.127, -0.066), (-0.024, 0.115)][i]
+        e = unit(V((x, 0, z)))
         pod = stage == 2 and i in [0, 2]
         bud = not stage or i == 1
-        h = ([0.122, 0.084, 0.157, 0.082] if sp else [0.67, 0.511, 0.648, 0.543])[i]
+        h = ([0.137, 0.076, 0.103, 0.093] if sp else [0.609, 0.446, 0.71, 0.538])[i]
         if not stage:
-            h *= 0.65
+            h *= 0.72
         if pod and sp:
-            h = -0.068
-        q = e * dist + Y * h
-        d = unit(Y + rad(1.31 + i * 1.74) * (0.84 if pod else 0.28))
-        peduncle(q, e, 0.0056 if sp else 0.0074)
+            h = -0.059 if i == 0 else -0.115
+        q = V((x, h, z))
+        d = unit(Y + rad(1.31 + i * 1.74) * (0.93 if pod else U(0.15, 0.38)))
+        tip = stalk(q, e, 0.0045 if sp else 0.0061, pod and sp)
         if pod:
-            with study("fruitStudy", unit(d + rad(0.52))):
+            if sp:
+                d = tip
+            with study("fruitStudy", unit(d * 0.77 + rad(0.64))):
                 meta["fruitCount"] += 1
                 if sp:
-                    ball(
-                        F,
-                        q,
-                        d,
-                        0.032,
-                        0.023,
-                        col("717e3f"),
-                        N(19, 10, 6),
-                        N(12, 6, 4),
-                        0.046,
-                    )
-                    for k in range(13):
-                        h = plane(d, k * tau / 13)
-                        cord(
-                            F,
-                            q + d * 0.031,
-                            h * 0.024 + q + d * 0.017,
-                            h * 0.002,
-                            0.0016,
-                            0.001,
-                            col("754529"),
-                            4,
-                        )
+                    lilyberry(q, d, 0.018 + 0.002 * i)
                 else:
                     receptacle(q, d, 1, True)
         else:
-            bloom(q, d, (0.69 if sp else 1.0) * U(0.94, 1.12), bud)
+            bloom(q, d, (0.685 if sp else 1.0) * U(0.91, 1.14), bud)
 
 
 def waterleaf(p, e, age, senescent):
-    d = unit(e + Y * U(0.41, 1.21))
+    angle = math.atan2(e.z, e.x)
+    elev = U(0.62, 1.16)
+    d = unit(e + Y * elev)
     side = unit(Y.cross(d))
     up = d.cross(side)
     size = U(0.051, 0.091) * (0.72 if age > 0.77 else 1)
-    q = p + d * size * 0.18
+    q = p + d * size * 0.225
     c = choose(
         ["18492b", "307337", "65a030", "b4c640"], 0.21 + age * 0.61 + U(-0.1, 0.13)
     )
@@ -894,20 +1272,31 @@ def waterleaf(p, e, age, senescent):
         skew = U(-0.16, 0.16)
         curl = U(0.19, 0.56)
 
-        def at(t, x):
-            w = 0.009 + sin(pi * t**1.33) ** 0.655
-            return q + size * (
-                t * d
-                + side * (0.209 * w * x + 0.045 * sin(pi * t))
-                + up
-                * (
-                    0.053 * w * x * x
-                    + skew * x * w * 0.37
-                    - curl * t * t
-                    + 0.009 * sin(18 * t) * x * x
-                )
-            )
+        def shape(option):
+            a, r, k = option
+            axis = unit(rad(angle + a) + Y * (elev + r))
+            side = unit(Y.cross(axis))
+            up = axis.cross(side)
 
+            def at(t, x):
+                w = 0.009 + sin(pi * t**1.33) ** 0.655
+                return q + size * k * (
+                    t * axis
+                    + side * (0.209 * w * x + 0.045 * sin(pi * t))
+                    + up
+                    * (
+                        0.053 * w * x * x
+                        + skew * x * w * 0.37
+                        - curl * t * t
+                        + 0.009 * sin(18 * t) * x * x
+                    )
+                )
+
+            return at
+
+        at = blade_fit(
+            shape, [(steps(22), 6), (steps(11), 4), (steps(6), 2)], options()
+        )
         rows = []
         for t in steps(N(22, 11, 6)):
             rows.append(
@@ -945,7 +1334,7 @@ def waterleaf(p, e, age, senescent):
 def waterbloom(q, d, kind):
     c = col("b9923c") if kind == 2 else col("81a234")
     tag = F if kind == 2 else B
-    l = [0.014, 0.019, 0.036][kind]
+    l = [0.014, 0.019, 0.036][kind] * U(0.78, 1.18)
     p = q + d * l
     with study(
         ["budStudy", "floretStudy", "fruitStudy"][kind],
@@ -971,7 +1360,7 @@ def waterbloom(q, d, kind):
                 h,
                 0.007,
                 0.00194,
-                0.989 if kind == 1 else 0.55,
+                0.989 if kind == 1 else U(0.31, 0.81),
                 0.082,
                 ["6b8b35", "a28837"],
                 0.18,
@@ -985,7 +1374,7 @@ def waterbloom(q, d, kind):
                     tube(
                         F,
                         [
-                            mix(q, p, t) + h * 0.00284 * (0.65 + 0.37 * sin(t * 2.1))
+                            mix(q, p, t) + h * 0.00291 * (0.552 + 0.469 * sin(t * 2.38))
                             for t in steps(7)
                         ],
                         0.00019,
@@ -1034,324 +1423,309 @@ def waterbloom(q, d, kind):
 
 
 def creeper():
-    meta["nodeCount"] = 1
+    meta.update(nodeCount=0, floats=0, emergent=0, rootSites=[])
 
-    def runner(p, a, n, l, branch=False):
-        e = rad(a)
-        side = Y.cross(e)
-        phase = U(0, 6)
-        prev = None
-        for j in range(n):
-            t = j / (n - 1)
-            e = rad(a + sin(phase + t * 6) * 0.48)
-            if j:
-                q = (
-                    p
-                    + e * l * U(0.84, 1.18)
-                    + Y
-                    * (
-                        0.001
-                        + 0.132 * l * sin(t * 7 + phase)
-                        + 0.101 * max(0, t - 0.69)
-                        - p.y
-                    )
-                )
+    def runner(p, a, n, length, sidebranch=False):
+        phase = U(0, tau)
+        # The fork is owned only by the parent. Each daughter begins with an internode.
+        for j in range(1, n + 1):
+            t = j / n
+            ang = a + sin(phase + t * 5.115) * 0.64
+            e = rad(ang)
+            h = unit(Y.cross(e) * (-1) ** j + e * 0.19)
+            q = (
+                p
+                + e * length * U(0.81, 1.17)
+                + Y
+                * (U(-0.0048, -0.0027) + 0.022 * max(0, (t - 0.774) / 0.226) ** 2 - p.y)
+            )
+            with (
+                study("nodeStudy", unit(Y * 0.66 + h * 0.47 + e)) if j == 2 else blank()
+            ):
+                r = 0.0045 - 0.0024 * t
                 cord(
                     T,
                     p,
                     q,
-                    Y * 0.003,
-                    0.00381 - 0.002 * t,
-                    0.00366 - 0.002 * t,
-                    choose(["a0472d", "ae7138", "97b13a"], t),
-                    N(8, 5, 3),
+                    Y * U(0.0007, 0.0041) + h * 0.002,
+                    r * 1.09,
+                    r,
+                    choose(["8e3927", "b37431", "84ac36"], t),
+                    N(10, 6, 3),
                 )
-                prev = p
                 p = q
-            h = unit(Y.cross(e) * (-1) ** j + e * 0.26)
-            with study("nodeStudy", unit(Y + e)) if j == 2 else blank():
-                ball(T, p, e, 0.0054, 0.00463, col("a58738"))
-                if j < n - 2:
-                    with study("rootStudy", unit(e + Y * 0.24)):
-                        roots(p, 0.052, 7)
-                        for k in range(5):
-                            d = unit(rad(k * 2.4 + j) - Y * U(0.41, 1.25))
-                            sz = U(0.011, 0.023)
-                            ball(
+                ball(T, p, e, r * 1.22, r * 1.16, col("987335"))
+                meta["nodeCount"] += 1
+                if t < 0.8:
+                    with study("rootStudy", unit(e + Y * 0.36)):
+                        meta["rootSites"].append(list(p))
+                        roots(p, U(0.034, 0.064), int(U(3, 10)))
+                        num = int(U(2, 6))
+                        for k in range(num):
+                            theta = tau * k / num + ang + 0.347
+                            v = rad(theta)
+                            tip = p + v * U(0.007, 0.016)
+                            tip.y = U(0.0012, 0.0061)
+                            ts = steps(N(11, 7, 4))
+                            size = U(0.0022, 0.00399)
+                            tube(
                                 R,
-                                p + d * sz * 0.51,
-                                d,
-                                sz * 0.583,
-                                0.00351,
-                                col("fff2cb"),
-                                N(10, 6, 4),
-                                N(8, 4, 3),
-                                0.067,
+                                [bow(p, tip, v * 0.0025 - Y * 0.001, t) for t in ts],
+                                [
+                                    size * (0.045 + 0.94 * sin(pi * t**1.28) ** 0.54)
+                                    for t in ts
+                                ],
+                                [
+                                    mix(col("b49965"), col("fff4dc"), min(1, t * 2.18))
+                                    for t in ts
+                                ],
+                                N(11, 7, 4),
                             )
-                waterleaf(p, h, t, stage == 2 and j == 1)
-                if j >= n - 2:
-                    waterleaf(p, unit(e * 0.79 - h), 0.98, False)
-                if j > 0 and j < n - 1:
-                    if j == n - 2:
-                        kind = 0
-                    elif not stage:
-                        continue
-                    elif stage == 2 and j % 3 != 0:
-                        kind = 2
-                    else:
-                        kind = 1
-                    d = unit(Y * 1.68 + e * 0.34 + h * 0.51)
-                    q = p + d * U(0.019, 0.044)
+                            meta["floats"] += 1
+                            meta["emergent"] += int(tip.y > 0 and tip.y > p.y)
+                waterleaf(p, h, t, stage == 2 and t < 0.31 and j % 2 == 1)
+                if j == n:
+                    bud = unit(e + Y * 1.66 - h * 0.47)
+                    ball(
+                        T,
+                        p + bud * 0.006,
+                        bud,
+                        0.008,
+                        0.0017,
+                        green(0.71),
+                        N(10, 7, 4),
+                        N(7, 5, 3),
+                    )
+                elif j > 1 and (j == n - 1 or stage and (j % 3 or not sidebranch)):
+                    kind = (
+                        0
+                        if j == n - 1 or not stage
+                        else 2 if stage == 2 and t < 0.69 else 1
+                    )
+                    d = unit(Y * 1.49 + e * 0.23 + h * 0.71)
+                    q = p + d * U(0.026, 0.047)
                     cord(
-                        T, p, q, h * 0.003, 0.00132, 0.00103, col("9d9939"), N(6, 4, 2)
+                        T, p, q, h * 0.002, 0.00129, 0.00102, col("939438"), N(7, 4, 2)
                     )
                     waterbloom(q, d, kind)
-            if not branch and stage and j in [2, 5] and j < n - 2:
-                runner(p, a + (-1) ** j * 1.321, 4 + stage, 0.045, True)
+            if not sidebranch and stage and j in [2, 5] and j < n - 2:
+                runner(p, a + (-1) ** (j + 1) * 1.22, 3 + stage, 0.049, True)
 
-    zero = Y * 0.001
-    runner(zero, 0.26, [5, 8, 10][stage], 0.056)
-    runner(zero, 3.44, [3, 6, 7][stage], 0.05, True)
+    zero = -Y * 0.006
+    runner(zero, 0.213, [5, 8, 10][stage], 0.055)
+    runner(zero, 3.53, [3, 6, 7][stage], 0.049, True)
     if stage:
-        runner(zero, -1.52, 5 + stage, 0.052, True)
+        runner(zero, -1.57, 5 + stage, 0.051, True)
+    assert len(set(map(tuple, meta["rootSites"]))) == len(meta["rootSites"])
+    assert meta["floats"] == meta["emergent"]
 
 
-# Poaceae and Cyperaceae
-def grassleaf(p, e, axis, size, width, tone, lean, fall, detail=False):
-    e = unit(e)
-    side = unit(Y.cross(e))
+def grassleaf(p, e, axis, size, width, tone, lean, fall, detail=False, rolled=False):
+    angle = math.atan2(e.z, e.x)
     phase = U(0, tau)
-    twist = U(-0.93, 0.93)
-    swing = U(-0.26, 0.26)
+    twist = U(-0.97, 0.97)
+    swing = U(-0.16, 0.16)
 
-    def at(t, x):
-        a = lean + t * fall
-        # Integral of a rotating tangent: a real bent blade keeps its length.
-        center = p + size * (
-            (axis * (sin(a) - sin(lean)) + e * (cos(lean) - cos(a))) / fall
-            + side * swing * t * t
-        )
-        tangent = unit(axis * cos(a) + e * sin(a) + side * 2 * swing * t)
-        across = unit(side - tangent * tangent.dot(side))
-        up = unit(tangent.cross(across))
-        rot = twist * t + 0.086 * sin(phase + t * 8)
-        u = across * cos(rot) + up * sin(rot)
-        v = up * cos(rot) - across * sin(rot)
-        profile = (
-            (1 - 0.32 * t**6)
-            * (0.61 + 0.39 * sin(t * pi) ** 0.63)
-            * (1 - t**14) ** 0.38
-            if sp == 4
-            else (0.762 + 0.33 * sin(pi * t)) * (1 - t**1.63) ** 0.93
-        )
-        w = width * (0.006 + profile)
-        z = (
-            0.33 * abs(x)
-            + 0.16 * x * x
-            + 0.079 * x * sin(t * 18 + phase)
-            + 0.04 * sin(t * 53) * x * x
-        )
-        if sp == 5:
-            z = 0.52 * abs(x) + 0.06 * x * x
-        return center + w * (u * x + v * z)
+    def shape(item):
+        turn, lift, factor = item
+        h = rad(angle + turn)
+        h = unit(h - axis * axis.dot(h))
+        side = unit(axis.cross(h))
+        a0 = max(0.137, lean - lift)
+        drop = max(0.16, fall - lift * 0.46)
 
-    c = choose(["153d2b", "286331", "518c30", "89ac3d", "b7c552"], tone)
+        def at(t, x):
+            a = a0 + t * drop
+            center = p + size * factor * (
+                (axis * (sin(a) - sin(a0)) + h * (cos(a0) - cos(a))) / drop
+                + side * swing * t * t
+            )
+            tangent = unit(axis * cos(a) + h * sin(a) + side * 2 * swing * t)
+            across = unit(side - tangent * tangent.dot(side))
+            up = tangent.cross(across)
+            rot = twist * t + 0.086 * sin(phase + t * 8)
+            u = across * cos(rot) + up * sin(rot)
+            v = up * cos(rot) - across * sin(rot)
+            profile = (
+                (0.7 + 0.30 * sin(t * pi) ** 0.63) * (1 - t**12) ** 0.4
+                if sp == 4
+                else (0.776 + 0.33 * sin(pi * t)) * (1 - t**1.63) ** 0.93
+            )
+            w = (
+                width
+                * sqrt(factor)
+                * (0.006 + profile)
+                * (0.037 + 0.963 * (1 - exp(-t * 12)))
+            )
+            fold = 0.33 if sp != 5 else 0.62
+            z = (
+                fold * abs(x)
+                + 0.165 * x * x
+                + 0.079 * x * sin(t * 18 + phase)
+                + 0.049 * sin(t * 43) * x * x
+            )
+            wrap = 0.81 - 0.43 * t if rolled else 0.81 * exp(-t * 14)
+            return center + w * (
+                u * mix(x, 0.38 * sin(x * 2.64), wrap)
+                + v * mix(z, 0.38 * (1 - cos(x * 2.64)), wrap)
+            )
+
+        return at
+
+    def ts(n):
+        return (
+            [t * 0.93 for t in steps(n)] + [0.981, 0.997, 1.0] if sp == 4 else steps(n)
+        )
+
+    levels = [(ts(26), 8), (ts(13), 4), (ts(7), 2)]
+    at = blade_fit(shape, levels, options())
+    c = choose(["123825", "245931", "548735", "85ae39", "bed064"], tone)
     if sp == 5:
-        c = mix(c, col("184325"), 0.24)
-    old = stage == 2 and U(0, 1) < 0.215
+        c = mix(c, col("104a35"), 0.19)
+    old = stage == 2 and U(0, 1) < 0.23 and not rolled
     if old:
-        c = mix(c, col("b18737"), 0.65)
-    rib = mix(c, col("eee39b"), 0.49)
+        c = mix(c, col("be8b38"), 0.51)
+    rib = mix(c, col("e7ea98"), 0.53)
     with (
-        study("leafStudy", unit(Y * 0.87 + side * 0.55 - e * 0.63))
+        study("leafStudy", unit(Y * 0.87 + Y.cross(e) * 0.55 - e * 0.63))
         if detail
         else blank()
     ):
         rows = []
-        for t in (
-            [x * 0.96 for x in steps(N(27, 14, 8))] + [0.984, 0.996, 1.0]
-            if sp == 4
-            else steps(N(27, 14, 8))
-        ):
+        ts0, k = levels[lod]
+        for t in ts0:
             cc = mix(
-                c, dry(0.78), max(0, t - 0.79) * 4 if old else max(0, t - 0.949) * 6
+                c, dry(0.78), max(0, t - 0.68) * 2.77 if old else max(0, t - 0.95) * 4
             )
             row = []
-            for v in steps(N(8, 4, 2)):
+            for v in steps(k):
                 x = 2 * v - 1
+                tip = at(t, x)
                 row.append(
                     (
-                        at(t, x),
+                        tip,
                         mix(cc, rib, 0.68 if x == 0 else 0.11 * abs(x))
-                        * (0.827 + 0.229 * t + 0.03 * cos(t * 31 + x)),
+                        * (0.802 + 0.236 * t + 0.05 * cos(t * 18 + x + phase)),
                     )
                 )
             rows.append(row)
         strip(L, rows, 0)
-        if detail and not lod:
-            for k in [-1, 1]:
-                for j in [0.42, 0.74, 0.967]:
-                    strip(
-                        VN,
-                        [
-                            [
-                                (at(t, k * (j + x)), mix(c, rib, 0.53))
-                                for x in [-0.018, 0.018]
-                            ]
-                            for t in steps(27)
-                        ],
-                        0,
-                    )
+        if not lod:
+            for x in [-0.74, 0.74]:
+                strip(
+                    VN,
+                    [
+                        [(at(t, x + dx), mix(c, rib, 0.27)) for dx in [-0.013, 0.013]]
+                        for t in ts0
+                    ],
+                    0,
+                )
+    return at
+
+
+def sheath(p, d, e, l, r, tint):
+    # A wrapped blade base with free overlapping margins. The upper collar flares
+    # toward the leaf. Lower portions merge into the culm.
+    h = unit(e - d * d.dot(e))
+    v = d.cross(h)
+    rows = []
+    for t in steps(N(10, 5, 3)):
+        row = []
+        for s in steps(N(13, 7, 4)):
+            a = (2 * s - 1) * (3.28 - 0.71 * t * t)
+            w = r * (0.885 + 0.322 * t + 0.14 * sin(pi * t))
+            axis = p + d * l * (t - 0.84)
+            pt = axis + w * (
+                h * (cos(a) + 0.33 * t * t) + v * sin(a) * (0.66 if sp == 3 else 0.84)
+            )
+            row.append((pt, green(tint + 0.18 * t + 0.14 * abs(2 * s - 1) ** 7)))
+        rows.append(row)
+    strip(T, rows, 0)
+    if sp in (3, 4) and not lod:
+        for i in range(8):
+            s = rows[-1][2 + i][0]
+            filament(T, s, s + d * 0.00193 + h * 0.00067, 0.000077, col("efda9f"))
 
 
 def glume(p, d, side, l, w, c, tag, awn=0):
-    # Two folded bracts enclose a grain, paler along their ridges.
+    meta["glumes"] += 1
+    # All florets use the same folded hulls, keel and grain, regardless of camera.
     side = unit(side - d * d.dot(side))
     normal = d.cross(side)
-    if not lod and "grainStudy" not in meta:
-        # The inspected spikelet is part of the inflorescence. Two keeled bracts
-        # clasp a floret, with longitudinal nerves rolled into the margins.
-        ball(
-            tag,
-            p + d * l * 0.428,
-            d,
-            l * 0.443,
-            w * 0.694,
-            mix(c, dry(0.92), 0.33),
-            16,
-            12,
-        )
-        for sign in [-1, 1]:
-            rows = []
-            for t in steps(18):
-                width = 0.018 + sin(pi * t**0.88) ** 0.73
-                row = []
-                for u in steps(18):
-                    x = 2 * u - 1
-                    z = (
-                        0.94 - 0.933 * abs(x) ** 1.69 + 0.053 * cos(4 * pi * x)
-                    ) * width + 0.176 * t * t
-                    point = (
-                        p
-                        + d * t * l * (0.942 + 0.058 * sign)
-                        + w * (side * x * width + normal * sign * z)
-                    )
-                    color = mix(
-                        c,
-                        dry(0.92),
-                        0.092
-                        + 0.32 * t * t
-                        + 0.38 * abs(x) ** 6
-                        + 0.17 * cos(x * pi * 4) ** 8,
-                    )
-                    row.append((point, color * (0.65 + 0.45 * t)))
-                rows.append(row)
-            strip(tag, rows, 0)
-        if tag == B:
-            for j in range(3):
-                h = plane(d, j * tau / 3)
-                end = p + d * l * (0.71 + 0.09 * j) + h * w * 1.31
-                cord(
-                    tag,
-                    p + d * 0.39 * l,
-                    end,
-                    d * 0.18 * l,
-                    w * 0.057,
-                    w * 0.038,
-                    col("eedda2"),
-                    8,
-                    5,
+    k = N(6, 2, 2)
+    n = N(7, 3, 2)
+    drift = sin(p.x * 1824 + d.z * 57 + p.y * 1398)
+    l *= 1 + 0.119 * drift
+    for sign in [-1, 1]:
+        rows = []
+        for t in steps(n):
+            curve = 0.019 + sin(pi * t**0.897) ** 0.71
+            row = []
+            for j in range(k + 1):
+                x = j * 2 / k - 1
+                depth = (1 - 0.981 * abs(x) ** 1.63 + 0.064 * cos(x * pi * 3)) * curve
+                pt = (
+                    p
+                    + d * t * l * (0.913 + 0.087 * sign)
+                    + w
+                    * (side * x * curve + normal * (sign * depth * 0.667 + 0.21 * t))
                 )
+                cc = mix(
+                    c,
+                    dry(0.94),
+                    0.12
+                    + 0.23 * t * t
+                    + 0.22 * abs(x) ** 6
+                    + 0.097 * cos(x * tau) ** 4,
+                )
+                row.append((pt, cc * (0.74 + 0.35 * t + 0.046 * drift)))
+            rows.append(row)
+        strip(tag, rows, 0)
+    if not lod:
+        ball(
+            tag, p + d * l * 0.527, d, l * 0.396, w * 0.58, mix(c, dry(0.8), 0.35), 5, 3
+        )
+        if tag == B and drift > 0.553:
+            for j in range(2):
+                h = side * (-1) ** j + normal * 0.3
+                tip = p + d * l * (0.65 + 0.165 * j) + h * w * 1.44
+                filament(tag, p + d * 0.48 * l, tip, w * 0.085, col("efce81"))
                 ball(
                     tag,
-                    end,
-                    unit(h + d * 0.52),
-                    l * 0.103,
-                    w * 0.129,
-                    col("f8b92c"),
-                    9,
+                    tip,
+                    unit(h + d * 0.51),
+                    l * 0.111,
+                    w * 0.159,
+                    col("e4ac29"),
                     6,
-                    0.136,
+                    4,
                 )
-        if awn:
-            base = p + d * l * 0.9 + normal * w * 0.54
-            cord(
-                tag,
-                base,
-                base + unit(d + normal * 0.26) * awn,
-                normal * w * 0.23,
-                w * 0.121,
-                w * 0.012,
-                mix(c, dry(0.94), 0.43),
-                9,
-                6,
-            )
-        return
-
-    rows = N(4, 2, 2)
-    k = N(6, 4, 3)
-    m = M[tag]
-    b = len(m.p)
-    for i in range(rows + 1):
-        t = i / rows
-        r = w * (0.021 + sin(pi * t**0.91) ** 0.627)
-        center = p + d * l * t + normal * w * 0.32 * sin(pi * t)
-        for j in range(k):
-            a = j * tau / k
-            v = cos(a)
-            z = sin(a)
-            cc = mix(c, dry(0.96), (0.39 if not j else 0.092) * t + 0.26 * t * t)
-            m.point(
-                center + r * (side * v + normal * z * 0.72),
-                cc * (0.76 + 0.368 * t + 0.113 * cos(a * 2)),
-            )
-    m.join(b, rows + 1, k, True)
-    if not lod:
-        # Secondary lemma, tipped away from the main keel.
-        q = p + normal * w * 0.015
-        strip(
+    if awn and lod != 2:
+        base = p + d * l * 0.882 + normal * w * 0.494
+        cord(
             tag,
-            [
-                [
-                    (
-                        q
-                        + d * (l * 0.92 * t)
-                        + normal * w * (0.976 * sin(pi * t) + 0.242 * t)
-                        + side * w * x * (0.027 + 0.73 * sin(pi * t)),
-                        mix(c, dry(0.94), 0.24 * t + 0.22 * abs(x)),
-                    )
-                    for x in [-1, 0, 1]
-                ]
-                for t in steps(4)
-            ],
-            0,
-        )
-    if awn > 0 and lod < 2:
-        v = p + d * l * 0.96
-        filament(
-            tag,
-            v,
-            v + unit(d + normal * 0.26) * awn,
-            w * 0.115,
-            mix(c, dry(0.91), 0.55),
+            base,
+            base + unit(d + normal * 0.219) * awn,
+            normal * w * 0.32,
+            w * 0.09,
+            w * 0.011,
+            mix(c, dry(0.94), 0.48),
+            N(4, 2, 2),
+            N(4, 3, 3),
         )
 
 
 def spike(p, e, length, ripe, idx):
     tag = F if ripe else B
     side = unit(Y.cross(e))
-    up = e.cross(side)
-    if up.y < 0:
-        up = -up
-    bend = -Y * length * (0.056 if sp != 5 else 0.031) + side * length * 0.028 * sin(
-        idx
-    )
+    up = unit(e.cross(side))
+    bend = length * (-Y * U(0.016, 0.091) + side * U(-0.061, 0.062))
 
     def at(t):
         return p + length * t * e + bend * t * t
 
-    r = [0.00085, 0.00042, 0.00045][sp - 3]
-    tint = dry(0.51) if ripe else green(0.57)
+    r = [0.00078, 0.00038, 0.00047][sp - 3]
+    tint = dry(0.53) if ripe else green(0.54)
     tube(
         tag,
         [at(t) for t in steps(N(13, 7, 4))],
@@ -1359,130 +1733,141 @@ def spike(p, e, length, ripe, idx):
         tint,
         N(6, 4, 3),
     )
-    count = max(7, int(length / [0.00198, 0.00234, 0.00135][sp - 3]))
+    count = max(7, int(length * U(0.85, 1.09) / [0.00255, 0.00258, 0.00174][sp - 3]))
     for j in range(count):
-        t = (j + 0.37) / count * 0.963
+        t = (j + U(0.12, 0.69)) / count * 0.97
         a = at(t)
         h = unit(e + bend * 2 * t / length)
         s = (-1) ** j
-        colr = choose(
-            (
-                ["7b5228", "ad7736", "d9ac5a"]
-                if ripe
-                else ["427026", "8fad3c", "c4d567"]
-            ),
-            0.45 + 0.32 * sin(j * 0.871 + idx),
+        tone = U(0.18, 0.72) + t * 0.21
+        color = choose(
+            ["794429", "a57438", "e5bf6d"] if ripe else ["51712a", "90a643", "c9d270"],
+            tone,
         )
         with (
-            study("grainStudy", unit(up * 0.81 + side * 0.45 - h * 0.26))
+            study("grainStudy", unit(up * 0.74 + side * 0.42 - h * 0.25))
             if j == count // 2
             else blank()
         ):
             if sp == 3:
-                v = unit(h * 0.83 + side * s * 0.46 - up * 0.64)
-                for k in range(N(4, 2, 1)):
-                    q = a + v * 0.00083 * k
+                v = unit(
+                    h * U(0.69, 0.92) + side * s * U(0.25, 0.56) - up * U(0.48, 0.87)
+                )
+                m = int(U(2.48, 4.63))
+                for k in range(m if lod == 0 else N(m, 2, 1)):
+                    q = a + v * 0.00079 * k
                     glume(
                         q,
-                        unit(v + side * s * 0.16 * (-1) ** k),
+                        unit(v + side * s * 0.21 * (-1) ** k),
                         side,
-                        0.00264 if not lod else 0.00434,
-                        0.00089 if not lod else 0.00104,
-                        colr,
+                        N(0.00249, 0.00342, 0.0042),
+                        0.00091,
+                        color,
                         tag,
                     )
             elif sp == 4:
                 glume(
                     a,
-                    unit(h + side * s * 0.33 - up * 0.29),
+                    unit(h + side * s * U(0.225, 0.372) - up * 0.31),
                     side,
-                    0.00343,
-                    0.00072,
-                    colr,
+                    0.00348,
+                    0.00078,
+                    color,
                     tag,
                 )
             else:
-                colr = choose(
+                color = choose(
                     (
-                        ["512137", "7e3429", "b75f33", "c29751"]
+                        ["542237", "883325", "b55d31", "c69b57"]
                         if not ripe
-                        else ["482d22", "794023", "bd893d"]
+                        else ["4b251c", "724129", "b8783a"]
                     ),
-                    0.39 + 0.32 * sin(j * 0.66 + idx),
+                    tone,
                 )
-                glume(a, unit(h + side * s * 0.52), side, 0.00326, 0.00119, colr, tag)
-            if not lod and not ripe and j != count // 2 and (j + idx) % 4 == 0:
-                tip = a + h * 0.00156 + side * s * 0.0026 - up * 0.00165
-                filament(B, a, tip, 0.00016, col("fadb84"))
-                ball(B, tip, -up, 0.00054, 0.00022, col("ffcd45"), 5, 3)
+                glume(
+                    a,
+                    unit(h + side * s * U(0.37, 0.71)),
+                    side,
+                    0.00327,
+                    0.00116,
+                    color,
+                    tag,
+                )
 
 
 def panicle(p, d, length, ripe, seed):
     tag = F if ripe else B
-    h = rad(seed)
+    h = rad(seed + U(-0.52, 0.52))
+    load = U(0.49, 0.87) if ripe else U(0.18, 0.38)
 
     def at(t):
         return p + length * (
             d * t
-            + h * t * t * (0.36 if not ripe else 0.74)
-            - Y * t**3 * (0.158 if not ripe else 0.631)
+            + h * t * t * (load + 0.082)
+            - Y * t**3 * load * 0.82
+            + Y.cross(h) * sin(t * 4) * 0.063
         )
 
+    ng = N(19, 12, 6)
     tube(
         tag,
-        [at(t) for t in steps(N(18, 10, 5))],
-        [0.00148 * (1 - 0.855 * t) for t in steps(N(18, 10, 5))],
-        dry(0.47) if ripe else green(0.44),
+        [at(t) for t in steps(ng)],
+        [0.00148 * (1 - 0.855 * t) for t in steps(ng)],
+        dry(0.47) if ripe else green(0.42),
         N(8, 5, 3),
     )
-    for j in range(17):
-        t = j / 17
-        ng = N(18, 10, 5)
+    n = int(U(11.6, 19.6))
+    meta["panicles"].append(n)
+    for j in range(n):
+        t = (j + U(0.0, 0.55)) / n
         i = int(ng * t)
         q = mix(at(i / ng), at((i + 1) / ng), ng * t - i)
         a = unit(at((i + 1) / ng) - at(i / ng))
-        b = plane(a, seed + j * 2.4)
-        v = unit(a * (0.66 + 0.45 * t) + b * U(0.22, 0.53))
+        b = plane(a, seed + j * 2.4 + U(-0.59, 0.58))
+        v = unit(a * (0.66 + 0.56 * t) + b * U(0.24, 0.68) - Y * load * 0.23)
         s = unit(v.cross(b))
-        l = length * (0.39 - 0.21 * t) * U(0.85, 1.18)
-        count = max(5, int(l / 0.00244))
+        l = length * (0.427 - 0.289 * t) * U(0.64, 1.19)
+        count = max(4, int(l / U(0.00222, 0.00324)))
+        bend = l * (b * 0.047 - Y * load * 0.137)
         cord(
             tag,
             q,
             q + v * l,
-            b * l * 0.046,
-            0.00069,
-            0.00029,
-            green(0.52) if not ripe else dry(0.64),
-            N(7, 4, 2),
+            bend,
+            0.00075,
+            0.00025,
+            green(0.48) if not ripe else dry(0.62),
+            8,
         )
         for k in range(count):
-            x = (k + 0.39) / count
-            base = bow(q, q + v * l, b * l * 0.046, x)
+            x = (k + U(0.23, 0.71)) / count
+            base = bow(q, q + v * l, bend, x)
             with (
-                study("grainStudy", unit(b * 0.75 + s * 0.27))
+                study("grainStudy", unit(b * 0.77 + s * 0.37))
                 if k == count // 2
                 else blank()
             ):
-                for side in (1, -1):
-                    e = unit(v + s * side * (0.48 + 0.17 * sin(k * 2.76)) + b * 0.23)
-                    cc = choose(
+                for z in range(1 + int(U(0, 1) < 0.75) + int(U(0, 1) < 0.19)):
+                    e = unit(
+                        v + s * (-1) ** (k + z) * U(0.19, 0.67) + b * U(-0.22, 0.46)
+                    )
+                    color = choose(
                         (
-                            ["68352b", "9e682b", "deac4d"]
+                            ["6b3828", "a76d30", "d9af5c"]
                             if ripe
-                            else ["6f2544", "98435e", "69872e", "97bb41"]
+                            else ["5f2145", "95485a", "6b862e", "97ba48"]
                         ),
-                        0.5 + 0.44 * sin(x * 6 + j * 1.39),
+                        U(0.12, 0.81) + 0.117 * sin(j * 1.3),
                     )
                     glume(
                         base,
                         e,
                         s,
-                        0.0054,
-                        0.00168,
-                        cc,
+                        U(0.0041, 0.0058),
+                        U(0.0011, 0.00176),
+                        color,
                         tag,
-                        0.009 * (0.74 + 0.25 * cos(k * 2.66 + j)),
+                        U(0.002, 0.009) if U(0, 1) < 0.53 else 0,
                     )
 
 
@@ -1495,248 +1880,284 @@ def head(p, d, ripe, number, sz):
         meta["fruitCount" if ripe else "bloomCount"] += 1
         ball(tag, p, d, 0.0024, 0.0019, dry(0.42) if ripe else green(0.61))
         if sp == 6:
-            panicle(p, d, 0.153 * sz, ripe, number * 2.69)
+            panicle(p, d, 0.151 * sz, ripe, number * 2.69)
             return
         n = (
-            [6, 5, 7, 6][number % 4]
+            int(U(4.6, 7.9))
             if sp == 3
-            else 2 + int(number % 3 == 1) if sp == 4 else 6
+            else 2 + int(U(0, 1) < 0.38) if sp == 4 else int(U(4.3, 7.7))
         )
+        meta["panicles"].append(n)
         for j in range(n):
-            a = number * 2.41 + tau * j / n + U(-0.21, 0.21)
+            a = number * 2.41 + tau * j / n + U(-0.35, 0.35)
             e = rad(a)
             q = p
             if sp == 5:
                 if j < 3:
                     grassleaf(
-                        p - d * 0.00265,
+                        p - d * (0.0028 + j * 0.0033),
                         rad(tau * j / 3 + number),
                         d,
-                        sz * [0.117, 0.099, 0.061][j],
-                        0.0032,
-                        0.429,
+                        sz * [0.12, 0.091, 0.058][j],
+                        0.0031,
+                        0.435,
                         0.74,
-                        0.94,
+                        0.84,
                     )
                 if j:
-                    q = p + unit(e + Y * U(0.52, 1.71)) * U(0.033, 0.066) * sz
-                    cord(tag, p, q, e * 0.001, 0.00049, 0.00034, green(0.39), 5)
-                for k in range(6 + j % 3):
-                    v = unit(rad(k * 2.40 + a) + Y * U(0.18, 1.19))
-                    spike(q, v, U(0.014, 0.025) * sz, ripe, k)
+                    q = p + unit(e + Y * U(0.51, 1.93)) * U(0.026, 0.068) * sz
+                    cord(tag, p, q, e * 0.002, 0.00053, 0.00031, green(0.39), 5)
+                for k in range(int(U(3.7, 8.31))):
+                    v = unit(rad(k * 2.40 + a) + Y * U(0.18, 1.39))
+                    spike(q, v, U(0.011, 0.024) * sz, ripe, k)
             else:
                 if j == n - 1 and (sp == 3 or n == 3):
-                    q = p - d * (0.018 if sp == 3 else 0.011)
-                v = unit(e + Y * (U(0.54, 1.49) if sp == 3 else U(1.07, 1.89)))
-                spike(q, v, U(0.057, 0.09) * sz, ripe, j)
+                    q = p - d * U(0.008, 0.019)
+                v = unit(e + Y * (U(0.47, 1.5) if sp == 3 else U(1.07, 1.87)))
+                spike(q, v, U(0.055, 0.088) * sz, ripe, j)
+
+
+def spreading(origin, size):
+    # Generate independent lateral runners, ramified only at rooted nodes.
+    sites = []
+
+    def path(p, a, count, depth):
+        for j in range(count):
+            a += U(-0.635, 0.635)
+            e = rad(a)
+            q = p + size * e * U(0.028, 0.06)
+            rooted = j == 0 or j < count - 1 and U(0, 1) < 0.78
+            q.y = U(0.0001, 0.0015) if rooted else U(0.002, 0.008)
+            with study("nodeStudy", unit(rad(a + 1.56) + Y * 0.67)):
+                cord(
+                    T,
+                    p,
+                    q,
+                    Y * U(0.001, 0.006) + Y.cross(e) * 0.003,
+                    0.00183,
+                    0.00146,
+                    col("99773d") if stage == 2 else green(0.38),
+                    N(8, 5, 3),
+                )
+                ball(T, q, e, 0.0036, 0.00233, col("9a803a"))
+                if rooted:
+                    roots(q, U(0.018, 0.046), int(U(3, 9)))
+                meta["nodeCount"] += 1
+            sites.append((q, a))
+            if (
+                depth == 0
+                and stage
+                and rooted
+                and j != count - 1
+                and (j == 1 or U(0, 1) < 0.4)
+            ):
+                path(q, a + (-1) ** j * U(0.77, 1.53), int(U(2.1, 4.6)), 1)
+            p = q
+
+    for i, a in enumerate([0.64, 3.07, -1.31, 1.95, -0.38][: stage + 3]):
+        path(origin, a, [3, 5, 6][stage] - (i % 3), 0)
+    return sites
+
+
+def underground(origin, size):
+    sites = [(origin, U(0, tau))]
+    with study("rootStudy", unit(Y * 0.67 + rad(0.8))):
+        roots(origin, 0.063, 12)
+        for j in range([2, 4, 5][stage]):
+            a = j * 2.4 + U(-0.48, 0.42)
+            q = origin
+            count = int(U(1, 2.3 + stage))
+            for k in range(count):
+                a += U(-0.76, 0.76)
+                e = rad(a)
+                end = q + e * U(0.025, 0.072) - Y * U(0.009, 0.026)
+                u = unit(end - q)
+                cord(
+                    R, q, end, -Y * 0.007, 0.00124, 0.00108, col("88633b"), N(10, 6, 3)
+                )
+                if k == count - 1 or U(0, 1) < 0.67:
+                    r = U(0.0031, 0.00694)
+                    l = U(0.0075, 0.015)
+                    c = choose(
+                        ["402218", "7f4630", "ab7c45"], U(0.01, 0.96) if stage else 0.88
+                    )
+                    ball(R, end, u, l, r, c, N(12, 8, 5), N(10, 6, 4), 0.12)
+                    for f in [-0.53, -0.08, 0.44]:
+                        ball(
+                            R,
+                            end + u * l * f,
+                            u,
+                            l * 0.08,
+                            r * sqrt(1 - f * f) * 1.037,
+                            c * 0.77,
+                        )
+                roots(end, U(0.018, 0.038), int(U(2, 7)))
+                if k == count - 1 or U(0, 1) < 0.36:
+                    tip = end + e * U(0.002, 0.026)
+                    tip.y = 0.00046
+                    cord(R, end, tip, e * 0.005, 0.00159, 0.0038, col("ab764b"))
+                    sites.append((tip, a + U(-1.0, 1.0)))
+                q = end
+    return sites
 
 
 def field():
-    origin = Y * 0.0003
-    size = [0.69, 1, 1.07][stage]
-    n = [[7, 13, 16], [7, 13, 18], [3, 6, 8], [6, 11, 13]][sp - 3][stage]
-    meta["nodeCount"] = 1 if sp != 5 else 0
+    origin = Y * 0.00048
+    size = [0.687, 1.0, 1.084][stage]
+    meta.update(nodeCount=0, tillers=[], panicles=[], glumes=0)
     if sp == 5:
-        with study("rootStudy", unit(Y * 0.71 + rad(1.04))):
-            roots(origin, 0.073, 14)
-            for j in range([2, 4, 5][stage]):
-                e = rad(j * 2.4)
-                q = origin
-                for k in range([1, 2, 3][stage]):
-                    end = (
-                        q
-                        + e * U(0.032, 0.068)
-                        + Y * U(-0.036, -0.014)
-                        + Y.cross(e) * U(-0.014, 0.018)
-                    )
-                    cord(
-                        R,
-                        q,
-                        end,
-                        -Y * 0.009,
-                        0.00125,
-                        0.00106,
-                        col("856038"),
-                        N(8, 5, 3),
-                    )
-                    ball(
-                        R,
-                        end,
-                        unit(end - q),
-                        0.012,
-                        0.0053,
-                        col("664027" if stage else "b68a51"),
-                        N(11, 7, 4),
-                        N(9, 5, 3),
-                        0.181,
-                    )
-                    for h in [-1, 1]:
-                        ball(
-                            R,
-                            end + unit(end - q) * h * 0.004,
-                            unit(end - q),
-                            0.00113,
-                            0.00521,
-                            col("43291a"),
-                        )
-                    roots(end, 0.023, 3)
-                    q = end
+        sites = underground(origin, size)
     else:
-        with study("rootStudy", unit(rad(1.01) + Y * 0.31)):
-            roots(origin, [0.087, 0.056, 0.071, 0.119][sp - 3], 23)
-    foot = origin
-    last = {}
-    for j in range(n):
-        a = j * 2.4 + U(-0.26, 0.26)
+        with study("rootStudy", unit(rad(1.03) + Y * 0.31)):
+            roots(origin, [0.079, 0.049, 0, 0.115][sp - 3], 21)
+        if sp == 4:
+            sites = spreading(origin, size)
+        else:
+            sites = []
+            for j in range(([7, 13, 16] if sp == 3 else [6, 12, 14])[stage]):
+                a = j * 2.398 + U(-0.27, 0.27)
+                p = rad(a) * (0.004 + 0.0021 * j + U(0.0, 0.006)) * size + Y * 0.0026
+                cord(R, origin, p, -Y * 0.005, 0.0027, 0.00182, col("916834"), 5)
+                roots(p, 0.027, int(U(3, 6)))
+                sites.append((p, a))
+    order = list(range(len(sites)))
+    random.Random(1398 + stage * 35 + sp).shuffle(order)
+    bearing = (
+        order[: min(len(sites) - 1, ([5, 4, 4, 5][sp - 3] + stage - 1))]
+        if stage
+        else []
+    )
+    for j, (p, a) in enumerate(sites):
         e = rad(a)
         side = Y.cross(e)
-        if sp == 4:
-            branch = j % 3
-            e = rad(branch * tau / 3 + 0.26 + U(-0.399, 0.399))
-            q = last.get(branch, origin)
-            foot = q + e * U(0.031, 0.054) * size + Y * (0.004 - q.y)
-            with study("nodeStudy", unit(rad(1.38) + Y * 0.62)):
-                cord(
-                    T,
-                    q,
-                    foot,
-                    Y * 0.006,
-                    0.00184,
-                    0.00141,
-                    col("b28546") if stage == 2 else green(0.38),
-                    N(8, 4, 2),
-                )
-                ball(T, foot, e, 0.0039, 0.00262, col("b08448"))
-                roots(foot, 0.031, 5)
-            last[branch] = foot
-        elif sp == 5:
-            foot = e * U(0.014, 0.086) * size
-            cord(R, origin, foot, -Y * 0.027, 0.00223, 0.00184, col("875331"))
-            roots(foot, 0.042, 7)
-            ball(T, foot, Y, 0.012, 0.0052, col("884321"))
-        else:
-            foot = e * U(0.002, 0.025) * size
-            tube(T, [origin, foot], 0.00375, col("896438"))
-        flowers = (
-            stage
-            and j
-            < [
-                0,
-                0,
-                0,
-                [0, 6, 8][stage],
-                [0, 5, 7][stage],
-                [0, 4, 5][stage],
-                [0, 5, 7][stage],
-            ][sp]
-        )
-        old = stage == 2 and j % 4 != 3
-        h = (
-            [0.321, 0.189, 0.371, 0.69][sp - 3]
-            * size
-            * U(0.72, 1.17)
-            * (1 if flowers else 0.516)
-        )
-        slant = (0.135 if sp in [5, 6] else 0.272) + (
-            0.332 if sp == 5 else 0.702
-        ) * j / n
-        footdir = unit(Y + e * slant)
-        re = [0.00234, 0.0013, 0.0021, 0.00355][sp - 3] * size
+        flowering = j in bearing
+        old = stage == 2 and j != bearing[-1]
+        h = [0.319, 0.193, 0.346, 0.726][sp - 3] * size * U(0.78, 1.2)
+        if not flowering:
+            h *= U(0.116, 0.225) if sp != 5 else 0.113
+        slant = U(0.141, 0.59) if sp != 5 else U(0.125, 0.49)
+        axis = unit(Y + e * slant)
+        re = [0.00243, 0.00146, 0.00213, 0.00382][sp - 3] * size * U(0.83, 1.18)
 
         def at(t):
-            return foot + h * (
-                footdir * t + side * 0.042 * sin(pi * t) + e * 0.119 * sin(pi * t) * t
+            return p + h * (
+                axis * t + side * 0.041 * sin(pi * t) + e * 0.114 * sin(pi * t) * t
             )
 
+        d = unit(at(1) - at(0.95))
         top = at(1)
-        dr = unit(top - at(0.955))
-        # End the culm with a straight rachis for the lower, offset raceme.
-        ts = [t for t in steps(N(21, 14, 7)) if t < 0.87]
-        path = [at(t) for t in ts] + [top - dr * min(0.036, h * 0.121), top]
+        count = int(U(4, 7.63)) if sp != 4 else int(U(3, 5.8))
+        if sp == 5:
+            count = int(U(5, 8.4))
+        if not flowering:
+            count = max(3, count - 1)
+        tipfrac = min(0.82, 1 - 0.022 / h) if flowering else 0.835
+        levels = sorted(
+            (0.077 + (k + U(-0.139, 0.139)) * ((tipfrac - 0.123) / max(1, count - 1)))
+            for k in range(count)
+        )
+        if sp == 5:
+            levels = [(0.0031 + 0.0036 * k) / h for k in range(count)]
+        levels = [min(0.823, t) for t in levels]
+        ts = sorted(set([0] + levels + [t / 12 for t in range(1, 11)]))
+        path = [at(t) for t in ts] + [top - d * min(0.021, h * 0.103), top]
+        stemStart = len(M[T].f)
         tube(
             T,
             path,
-            [re * mix(1, 0.44, t) for t in ts + [0.91, 1]],
-            green(U(0.34, 0.63)),
+            [re * mix(1, 0.445, t) for t in ts + [0.91, 1]],
+            green(U(0.32, 0.59)),
             3 if sp == 5 else N(9, 6, 4),
         )
-        m = [6, 5, 7, 7][sp - 3]
-        for k in range(m):
-            t = 0.012 + k * 0.008 if sp == 5 else 0.038 + 0.742 * k / (m - 1)
-            # Evaluate at the actual polygonal segment, including the reduced levels.
-            i = min(int(t * N(21, 14, 7)), len(ts) - 2)
-            pt = (
-                mix(path[i], path[i + 1], (t - ts[i]) / (ts[i + 1] - ts[i]))
-                if t < ts[-1]
-                else mix(path[-3], path[-2], (t - ts[-1]) / (0.91 - ts[-1]))
-            )
-            direction = unit(path[i + 1] - path[i])
-            az = a + pi * k * (2 / 3 if sp == 5 else 1) + U(-0.29, 0.29)
-            leaflen = (
-                [0.173, 0.095, 0.252, 0.347][sp - 3]
+        meta["tillers"].append([list(top), count, "head" if flowering else "rolled"])
+        ball(T, p, Y, re * 2.31, re * 1.23, col("846235") if sp == 5 else green(0.18))
+        for k, t in enumerate(levels):
+            pt = at(t)
+            dir0 = unit(at(t + 0.01) - at(t - 0.01))
+            az = a + pi * k * (2 / 3 if sp == 5 else 1) + U(-0.26, 0.26)
+            ll = (
+                [0.178, 0.098, 0.239, 0.324][sp - 3]
                 * size
-                * U(0.661, 1.23)
-                * (1 - 0.2 * k / m)
+                * U(0.67, 1.25)
+                * (1 - 0.23 * k / count)
             )
-            width = [0.0049, 0.0077, 0.0041, 0.0091][sp - 3] * U(0.77, 1.18)
+            if flowering and k == count - 1 and sp == 6:
+                ll *= 0.62
+            w = [0.0054, 0.008, 0.0042, 0.0098][sp - 3] * U(0.76, 1.18)
             if sp != 5:
-                widthstem = re * (1 - 0.54 * t)
                 with (
-                    study("nodeStudy", unit(rad(0.54) + Y * 0.17))
-                    if j == 0 and k == 3 and sp != 4
+                    study("nodeStudy", unit(rad(az + 0.94) + Y * 0.17))
+                    if j == 0 and k == 2 and sp != 4
                     else blank()
                 ):
-                    r = widthstem
-                    base = pt - direction * min(0.026, h * 0.107)
-                    tube(
-                        T,
-                        [base, pt, pt + direction * 0.008],
-                        [r * 0.96, r * 1.22, r * 1.067],
-                        [green(0.25), green(0.64), green(0.52)],
-                        N(10, 6, 4),
-                    )
-                    ball(
-                        T,
+                    sheath(
                         pt,
-                        direction,
-                        0.00149,
-                        r * 1.29,
-                        col("ad903e") if old else green(0.36),
+                        dir0,
+                        rad(az),
+                        min(0.032, h * 0.166),
+                        re * (1 - 0.53 * t),
+                        U(0.24, 0.43),
                     )
-                    if sp in [3, 4]:
-                        for w in range(N(12, 6, 3)):
-                            v = plane(direction, w * 2.4)
-                            filament(
-                                T,
-                                pt + v * r,
-                                pt + v * r * 1.85 + direction * 0.0032,
-                                0.00013,
-                                col("e5dba6"),
-                            )
+                    meta["nodeCount"] += 1
+            bladeStart = len(M[L].f)
             grassleaf(
                 pt,
                 rad(az),
-                direction,
-                leaflen,
-                width,
-                U(0.17, 0.65) + 0.126 * k / m,
-                U(0.24, 0.78) * (1 - 0.46 * k / m),
-                U(0.52, 1.89) * (1 - 0.48 * k / m),
-                j == 0 and k == 3,
+                dir0,
+                ll,
+                w,
+                U(0.18, 0.65) + 0.116 * k / count,
+                U(0.27, 0.82) * (1 - 0.52 * k / count),
+                U(0.54, 1.85) * (1 - 0.51 * k / count),
+                j == 0 and k == 2,
             )
-        if flowers:
-            head(top, dr, old, j, size * U(0.87, 1.113))
+            if not lod and j == 0 and k == 2 and sp != 5:
+                sample = meta["nodeStudy"]
+                sample["ranges"][T] = [[stemStart * 3, (len(M[T].f) - stemStart) * 3]]
+                sample["ranges"][L] = [[bladeStart * 3, (len(M[L].f) - bladeStart) * 3]]
+                sample["point"] = [*pt, 0.037 if sp != 4 else 0.043]
+                sample["az"] = pi / 2 - az + 1.26
+                sample["el"] = 0.22
+        if flowering:
+            head(top, d, old, j, size * U(0.86, 1.14))
+        else:
+            # Close a vegetative culm inside the tapered rolled central blade.
+            q = top - d * min(0.0018, h * 0.029)
+            ball(T, q, d, re * 0.829, re * 0.551, green(0.52))
+            grassleaf(
+                q,
+                rad(a + 2.14),
+                d,
+                [0.101, 0.06, 0.155, 0.176][sp - 3] * size * U(0.68, 1.28),
+                re * 1.6,
+                0.683,
+                0.093,
+                U(0.25, 0.78),
+                False,
+                True,
+            )
 
 
 def run(s, age):
     global lod, meta, M, stage, sp, U, tex
+    global fits, choices, planning, proposals, plannedPads, plannedStalks, routes
+    fits = []
+    sets = []
+    plan = []
     stage = age
     sp = s
     tex = atlas()
-    for lod in range(3):
+    proposals = []
+    for passnum in ([-3, -2, -1, 0, 1, 2] if sp < 2 else [-1, 0, 1, 2]):
+        planning = passnum < 0
+        lod = passnum % 3
+        plannedPads = []
+        plannedStalks = []
+        routes = iter(plan)
+        choices = iter(fits)
         M = defaultdict(Part)
         U = random.Random(57231 + sp * 73 + stage * 241).uniform
-        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=1, lod=lod)
+        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=2, lod=lod)
         name = names[sp] + "-" + ["non", "no", "gia"][stage]
         if sp < 2:
             pond()
@@ -1744,6 +2165,14 @@ def run(s, age):
             creeper()
         else:
             field()
+        if planning:
+            if sp < 2:
+                sets.append(plannedPads)
+                if passnum == -1:
+                    plan = route_stalks(sets, plannedStalks)
+            fits = solve(proposals) if proposals else []
+            continue
+        assert next(choices, None) is None
         pos = np.concatenate([np.asarray(m.p) for m in M.values() if m.p])
         meta.update(
             height=float(pos[:, 1].max()),
