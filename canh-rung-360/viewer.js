@@ -7,7 +7,7 @@ const forms=['Mới gãy','Khô cong','Chạc nhánh','Mục rêu','Cành vụn'
 const variants=['moi-gay','kho-cong','chac-nhanh','muc-reu','cum-vun'].map((v,i)=>[family+'-'+v,forms[i],name+' · '+forms[i]]);
 let id=Math.max(0,variants.findIndex(v=>v[0]===key));
 const preview=$('#preview'),nav=$('#variants');
-const version=()=> 'cr1';
+const version=()=> 'cr2';
 nav.style.setProperty('--cols',variants.length);
 nav.style.setProperty('--wide',Math.min(910,variants.length*154)+'px');
 nav.classList.toggle('many',variants.length>5);
@@ -70,7 +70,7 @@ function framing(az,el){
  }
  return [r-l,t-b,(l+r)*.5,(b+t)*.5];
 }
-function pose(){return [[-.60,.68],[-.75,.86],[-.36,1.04],[-.59,.71],[.29,.98]][id]}
+function pose(){return [[-1.02,.52],[-.75,.86],[-.36,1.04],[-1.09,.56],[.29,.98]][id]}
 let spin=false,az=pose()[0],el=pose()[1],zoom=1,dx=0,dy=0;
 let pending=0,last=0,active=null;
 const cap=(x,a,b)=>Math.max(a,Math.min(b,x));
