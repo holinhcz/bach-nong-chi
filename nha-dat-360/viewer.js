@@ -610,6 +610,11 @@ async function run(){
      return u*u+v*v<(.212+r)**2;
    });
  }
+ function setCloseupLens(v){
+   const inset=timber&&({aerial:.238,door:hue ? .344 : 0,screen:.37,basin:.557,ridge:.477,silk:.254,carving:.278,seasons:.398,inlay:.396,bench:.43,stone:.286,tile:.326,panels:.471})[v];
+   cam.fov=timber&&!inset&&!['side','back'].includes(v)?Math.max(35,2*Math.atan(.4/cam.aspect)*180/Math.PI):inset?Math.max(35,2*Math.atan(inset/cam.aspect)*180/Math.PI):v==='inscription'?Math.max(35,2*Math.atan(.325/cam.aspect)*180/Math.PI):35;
+   if(v==='aerial')cam.fov=Math.max(39,cam.fov);
+ }
  function home(){
    if(current){fitItem();return}
    const w=stage.clientWidth,h=stage.clientHeight;
@@ -619,7 +624,10 @@ async function run(){
      cam.near=walk||closeup ? .035:.72;
      cam.far=245;
    }
-   cam.aspect=w/h;cam.fov=walk?(w<h?78:64):35;cam.updateProjectionMatrix();
+   cam.aspect=w/h;
+   if(closeup && courtyardHouse)setCloseupLens(views.value);
+   else cam.fov=walk?(w<h?78:64):35;
+   cam.updateProjectionMatrix();
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=canal&&!cover.visible?[0,1.28,1.91]:plan.center;
@@ -869,9 +877,7 @@ async function run(){
        if(courtyardHouse){
           cam.near=.035;
           // Widen the lens in portrait mode instead of moving the eye through a door.
-          const inset=timber&&({aerial:.229,door:hue ? .344 : 0,screen:.37,basin:.557,ridge:.477,silk:.254,carving:.278,seasons:.398,inlay:.396,bench:.43,stone:.286,tile:.326,panels:.471})[v];
-          cam.fov=timber&&!inset&&!['side','back'].includes(v)?Math.max(35,2*Math.atan(.4/cam.aspect)*180/Math.PI):inset?Math.max(35,2*Math.atan(inset/cam.aspect)*180/Math.PI):v==='inscription'?Math.max(35,2*Math.atan(.325/cam.aspect)*180/Math.PI):35;
-          if(v==='aerial')cam.fov=Math.max(39,2*Math.atan(.238/cam.aspect)*180/Math.PI);
+          setCloseupLens(v);
           cam.updateProjectionMatrix();
        }
        orbit.target.set(...target);
