@@ -64,7 +64,7 @@ window.NhaVuonV2 = (() => {
     root.add(land.scene);
     const scratch=new Matrix4(), mat=new Matrix4(), at=new Vector3(), scale=new Vector3(), rot=new Quaternion(), axis=new Vector3(0,1,0);
     const mobile=matchMedia('(pointer: coarse)').matches || innerWidth<720;
-    function batch(scene,points,size,shadow,grass) {
+    function batch(scene,points,size,shadow,grass,sourceExact=false) {
       const cells=new Map();
       points.forEach((p,i)=>{
         const x=p[0], y=p[1], z=p[2];
@@ -79,7 +79,7 @@ window.NhaVuonV2 = (() => {
       });
       scene.updateMatrixWorld(true);
       scene.traverse(o=>{
-        if(!o.isMesh || (!grass && /^(Grass|Cỏ)([._ -]|$)/i.test(o.name)))return;
+        if(!o.isMesh || (!sourceExact && !grass && /^(Grass|Cỏ)([._ -]|$)/i.test(o.name)))return;
         if(grass)o.material.side=2;
         for (const pts of cells.values()) {
           const inst=new InstancedMesh(o.geometry,o.material,pts.length);
@@ -98,10 +98,10 @@ window.NhaVuonV2 = (() => {
     }
     const detailedFront=Object.fromEntries(await frontP);
     modelKeys.forEach((k,i)=>{
-      const mdl=models[i].scene;window.NhaVuonTrees.toneObject(mdl);
+      const mdl=models[i].scene;
       const pts=data.trees[k];const full=detailedFront[k];
       batch(mdl,full?pts.filter(p=>!front(p)):pts,36,true,false);
-      if(full){window.NhaVuonTrees.toneObject(full);batch(full,pts.filter(front),36,true,false);}
+      if(full){batch(full,pts.filter(front),36,true,false,true);}
     });
     grassKeys.forEach((k,i)=>batch(models[modelKeys.length+i].scene,data.grass[k],12,false,true));
     return {
@@ -114,7 +114,7 @@ window.NhaVuonV2 = (() => {
         scene.add(root);
         scene.background=sky;scene.backgroundIntensity=1.03;
         const badge=document.querySelector('header small');
-        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · V3';
+        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · V4';
         document.documentElement.dataset.gardenVersion='2';
       },
       counts:{trees:Object.values(data.trees).flat().length,grass:Object.values(data.grass).flat().length,foregroundFull:Object.entries(data.trees).filter(([k])=>detailedFront[k]).flatMap(([,ps])=>ps.filter(front)).length}

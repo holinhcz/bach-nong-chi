@@ -8,25 +8,6 @@ window.NhaVuonTrees=(()=>{
     'man-roi':'Mận roi','sa-po-che':'Sa pô chê','buoi-da-xanh':'Bưởi da xanh',
     'buoi-da-xanh-nghieng':'Bưởi da xanh dáng nghiêng','oi-ta':'Ổi ta','oi-ta-nghieng':'Ổi ta dáng nghiêng'
   };
-  const useMaterial = mat => {
-    if (!mat || !/leaf|leaves|foliage|frond|^lá\b/i.test(mat.name) || mat.userData.gardenLeafTone) return;
-    mat.userData.gardenLeafTone=true;
-    // Preserve source winding: vú sữa has separate green tops and copper undersides.
-    mat.onBeforeCompile=shader=>{
-      shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
-        #include <color_fragment>
-        float gardenLuminance=max(dot(diffuseColor.rgb,vec3(0.2126,0.7152,0.0722)),0.0001);
-        float gardenSoftTone=0.095*pow(gardenLuminance/0.095,0.68);
-        diffuseColor.rgb*=clamp(mix(1.0,gardenSoftTone/gardenLuminance,0.78),0.51,1.83);
-      `);
-    };
-    mat.customProgramCacheKey=()=> 'garden-v3-leaf-luminance';
-    mat.needsUpdate=true;
-  };
-  const toneObject = object => object.traverse(o=>{
-    if (!o.isMesh) return;
-    (Array.isArray(o.material)?o.material:[o.material]).forEach(useMaterial);
-  });
   const url=k=>base+encodeURIComponent(k)+'.glb';
   function create(T, model) {
     const {GLTFLoader, Vector3, Box3, Object3D}=T;
@@ -62,15 +43,8 @@ window.NhaVuonTrees=(()=>{
       if(cached.has(key)){const x=cached.get(key);cached.delete(key);cached.set(key,x);return Promise.resolve(x);}
       if(requests.has(key))return requests.get(key);
       const p=loader.loadAsync(url(key)).then(g=>{
-        const o=g.scene; const extras=[];
-        o.traverse(n=>{
-          if(n.isMesh){
-            if(/^(Grass|Cỏ)([._ -]|$)/i.test(n.name))extras.push(n);
-            n.castShadow=true;n.receiveShadow=true;
-          }
-        });
-        extras.forEach(n=>n.removeFromParent());
-        toneObject(o);
+        const o=g.scene;
+        o.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
         cached.set(key,o);failed.delete(key);return o;
       }).catch(err=>{failed.set(key,Date.now());throw err;}).finally(()=>requests.delete(key));
       requests.set(key,p);return p;
@@ -171,5 +145,5 @@ window.NhaVuonTrees=(()=>{
     document.querySelector('#tree-exit').onclick=()=>{rev++;exitFn();};
 
   }
-  return {create,mount,toneObject,url};
+  return {create,mount,url};
 })();
