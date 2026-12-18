@@ -172,7 +172,7 @@ def house():
     for s in [-1,1]:
         wall((s*W,0,0),Y,D,2.9,[(2.25,1.48,1.301,2.19)])
         wall((s*5.25,0,0),Y,D,2.91,[(.287,1.14,F,2.41)])
-        wall((5.25 if s==1 else -W,0,0),X,3,2.91,[(.823,1.354,1.17,2.274)])
+        wall((5.25 if s==1 else -W,0,0),X,3,2.91,[(.823,1.354,1.24,2.274)])
         # The plaster gables follow the camber of the tiled roof.
         for j in range(22):
             a=-2.52+9.19*j/22;b=a+9.19/22
@@ -213,26 +213,7 @@ def house():
     for a,b in zip(cols[1:4],cols[2:5]):
         lattice((a+.071,.004,2.449),X,b-a-.142,.323,17)
         box((a+b)/2,0,2.391,b-a,.164,.12,lim,.91,.008)
-        if a<0<b:
-            for s in [-1,1]:
-                box(s*.976,-.05,1.313,.101,.171,2.222,lim,.77,.007)
-                box(s*1.354,0,1.323,.688,.073,2.237,wood,.7,.009)
-                block(s*1.35,0,.708,.144)
-            continue
-        for j in range(4):
-            w=(b-a-.215)/4
-            x=a+.1075+(j+.5)*w
-            for y,h,t in [(0,.733,.997),(0,2.262,.181)]:
-                box(x,y,h,w-.006,.082,t,lim,.78,.007)
-            for h,t in [(.71,.731),(2.267,.114)]:
-                box(x,-.047,h,w-.098,.027,t,wood,.591,.008)
-                box(x,-.067,h,w-.148,.022,t-.063,lim,.891,.008)
-            lattice((x-w/2+.036,0,1.201),X,w-.072,.972,6)
-            for s in [-1,1]:
-                box(x+s*(w/2-.034),-.019,1.312,.064,.111,2.206,lim,.82,.007)
-            box(x,0,.241,w,.113,.067,lim,.54)
-        block((a+b)/2,0,b-a,.147)
-    doors()
+    buc_ban()
     roof('Mai_thao_roi',(0,2.05,0),X,Y,8.577,5,2.61,3.153)
 
 
@@ -494,8 +475,8 @@ def kitchen():
     # Raised dry threshold and stone tread.
     box(9.059,8.531,.027,1.498,.341,.171,slate,.86,.01)
     group('Loi_bep')
-    box(6.117,7.703,-.117,9.278,2.012,.14,slate,.7,.009)
-    pave(1.478,10.756,6.705,8.701,0,.291,.82)
+    box(3.756,8.103,-.117,9.28,2.812,.14,slate,.7,.009)
+    pave(-.884,8.396,6.705,9.501,0,.291,.82)
     box(4.48,6.896,.031,1.529,.372,.133,slate,.81,.012)
     for j in [-1,1]:
         x=4.48+j*.567
@@ -510,6 +491,253 @@ def kitchen():
     pave(-8.473,8.473,-7.007,-2.689,-.115,.379,.76)
     for i in range(51):
         box((i-25)*.332,-7.053,-.148,.329,.094,.074,'clay:924829',.83,.005)
+# Hinges in metres along Blender's Z axis. Each folding leaf is driven by
+# the adjacent stile rather than rotating in the centre of its own opening.
+motion=[]
+facade=[]
+shutters=[]
+def escutcheon(x,y,z,size=1):
+    p=V((x,y,z))
+    rod(p+Y*.008,p-Y*.018,.052*size,'metal:854721',18)
+    for i in range(8):
+        q=p+X*(.042*size*cos(i*pi/4))+Z*(.042*size*sin(i*pi/4))
+        rod(q,q-Y*.017,.016*size,brass,9)
+    rod(p-Y*.012,p-Y*.045,.012*size,brass,10)
+    ring(p-Y*.038-Z*(.045*size),.049*size,.006*size,brass,24,Y)
+def hinge(x,y,z,s,r=1):
+    a='metal:67513c'
+    rod((x,y,z-.073*r),(x,y,z+.073*r),.013*r,a,12)
+    for t in [-1,1]:
+        rod((x,y,z+t*.073*r),(x,y,z+t*.088*r),.016*r,brass,10)
+    box(x-s*.078*r,y,z,.149*r,.009,.043*r,a,.83,.003)
+    for i in [.036,.119]:rod((x-s*i*r,y-.008,z),(x-s*i*r,y+.008,z),.006,brass,8)
+def buc_ban():
+    for bay,c in enumerate([-3.5,0,3.5]):
+        group('Vach_dat_va_khung')
+        # Stone sill, pegged jambs and carved timber lintel.
+        box(c,-.074,.256,3.174,.225,.104,lim,.65,.009)
+        box(c,-.116,2.39,3.208,.225,.128,lim,.82,.008)
+        for s in [-1,1]:
+            x=c+s*1.572
+            box(x,-.071,1.303,.121,.215,2.219,lim,.8,.008)
+            block(x,0,.148,.213)
+        for j in range(-3,4):
+            x=c+j*.414
+            rod((x,-.201,2.393),(x,-.268,2.393),.042,lim,8)
+            rod((x,-.252,2.393),(x,-.275,2.393),.021,brass,8)
+        for s,side in [(-1,'trai'),(1,'phai')]:
+            outer=f'Cua_bien_{bay}_{side}'
+            inner='Cua_'+side if bay==1 else f'Cua_gap_{bay}_{side}'
+            for i,key in enumerate([outer,inner]):
+                base=c+s*(1.5-.75*i)
+                y=-.222
+                group(key,(base,-.27 if not i else -.152,.321))
+                motion.append([key,'main',s*1.421*(1 if i==0 else -1),outer if i else ''])
+                facade.append(key)
+                x=base-s*.375
+                for dir in [-1,1]:
+                    box(x+dir*(.321 if i and dir==-s else .331),y,1.314,.069 if i and dir==-s else .079,.078,1.998,lim,.77,.005)
+                for h,d in [(.381,.132),(1.091,.119),(2.239,.146)]:
+                    box(x,y,h,.59,.08,d,lim,.8,.006)
+                box(x,y,.736,.602,.046,.579,wood,.62,.006)
+                for t in [-1,1]:
+                    box(x,y+t*.026,.736,.528,.019,.508,lac,.87,.006)
+                    for k in [-1,1]:
+                        box(x+k*.257,y+t*.038,.736,.013,.01,.507,lim,.83,.002)
+                        box(x,y+t*.038,.736+k*.245,.515,.01,.012,lim,.83,.002)
+                # Lotus and lozenge on the lower recessed panel.
+                p=V((x,y-.04,.736))
+                for j in range(8):
+                    a=pi*j/4;v=X*cos(a)+Z*sin(a)
+                    tube([p+.031*v,p+.088*v,p+.151*v],[.009,.031,.004],lim,8,.98)
+                ring(p,.159,.009,lim,28,Y,.94)
+                rod(p,p-Y*.019,.036,'metal:b48143',14)
+                for j in range(4):
+                    a=j*pi/2
+                    beam(p+.218*(X*cos(a)+Z*sin(a)),p+.218*(Z*cos(a)-X*sin(a)),.016,.014,lim,.79)
+                # Upper grille, two fretwork bands, and mortised rails.
+                for z in [1.317,2.004]:
+                    box(x,y,z,.598,.061,.038,lim,.87,.005)
+                for k in range(-3,4):
+                    box(x+k*.075,y,1.656,.023,.035,.689,lim,.81,.003)
+                for h in [1.224,2.095]:
+                    for k in range(4):
+                        q=V((x+(k-1.5)*.147,y,h))
+                        for a in [-1,1]:
+                            for b in [-1,1]:
+                                beam(q+X*.073*a,q+Z*.071*b,.017,.019,lim,.91)
+                for z in [.511,1.306,2.136]:
+                    hinge(base,-.269 if not i else -.158,z,s,.91)
+                if i:
+                    escutcheon(c+s*.097,-.263,1.098,.84)
+                    box(c+s*.107,-.149,.931,.061,.091,.098,iron,.79,.005)
+            block(c+s*1.378,-.595,.296,.906)
+    group('Then_truot',(0,-.116,.931))
+    box(0,-.116,.931,.422,.046,.048,lim,.93,.005)
+    rod((-.163,-.111,.931),(-.163,-.084,.931),.02,brass,12)
+def window(key,cx,cy,angle,width,z,h):
+    # Make the shutters in local axes, then rotate to the appropriate wall plane.
+    outside=V((sin(angle),-cos(angle),0))
+    center=V((cx,cy,0))+outside*.174
+    for s,side in [(-1,'trai'),(1,'phai')]:
+        name=f'Cua_so_{key}_{side}'
+        group(name)
+        w=width/2-.009
+        x=s*width/4
+        mid=z+h/2
+        for j in range(4):
+            box(x+(j-1.5)*w/4,0,mid,w/4-.002,.037,h-.009,wood,u(.54,.76),.003)
+        for d in [-1,1]:
+            for a in [-1,1]:
+                box(x+a*(w/2-.028),d*.022,mid,.053,.025,h-.011,lim,.85,.003)
+            for level in [-.429,.429]:
+                box(x,d*.026,mid+h*level,w-.08,.024,.066,lim,.83,.004)
+        beam((x-s*(w/2-.041),.033,z+h*.131),(x+s*(w/2-.041),.033,z+h*.869),.044,.03,lim,.76,.003,Y)
+        for f in [.073,.926]:
+            hinge(s*width/2,-.04,z+f*h,s,.79)
+            box(s*(width/2-.014),.04,z+f*h,.053,.137,.032,iron,.77,.004)
+        escutcheon(s*.069,-.019,mid,.56)
+        place_group(name,*center,angle=angle)
+        anchors[name]=center+Matrix.Rotation(angle,3,'Z')@V((s*width/2,-.04,mid))
+        motion.append([name,'window',1.542*s,''])
+        shutters.append(name)
+def windows():
+    for s,side in [(-1,'trai'),(1,'phai')]:
+        window('hien_'+side,6.75*s,0,0,1.354,1.241,1.038)
+        window('hoi_'+side,8.25*s,2.99,s*pi/2,1.48,1.3,.9)
+        window('bep_'+side,2.09+s*1.903,9.65,0,1.676,.873,1.279)
+        window('kho_'+side,6.699+s*1.049,9.62,0,.884,1.053,1.121)
+    for n,x,w,z,h in [('trai',-6.75,1.42,1.404,.94),('khach',-3.54,1.58,1.28,1.045),('phai',6.455,1.51,1.381,.981)]:
+        window('sau_'+n,x,D,pi,w,z,h)
+def sanitary():
+    # Behind the left wing, two independent rooms behind a brick privacy wall.
+    group('San_sau')
+    box(-4.662,8.552,-.114,7.556,3.698,.143,slate,.65,.008)
+    pave(-8.44,-.884,6.705,10.398,0,.301,.85)
+    box(-2.152,11.77,-.114,2.536,2.74,.143,slate,.66,.007)
+    pave(-3.42,-.884,10.4,13.14,0,.301,.85)
+    for i in range(12):
+        x=-2.385+i*.118
+        box(x,12.894,.008,.082,.199,.018,slate,.6,.003)
+    # Lower brick courses, limewashed upper wall and patterned clay ventilation holes.
+    group('Binh_phong')
+    box(-5.92,8.47,.16,4.8,.219,.32,slate,.73,.008)
+    block(-5.92,8.47,4.91,.22)
+    box(-5.92,8.47,.87,4.708,.153,1.299,lime,.81,.009)
+    for x in [-8.266,-3.574]:
+        box(x,8.47,.97,.248,.263,1.94,lime,.88,.009)
+        for z,w in [(.161,.29),(1.943,.329),(2.005,.258)]:box(x,8.47,z,w,w,.074,slate,.76,.01)
+    for i in range(18):
+        x=-8.123+i*.245
+        box(x,8.47,1.705,.056,.121,.382,'clay:ad5e43',.81,.004)
+        for d in [-1,1]:
+            beam((x,8.47,1.689+d*.156),(x+.245,8.47,1.689-d*.156),.046,.057,'clay:ac563d',.86,.005,Y)
+    for h,w in [(1.502,.201),(1.892,.231),(1.956,.164)]:
+        box(-5.92,8.47,h,4.581,w,.074,'clay:b86947',.89,.008)
+    group('Gian_tam')
+    box(-5.89,11.78,-.078,5.012,2.764,.213,slate,.71,.009)
+    pave(-8.396,-3.384,10.398,13.162,.068,.233,.67)
+    for x in [-8.25,-6.02,-3.528]:
+        box(x,11.78,1.234,.154,2.556,2.34,lime,.79,.01)
+        block(x,11.78,.169,2.59)
+        box(x,11.78,.278,.189,2.571,.421,slate,.76,.01)
+        for d in [-1,1]:
+            face([(x+d*.077,10.492,2.351),(x+d*.077,13.064,2.351),(x+d*.077,11.78,3.103)],lime,[(0,0),(2.6,0),(1.3,.77)],.78)
+        box(x,11.78,2.353,.21,2.589,.122,lim,.79,.007)
+    for x,l in [(-7.135,2.23),(-4.774,2.49)]:
+        box(x,13.03,1.061,l,.16,1.99,lime,.82,.008)
+        block(x,13.03,l,.166)
+        box(x,13.03,.296,l,.199,.455,slate,.69,.005)
+        lattice((x-l*.449,13.03,2.052),X,l*.898,.242,13)
+        # Fixed louvers above eye level for cross-ventilation.
+        for j in range(3):
+            box(x,12.958,2.081+j*.091,l-.161,.092,.04,lim,.78,.004)
+        for s in [-1,1]:
+            w=l*.5-.474
+            xp=x+s*(.474+w/2)
+            box(xp,10.513,1.168,w,.161,2.204,lime,.9,.008)
+            box(xp,10.513,.255,w,.19,.37,slate,.74,.007)
+            block(xp,10.513,w,.177)
+            box(x+s*.498,10.49,1.128,.093,.209,2.121,lim,.74,.008)
+        lattice((x-.466,10.513,2.152),X,.932,.143,8)
+        box(x,10.498,2.124,1.139,.208,.111,lim,.86,.007)
+        box(x,10.487,.104,1.053,.217,.079,slate,.75,.006)
+        door='Cua_tam' if x>-6 else 'Cua_ve_sinh'
+        group(door,(x-.443,10.604,.149))
+        motion.append([door,'private',1.496,''])
+        for k in range(7):
+            box(x+(k-3)*.126,10.529,1.103,.124,.05,1.911,wood,u(.54,.77),.004)
+        for s in [-1,1]:
+            box(x+.396*s,10.499,1.103,.083,.053,1.902,lim,.92,.005)
+        for z in [.238,1.098,1.961]:
+            box(x,10.495,z,.741,.057,.109,lim,.89,.005)
+            hinge(x-.44,10.595,z,-1)
+            box(x-.36,10.57,z,.158,.057,.044,iron,.77,.004)
+        escutcheon(x+.317,10.462,1.1,.73)
+        box(x+.384,10.58,1.08,.19,.045,.045,wood,.72,.004)
+        group('Gian_tam')
+        # Cabin doors open into their own room. Keep the screen passage clear.
+        block(x-.403,11.036,.117,.936)
+    for y in [10.493,13.055]:
+        box(-5.889,y,2.32,4.924,.158,.149,lim,.77,.009)
+    for i in range(8):
+        x=-8.233+i*.671
+        for y in [10.234,13.326]:beam((x,y,2.219),(x,11.78,3.089),.093,.124,wood,.62,.007,X)
+    roof('Mai_tam',(-5.889,11.78,0),X,Y,2.625,1.64,2.213,.971)
+    group('Ban_cau')
+    # Raised dry squat latrine. Cut the slot through every layer.
+    x=-7.142;y=12.292
+    for h,w,d,t,m in [(.176,1.229,1.181,.211,'clay:9c5337'),(.308,1.27,1.214,.084,slate)]:
+        for s in [-1,1]:
+            box(x+s*(w+.198)/4,y,h,(w-.198)/2,d,t,m,.79,.008)
+            box(x,y+s*(d+.44)/4,h,.198,(d-.44)/2,t,m,.78,.005)
+    box(x,y,.081,.191,.436,.021,dark,.19)
+    for s in [-1,1]:
+        box(x+s*.233,y,.371,.184,.478,.047,'clay:b26545',.95,.019)
+        for i in range(-5,6):
+            box(x+s*.233,y+i*.039,.395,.164,.016,.009,slate,.73,.003)
+    box(x+.059,y-.682,.137,.591,.175,.126,slate,.72,.009)
+    obstacle('Ban_cau')
+    group('Hu_tro')
+    vessel(-6.379,11.318,.068,.772,'glaze:86532f')
+    lathe((-6.379,11.318,.513),[(.122,0),(.094,.017),(.018,.028)],slate,22)
+    rod((-6.382,11.318,.538),(-6.327,11.24,.816),.014,wood,10)
+    obstacle('Hu_tro')
+    group('Chau_tam')
+    # Wooden wash tub, individual staves, iron hoops, and a shallow water surface.
+    x=-4.931;y=12.151
+    for j in range(28):
+        a=tau*j/28;b=tau*(j+.978)/28
+        v=radial(a);w=radial(b);p=V((x,y,.068));q=p+Z*.436
+        col='wood:'+pick(['b76c38','c47a45','bc7c46'])
+        L=[p+.423*v,p+.423*w,q+.514*w,q+.514*v]
+        R=[p+.395*v,p+.395*w,q+.483*w,q+.483*v]
+        face(L,col,[(0,0),(.12,0),(.12,.47),(0,.47)],.82)
+        face(R[::-1],col,light=.74)
+        for i in range(4):face([L[i-1],L[i],R[i],R[i-1]],col,light=.79)
+    lathe((x,y,.074),[(.405,0),(.409,.044)],lim,36)
+    for z,r in [(.154,.446),(.426,.502)]:lathe((x,y,z),[(r-.008,0),(r,0),(r+.008,.037),(r+.002,.037)],'metal:715648',28,cap=False)
+    lathe((x,y,.34),[(.446,0),(.446,.005)],'glass:839b94',44)
+    for d in [.083,.121,.186]:ring((x+.114,y-.097,.346),d,.0019,'glass:accabf',32)
+    obstacle('Chau_tam')
+    group('Lu_tam')
+    vessel(-4.061,12.462,.068,1.251,'glaze:674636')
+    lathe((-4.061,12.462,.789),[(.211,0),(.211,.005)],'glass:88a5a4',32)
+    p=V((-4.154,12.447,.856))
+    lathe(p,[(.033,0),(.076,.017),(.103,.075),(.102,.111),(.092,.116),(.083,.07),(.037,.018)],wood,24)
+    rod(p+X*.084+Z*.083,p+X*.443+Z*.126,.014,lim,11)
+    obstacle('Lu_tam')
+    group('Gia_khan')
+    for y in [11.037,11.785]:
+        rod((-3.622,y,1.65),(-3.89,y,1.65),.025,wood,11)
+    rod((-3.87,10.971,1.651),(-3.87,11.846,1.651),.021,lim,12)
+    for t in [-1,1]:
+        sheet((-3.87+t*.022,11.185,1.668),Y*.498,-Z*(.6+t*.112),15,16,'khan',1.24,.93,.012)
+    sheet((-3.892,11.185,1.671),Y*.498,X*.044,16,3,'khan',1.24,.9,.003)
+    group('Thoat_nuoc')
+    box(-3.963,11.18,.074,.269,.241,.014,dark,.45,.005)
+    for i in range(8):box(-4.083+i*.034,11.18,.086,.019,.228,.013,'metal:867265',.8,.003)
+
 def prepare():
     global groups,anchors,bounds,W,D,P,E,H
     rng.seed(4661)
@@ -537,9 +765,9 @@ def prepare():
     place('Sap_tre Thung_bi',-4.727,.041)
     place('Chau_phai',1.553,-.346)
     place('Chau_trai',-1.057,-.426)
-    place('Guoc_moc',.294,.243)
+    place('Guoc_moc',.091,.189)
     place('Choi',6.279,0)
-    place('Gio_ca',-2.969,.481)
+    place('Gio_ca',-2.969,.144)
     place('Lu_nuoc Gao_dua',3.764,-.157)
     place('Chum_nho',4.095,.247)
     place('Nia_tre',12.627,-.991,.205,pi/2)
@@ -548,8 +776,19 @@ def prepare():
     place(defs['kitchen']+' Gia_treo '+defs['tools'],3.519,-5.647,-.185,-pi/2)
     place('Ke_bep Cui_bep Thot Dao_bep Gia_vi',4.26,-3.464,-.185,-pi/2)
     for name in ['Giuong_chieu','Ruong_ao','Phen_ngan','Ban_tra','Sap_tre','Lu_nuoc','Gio_ca','Chum_nho','Chau_phai','Chau_trai','Nia_tre']:obstacle(name)
-    house();shrine();furniture();grain_store();kitchen()
+    house();shrine();furniture()
+    # Move kitchen and granary as one, retaining world positions of the house and exit.
+    before=set(groups)
+    start=len(bounds)
+    grain_store();kitchen()
     for name in ['Chan_bat','Bep_cui','Ke_bep','Cui_ngoai']:obstacle(name)
+    moved=(set(groups)-before-{'Loi_bep','San_gach'}) | set((defs['armoire']+' '+defs['kitchen']+
+        ' Gia_treo '+defs['tools']+' Ke_bep Cui_bep Thot Dao_bep Gia_vi Cui_ngoai').split())
+    for name in sorted(moved):place_group(name,-2.36,.8)
+    for b in bounds[start:]:
+        b[0]-=2.36;b[2]-=2.36;b[1]+=.8;b[3]+=.8
+    windows()
+    sanitary()
     # A second sleeping platform with a carved timber headboard and a woven rush mat.
     group('Giuong_go')
     x=6.965;y=4.364
@@ -613,7 +852,7 @@ def prepare():
             for h in [.514,2.366,2.442]:
                 box(x,y,h,.28,.241,.062,slate,.67,.005)
     # Rest the winnowing tray against the outermost porch column.
-    group('Nia_tre')
+    group('Vach_dat_va_khung')
     rod((8.022,-2.179,.648),(8.201,-2.179,.648),.012,wood,10)
     group('Vach_dat_va_khung')
     # Set the base of the house on the ground plane and retain the hinges.
@@ -633,13 +872,22 @@ def prepare():
         if entry[0]=='Mái lá':entry[0]='Mái ngói âm dương'
         if entry[0]=='Củi bên hông':entry[0]='Củi khô'
     catalog[1][:0]=[sel('Sân gạch','San_gach',21),sel('Bếp và kho sau nhà','Nha_bep Kho_thoc Mai_bep Binh_phong_bep',24),sel('Tường chắn lửa','Binh_phong_bep',25),sel('Kho thóc','Kho_thoc Bo_thoc Bau_gat',-26),sel('Cửa hậu và lối bếp','Loi_bep',-132)]
+    for item in catalog[1]:
+        if item[0]=='Cửa và then':
+            item[:]=sel('Cửa bức bàn',' '.join(facade)+' Then_truot',14)
+    catalog[0].extend([sel('Thùng tắm gỗ','Chau_tam',32),sel('Lu tắm và gáo','Lu_tam',-35),
+        sel('Giá khăn','Gia_khan',-64),sel('Bệ xí','Ban_cau',12),sel('Hũ tro','Hu_tro'),sel('Thoát nước','Thoat_nuoc')])
+    catalog[1].extend([sel('Bộ cửa gian giữa',' '.join(facade[4:8])+' Then_truot',19),
+        sel('Cửa sổ hai cánh',' '.join(shutters[:2]),-24),
+        sel('Sân sau','San_sau',20),sel('Bình phong','Binh_phong',-34),
+        sel('Nhà tắm và vệ sinh','Gian_tam Mai_tam Cua_tam Cua_ve_sinh',19),sel('Cửa phòng tắm','Cua_tam',-16)])
     for label,keys,_ in sum(catalog,[]):
         assert all(k in groups for k in keys),label
 def build():
     if os.getenv('BUILD','1')=='1':
         prepare();export()
         plan=json.loads((studio/'plan.json').read_text())
-        plan.update(catalog=catalog,center=[.82,2.62,1.95],span=25,floorLift=-ground,extraRoofs=['Mai_bep'])
+        plan.update(catalog=catalog,center=[0,3.05,1.91],span=25,floorLift=-ground,extraRoofs=['Mai_bep','Mai_tam'],motion=motion)
         (studio/'layout.json').write_text(json.dumps(plan,ensure_ascii=False,separators=(',',':')))
     if os.getenv('SAVE','1')=='1' or os.getenv('RENDER','1')=='1':load_house()
     if os.getenv('RENDER','1')=='1':

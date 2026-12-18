@@ -72,6 +72,10 @@ button:hover{background:#eeebda}
 @media(max-height:410px){#zoomPart{font-size:12px;padding:6px 9px;min-height:31px;bottom:5px;right:6px}}
 #goKitchen{position:absolute;left:9px;top:calc(max(10px,env(safe-area-inset-top)) + 46px);min-height:36px;padding:6px 12px;font-size:13px;background:#31563e;color:#fffdf6;border:1px solid #fff9;border-radius:9px;box-shadow:0 2px 8px #30251620}
 #views[hidden]+#goKitchen{display:none}
+#joinery{position:absolute;top:calc(max(10px,env(safe-area-inset-top)) + 46px);right:10px;display:flex;gap:5px}
+#joinery button{padding:5px 9px;min-height:36px;font-size:12px;border-radius:9px;box-shadow:0 2px 8px #30251620}
+#views[hidden]~#joinery{display:none}
+@media(max-width:355px){#joinery button,#goKitchen{font-size:11px;padding:4px 6px}}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
@@ -93,7 +97,8 @@ button:hover{background:#eeebda}
 <option value="top">Mặt bằng</option>
 </select>
 <button id="goKitchen" hidden>Bếp sau</button>
-<div id="catalogButtons" hidden>
+<div id="joinery" hidden><button id="shutters">Cửa sổ</button><button id="bathDoors">Cửa phụ</button></div>
+<div id="catalogButtons"  hidden>
  <button id="interior" aria-haspopup="dialog">Nội thất</button>
  <button id="exterior" aria-haspopup="dialog">Ngoại thất</button>
 </div>
@@ -130,5 +135,5 @@ button:hover{background:#eeebda}
 </div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js?v=ngoi2"></script>
+<script type="module" src="./viewer.js?v=ngoi3"></script>
 </html>

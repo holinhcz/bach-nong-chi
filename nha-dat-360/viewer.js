@@ -13,7 +13,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 const canal=id==='nha-dat-san-kenh';
 const north=id==='nha-dat-ngoi-bac';
-const version=north?'ngoi2':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
+const version=north?'ngoi3':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -70,7 +70,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=ngoi2').then(r=>r.json()),
+   fetch('./mat-bang.json?v=ngoi3').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -82,8 +82,9 @@ async function run(){
    if(y< -2.68)return -.32*Math.min(1,(-2.68-y)/.73);
    if(y<=6.7)return 0;
    if(y<7.1)return -.205*(y-6.7)/.4;
-   if(y<8.36)return -.205;
-   return x<7.45 ? -.185 : -.205*Math.max(0,(8.7-y)/.34);
+   if(x< -3.42)return y>10.405?-.137:-.205;
+   if(x< -.884 || y<9.16)return -.205;
+   return x<5.09 ? -.185 : -.205*Math.max(0,(9.5-y)/.34);
  }
  let eyeHeight=1.728;
  const covers=[cover,...(plan.extraRoofs||[]).map(k=>house.getObjectByName(k))];
@@ -133,10 +134,43 @@ async function run(){
  const latch=house.getObjectByName('Then_truot');
  if(latch)leaves[0].attach(latch);
  const startX=latch?.position.x;
+ // Hinges and fold pivots are stored in the model. Preserve rest coordinates
+ // so that isolating a moving leaf never copies its animated translation.
+ const hinges=new Map((plan.motion||[]).map(([key,kind,angle,parent])=>{
+   const obj=house.getObjectByName(key);
+   return [key,{obj,kind,angle,parent,rest:obj.position.clone()}];
+ }));
+ const vertical=vec(0,1,0);
+ const auxiliary={window:{t:1,open:true},private:{t:0,open:false}};
+ function articulate(kind,t){
+   const ease=t*t*(3-2*t);
+   for(const h of hinges.values()){
+     if(h.kind!==kind)continue;
+     h.obj.rotation.y=h.angle*ease;
+     if(h.parent){
+       const outer=hinges.get(h.parent);
+       h.obj.position.copy(h.rest).sub(outer.rest).applyAxisAngle(vertical,outer.angle*ease).add(outer.rest);
+     }
+   }
+   renderer.shadowMap.needsUpdate=true;
+ }
+ if(north){
+   $('#joinery').hidden=false;
+   for(const [id,kind] of [['shutters','window'],['bathDoors','private']]){
+      $('#'+id).onclick=()=>{
+        const control=auxiliary[kind];
+        control.open=!control.open;
+        labels();draw();
+      };
+   }
+   articulate('window',1);
+ }
+
  function pose(t){
     const swing=latch?Math.max(0,(t-.245)/.755):t;
     if(latch)latch.position.x=startX-.265*Math.min(1,t/.245);
-    for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
+    if(north)articulate('main',swing);
+    else for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
     renderer.shadowMap.needsUpdate=true;
  }
  function showGrid(category){
@@ -243,6 +277,7 @@ async function run(){
        if(parts.length===1)obj.traverse(useSoloLighting);
        obj.visible=true;
        if(name.startsWith('Cua_'))obj.rotation.y=0;
+       if(hinges.has(name))obj.position.copy(hinges.get(name).rest);
        const bar=obj.getObjectByName('Then_truot');
        if(bar)bar.position.x=startX;
        model.add(obj);
@@ -279,7 +314,7 @@ async function run(){
  function restore(){
     if(!current)return;
     scene.remove(model);model=null;current=null;house.visible=true;setItemUrl(null);
-    scene.environmentIntensity=.61;renderer.toneMappingExposure=1.035;
+    scene.environmentIntensity=north ? .77:.61;renderer.toneMappingExposure=1.035;
     ground.visible=true;ground.position.y=0;
     $('#objectTools').hidden=$('#detail').hidden=true;
     $('.tools').hidden=views.hidden=false;
@@ -417,6 +452,13 @@ async function run(){
    const elapsed=Math.min(.38,(time-prev)/1000),dt=Math.min(.06,elapsed);prev=time;
    const target=Number(opened);
    if(current){ground.visible=cam.position.y>=0;renderer.render(scene,cam);return}
+   if(north)for(const [kind,state] of Object.entries(auxiliary)){
+     const delta=Number(state.open)-state.t;
+     if(!delta)continue;
+     state.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*1.48);
+     articulate(kind,state.t);
+     draw();
+   }
    if(progress!==target){
      progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*(latch?1.08:1.48));
      pose(progress);
@@ -455,7 +497,19 @@ async function run(){
      const steps=Math.abs(x)<3.91 && y>=-3.55 && y<=-2.49;
      const court=Math.abs(x)<8.265 && y>=-6.899 && y<=-3.43;
      const door=x>4.104 && x<4.855 && y>6.266 && y<7.22;
-     const rear=x>1.694 && x<10.361 && y>6.923 && y<12.067;
+     const rear=x> -8.023 && x<8.002 && y>6.923 && y<12.848;
+     if(rear){
+        // Avoid the moving doors in the two private rooms.
+        if(x< -3.42 && y>10.25 && y<10.78 && auxiliary.private.t<.9)return false;
+        if(x< -3.42 && y>=10.41 && x> -3.76)return false;
+     }
+     if(auxiliary.window.t>.12){
+       const over=(a,b,starts,span)=>y>a&&y<b&&starts.some(c=>Math.abs(x-c)<span);
+       if(over(-1.02,-.04,[-7.427,-6.073,6.073,7.427],.138)||
+          over(6.5,7.65,[-7.46,-6.04,-4.33,-2.75,5.7,7.21],.141)||
+          over(8.43,9.65,[-.651,1.025,3.155,4.831],.14)||
+          over(8.84,9.62,[5.208,6.092,7.306,8.19],.137))return false;
+     }
      if(!main&&!steps&&!court&&!door&&!rear)return false;
    }else if(canal){
      const main=x>=-3.09&&x<=3.09&&y>=-1.72&&y<=plan.d-.15;
@@ -473,7 +527,7 @@ async function run(){
      const annex=id==='nha-dat-chai-bep'&&y>.12&&y<3.57;
      if(x>plan.w+(annex?2.32:0))return false;
    }
-   if(y<.02&&y>-.18-plan.half&&Math.abs(Math.abs(x-plan.door)-plan.half)<.205)return false;
+   if(!north&&y<.02&&y>-.18-plan.half&&Math.abs(Math.abs(x-plan.door)-plan.half)<.205)return false;
    return !plan.blocks.some(([a,b,c,d,r])=>{
      const u=Math.max(0,Math.min(a,c)-x,x-Math.max(a,c));
      const v=Math.max(0,Math.min(b,d)-y,y-Math.max(b,d));
@@ -493,22 +547,31 @@ async function run(){
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=canal&&!cover.visible?[0,1.28,1.91]:plan.center;
-     const size=north?(cover.visible?26.8:22.32):canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
-     const dist=Math.max(size/cam.aspect,north?(cover.visible?17.2:22.14):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
-     orbit.target.set(north&&cover.visible?x-.55:x,cover.visible?z:canal?1.91:1.1,-y);
+     const size=north?(cover.visible?25.94:19.68):canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,north?(cover.visible?17.58:23.14):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     orbit.target.set(north&&cover.visible?x+.37:x,cover.visible?z:canal?1.91:1.1,-y);
      cam.position.copy(new T.Vector3(...(north?(cover.visible?[.385,.456,1]:[.001,1,.039]):canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
  }
  function labels(){
+   if(north){
+     for(const [button,kind,title] of [['shutters','window','cửa sổ'],['bathDoors','private','cửa phụ']]){
+       const open=auxiliary[kind].open;
+       $('#'+button).textContent=(open?'Đóng ':'Mở ')+title;
+       $('#'+button).setAttribute('aria-pressed',String(open));
+     }
+     $('#bathDoors').title='Hai cửa phòng tắm và vệ sinh';
+   }
    if(north)$('#goKitchen').textContent=views.value==='kitchen'?'Sân nhà':'Nhà bếp';
    if(canal)$('#goKitchen').textContent=views.value==='boat'?'Cầu ván':'Bến xuồng';
    if(three)$('#goKitchen').textContent=views.value==='kitchen'?'Lối đi':'Bếp sau';
    roof.textContent=cover.visible?'Tháo mái':'Lắp mái';
    door.textContent=opened?'Đóng cửa':'Mở cửa';
    enter.textContent=walk?'Ra ngoài':'Vào nhà';
-   door.hidden=roof.hidden=walk;
+   door.hidden=walk;
+   roof.hidden=walk;
    pad.hidden=!walk;
    hint.textContent=walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem';
  }
@@ -519,6 +582,7 @@ async function run(){
    keys.clear();drag=null;
    if(walk){
      travel=0;yaw=0;pitch=-.174;opened=true;
+     if(north)auxiliary.private.open=true;
      eyeHeight=1.728;cam.position.set(plan.door,eyeHeight+lift,plan.porch+(canal ? .056:.22));
    }
    labels();home();
@@ -539,7 +603,7 @@ async function run(){
      views.querySelector('[value=thatch]').textContent='Ngói âm dương';
      views.querySelector('[value=kitchen]').textContent='Bếp sau nhà';
      views.querySelector('[value=bed]').textContent='Buồng ngủ trái';
-     for(const [key,label] of [['front','Sân nhà'],['altar','Gian thờ'],['inscription','Hoành phi'],['daybed','Sập gụ và tủ chè'],['second','Buồng ngủ phải'],['wardrobe','Tủ áo'],['passage','Cửa hậu'],['rear','Lối bếp'],['granary','Kho thóc'],['stove','Lò và nồi đất'],['jar','Lu nước']]){
+     for(const [key,label] of [['front','Sân nhà'],['door','Cửa bức bàn'],['window','Cửa sổ hiên'],['courtyard','Sân sau'],['wash','Sau bình phong'],['bath','Nhà tắm'],['wc','Nhà vệ sinh'],['altar','Gian thờ'],['inscription','Hoành phi'],['daybed','Sập gụ và tủ chè'],['second','Buồng ngủ phải'],['wardrobe','Tủ áo'],['passage','Cửa hậu'],['rear','Lối bếp'],['granary','Kho thóc'],['stove','Lò và nồi đất'],['jar','Lu nước']]){
        views.add(new Option(label,key));
      }
      const q=$('#goKitchen');q.hidden=false;
@@ -584,11 +648,15 @@ async function run(){
      second:[5.875,.976,1.701,.321,-.231],
      wardrobe:[5.644,1.245,1.623,1.58,-.265],
      passage:[4.479,5.22,1.676,0,-.105],
-     rear:[9.913,7.466,1.755,-1.069,-.048],
-     granary:[9.06,8.088,1.757,.02,-.211],
-     kitchen:[4.448,8.444,1.796,.012,-.151],
-     stove:[4.637,9.728,1.642,.731,-.434],
-     shelf:[3.472,9.348,1.551,-.051,-.141]
+     rear:[7.694,7.946,1.755,-1.069,-.048],
+     courtyard:[-1.544,7.792,1.825,-.799,-.134],
+     wash:[-3.145,9.278,1.781,-1.13,-.162],
+     bath:[-4.741,10.573,1.621,.13,-.504],
+     wc:[-7.113,10.53,1.587,.038,-.568],
+     granary:[6.7,8.888,1.757,.02,-.211],
+     kitchen:[2.088,9.244,1.796,.012,-.151],
+     stove:[2.277,10.528,1.642,.731,-.434],
+     shelf:[1.112,10.148,1.551,-.051,-.141]
    }:canal?{
      footbridge:[-6.21,-.69,1.722,1.56,-.096],
      landing:[6.28,-1.758,1.569,-1.34,-.097],
@@ -631,13 +699,15 @@ async function run(){
      }else{
        closeup=true;
        const angles=north?{
+         door:[[0,1.525,.21],[.473,1.767,6.421]],
+         window:[[-6.743,1.971,.177],[-6.415,2.092,3.512]],
          flowers:[[3.856,.744,2.035],[3.135,1.184,3.363]],
          pot:[[-3.487,1.095,-3.325],[-2.758,1.564,-3.001]],
          light:[[2.582,2.459,2.211],[2.731,2.502,3.312]],
          jar:[[6.011,1.029,.874],[6.03,1.958,2.536]],
          thatch:[[.258,4.46,.493],[1.346,6.632,3.92]],
          inscription:[[0,2.401,-6.286],[.085,2.378,-2.945]],
-         back:[[2.093,2.448,-4.612],[-8.4,12.042,-36.028]],
+         back:[[0,2.448,-4.61],[-5.941,13.792,-39.028]],
          side:[[1.096,2.031,-2.33],[35.567,12.118,9.72]]
        }:canal?{
          lily:[[-3.55,.399,3.536],[-3.893,1.026,4.172]],
@@ -694,14 +764,16 @@ async function run(){
        }
        orbit.target.set(...target);
        cam.position.set(...eye);
-       const zoom={lily:.73,lo:.84,wash:.8,jar:.48,prep:.57,stove:.56,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
+       const zoom={door:.91,window:.912,lily:.73,lo:.84,wash:.8,jar:.48,prep:.57,stove:.56,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
        cam.position.sub(orbit.target).multiplyScalar(canal&&v==='jar'?1.28:north&&['thatch','inscription'].includes(v)?1:north&&['pot','light','jar'].includes(v)?(cam.aspect<.75?1.28:1):Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
      draw();
    };
  }
- $('#reset').onclick=()=>{opened=false;mode(false)};
+ $('#reset').onclick=()=>{
+    opened=false;auxiliary.window.open=true;auxiliary.private.open=false;mode(false);
+ };
  orbit.addEventListener('change',draw);
  canvas.addEventListener('pointerdown',e=>{
    if(!walk||current)return;
