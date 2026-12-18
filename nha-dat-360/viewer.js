@@ -2,6 +2,7 @@ const $ = s => document.querySelector(s);
 const stage=$('#stage'), canvas=$('canvas'), still=$('#still'), hint=$('#hint');
 const door=$('#door'), roof=$('#roof'), enter=$('#enter'), pad=$('#pad');
 const names=new Map([
+ ['nha-dat-ngoi-bac','Nhà ngói 3 gian 2 chái Bắc Bộ'],
  ['nha-dat-san-kenh','Nhà sàn ven kênh'],
  ['nha-dat-hien-tre','Nhà tranh hiên tre'],
  ['nha-dat-ba-gian','Nhà tranh ba gian'],
@@ -11,7 +12,8 @@ const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 const canal=id==='nha-dat-san-kenh';
-const version=canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
+const north=id==='nha-dat-ngoi-bac';
+const version=north?'ngoi1':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -48,6 +50,14 @@ async function run(){
    Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});
    sun.shadow.camera.updateProjectionMatrix();
  }
+ if(north){
+   sun.target.position.set(0,0,2.3);scene.add(sun.target);
+   sun.position.set(6,11,10);
+   Object.assign(sun.shadow.camera,{left:-13,right:13,top:13,bottom:-13,far:45});
+   sun.shadow.camera.updateProjectionMatrix();
+   scene.environmentIntensity=.77;
+   sky.intensity=1.51;
+ }
  sun.shadow.mapSize.set(2048,2048);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00032;
  scene.add(sun);
@@ -60,13 +70,21 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=kenh2').then(r=>r.json()),
+   fetch('./mat-bang.json?v=ngoi1').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
  // The canal model includes its own water and bank, aligned with the map origin.
  const lift=plan.floorLift||0;
  const stairDrop=x=>1.085*Math.max(0,Math.min(1,(x-3.235)/2.105));
+ // Camera heights are measured relative to the main floor.
+ function floorOffset(x,y){
+   if(y>=-1.99 && Math.abs(x)<6.61)return 0;
+   if(Math.abs(x)<4.11 && y>=-2.69)return -.39*Math.min(1,(-1.99-y)/.70);
+   if(y<=-2.98 && y>=-8.95 && x>=4.508)return -.185;
+   if(y<=-3.67 && y>=-8.61 && x<=-5.006)return -.217;
+   return -.39;
+ }
  let eyeHeight=1.728;
  const covers=[cover,...(plan.extraRoofs||[]).map(k=>house.getObjectByName(k))];
  function setRoof(visible){for(const c of covers)c.visible=visible}
@@ -299,6 +317,7 @@ async function run(){
    })));
    // Show the exact mesh tapped, even when the catalog groups variations together.
    const variants={
+     Cau:['Cau_1','Cau_2','Cau_3','Cau_4','Cau_5'],
      Day_neo:["Day_giang"],
      Bong_sung:['Bong_sung_1','Bong_sung_2','Bong_sung_3','Bong_sung_4'],
      Dua_nuoc:['Dua_nuoc_1','Dua_nuoc_2'],
@@ -418,16 +437,27 @@ async function run(){
        const dz=(-ahead*Math.cos(yaw)+side*Math.sin(yaw))*step;
        if(clear(cam.position.x+dx,-cam.position.z))cam.position.x+=dx;
        if(clear(cam.position.x,-cam.position.z-dz))cam.position.z+=dz;
+       if(north)cam.position.y=lift+eyeHeight+floorOffset(cam.position.x,-cam.position.z);
        if(canal)cam.position.y=lift+eyeHeight-stairDrop(cam.position.x);
        draw();
      }
      cam.rotation.set(pitch,-yaw,0,'YXZ');
    }
+   if(north&&!walk){
+     const near=Math.max(.035,(cam.position.distanceTo(orbit.target)-14)*.06);
+     if(Math.abs(cam.near-near)>.003){cam.near=near;cam.updateProjectionMatrix()}
+   }
    renderer.render(scene,cam);
  }
  // Floor plan coordinates use metres, with +y towards the back wall.
  function clear(x,y){
-   if(canal){
+   if(north){
+     const house=Math.abs(x)<6.227&&y>=-1.928&&y<4.556;
+     const steps=Math.abs(x)<3.903&&y>=-2.822&&y<=-1.89;
+     const yard=x>-7.22&&x<7.791&&y>=-9.36&&y<=-2.675;
+     const entry=Math.abs(x)<.754&&y>=-10.41&&y< -9.268;
+     if(!house&&!steps&&!yard&&!entry)return false;
+   }else if(canal){
      const main=x>=-3.09&&x<=3.09&&y>=-1.72&&y<=plan.d-.15;
      const bridge=x>=-6.94&&x<=-3.07&&y>=-.986&&y<=-.31;
      const stairs=x>=3.08&&x<=5.55&&y>=-1.47&&y<=-.71;
@@ -455,19 +485,24 @@ async function run(){
    const w=stage.clientWidth,h=stage.clientHeight;
    if(!w||!h)return;
    renderer.setSize(w,h,false);
+   if(north){
+     cam.near=walk||closeup ? .035:.72;
+     cam.far=245;
+   }
    cam.aspect=w/h;cam.fov=walk?(w<h?78:64):35;cam.updateProjectionMatrix();
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=canal&&!cover.visible?[0,1.28,1.91]:plan.center;
-     const size=canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
-     const dist=Math.max(size/cam.aspect,canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     const size=north?(cover.visible?23.8:19.4):canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,north?(cover.visible?16.68:19.57):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
      orbit.target.set(x,cover.visible?z:canal?1.91:1.1,-y);
-     cam.position.copy(new T.Vector3(...(canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
+     cam.position.copy(new T.Vector3(...(north?(cover.visible?[.237,.433,1]:[.001,1,.039]):canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
  }
  function labels(){
+   if(north)$('#goKitchen').textContent=views.value==='kitchen'?'Sân nhà':'Nhà bếp';
    if(canal)$('#goKitchen').textContent=views.value==='boat'?'Cầu ván':'Bến xuồng';
    if(three)$('#goKitchen').textContent=views.value==='kitchen'?'Lối đi':'Bếp sau';
    roof.textContent=cover.visible?'Tháo mái':'Lắp mái';
@@ -500,6 +535,15 @@ async function run(){
  if(views && catalog.length){
    views.hidden=false;
    // Eye positions use the floor plan axes. Orbit presets use glTF axes.
+   if(north){
+     views.querySelector('[value=thatch]').textContent='Ngói âm dương';
+     views.querySelector('[value=kitchen]').textContent='Nhà bếp';
+     for(const [key,label] of [['front','Sân nhà'],['gate','Cổng ngói'],['well','Giếng gạch'],['altar','Gian thờ'],['inscription','Hoành phi'],['daybed','Sập gụ và tủ chè'],['granary','Chái chứa thóc'],['stove','Lò và nồi đất'],['shed','Kho nông cụ'],['coop','Chuồng gà'],['jar','Lu nước']]){
+       views.add(new Option(label,key));
+     }
+     const q=$('#goKitchen');q.hidden=false;
+     q.onclick=()=>{views.value=views.value==='kitchen'?'front':'kitchen';views.onchange()};
+   }
    if(three){
      const kitchen=views.querySelector('[value=kitchen]');
      kitchen.textContent='Nhà bếp phụ';
@@ -528,8 +572,22 @@ async function run(){
        views.onchange();
      };
    }
-   if(!porch && !three && !canal)views.add(new Option('Cửa thông sang bếp','passage'));
-   const rooms=canal?{
+   if(!porch && !three && !canal && !north)views.add(new Option('Cửa thông sang bếp','passage'));
+   const rooms=north?{
+     front:[0,-7.876,1.99,0,.09],
+     porch:[.09,-3.771,1.881,0,-.012],
+     altar:[.008,1.352,1.718,0,-.107],
+     tea:[-1.315,1.078,1.629,-.835,-.345],
+     daybed:[1.447,.643,1.639,.522,-.244],
+     bed:[-4.626,.848,1.679,-.302,-.273],
+     granary:[4.563,1.342,1.589,.386,-.297],
+     kitchen:[4.18,-5.977,1.797,1.582,-.144],
+     stove:[5.604,-6.478,1.635,2.214,-.486],
+     shed:[-5.493,-4.584,1.58,-1.915,-.332],
+     coop:[-3.432,-7.442,1.479,-1.48,-.168],
+     well:[-1.242,-6.889,1.824,-1.018,-.334],
+     shelf:[5.869,-5.156,1.475,1.42,-.097]
+   }:canal?{
      footbridge:[-6.21,-.69,1.722,1.56,-.096],
      landing:[6.28,-1.758,1.569,-1.34,-.097],
      hammock:[.201,-1.196,1.545,-1.604,-.296],
@@ -567,10 +625,20 @@ async function run(){
        const [x,y,z,a,b]=room;
        yaw=a;pitch=b;travel=1;progress=1;
        pose(1);
-       eyeHeight=z;cam.position.set(x,z+lift-(canal?stairDrop(x):0),-y);
+       eyeHeight=z;cam.position.set(x,z+lift+(north?floorOffset(x,y):0)-(canal?stairDrop(x):0),-y);
      }else{
        closeup=true;
-       const angles=canal?{
+       const angles=north?{
+         gate:[[0,1.466,9.706],[-2.734,2.675,15.693]],
+         flowers:[[3.26,.744,1.4],[2.58,1.184,2.671]],
+         pot:[[-2.745,1.095,-2.32],[-2.016,1.564,-1.996]],
+         light:[[2.164,2.243,1.489],[2.321,2.29,2.578]],
+         jar:[[4.897,1.029,.652],[4.88,1.958,2.318]],
+         thatch:[[.258,4.06,.433],[1.346,6.129,3.515]],
+         inscription:[[0,2.401,-4.586],[.085,2.378,-1.245]],
+         back:[[0,2.448,-2.614],[-6.591,6.627,-23.16]],
+         side:[[4.394,2.031,2.238],[24.438,9.492,7.723]]
+       }:canal?{
          lily:[[-3.55,.399,3.536],[-3.893,1.026,4.172]],
          prow:[[5.93,.839,3.466],[7.1,2.16,5.34]],
          seat:[[2.899,.561,3.56],[2.52,1.95,4.9]],
@@ -618,10 +686,15 @@ async function run(){
          side:[[2.6,1.81,-2],[12.2,3,-4.6]]
        };
        const [target,eye]=angles[v];
+       if(north){
+          cam.near=.035;
+          cam.fov=v==='inscription'?Math.max(35,2*Math.atan(.325/cam.aspect)*180/Math.PI):35;
+          cam.updateProjectionMatrix();
+       }
        orbit.target.set(...target);
        cam.position.set(...eye);
        const zoom={lily:.73,lo:.84,wash:.8,jar:.48,prep:.57,stove:.56,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
-       cam.position.sub(orbit.target).multiplyScalar(canal&&v==='jar'?1.28:Math.max(1,zoom/cam.aspect)).add(orbit.target);
+       cam.position.sub(orbit.target).multiplyScalar(canal&&v==='jar'?1.28:north&&['thatch','inscription'].includes(v)?1:north&&['pot','light','jar'].includes(v)?(cam.aspect<.75?1.28:1):Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
      draw();
@@ -666,7 +739,7 @@ async function run(){
  labels();$('.tools').hidden=false;home();
  const requested=new URLSearchParams(location.search).get('vat');
  const preset=new URLSearchParams(location.search).get('goc');
- if(!requested && (three||canal) && preset && Array.from(views.options).some(o=>o.value===preset)){
+ if(!requested && (three||canal||north) && preset && Array.from(views.options).some(o=>o.value===preset)){
    views.value=preset;views.onchange();
  }
  if(requested)catalog.forEach((category,c)=>{
