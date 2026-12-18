@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chuồng gà tre mái lá · Nông Bách Chí</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eee9df;color:#243827;font:15px system-ui,sans-serif}
+main{position:fixed;inset:0}
+canvas,#poster{display:block;width:100%;height:100%;touch-action:none;object-fit:contain}
+#poster{position:absolute;inset:0;pointer-events:none}
+header,footer{position:fixed;left:0;right:0;pointer-events:none;text-align:center}
+header{top:max(15px,env(safe-area-inset-top))}
+h1{font:normal clamp(26px,4vw,46px)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 0 10px}
+footer{bottom:max(13px,env(safe-area-inset-bottom))}
+nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px}
+button,select,a{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:#253a28;font:650 13px system-ui;background:#fffcf4f2;border:1px solid #c4c7b6;min-height:41px;cursor:pointer;border-radius:12px;padding:8px 14px;pointer-events:auto}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #b77c42}
+button[aria-pressed=true],button:hover{background:#34543b;color:white;border-color:#34543b}
+button:disabled,select:disabled{opacity:.6;cursor:wait}
+p{font-size:12px;color:#56644f;margin:9px 0 0}
+[hidden]{display:none!important}
+@media(max-width:450px){button,select,a{padding:7px 10px;font-size:12px}nav{gap:4px}}
+@media(max-height:520px){h1,p{display:none}header{top:7px}footer{bottom:7px}button,select,a{min-height:33px;padding:5px 9px}}
+</style>
+<script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
+</head>
+<body>
+<main id="stage"><img id="poster" alt="Chuồng gà tre có thang gỗ và mái lá" src="../thu-vien-3d/anh/chuong-ga-mai-la.webp?v=ga-la-1"></main>
+<header><h1>Chuồng gà tre mái lá</h1>
+<nav><select aria-label="Góc nhìn" id="views" disabled>
+<option value="home">Toàn cảnh</option><option value="front">Mặt trước</option>
+<option value="top">Trong chuồng</option><option value="nest">Ổ đẻ</option>
+<option value="feed">Máng ăn và nước</option><option value="back">Mặt sau</option></select>
+<a id="glb" download>Tải GLB</a><a id="blend" download>Tải Blender</a></nav></header>
+<footer><nav>
+<button disabled id="door">Đóng cửa</button><button disabled id="eggs">Mở ổ đẻ</button>
+<button disabled id="roof">Tháo mái</button><button disabled id="reset" aria-label="Về toàn cảnh">↺</button>
+</nav><p id="status" role="status">Đang mở mô hình 3D…</p></footer>
+<script type="module" src="view.mjs?v=ga-la-1"></script>
+</body></html>
