@@ -11,7 +11,7 @@ const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 const canal=id==='nha-dat-san-kenh';
-const version=canal?'kenh1':porch?'hien6':three?'bep7':'hai6';
+const version=canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -60,7 +60,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=kenh1').then(r=>r.json()),
+   fetch('./mat-bang.json?v=kenh2').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -299,6 +299,10 @@ async function run(){
    })));
    // Show the exact mesh tapped, even when the catalog groups variations together.
    const variants={
+     Day_neo:["Day_giang"],
+     Bong_sung:['Bong_sung_1','Bong_sung_2','Bong_sung_3','Bong_sung_4'],
+     Dua_nuoc:['Dua_nuoc_1','Dua_nuoc_2'],
+     Chop_go:['Chop_go_1','Chop_go_2','Chop_go_3','Chop_go_4'],
      Ghe_trong:['Ghe_ngoai'],Goi_trai:['Goi_phai'],Chen_3:['Chen_1','Chen_2','Chen_4','Chen_5'],
      Mon_phai:['Mon_trai'],Chau_phai:['Chau_trai'],Vo_2:['Vo_1','Vo_3'],
      Hu_1:['Hu_2','Hu_3','Hu_4'],Bat_3:['Bat_1','Bat_2','Bat_4','Bat_5'],
@@ -454,9 +458,9 @@ async function run(){
    cam.aspect=w/h;cam.fov=walk?(w<h?78:64):35;cam.updateProjectionMatrix();
    if(closeup){draw();return}
    if(!walk){
-     const [x,y,z]=plan.center;
-     const size=canal&&!cover.visible?18.44:three&&!cover.visible?13.1:plan.span||10.45;
-     const dist=Math.max(size/cam.aspect,canal?(cover.visible?12.72:13.82):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     const [x,y,z]=canal&&!cover.visible?[0,1.28,1.91]:plan.center;
+     const size=canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
      orbit.target.set(x,cover.visible?z:canal?1.91:1.1,-y);
      cam.position.copy(new T.Vector3(...(canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
@@ -512,7 +516,9 @@ async function run(){
      views.add(new Option('Buồng đông','east'));
    }
    if(canal){
-     for(const [value,title] of [['boat','Bến xuồng'],['footbridge','Cầu ván'],['landing','Sàn rửa'],['hammock','Võng vải'],['net','Lưới chài'],['piles','Dưới sàn']]){
+     for(const [value,title] of [['boat','Bến xuồng'],['footbridge','Cầu ván'],['landing','Sàn rửa'],['hammock','Võng vải'],['net','Lưới chài'],['piles','Dưới sàn'],
+       ['lily','Hoa súng'],['prow','Mũi xuồng'],['seat','Lòng xuồng'],['lo','Lờ cá'],['wash','Thau rửa'],
+       ['steps','Bậc xuống bến'],['shutter','Cửa chớp'],['prep','Bàn làm bếp'],['jar','Lu và gáo dừa'],['stove','Lò đất']]){
        views.add(new Option(title,value));
      }
      const quick=$('#goKitchen');
@@ -565,6 +571,16 @@ async function run(){
      }else{
        closeup=true;
        const angles=canal?{
+         lily:[[-3.55,.399,3.536],[-3.893,1.026,4.172]],
+         prow:[[5.93,.839,3.466],[7.1,2.16,5.34]],
+         seat:[[2.899,.561,3.56],[2.52,1.95,4.9]],
+         lo:[[6.782,.912,.032],[6.184,1.72,1.527]],
+         wash:[[6.374,.807,-.946],[7.47,1.989,.325]],
+         steps:[[4.24,1.541,1.11],[6.688,2.987,3.598]],
+         shutter:[[3.174,3.237,-1.385],[6.511,3.58,-.645]],
+         prep:[[2.654,2.389,-2.714],[1.748,2.982,-2.188]],
+         jar:[[2.394,2.486,.452],[1.592,3.481,1.502]],
+         stove:[[1.982,2.45,-3.782],[1.818,3.326,-1.622]],
          boat:[[3.69,1.04,3.224],[8.397,4.863,11.56]],
          net:[[2.239,2.918,1.74],[3.057,3.34,4.35]],
          piles:[[1.198,1.02,1.613],[3.58,1.194,6.382]],
@@ -604,7 +620,7 @@ async function run(){
        const [target,eye]=angles[v];
        orbit.target.set(...target);
        cam.position.set(...eye);
-       const zoom={boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
+       const zoom={lily:.73,lo:.84,wash:.8,jar:.68,prep:.57,stove:.64,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
        cam.position.sub(orbit.target).multiplyScalar(Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
