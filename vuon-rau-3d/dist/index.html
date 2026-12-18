@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f8f1">
+<title>Vườn rau 3D · Nông Bách Chí</title>
+<meta name="description" content="Xoay và xem cận cảnh bảy loại rau quả trong vườn quê qua ba giai đoạn sinh trưởng.">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+</head>
+<body>
+<header>
+ <div class="brand"><img src="mark.svg" alt="">Nông Bách Chí</div>
+ <div class="section">Vườn rau 3D</div>
+ <span class="preview">Xem trước</span>
+ <div class="actions">
+ <button id="guide" data-icon="help" title="Hướng dẫn" aria-label="Hướng dẫn"><span>Hướng dẫn</span></button>
+ <button id="save" data-icon="download" disabled><span>Tải GLB</span></button>
+ </div>
+</header>
+<main>
+ <aside>
+  <div class="caption"><strong>Bộ sưu tập</strong><small>7 loài</small></div>
+  <nav id="plants" aria-label="Chọn loài cây"></nav>
+ </aside>
+ <section id="studio">
+  <div id="scene">
+   <div class="title">
+    <div class="heading"><h1 id="name">Mướp hương</h1><button id="info" data-icon="info" aria-label="Thông tin loài" title="Thông tin loài"></button></div>
+    <em id="latin">Luffa aegyptiaca</em>
+   </div>
+   <button id="layers" data-icon="layers" aria-expanded="false" aria-controls="settings" aria-label="Các lớp hiển thị"><span>Hiển thị</span></button>
+   <div id="settings" hidden><strong>Lớp hiển thị</strong><div id="checks"></div><button id="restore">Hiện tất cả</button></div>
+   <div id="viewport">
+    <div id="still"><img id="poster" alt="Mướp hương" src="pics/0-2.webp"></div>
+    <canvas id="view" tabindex="0" aria-label="Mô hình 3D. Kéo để xoay, cuộn để phóng to."></canvas>
+   </div>
+   <div id="tools">
+    <button id="spin" data-icon="rotate" aria-pressed="false" aria-label="Tự xoay" title="Tự xoay"></button>
+    <button id="plus" data-icon="plus" aria-label="Phóng to" title="Phóng to"></button>
+    <button id="minus" data-icon="minus" aria-label="Thu nhỏ" title="Thu nhỏ"></button>
+    <button id="reset" data-icon="reset" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"></button>
+    <button id="expand" data-icon="expand" title="Toàn màn hình" aria-label="Toàn màn hình"></button>
+   </div>
+   <div id="status" role="status">Đang dựng mô hình…</div>
+   <div id="detail" aria-label="Góc xem"></div>
+  </div>
+  <div id="dock">
+   <span class="dockTitle">Giai đoạn</span>
+   <div id="stages" aria-label="Giai đoạn sinh trưởng"></div>
+  </div>
+ </section>
+</main>
+<dialog id="modal">
+ <button id="close" data-icon="close" aria-label="Đóng"></button>
+ <div id="content"></div>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
