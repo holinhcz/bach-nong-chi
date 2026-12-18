@@ -1,6 +1,6 @@
 /* Exact library variants for close viewing. Fruits, leaves, and textures come from the source GLB. */
 window.NhaVuonTrees=(()=>{
-  const base='https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3a212fde0eacdbc11b1c8537b02154ad3ed17d6d/thu-vien-3d/tep/';
+  const base=new URL('blender-assets/',document.currentScript.src).href;
   const labels={
     'dua-truong-thanh':'Dừa trưởng thành','dua-sai-qua':'Dừa sai quả',
     'chuoi-moc-bui':'Chuối mọc bụi','chuoi-triu-buong':'Chuối trĩu buồng',

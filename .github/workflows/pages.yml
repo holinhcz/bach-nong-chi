@@ -43,6 +43,9 @@ jobs:
           du -sh .git
           du -sh --exclude=.git .
 
+      - name: Stage same-origin Nhà vườn assets
+        run: python3 .github/scripts/stage-garden-assets.py
+
       - uses: actions/jekyll-build-pages@v1
         with:
           source: ./

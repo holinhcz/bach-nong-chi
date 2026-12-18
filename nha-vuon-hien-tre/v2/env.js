@@ -1,7 +1,7 @@
 /* V2 landscape: Bách Nông Chí library geometry and editable Blender placement. */
 window.NhaVuonV2 = (() => {
   const here = new URL('./', document.currentScript.src);
-  const assets = 'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3a212fde0eacdbc11b1c8537b02154ad3ed17d6d/thu-vien-3d/tep/';
+  const assets = new URL('blender-assets/', here).href;
   const treeFiles = {
     cau:'cau-truong-thanh-lod2', 'cau-gia':'cau-gia-lod2', xoai:'xoai-cat-lod2',
     tram:'tram-tan-rong-lod2', tre:'tre-lang-lod2', dua:'dua-truong-thanh-lod2'
@@ -139,7 +139,7 @@ window.NhaVuonV2 = (() => {
         scene.background=null;
         const badge=document.querySelector('header small');
         if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · BLENDER';
-        document.documentElement.dataset.gardenVersion='5';
+        document.documentElement.dataset.gardenVersion='6';
       },
       counts:{trees:Object.values(data.trees).flat().length,grass:Object.values(data.grass).flat().length,foregroundFull:Object.entries(data.trees).filter(([k])=>detailedFront[k]).flatMap(([,ps])=>ps.filter(front)).length}
     };

@@ -1,0 +1,142 @@
+{
+  "buoi-da-xanh-nghieng.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "f38e2c49d04982ab8fa8b432525209a0a90a2b342b9e7c0c17176c85892d2090",
+    "source": "thu-vien-3d/tep/buoi-da-xanh-nghieng.glb"
+  },
+  "buoi-da-xanh.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "8ae5952eebd6f0a26d37ed1a3629e29f1730c9049cc79b268dae63eb3a91a475",
+    "source": "thu-vien-3d/tep/buoi-da-xanh.glb"
+  },
+  "cau-gia-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "5525265e43f2b184710eea3d336e64fda70f5a3936d561bacfad466856488f65",
+    "source": "thu-vien-3d/tep/cau-gia-lod2.glb"
+  },
+  "cau-gia.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "2fe8ecf1e978534ff52b31b6b3a2b3e5a10b506f98fb0b603eb82f6ce5df3231",
+    "source": "thu-vien-3d/tep/cau-gia.glb"
+  },
+  "cau-truong-thanh-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "371f7ab5af6573688175fa76fb4c5e793a93d36e59bcdedb3584549bba2baf47",
+    "source": "thu-vien-3d/tep/cau-truong-thanh-lod2.glb"
+  },
+  "cau-truong-thanh.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "1392dbae0764f3da998b02a8b2ec98e62acdbb778c9840685b92a82b91f4e379",
+    "source": "thu-vien-3d/tep/cau-truong-thanh.glb"
+  },
+  "chuoi-moc-bui.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "ca55d56367d77977da252fe7e801d50ce3b0a822cf1263ddb0f9ba0a31bdf6d3",
+    "source": "thu-vien-3d/tep/chuoi-moc-bui.glb"
+  },
+  "chuoi-triu-buong.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "bfe77e659d284e338c5da9b02b926a919e43af73ecd07120e9f1fa80611e8ec3",
+    "source": "thu-vien-3d/tep/chuoi-triu-buong.glb"
+  },
+  "dua-sai-qua.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "fe9a3e0eecab9f02c8534575f1c2b0c953f9bc55862dde333af9c784396d4415",
+    "source": "thu-vien-3d/tep/dua-sai-qua.glb"
+  },
+  "dua-truong-thanh-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "ed26a2abd8e91a31bbd07b277ab48e907582e5d8be47aadb1b6a24b3c4be7fa6",
+    "source": "thu-vien-3d/tep/dua-truong-thanh-lod2.glb"
+  },
+  "dua-truong-thanh.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "31b5279e1b4e3d204814a58a6675df39c849d767d196f3f5be6991c3a91644db",
+    "source": "thu-vien-3d/tep/dua-truong-thanh.glb"
+  },
+  "garden-0.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "99d970d8370d926bd093baeda5c2418408cc47f995993b468efad21401a50ae5",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-0.bin"
+  },
+  "garden-1.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "5fb4686468a8e7d45ef9100a183a4668e6b1da99c6cf54cedeb39c58fb33c784",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-1.bin"
+  },
+  "garden-2.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "53bc64651e81c35928d0fe437f123b476fa0a7e17afb4236225dca82833b03d0",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-2.bin"
+  },
+  "garden-3.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "6b8c17647391a238dd6f237e96e4d5ac5620d879385536154caa2329b0e9006c",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-3.bin"
+  },
+  "garden-4.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "5a2a9ddd695cb5701ab0667e87257c7ae84b5ebd884753001fa2e59446729b60",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-4.bin"
+  },
+  "garden-5.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "05881a4148a915b45555531ed28f99a5a054a88b7b7766b7fbcc253b55551a90",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-5.bin"
+  },
+  "garden-6.bin": {
+    "commit": "c13accd48410fadd057a487e348ce55ec49a24d3",
+    "sha256": "420220f7237e00cdd65226291e3615cbf315c4711de3677cccb0a8da8cde86a7",
+    "source": "thu-vien-3d/tep/nha-vuon-hien-tre-v1/garden-6.bin"
+  },
+  "man-roi.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "ab84a339d6e7f0cfe339ce4ba64a397d5e9434099bf29b0b3ce60b6a09501e83",
+    "source": "thu-vien-3d/tep/man-roi.glb"
+  },
+  "mit-dai.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "f56f8ef3f9f3fd56afd02d226fa874ba6a9de9b1a566bc8ed04e39ede8d5ef8f",
+    "source": "thu-vien-3d/tep/mit-dai.glb"
+  },
+  "oi-ta-nghieng.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "c712bece0769243e3a9b1739ff0931e280483bdc70799a5803ed57826c05871d",
+    "source": "thu-vien-3d/tep/oi-ta-nghieng.glb"
+  },
+  "oi-ta.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "c5024aa124415f788226201e09265bd130fbb97251c19c26a8084e5d7aa6cf07",
+    "source": "thu-vien-3d/tep/oi-ta.glb"
+  },
+  "sa-po-che.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "d689bf0a5c4694e7a09abffc21119e52b784a853fc45b71dd04040a7725675dc",
+    "source": "thu-vien-3d/tep/sa-po-che.glb"
+  },
+  "tram-tan-rong-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "b408871d3b3f229cbce9101356255409a0020a902cb30d23f453d826c32a3f9a",
+    "source": "thu-vien-3d/tep/tram-tan-rong-lod2.glb"
+  },
+  "tre-lang-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "94d1a801fd36aba351bf98f3c23bcf32b14f9bf7a5bf0d531fee93dc1f698890",
+    "source": "thu-vien-3d/tep/tre-lang-lod2.glb"
+  },
+  "vu-sua-lo-ren.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "2246153b9979c824975cda8a2ea026f8c4cafcbb80aec45fdeee5a5dedbc178a",
+    "source": "thu-vien-3d/tep/vu-sua-lo-ren.glb"
+  },
+  "xoai-cat-lod2.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "e09a24ffe998199a86887d00d94b22fddc0b686e5ae21a9cf739cd15ffc953aa",
+    "source": "thu-vien-3d/tep/xoai-cat-lod2.glb"
+  },
+  "xoai-cat.glb": {
+    "commit": "3a212fde0eacdbc11b1c8537b02154ad3ed17d6d",
+    "sha256": "c5e3d0cebc45641f0443890329bd0d790737a9bcf64c61ea8841ffe9a1828dc8",
+    "source": "thu-vien-3d/tep/xoai-cat.glb"
+  }
+}
