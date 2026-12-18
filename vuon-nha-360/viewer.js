@@ -14,8 +14,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===(key||species+"-no"))),level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=vn-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=vn-1';
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=vn-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=vn-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -34,6 +34,7 @@ function reflectSelection(){
  $('#figs').closest('label').hidden=!studies.fruitCount;
  if($('#blossoms'))$('#blossoms').closest('label').hidden=!studies.bloomCount;
  $('#floretStudy').hidden=!studies.bloomCount;
+ $('#onPlant').hidden=species!=='khom'||id!==2;
  $('#fruitStudy').hidden=!studies.fruitCount;
  $('#rootStudy').hidden=false;
  $('#grainStudy').hidden=species==='la-dua'||(species==='khom'&&id!==2);
@@ -50,7 +51,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'vn-1';
+  const file=slug+'.'+ext,cache='?v='+'vn-2';
   a.href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -113,7 +114,7 @@ function paint(now){
   cy=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
   tw=th=span;
  }
- const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-top)*.908/th);
+ const scale=Math.min(width*(focus ? .88 : .89)/tw,Math.max(1,height-bottom-top)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
  for(const [box,names] of Object.entries({leaves:['Leaves','Veins'],candles:['Twigs'],figs:['Fruit'],blossoms:['Blossoms'],base:['Roots']}))
@@ -133,6 +134,15 @@ markStudy('whole');
 for(const b of all('#study button:not(#whole)'))b.onclick=async()=>{
  const nextId=id;
  if(level)await loadTree(0,id);
+ // Focus the camera on the infructescence while preserving the full plant.
+ if(b.id==='onPlant'&&studies.fruitStudy&&!level&&nextId===id){
+  resetCamera();
+  focus=studies.fruitStudy.point.slice();
+  focus[1]-=.073;focus[3]=.643;
+  az=.42;el=.165;
+  for(const box of ['leaves','candles','figs'])$('#'+box).checked=true;
+  markStudy(b.id);openTray(false);request();return;
+ }
  const sample=studies[b.id];
  if(!sample||level||nextId!==id)return;
  resetCamera();
@@ -269,4 +279,4 @@ canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
 
-bindTreeZip($('#bundle'),variants,asset,species+'-V1');
+bindTreeZip($('#bundle'),variants,asset,species+'-V2');

@@ -449,20 +449,20 @@ def skin():
         return atlas()
     img = Image.open(io.BytesIO(atlas()))
     g = random.Random(134)
-    for tile, count in [(1, 19), (2, 6)]:
-        m = Image.new("L", (512, 512), 206)
+    for tile, count in [(1, 26), (2, 8)]:
+        m = Image.new("L", (512, 512), 187)
         a = ImageDraw.Draw(m)
         for j in range(1350):
             x, y = g.randrange(512), g.randrange(512)
-            a.line((x, y, x + 1, y + g.randint(1, 15)), g.randint(191, 217))
+            a.line((x, y, x + 1, y + g.randint(1, 15)), g.randint(174, 205))
         for i in range(count):
             y = g.randint(48, 444)
             for j in range(g.randint(6, 19)):
                 x = g.randint(44, 464)
                 v = y + g.randint(-6, 6) + 13 * sin(x / 90)
-                w = g.uniform(4, 17)
-                h = w * 0.2
-                a.ellipse((x - w, v - h, x + w, v + h), g.randint(223, 255))
+                w = g.uniform(4, 18)
+                h = w * g.uniform(0.18, 0.31)
+                a.ellipse((x - w, v - h, x + w, v + h), g.randint(238, 255))
         img.paste(
             m.filter(ImageFilter.GaussianBlur(0.8)),
             ((tile % 2) * 512, (tile // 2) * 512),
@@ -504,6 +504,13 @@ def geometry(spec, adjust, level):
     prev = None
     for t in steps(stepsN):
         ang = angle + dt * (0.22 + 0.78 * t) + fall * (0.32 * t + 0.68 * t**1.62)
+        if sp == 1:
+            ang += 0.22 * sin(phase + 4 * t) * t + 0.19 * sin(phase + 2.5) * sin(pi * t)
+        if sp == 2:
+            ang += (
+                0.12 * sin(phase + 3.9 * t) * sin(pi * t)
+                + (0.27 if old else 0.059) * t**4
+            )
         h = unit(
             d * cos(ang)
             + e * sin(ang)
@@ -522,7 +529,9 @@ def geometry(spec, adjust, level):
         elif sp == 0:
             wid = (0.81 + 0.24 * (1 - exp(-t * 18))) * (1 - 0.999 * t**1.65) ** 0.98
         else:
-            wid = (0.62 + 0.42 * (1 - exp(-t * 23))) * (1 - 0.996 * t**1.47) ** 0.91
+            wid = (0.64 + 0.42 * (1 - exp(-t * 22))) * (
+                1 - 0.994 * t ** (1.67 + 0.18 * sin(phase))
+            ) ** (0.88 + 0.094 * cos(phase))
         width = (
             w * wid * (1 + 0.029 * sin(t * 17 + phase)) * (slim + (1 - slim) * 0.63 * t)
         )
@@ -531,17 +540,19 @@ def geometry(spec, adjust, level):
             x = (z if z <= k else 2 * k - z) * 2 / k - 1
             if fleshy:
                 y = (
-                    0.22 * x * x
+                    0.214 * x * x
                     if z <= k
-                    else 0.22 * x * x
-                    - (0.71 - 0.20 * t) * sqrt(max(0, 1 - x * x)) ** 0.86
+                    else 0.214 * x * x
+                    - (0.845 - 0.24 * t) * sqrt(max(0, 1 - x * x)) ** 0.78
                 )
             else:
                 y = (0.38 if sp == 1 else 0.26) * (1 - 0.57 * t) * abs(
                     x
                 ) ** 1.32 + 0.48 * exp(-15 * t) * x * x
                 if sp == 1:
-                    y += 0.04 * cos(3 * pi * x)
+                    y += 0.036 * cos(3 * pi * x) + 0.04 * sin(t * 15 + phase) * x
+                    if l < 0.277:
+                        y += 0.48 * x * x * (1 - t)
                 y += 0.039 * t * sin(21 * t + phase + x) * x * x
             row.append(cen + width * (side * x + up * y))
         data.append((row, side, h, up))
@@ -552,6 +563,10 @@ def fit_all(items):
     # Preserve each axil. Try nearby directions before reducing the width of a sheath.
     result = []
     taken = [[] for i in range(3)]
+    guard = None
+    if sp == 0 and stage:
+        m = M[F if stage == 2 else B]
+        guard = BVHTree.FromPolygons(m.p, m.f, all_triangles=True)
     for index, spec in enumerate(items):
         alts = [(0, 0, 1)]
         for f in (1, 0.88, 0.74, 0.59):
@@ -584,6 +599,14 @@ def fit_all(items):
                 (-21, -4),
             ]:
                 alts.append((x * 0.061, y * 0.066, f))
+        if sp and index >= 10:
+            # Search the remaining open sectors for axillary shoots in crowded clumps.
+            alts.extend(
+                (0.20 * x, 0.098 * y, f)
+                for f in [0.94, 0.73]
+                for x in range(-15, 16)
+                for y in [0, -3, 3, -6, 6]
+            )
         best = 30000
         for adjust in alts:
             cost = 0
@@ -600,6 +623,8 @@ def fit_all(items):
                     all_triangles=True,
                 )
                 trees.append((level, bvh))
+                if guard is not None and not spec[-1]:
+                    cost += len(bvh.overlap(guard))
                 for other in taken[level]:
                     cost += len(bvh.overlap(other))
                     if cost >= best:
@@ -631,15 +656,17 @@ def renderleaf(spec, adjust):
     color = choose(
         [
             ["285444", "457f55", "699455", "b7bc5c"],
-            ["105734", "23803c", "51a632", "a0c43e"],
-            ["336951", "529268", "7eb67d", "a6c687"],
+            ["114a37", "156a36", "44943a", "86b747", "bbd761"],
+            ["29644f", "458e6c", "6fb887", "abce86"],
         ][sp],
         tone,
     )
     if crown:
         color = mix(color, col("5c9559"), 0.35)
     if old:
-        color = mix(color, col("a58845"), 0.32)
+        color = mix(color, col("a58845"), 0.28 if sp != 2 else 0.14)
+    if sp == 1:
+        color = mix(color, col("b3c24e"), max(0, tone - 0.54) * 0.67)
     cell = 0 if sp != 2 else (1 if stage == 0 or l < 0.26 else 2)
     for j, (row, side, h, up) in enumerate(data):
         t = j / n
@@ -663,11 +690,28 @@ def renderleaf(spec, adjust):
                 if old:
                     c = mix(
                         c,
-                        dry(0.45),
-                        min(1, max(0, (t - 0.84 + 0.028 * sin(8 * x)) * 7)),
+                        dry(0.41),
+                        min(1, max(0, (t - 0.886 + 0.037 * sin(8 * x + phase)) * 9)),
+                    )
+                    if sp == 1:
+                        c = mix(c, col("a58a31"), 0.39 * edge**4)
+                if sp == 1:
+                    c *= (
+                        0.973
+                        + 0.038 * cos(21 * x + phase)
+                        + 0.012 * sin(26 * t + phase)
                     )
             else:
-                c *= 0.92 + 0.12 * edge
+                c *= 0.98 + 0.14 * edge
+                c = mix(c, col("a9cad0"), 0.084 + 0.064 * sin(phase + 3 * t))
+                if old:
+                    c = mix(
+                        c,
+                        col("a3533c"),
+                        (0.18 * edge**3 + 0.73 * t**6) * (0.83 + 0.17 * sin(phase)),
+                    )
+                else:
+                    c = mix(c, col("cc9063"), 0.34 * t**8)
                 if i > k:
                     c *= 0.93
                 if edge == 1:
@@ -700,6 +744,12 @@ def renderleaf(spec, adjust):
             count = int(l / (0.013 if sp == 2 else 0.014))
             for i in range(1, count, 1 if not lod else 2):
                 t = (i + 0.17 * sin(i * 3.7 + phase)) / count
+                if sp == 2:
+                    t = (
+                        t**0.90
+                        + 0.099 * sin(t * 4.12 + phase) * t * (1 - t)
+                        + 0.084 * sign / count
+                    )
                 if t < 0.065 or t > 0.973:
                     continue
                 u = int(t * n)
@@ -708,11 +758,18 @@ def renderleaf(spec, adjust):
                 anchor = mix(r[ix], data[u + 1][0][ix], t * n - u)
                 v = side * sign
                 length = (
-                    (0.0034 if sp == 2 else 0.0025)
+                    (0.0039 * (1 + 0.21 * cos(i * 2 + phase)) if sp == 2 else 0.0025)
                     * (0.78 + 0.25 * sin(i * 4.4) + 0.21 * sin(3 * t))
                     * min(1, w / 0.021)
                 )
-                cc = col("e5dc93" if sp == 2 else "ac7554")
+                cc = (
+                    choose(
+                        ["c48852", "d4bd7f", "eef2c7"],
+                        0.72 + 0.25 * sin(i + phase) - 0.39 * old,
+                    )
+                    if sp == 2
+                    else col("ac7554")
+                )
                 tube(
                     VN,
                     [
@@ -755,14 +812,37 @@ def rosette(p, d, r, height, count, size, seed, crown=False):
                 ),
                 0.17,
             )
+    if sp == 1:
+        # Rolled emerging spear, with an opening seam and a tapered edge.
+        leaf = []
+        for t in steps(N(28, 15, 7)):
+            row = []
+            h = orient(d, phi + 2 * t)
+            for x in steps(N(18, 9, 5)):
+                u = orient(d, phi + (5.97 - 2.52 * t) * x + 1.95 * t)
+                q = (
+                    p
+                    + d * (height * 0.86 + size * 0.39 * t)
+                    + h * 0.029 * t * t
+                    + u * r * (0.36 + 0.18 * x) * (1 - 0.96 * t**3)
+                )
+                row.append(
+                    (
+                        q,
+                        choose(["588938", "a7cd56", "c3db64", "96c642"], t)
+                        * (0.8 + 0.23 * x),
+                    )
+                )
+            leaf.append(row)
+        strip(VN, leaf, 0)
     for i in range(count):
         f = i / (count - 1)
         a = phi + i * ([2.39996, 2 * pi / 3 + 0.123, 2.39996][sp]) + g(-0.06, 0.06)
         if sp == 0:
             l = size * (0.86 + 0.17 * sin(pi * f) - 0.53 * f**4) * g(0.91, 1.09)
             w = size * (0.038 if not crown else 0.067) * g(0.8, 1.1) * (1 - 0.39 * f**5)
-            angle = 1.04 - 0.84 * f
-            fall = 1.31 - 1.11 * f
+            angle = 1.08 - 0.89 * f
+            fall = 1.22 - 1.04 * f
             if crown:
                 angle = 0.94 - 0.88 * f
                 fall = 0.84 - 0.75 * f
@@ -772,17 +852,34 @@ def rosette(p, d, r, height, count, size, seed, crown=False):
             w = size * 0.043 * g(0.79, 1.08)
             angle = 0.72 - 0.65 * f
             fall = (2.25 - 1.89 * f**2) * (0.86 if size < 0.45 else 1)
-            twist = g(-0.84, 0.84)
+            twist = g(-1.07, 1.07)
+            fall *= 1 + 0.124 * cos(a * 2.1)
+            if f > 0.90:
+                w *= 0.70
+            if i == count - 1:
+                angle = 0.032
+                fall = 0.19
+                twist = 0.57
+                w *= 0.65
         else:
             l = size * (0.85 + 0.18 * sin(f * pi) - 0.51 * f**5) * g(0.94, 1.07)
             w = size * 0.079 * (1 - 0.51 * f**3) * g(0.91, 1.09)
             angle = 1.13 - 1.06 * f
             fall = 0.75 - 0.74 * f
-            twist = g(-0.32, 0.32)
+            twist = g(-0.53, 0.49)
+            angle += 0.101 * sin(a * 4)
+            l *= 1 + 0.067 * sin(a * 3.4)
         if crown and stage == 1:
             w *= 1.4
-        if sp == 0 and not crown and stage and f > 0.63:
-            l *= 1 - 0.36 * (f - 0.63) / 0.37
+        if sp == 0 and not crown:
+            l *= 0.975 + 0.039 * cos(3 * a)
+            twist += 0.21 * sin(a * 2.17)
+            if stage and f > 0.60:
+                l *= 1 - 0.225 * (f - 0.60) / 0.40
+                angle += 0.037
+            w *= 1.11 - 0.12 * f
+            if not stage:
+                angle *= 0.91
         pos = p + d * height * (0.115 + 0.85 * f)
         items.append(
             (
@@ -828,14 +925,14 @@ def foliage():
                 finish = len(M[tag].f) * 3
                 if finish > v:
                     focus["ranges"][tag] = [[v, finish - v]]
-            focus["point"] = [0.041, 0.862, 0.083, 0.468]
+
         if sp == 2 and stage:
             focus = meta["nodeStudy"]
             for tag, v in pupOffset.items():
                 finish = len(M[tag].f) * 3
                 if finish > v:
                     focus["ranges"][tag] = [[v, finish - v]]
-            focus["point"] = [0.02, 0.065, 0.033, 0.94]
+            focus["point"] = [0.02, 0.069, 0.02, 0.69 if stage == 1 else 0.54]
             focus["el"] = 0.55
             focus["az"] = 0.2
 
@@ -905,12 +1002,12 @@ def purple(p, d, h, scale):
 
 def pineapple():
     ripe = stage == 2
-    length = 0.196 if ripe else 0.138
-    radius = 0.073 if ripe else 0.056
+    length = 0.242 if ripe else 0.145
+    radius = 0.079 if ripe else 0.059
     scale = radius / 0.073
-    axis = unit(Y + rad(0.88) * (0.135 if ripe else 0.044))
-    base = Y * 0.213
-    foot = base + axis * (0.495 if ripe else 0.45)
+    axis = unit(Y + rad(0.88) * (0.101 if ripe else 0.053))
+    base = Y * 0.182
+    foot = base + axis * (0.371 if ripe else 0.355)
     with study("nodeStudy", rad(0.32) + Y * 0.22):
         tube(
             T,
@@ -925,23 +1022,32 @@ def pineapple():
             shard(
                 T,
                 p,
-                unit(axis + e * 0.65),
+                unit(axis + e * (0.54 + 0.24 * sin(j))),
                 e,
-                0.14 - j * 0.006,
-                0.019,
+                0.17 - j * 0.006,
+                0.023,
                 ["708245", "668847", "9aaf53"],
                 0.32,
             )
+        global collarStart
+        collarStart = len(M[T].f) * 3
+        tube(
+            T,
+            [foot - axis * 0.048, foot - axis * 0.031, foot + axis * 0.012],
+            [0.014, 0.021, 0.035],
+            [col("899747"), col("999d37"), col("bfa342")],
+            N(21, 11, 7),
+        )
         for j in range(14):
             e = orient(axis, j * 2.4)
-            p = foot - axis * (0.046 - j * 0.0032) + e * 0.012
+            p = foot - axis * (0.042 - j * 0.0025) + e * 0.012
             shard(
                 T,
                 p,
-                unit(axis * 0.56 + e),
+                unit(axis * (0.23 + 0.21 * sin(j * 4)) + e),
                 e,
-                U(0.085, 0.125),
-                U(0.014, 0.021),
+                U(0.046, 0.078) if ripe else U(0.083, 0.115),
+                U(0.015, 0.024),
                 (
                     ["c9ad58", "94a33a", "67853d", "7d8143"]
                     if ripe
@@ -949,9 +1055,9 @@ def pineapple():
                 ),
                 0.2,
             )
-    count = 101 if ripe else 92
+    count = 122 if ripe else 92
     rise = length / count
-    stretch = 1.68
+    stretch = 1.63
     poly = [(x, y / stretch) for x, y in spiral_cell(radius, rise * stretch)]
     if lod == 0:
         poly = [
@@ -973,12 +1079,19 @@ def pineapple():
             v = 0.072 * exp((t - 0.072) / 0.072)
         if t > 0.928:
             v = 1 - 0.072 * exp((0.928 - t) / 0.072)
-        return foot + axis * (v * length) + orient(axis, a) * (profile(v) + z)
+        # Smoothly distort the entire surface so neighboring eyes share the same seams.
+        a1 = a + 0.019 * sin(6 * a + 17 * v) + 0.014 * cos(4 * a - 29 * v)
+        v += 0.011 * sin(5 * a + 19 * v) * sin(pi * v) + 0.007 * cos(8 * a - 12 * v)
+        return (
+            foot
+            + axis * (v * length)
+            + orient(axis, a1) * (profile(v) * (1 + 0.009 * cos(6 * a + 12 * v)) + z)
+        )
 
     def color(t):
         return choose(
             (
-                ["cd6821", "eda026", "ffc944", "dab934", "9ba039", "66823f"]
+                ["ce651b", "ed8820", "fcae21", "ffca3c", "ebc13b", "b6ab38", "82913e"]
                 if ripe
                 else ["a34846", "b44154", "e9697b", "ec8389", "be546b"]
             ),
@@ -999,7 +1112,15 @@ def pineapple():
             a = j * 2.39996323
             e = orient(axis, a)
             c = color(max(0, t + U(-0.13, 0.04))) * U(0.88, 1.12)
-            openFlower = not ripe and 0.34 < t < 0.61
+            growth = t + 0.056 * sin(j * 5.1) + 0.032 * cos(j * 2.37)
+            openFlower = not ripe and (0.275 < growth < 0.646 or j == 42) and j != 62
+            if ripe:
+                c = mix(
+                    c,
+                    choose(["bf651b", "f6c24d", "9ea02b"], t),
+                    0.12 + 0.1 * cos(4 * a + t * 8),
+                )
+            relief = 0.94 + 0.21 * sin(4 * a + j * 0.06) + 0.073 * cos(j * 11)
             tag = F if ripe else B
             with (
                 study("grainStudy", e + axis * 0.24)
@@ -1013,12 +1134,12 @@ def pineapple():
                 m = M[tag]
                 b = len(m.p)
                 rings = [
-                    (1.018, -0.0021, 0.41),
-                    (0.926, 0.001, 0.76),
+                    (1.016, -0.0033, 0.54),
+                    (0.922, 0.001, 0.81),
                     (0.767, 0.0043, 1.02),
                     (0.584, 0.0066, 1.1),
-                    (0.33, 0.0064, 0.75),
-                    (0.185, 0.0058, 0.47),
+                    (0.34, 0.0068, 0.81),
+                    (0.161, 0.0058, 0.64),
                 ]
                 if lod == 1:
                     rings = rings[::2]
@@ -1029,13 +1150,20 @@ def pineapple():
                         v = t + u * y / length
                         shade = c * f * (0.96 + 0.057 * cos(i * 2 + j))
                         if ripe and ri == 1:
-                            shade = mix(shade, col("958339"), 0.46)
-                        bump = 1 + 0.077 * sin(j * 9 + i * 5.24 + ri) * sin(u * pi)
+                            shade = mix(
+                                shade,
+                                choose(["9e5c26", "b39029", "818334"], t),
+                                0.26 + 0.14 * cos(j),
+                            )
+                        bump = 1 + 0.143 * sin(j * 9 + i * 5.24 + ri) * sin(u * pi)
                         m.point(
                             here(
                                 a + bump * u * x / radius,
                                 v,
-                                (dz + 0.00064 * cos(i * 3.72 + 2 * j) * sin(pi * u))
+                                (
+                                    dz * (relief if dz > 0 else 1)
+                                    + 0.00081 * cos(i * 3.72 + 2 * j) * sin(pi * u)
+                                )
                                 * scale,
                             ),
                             shade,
@@ -1043,19 +1171,27 @@ def pineapple():
                 k = len(poly)
                 m.join(b, len(rings), k, True)
                 index = len(m.p)
-                m.point(here(a, t, 0.0056 * scale), c * 0.53)
+                m.point(here(a, t, 0.0056 * scale * relief), c * 0.53)
                 for i in range(k):
                     u = b + (len(rings) - 1) * k
                     m.f.append((u + i, u + (i + 1) % k, index))
-                tip = here(a, t, 0.0052 * scale)
+                tip = here(a, t, 0.0052 * scale * relief)
                 if lod < 2:
                     shard(
                         tag,
-                        here(a, t - 0.048, 0.0038 * scale),
-                        unit(e * 0.25 + axis),
+                        here(a, t - 0.039, 0.0025 * scale),
+                        unit(
+                            e * (0.29 + 0.12 * sin(j))
+                            + axis
+                            + axis.cross(e) * 0.13 * sin(j)
+                        ),
                         e,
-                        0.014 * scale if ripe else 0.021 * scale,
-                        0.0082 * scale,
+                        (
+                            (0.0115 + 0.0025 * sin(j * 2)) * scale
+                            if ripe
+                            else 0.021 * scale
+                        ),
+                        0.0075 * scale,
                         (
                             ["ae7221", "c49843", "696234"]
                             if ripe
@@ -1069,9 +1205,9 @@ def pineapple():
                             shard(
                                 tag,
                                 tip,
-                                unit(e * 0.52 + h + axis * 0.24),
+                                unit(e * (0.48 + 0.13 * sin(j)) + h + axis * 0.27),
                                 e,
-                                0.009 * scale,
+                                (0.008 + 0.0015 * cos(j)) * scale,
                                 0.0041 * scale,
                                 (
                                     ["865024", "deb04e", "ae702e"]
@@ -1086,9 +1222,32 @@ def pineapple():
                         if j == 42
                         else blank()
                     ):
-                        purple(tip, unit(e * 0.93 + axis * 0.48), e, U(0.93, 1.13))
+                        purple(
+                            tip,
+                            unit(e * 0.93 + axis * (0.24 + 0.48 * growth)),
+                            e,
+                            U(0.89, 1.16) * (1 - 0.42 * max(0, growth - 0.49) / 0.19),
+                        )
                     meta["bloomCount"] += 1
-                elif not ripe and t > 0.61:
+                elif not ripe and growth < 0.275 and j != 62:
+                    # Faded corollas remain folded against the lower bracts.
+                    for k in range(3):
+                        v = unit(
+                            e * 0.72
+                            - axis * (0.15 + 0.16 * sin(j))
+                            + axis.cross(e) * 0.22 * (k - 1)
+                        )
+                        shard(
+                            B,
+                            tip,
+                            v,
+                            axis,
+                            0.006 + 0.006 * growth / 0.28,
+                            0.00176,
+                            ["ba7677", "995173", "864762", "a37566"],
+                            0.23,
+                        )
+                elif not ripe:
                     with (
                         study("budStudy", e + Y + e.cross(axis)) if j == 62 else blank()
                     ):
@@ -1108,25 +1267,49 @@ def pineapple():
     if ripe:
         meta["fruitCount"] = 1
     meta["eyes"] = count
-    top = foot + axis * (length * 0.993)
+    top = foot + axis * (length * 0.981)
     global crownStart
     crownStart = len(items)
+    for j in range(15):
+        e = orient(axis, j * 2.399)
+        p = top + axis * (0.00058 * j) + e * radius * 0.261
+        shard(
+            T,
+            p,
+            unit(axis * (0.71 + 0.34 * cos(j * 1.46)) + e),
+            e,
+            (0.025 + 0.008 * sin(j * 5.24)) * (1 if ripe else 0.7),
+            0.012,
+            ["6d883d", "7c9e43", "639249"],
+            0.32,
+        )
+
     rosette(
         top,
         axis,
-        radius * 0.37,
-        length * 0.266,
-        23 if ripe else 14,
-        0.194 if ripe else 0.079,
+        radius * 0.345,
+        length * 0.174,
+        21 if ripe else 14,
+        0.151 if ripe else 0.075,
         879,
         True,
     )
+
+    if ripe and not lod:
+        meta["fruitStudy"]["ranges"][T] = [[collarStart, 3 * len(M[T].f) - collarStart]]
+        meta["fruitStudy"]["point"] = [*(foot + axis * 0.171), 0.507]
+        meta["fruitOrigin"] = list(foot)
+        meta["fruitAxis"] = list(axis)
 
 
 def aloe_flower(p, e, f, opened, s):
     # Short stalk above the subtending bract. Floral tubes curve down as the buds age.
     v = Y.cross(e)
-    a = 2.95 - 2.63 * f**1.96
+    faded = f < 0.143
+    aperture = min(1, max(0, (0.698 - f) / 0.177))
+    a = 2.96 - 2.61 * f**1.95 + 0.077 * sin(91 * f)
+    if faded:
+        a = 2.95 - 0.078 * sin(96 * f)
     q = p + (e * 0.011 + Y * 0.003) * s
     tube(B, [p, q], [0.0011, 0.00091], col("ac9a43"), N(7, 5, 3))
     shard(
@@ -1138,8 +1321,8 @@ def aloe_flower(p, e, f, opened, s):
         0.0026,
         ["a78533", "e4b444", "e5c579"],
     )
-    length = (0.031 if opened else 0.031 * (1.07 - f**5 * 0.75)) * s
-    r = 0.00368 * s * (1 - 0.46 * f**6)
+    length = 0.031 * s * ((0.68 if faded else 1) if opened else 1.07 - f**5 * 0.75)
+    r = 0.00378 * s * (1 - 0.46 * f**6) * (0.75 if faded else 1)
 
     def location(t):
         b = a - 0.32 * (1 - t)
@@ -1159,9 +1342,17 @@ def aloe_flower(p, e, f, opened, s):
             off = v * cos(theta) + u * sin(theta)
             radius = r * (0.51 + 0.53 * (1 - exp(-12 * t)) - 0.17 * t**2 + 0.055 * z)
             if opened:
-                radius *= 1 + 0.26 * t**9 * lobe
+                radius *= 1 + 0.43 * t**8 * lobe * aperture
+                if faded:
+                    radius *= 1 - 0.44 * t + 0.245 * cos(8 * theta + 11 * t) * t
+                elif aperture < 1:
+                    radius *= 1 - 0.81 * t**7 * (1 - aperture)
                 pt = location(t) + off * radius + d * 0.002 * t**8 * lobe
-                c = choose(["d98a22", "eeaa26", "ffd342", "ffe771", "ffdf6b"], t)
+                c = choose(["d88324", "efa31f", "ffcc35", "ffdf58", "ffe88a"], t)
+                if faded:
+                    c = choose(["9f8644", "c99f44", "c98a31", "985435"], t)
+                elif aperture < 1:
+                    c = mix(c, col("ef942e"), 0.47 * (1 - aperture))
             else:
                 pt = location(t) + off * radius * (1 - 0.94 * t**8)
                 c = choose(["cab536", "e99b28", "f5a347", "df8451", "b9b748"], t)
@@ -1169,7 +1360,7 @@ def aloe_flower(p, e, f, opened, s):
     m.join(start, len(times), k, True)
     d = unit(location(1) - location(0.95))
     ball(B, q, d, r * 0.51, r * 0.62, col("c7a243"), N(8, 5, 4), N(5, 4, 3))
-    if opened and lod != 2:
+    if opened and lod != 2 and not faded and aperture > 0.46:
         tube(
             B,
             [location(0.82), location(0.947)],
@@ -1217,16 +1408,19 @@ def aloe_spike():
             ["839345", "acaa4e", "c9a474"],
         )
     for i in range(83):
-        f = i / 82
+        f = min(1, max(0, i / 82 + 0.035 * sin(i * 2.11)))
         e = rad(i * 2.39996 + 0.56)
-        p = at(0.704 + 0.296 * f)
+        p = at(0.704 + 0.296 * (i + 0.14 * sin(i)) / 82)
         with (
             study("floretStudy", e * 0.71 + e.cross(Y) - Y * 0.17)
             if i == 30
             else study("budStudy", e + e.cross(Y) * 1.3) if i == 68 else blank()
         ):
-            aloe_flower(p, e, f, i < 54, U(0.94, 1.07))
-        meta["bloomCount" if i < 54 else "budCount"] += 1
+            aloe_flower(p, e, f, f < 0.68, U(0.89, 1.09))
+        if f < 0.143:
+            meta["spentCount"] = meta.get("spentCount", 0) + 1
+        else:
+            meta["bloomCount" if f < 0.68 else "budCount"] += 1
 
 
 def plant():
@@ -1244,9 +1438,9 @@ def plant():
             zero,
             Y,
             r,
-            [0.131, 0.234, 0.249][stage],
-            [23, 42, 49][stage],
-            [0.539, 0.803, 0.848][stage],
+            [0.121, 0.207, 0.215][stage],
+            [27, 43, 49][stage],
+            [0.479, 0.645, 0.673][stage],
             seed,
         )
         if stage:
@@ -1269,41 +1463,82 @@ def plant():
             return Y * (t * height) + e * (height * (0.24 * t * t + 0.074 * sin(5 * t)))
 
         with study("nodeStudy", rad(1.38) + Y * 0.16):
-            steps1 = steps([7, 11, 23][stage])
+            steps1 = steps([6, 10, 21][stage])
             tube(
                 T,
                 [trunk(t) for t in steps1],
-                [r * (0.92 + 0.08 * t + 0.08 * cos(t * 6)) for t in steps1],
-                [choose(["78513b", "a18856", "a39b57", "9bae4d"], t) for t in steps1],
-                N(18, 10, 6),
+                [r * (0.96 + 0.08 * t + 0.06 * cos(t * 6)) for t in steps1],
+                [choose(["714533", "836440", "a38e59", "8aab57"], t) for t in steps1],
+                N(25, 13, 7),
             )
+            # Overlapping old sheath scars spiral partway around the cane.
             for i, t in enumerate(steps1[1:-1]):
-                t += 0.009 * sin(i * 5.71)
+                t += 0.013 * sin(4.78 * i)
                 v = trunk(t)
-                d = unit(trunk(t + 0.01) - trunk(t - 0.01) + rad(i * 2.1) * 0.0021)
-                w = r * (1.01 + 0.08 * t + 0.08 * cos(t * 6))
-                tube(
-                    T,
-                    [v - d * 0.003, v, v + d * 0.002],
-                    [w * 0.908, w * (1.014 + 0.022 * sin(i * 8)), w * 0.926],
-                    [
-                        col("74503b"),
-                        choose(["a18853", "baa46e"], 0.5 + 0.5 * sin(i)),
-                        col("98704a"),
-                    ],
-                    N(16, 9, 5),
-                )
+                d = unit(trunk(t + 0.01) - trunk(t - 0.01))
+                orient0 = i * 2.17
+                w = r * (0.97 + 0.08 * t + 0.06 * cos(t * 6))
+                rows = []
+                for u in steps(N(6, 4, 2)):
+                    row = []
+                    for f in steps(N(24, 12, 6)):
+                        a = orient0 + (f - 0.5) * (3.44 + 0.81 * cos(i * 3))
+                        h = orient(d, a)
+                        fade = sin(pi * f) ** 0.55
+                        z = (
+                            0.25 * (u - 0.65)
+                            + 0.23 * (1 - fade)
+                            + 0.038 * sin(6 * a + i)
+                            + 0.12 * f
+                        ) * w
+                        q = (
+                            v
+                            + d * z
+                            + h
+                            * w
+                            * (
+                                0.86
+                                + fade
+                                * (0.15 + 0.135 * sin(pi * u) + 0.035 * sin(i + 3 * a))
+                            )
+                        )
+                        row.append(
+                            (
+                                q,
+                                choose(["6c4329", "a37542", "c5ab79", "7c6545"], u)
+                                * (0.85 + 0.18 * t + 0.06 * sin(a * 11)),
+                            )
+                        )
+                    rows.append(row)
+                strip(T, rows, 0)
                 if i % 3 != 1:
-                    h = orient(d, i * 2.193)
+                    h = orient(d, orient0)
                     shard(
                         T,
-                        v + h * r * 0.84,
-                        unit(d + h * 0.38),
+                        v + h * r * 0.86,
+                        unit(d + h * 0.36),
                         h,
-                        r * (0.66 + 0.37 * cos(i * 7)),
-                        r * 0.64,
-                        ["927048", "ae895b", "b59d71"],
+                        r * (0.92 + 0.47 * cos(i * 7)),
+                        r * 0.51,
+                        ["83582e", "ac8250", "c29e60"],
+                        0.3,
                     )
+                    if not lod:
+                        for n in range(5):
+                            u = orient(d, orient0 + n * 0.135)
+                            start1 = v + u * w * 0.94
+                            cord(
+                                T,
+                                start1,
+                                start1
+                                + (u * 0.62 + d * (0.37 + 0.56 * sin(i + n))) * r,
+                                u * 0.002,
+                                0.00084,
+                                0.00015,
+                                col("b88b50"),
+                                6,
+                                4,
+                            )
             if stage:
                 for i in range(4 + stage * 2):
                     h = rad(i * 2.39 + 0.5)
@@ -1330,9 +1565,43 @@ def plant():
         )
         for i in range([0, 2, 4][stage]):
             h = rad([0.05, 2.67, 4.28, 1.4][i] + 0.27 * stage)
-            q = h * [0.113, 0.139, 0.118, 0.195][i] + Y * (0.051 + 0.033 * i)
+            q = h * [0.117, 0.129, 0.121, 0.152][i] + Y * (0.085 + 0.034 * i)
             p = trunk(0.086 + i * 0.047)
-            cord(T, p, q, -Y * 0.006 + h * 0.018, 0.012, 0.018, col("889044"))
+            # Incoming and outgoing tangents meet at the axil with a continuous arc.
+            goal = unit(Y + h * (0.44 + 0.04 * i))
+            c1 = p + h * 0.062 + Y * 0.014
+            c2 = q - goal * 0.049
+            ts = steps(N(16, 9, 5))
+
+            def curve(t):
+                return (
+                    p * (1 - t) ** 3
+                    + c1 * 3 * t * (1 - t) ** 2
+                    + c2 * 3 * t * t * (1 - t)
+                    + q * t**3
+                )
+
+            tube(
+                T,
+                [curve(t) for t in ts],
+                [0.016 + 0.0025 * cos(t * tau) + 0.001 * t for t in ts],
+                [choose(["97774c", "a5a04e", "92a54d", "87a64c"], t) for t in ts],
+                N(14, 8, 5),
+            )
+            for j in range(4):
+                u = j * 0.19 + 0.195
+                tangent = unit(curve(u + 0.02) - curve(u - 0.02))
+                b = orient(tangent, j * 2.4 + i)
+                shard(
+                    T,
+                    curve(u) + b * 0.011,
+                    unit(tangent + b * 0.31),
+                    b,
+                    0.035,
+                    0.015,
+                    ["806133", "b39555", "b5ab65"],
+                    0.43,
+                )
             rosette(
                 q,
                 unit(Y + h * (0.44 + 0.04 * i)),
@@ -1343,7 +1612,7 @@ def plant():
                 seed + i + 9,
             )
     else:
-        size = [0.214, 0.428, 0.49][stage]
+        size = [0.217, 0.412, 0.472][stage]
         rosette(
             zero,
             Y,
@@ -1357,17 +1626,17 @@ def plant():
             pupStart = len(items)
             with study("nodeStudy", Y * 0.42 + rad(1)):
                 for i in range(3 if stage == 1 else 1):
-                    e = rad([1.31, 3.4, 5.68][i])
-                    q = e * [0.255, 0.202, 0.225][i]
+                    e = rad([0.84, 3.24, 5.39][i])
+                    q = e * [0.153, 0.136, 0.168][i]
                     cord(R, zero, q, -Y * 0.037, 0.011, 0.007, col("ab8658"))
                     roots(q, 0.093, 9)
                     rosette(
                         q,
-                        unit(Y + e * 0.24),
+                        unit(Y + e * 0.37),
                         0.018,
                         0.088,
                         [9, 7, 7][i],
-                        [0.194, 0.128, 0.153][i],
+                        [0.175, 0.125, 0.142][i],
                         seed + i + 49,
                     )
             if stage == 2:
@@ -1384,7 +1653,7 @@ def run(s, age):
         M = defaultdict(Part)
         items = []
         U = random.Random(7219 + sp * 37 + stage * 5).uniform
-        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=1, lod=lod)
+        meta = dict(bloomCount=0, fruitCount=0, budCount=0, revision=2, lod=lod)
         plant()
         if lod == 0:
             fits = fit_all(items)

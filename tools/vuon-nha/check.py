@@ -93,11 +93,29 @@ def check(path):
         flush=True,
     )
     assert (
-        e["revision"] == 1
+        e["revision"] == 2
         and not pairs
         and min(p[:, 1]) >= 0
         and e["leafCount"] == len(set(ids))
     ), (path, pairs)
+    if path.name.startswith("khom-gia"):
+        body = tree(*meshes["Fruit"])
+        assert not t.overlap(body), "Pineapple overlaps leaf"
+        if not e["lod"]:
+            cuts = e["fruitStudy"]["ranges"]
+
+            def selected(tag):
+                v, f = meshes[tag]
+                return tree(
+                    v, np.concatenate([f[i // 3 : (i + n) // 3] for i, n in cuts[tag]])
+                )
+
+            stem = selected("Twigs")
+            assert selected("Fruit").overlap(stem) and selected("Leaves").overlap(stem)
+            axis = np.array(e["fruitAxis"])
+            length = np.ptp(meshes["Fruit"][0] @ axis)
+            assert 0.23 < length < 0.26
+            print("Crown attached, fruit length", round(length * 100, 1))
     count = int(part[-1] + 1)
     issues = sorted(set(range(count)) - {part[i] for i, j in hits})
     if issues:
