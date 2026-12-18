@@ -9,24 +9,23 @@ rng.seed(38629)
 def cane(p,q,r=.023):
     p=V(p);q=V(q)
     v=(q-p).normalized()
-    col=pick(['wood:bb9654','wood:c59f54','wood:9a884c','wood:b69053'])
+    col=pick(['split:c9d6e7','split:bcc8c7','split:bfcbc1','split:d6e1e8'])
     tube([p,p.lerp(q,.46),q],[r,r*.96,.91*r],col,9)
     s=u(.082,.237)
     while s<(q-p).length-.015:
         c=p+s*v
-        rod(c-v*.005,c+v*.006,r*1.069,'wood:c9ad66',10,.94)
-        ring(c+v*.006,r,.00165,'756136',9,v)
+        rod(c-v*.005,c+v*.006,r*1.069,'split:dce2db',10,.94)
+        ring(c+v*.006,r,.00165,'806b4b',9,v)
         s+=u(.22,.34)
 
-# Front faces -Y. The shed roof drains away from the entrance.
-def head(y):return 1.51-.285*y
+# Front faces -Y. The ridge runs along X.
+def head(y):return 2.126-.696*abs(y)
 def frame():
     group('Coc_tre')
     for x in [-1.6,-.52,.52,1.6]:
         for y in [-1,1]:
             cane((x,y,0),(x,y,head(y)),.049)
             for z in [.335,head(y)-.114]:bind((x,y,z),Z,.05,4)
-        cane((x,-1.08,head(-1.08)),(x,1.08,head(1.08)),.035)
         cane((x,-1.06,.337),(x,1.06,.337),.042)
     for y in [-1,1]:
         cane((-1.71,y,head(y)-.045),(1.71,y,head(y)-.045),.04)
@@ -37,7 +36,7 @@ def frame():
         box(i*.051,0,.449,.047,1.99,.024,pick(['wood:ae8545','wood:c3a063','wood:976e3d']),u(.72,1),.004)
     group('Vach_nan')
     for x in [-.247,.247]:
-        cane((x,-1,.39),(x,-1,1.77),.026)
+        cane((x,-1,.39),(x,-1,head(-1)-.026),.026)
     for y in [-1,1]:
         for x1,x2,z0 in ([(-1.6,-.247,.416),(-.247,.247,1.05),(.247,1.6,.416)] if y<0 else [(-1.6,1.6,.416)]):
             for z in [z0+.04,head(y)-.16]:
@@ -59,7 +58,7 @@ def frame():
             for j in range(-1,count+1):
                 q=start+side*((j+.5)*.058)+normal*(.022*(-1)**(j+i))+Z*(.497+.032*i+u(-.002,.002))
                 row.append([q-Z*.015,q+Z*.015])
-            surface(row,pick(['997239','b18c4a','ba994e','967643']),lights=u(.71,1))
+            surface(row,pick(['a38963','bc9f70','c5ad84','978262']),lights=u(.71,1))
     group('Cau_dau')
     for y,z in [(.035,.716),(.46,.908)]:
         for x in [-1.39,.78]:
@@ -135,66 +134,21 @@ def feed():
                 v=radial(u(0,tau));d=u(0,.10)
                 q=V((x,-1.445,.069-d*.12))+v*d
                 rod(q,q+radial(u(0,tau))*.009,.0026,pick(['c09a53','edc978','936936']),5)
-def thatch():
-    group('Mai_la')
-    def base(x,t):
-        y=1.27-2.54*t
-        return V((x,y,head(y)+.124-.019*sin(pi*t)+.011*sin(7*x+t)))
-    n=V((0,.285,1)).normalized()
-    for i in range(-7,8):
-        x=i*.258
-        cane(base(x,0)-n*.102,base(x,1)-n*.102,.023)
-    for j in range(11):
-        t=.018+j*.096
-        cane(base(-1.9,t)-n*.056,base(1.9,t)-n*.056,.018)
-    surface([[base(i*.19,j/8)-n*.032 for i in range(-10,11)] for j in range(9)],'straw',lights=.61,rev=True)
-    for j in range(10):
-        shade=u(.84,1.03);phase=u(0,3.14)
-        def straw(x,t):
-            drift=.13*cos(x*5+j)+.11*cos(x*16+phase)+.024*sin(41*x+j)+.055*cos(90*x+phase)
-            f=(j+t+drift)/10
-            return base(x,f)+n*(.014+.072*exp(-1.32*max(t,0))+.008*cos(13*x+phase)+.004*sin(51*x+j))
-        rows=[];uv=[];ls=[]
-        for t,l in [(-.029,.51),(.037,.98),(.432,1),(1.34,.84)]:
-            row=[]
-            for i in range(141):
-                x=(i-70)*.0272
-                q=straw(x,t)
-                if t<0:q-=n*(.118 if j==0 else .058)
-                row.append(q);ls.append(l*shade*u(.86,1.06));uv.append((x*.72+phase,.19+t*.29))
-            rows.append(row)
-        surface(rows,'straw',uv,ls,True)
-        for i in [0,-1]:face([r[i] for r in rows],aged)
-        for i in range(346 if j else 580):
-            x=u(-1.895,1.895);dx=u(-.012,.012);w=u(.001,.006)
-            q=straw(x,.029)+n*u(-.026,.002)
-            a=straw(x+dx,.47)+n*.004
-            b=q+V((dx,u(.005,.055),-u(.012,.075 if j==0 else .047)))
-            surface([[a-X*w,a+X*w],[q-X*w,q+X*w],[b-X*w*.24,b+X*w*.24]],pick(['946331','cb9751','d4a665','a37346','886438','dcbb7c']),lights=shade)
 
-    # Fold the exposed straw over a bamboo rail on the uphill edge.
-    def lip(x):
-        return base(x,1.03)+n*(.045+.008*cos(x*22))
-    tube([lip(i*.0475) for i in range(-40,41)],.066,'straw',13)
-    for i in range(760):
-        x=u(-1.896,1.896)
-        w=u(.001,.005)
-        q=lip(x)
-        ends=[q+Y*.145+Z*.02,q+Z*u(.058,.079),q-Y*u(.063,.086),q-Y*u(.061,.094)-Z*u(.033,.096)+X*u(-.018,.018)]
-        surface([[p-X*w,p+X*w] for p in ends],pick(['997539','d5b372','b69859','bb985a','e5c98c']))
-    cane(lip(-1.92)-Y*.073,lip(1.92)-Y*.073,.014)
-    for i in range(-8,9):
-        for dx in [-.006,.006]:
-            ring(lip(i*.23)+X*dx,.083,.004,'855629',17,X)
-    for x in [-1.874,1.874]:
-        cane(base(x,0)-n*.023,base(x,1)-n*.023,.029)
-    for t in [.091,.903]:
-        tube([base(i*.19,t)+n*.081 for i in range(-10,11)],.017,'wood:b09057',9)
-        for x in [-1.806,-.774,0,.774,1.806]:
-            q=base(x,t)
-            for dx in [-.006,.006]:
-                tube([q+X*dx+X*.029*cos(a)+n*(.124*sin(a)-.012) for a in np.linspace(0,tau,23)],.004,'855b31',5)
-frame();bedding();feed();thatch()
+def house_roof():
+    # Use the actual Hien tre main roof, including trusses and ridge lashings.
+    # Fit the house's 6.20 x 4.41 m wall plate to our 3.20 x 2.00 m posts.
+    roof(with_porch=False)
+    parts=groups.pop('Mai_thao_roi')
+    del anchors['Mai_thao_roi']
+    sx,sy,sz=1.6/W,2/D,.408
+    for points,tri,normals,colors,uv in parts.values():
+        points[:]=[V((p.x*sx,(p.y-D/2)*sy,1.43+(p.z-2.584)*sz)) for p in points]
+        normals[:]=[V((n.x/sx,n.y/sy,n.z/sz)).normalized() for n in normals]
+    groups['Mai_la']=parts
+    anchors['Mai_la']=V((0,0,0))
+
+frame();bedding();feed();house_roof()
 for key,obj in groups.items():
     for mat,(points,tris,ns,col,uv) in obj.items():
         assert len(points)==len(ns)==len(col)==len(uv),(key,mat)

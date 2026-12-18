@@ -562,10 +562,10 @@ def slope(sign,porch=False):
     if not porch:
         for t in [.115,.779]:
             tube([profile(x*w/12,t)+normal*.126 for x in range(-12,13)],.017,wood,8,.654)
-def roof():
+def roof(with_porch=True):
     group('Mai_thao_roi')
     for sign in [-1,1]:slope(sign)
-    slope(1,True)
+    if with_porch: slope(1,True)
     def ridge(x):
         return V((x,D*.5,4.653+.071*(x/3.7)**2+.018*sin(3.92*x)))
     tube([ridge(j*.152)for j in range(-25,26)],.215,reed,16,.864)
@@ -590,7 +590,7 @@ def roof():
             beam((x,D/2+s*1.181,2.584),(x,D/2,3.502),.098,.099,wood,.62,.009)
             beam((x,D/2+s*1.022,2.61),(x,D/2+s*1.022,3.515),.071,.072,wood,.73,.006)
         bind((x,D/2,3.507),Z,.089)
-        beam((x,-P,2.305),(x,.058,2.724),.123,.116,wood,.53,.01)
+        if with_porch: beam((x,-P,2.305),(x,.058,2.724),.123,.116,wood,.53,.01)
     for s in [-1,1]:
         for j in range(22):
             y=u(.23,D-.23);z=2.807+min(y,D-y)*.531

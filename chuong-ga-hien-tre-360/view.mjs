@@ -4,10 +4,10 @@ import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
 const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
 const yard=document.body.hasAttribute('data-yard');
-const coopUrl=new URL(src+'glb?v=ga-ra-3',location.href);
-if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp?v=2';
+const coopUrl=new URL(src+'glb?v=ga-ra-4',location.href);
+if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp?v=3';
 if(!yard)for(const ext of ['glb','blend']){
- el(ext).href=src+ext+'?v=ga-ra-3';
+ el(ext).href=src+ext+'?v=ga-ra-4';
  if(window!==window.top)el(ext).hidden=true;
 }
 if(window!==window.top)document.querySelector('h1').hidden=true;
@@ -66,8 +66,8 @@ try{
    near:[[4.65,1.14,1.6],[3.99,5.86,14.4],8.02,4.68],
    plan:[[1.84,0,-.88],[0,20,.12],13.58,10.28]
  }:{
-   home:[[0,.98,.29],[3.4,3.31,5.67],5.28,3.97],
-   front:[[0,1.04,.26],[0,1.23,6],4.37,3.08],
+   home:[[0,1.08,.25],[3.4,2.92,5.67],5.46,4.16],
+   front:[[0,1.13,.26],[0,1.23,6],4.37,3.34],
    top:[[0,.6,.48],[.01,6,.5],3.82,3.81],
    nest:[[1.29,.55,-.09],[.03,6,1.6],1.02,1.89],
    feed:[[.87,.1,1.45],[.54,3.2,4.6],1.08,.61],
