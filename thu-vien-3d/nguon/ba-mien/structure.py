@@ -49,9 +49,23 @@ def grounds():
     box(0,-P-fore/2,.015,2*W+.28,fore,.03,'grit',.81)
     pave(-W-.14,W+.14,-P-fore,-P,.082,.42,.9)
     group('San_nuoc')
-    box(0,(R+endY)/2,.063,2*W+.28,endY-R,.126,'grit',.75)
-    pave(-W-.14,W+.14,R,endY,.177,.485,.83)
+    if not royal:
+        # Lower the open brick court by one riser; leave the centre free.
+        box(-.875,12.1,.063,9.35,9,.126,'grit',.75)
+        pave(-5.55,3.8,7.6,16.6,.177,.41,.88)
+        for x in (-5.379,3.629):
+            for i in range(22):
+                y=7.8+i*(8.6/21)
+                box(x,y,.181,.26,.399,.016,'grit:605247')
+                for j in range(5):box(x,y+(j-2)*.079,.193,.241,.042,.018,slate,.87)
+        for y in (7.759,16.441):
+            for i in range(23):
+                box(-.875+(i-11)*.376,y,.184,.368,.299,.026,'clay:984b37',.91,.005)
+        for x,y in [(-.875,7.753),(-.875,16.447)]:
+            for i in range(5):box(x+(i-2)*.436,y,.238,.429,.305,.121,slate,.95,.009)
     if royal:
+        box(0,(R+endY)/2,.063,2*W+.28,endY-R,.126,'grit',.75)
+        pave(-W-.14,W+.14,R,endY,.177,.485,.83)
         # Perforated stone drains at the base of the covered walk.
         for s in [-1,1]:
             for j in range(24):
@@ -192,3 +206,67 @@ def mainhall():
     if royal:
         for s in [-1,1]:
             beam((s*2.881,-P+.216,3.313),(s*2.881,-P+.52,3.313),.057,.052,go)
+
+def roof_line(name,front,back,old_front,old_back,lift=0):
+    """Resize a complete tiled slope along the courtyard axis, including its battens."""
+    ratio=(back-front)/(old_back-old_front)
+    rescale(name,1,ratio,0,front-old_front*ratio)
+    if lift:shift(name,0,0,lift)
+
+def trough(s,inside,edge,y):
+    # One bent sheet, falling 1:100 towards a spout at the courtyard end.
+    group('Mang_xoi')
+    metal='metal:6b796d'
+    x0=inside-.66;x1=edge+.43
+    def pt(x,u,z):return V((s*x,y+u,z+.01*(x-x0)))
+    profile=[(-.389,3.223),(-.37,3.232),(-.354,3.224),(-.31,3.126),(.31,3.126),(.354,3.224),(.37,3.232),(.389,3.223)]
+    for (u,z),(v,w) in zip(profile,profile[1:]):
+        face([pt(x0,u,z),pt(x1,u,z),pt(x1,v,w),pt(x0,v,w)],metal,light=.96)
+    for q in [-1,1]:
+        rod(pt(x0,.37*q,3.232),pt(x1,.37*q,3.232),.011,metal,10)
+    face([pt(x1,u,z) for u,z in profile[2:-2]],metal)
+    for i in range(8):
+        x=inside+.083+(edge-inside-.11)*i/7
+        beam(pt(x,-.43,3.088),pt(x,.43,3.088),.061,.074,ironwood)
+        for q in [-1,1]:
+            a=pt(x,.415*q,3.108)
+            beam(a,V((a.x,a.y,3.503)),.065,.074,walnut)
+    for q in [-1,1]:
+        box(s*(inside+edge)/2,y+.415*q,3.378,edge-inside+.664,.103,.191,ironwood,.92,.007)
+    # The projecting lip empties above the grated edge of the paving.
+    for i in range(9):
+        rod(pt(x0,-.30+.075*i,3.12),pt(x0,-.30+.075*i,3.152),.008,metal,8)
+    rod(pt(x0,-.324,3.121),pt(x0,.324,3.121),.014,metal,12)
+
+def roof_joints():
+    # Nominal eaves stop 270 mm either side of the cross-rail. The gap is
+    # bridged below the lips, never by passing one roof through the other.
+    end=R+(10 if royal else 9)
+    main='Mai_thao_roi'
+    roof_line(main,-3.77 if royal else -3.1,R-.27,-3.77 if royal else -3.1,8.77 if royal else 8.3,.1)
+    if royal:
+        roof_line('Bo_noc',-3.77,R-.27,-3.77,8.77,.1)
+    group('Hanh_lang')
+    box(0,R-.43,3.407,2*W+.14,.151,.164,walnut,.91,.007)
+    for x in (-W,-outer,-pitch/2,pitch/2,outer,W):
+        box(x,R-.348,3.33,.181,.596,.142,lim,.9,.007)
+    for s,inside in [(-1,5 if royal else 5.55),(1,5 if royal else 3.8)]:
+        name=('Mai_Day_ngu_tay' if royal else 'Mai_tam') if s<0 else 'Mai_Day_ngu_dong'
+        roof_line(name,R+.27,end-.27,R-.37,end+.37,.448)
+        for y in [R,end]:trough(s,inside,W,y)
+        group('Hanh_lang')
+        # Wall plates, head blocks and open slats between each pair of end walls.
+        for x in (inside+.18,6.8 if royal else 7.25 if s<0 else 5.5,W):
+            box(s*x,(R+end)/2,3.32,.134,end-R-.55,.186,lim,.92,.006)
+            for i in range(5):
+                y=R+.415+(end-R-.83)*i/4
+                box(s*x,y,3.19,.187,.165,.289,walnut,.89,.009)
+        for y in [R+.053,end-.053]:
+            box(s*(W+inside)/2,y,3.032,W-inside,.112,.136,lim)
+    # Plate along the leading edge of the rear gallery.
+    group('Hanh_lang')
+    box(0,end+.435,3.322,2*W+.12,.162,.247,walnut,.96,.009)
+    for x in ([-11.835,-8.92,-5.667,-1.956,1.956,5.667,8.92,11.835] if royal else [-9.82,-5.55,-2,2.46,5.5,9.82]):
+        box(x,end+.312,3.219,.191,.57,.147,lim,.89,.006)
+    roofs.append('Mang_xoi')
+    add('Máng xối giữa các mái','Mang_xoi',33,True)

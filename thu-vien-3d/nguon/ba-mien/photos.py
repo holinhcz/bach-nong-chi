@@ -43,7 +43,7 @@ def render_views():
     royal=region=='ruong-hue'
     north=region=='ngoi-bac'
     if not north:
-        for x,y in ([(-9,10),(-9,15),(9,10),(9,15),(-9,2),(9,2)]+[(x,21.84) for x in (-10.4,-6,0,6,10.4)] if royal else [(8,9),(8,14),(-8,13),(-4,13),(1,13),(1,19),(4,19)]):
+        for x,y in ([(-9,10),(-9,15),(9,10),(9,15),(-9,2),(9,2)]+[(x,21.84) for x in (-10.4,-6,0,6,10.4)] if royal else [(8,9),(8,14),(-8,11),(-8,14),(-7,21),(0,21),(7,21)]):
             light('POINT',(x,y,2.732),202,(1,.864,.73),.77)
     # Continuous sweep behind the studio floor
     path=[(-50,-.004),(19,-.004)]+[(19+7*sin(i*pi/24),6.996-7*cos(i*pi/24)) for i in range(1,13)]+[(26,45)]
@@ -79,16 +79,27 @@ def render_views():
         'wing':((-5.733,1.591,1.67),(-6.69,4.25,1.088),23),
         'detail':((-1.01,-3.701,3.002),(-1.78,-1.91,3.035),44),
     }
-    mid=6.72 if royal else 3.36 if north else 6.4
+    mid=6.72 if royal else 3.36 if north else 7.65
     views.update(plan=((0,mid,49),(0,mid+.01,0),37),
-                 home=((23,-46,25),(0,5.4,1.9),42) if royal else ((10,-26,10),(0,1.8,1.72),40) if north else ((18,-40,20),(0,5,2),43))
+                 home=((22,-46,29),(0,5.4,1.9),43) if royal else ((10,-26,10),(0,1.8,1.72),40) if north else ((20,-43,27),(0,6,2),45))
     if not north:
-        views.update(wing=((-7.48,9.67,1.9),(-9.2,12.22,1.12),20) if royal else ((6.32,8.1,1.92),(7.94,10.44,1.15),20),
+        views.update(wing=((-7.48,9.67,1.9),(-9.2,12.22,1.12),20) if royal else ((6.32,8.76,1.92),(7.94,10.44,1.15),20),
                      hall=((-5.84,7.18,1.97),(-5.28,14.9,1.53),19) if royal else ((4.56,6.7,1.91),(4.23,13.5,1.46),19),
                      study=((-7.71,1.52,1.96),(-9.08,3.71,1.26),24) if royal else ((6.53,1.28,1.96),(7.92,3.71,1.26),24),
-                     dining=((-2.7,20.33,1.94),(0,22,1.22),20) if royal else ((-5.58,11.12,1.98),(-3.6,13.2,1.13),18),
-                     kitchen=((4.31,20.53,2.09),(7.4,23.15,1.14),21) if royal else ((-.78,11.29,2.03),(1.52,14.47,1.1),20),
-                     store=((-5.51,20.19,2.1),(-6.9,22.9,1.32),18) if royal else ((-7.91,10.98,2.1),(-8,13.21,1.18),15))
+                     dining=((-2.7,20.33,1.94),(0,22,1.22),20) if royal else ((-3.02,18.98,1.98),(-.39,20.9,1.13),18),
+                     kitchen=((4.31,20.53,2.09),(7.4,23.15,1.14),21) if royal else ((5.11,19.08,2.03),(8.33,22.47,1.1),20),
+                     store=((-5.51,20.19,2.1),(-6.9,22.9,1.32),18) if royal else ((-7.73,19.68,2.1),(-5.5,20.93,1.18),18))
+    if not north:
+        r=8 if royal else 7.6
+        end=18 if royal else 16.6
+        x=5 if royal else 3.8
+        views.update(aerial=((0,mid-2.6,51),(0,mid,1.1),37),
+                     joint=((x-2,r+2.52,8.68),(x+1.1,r,3.4),33),
+                     gutter=((x-1.72,end-1.36,5.45),(x+1.03,end,3.44),30),
+                     court=((-1,r+.76,2.04),(0,end+.95,2),17),
+                     west=((-.47,11.6,2.05),(-7.13,12.49,1.65),22),
+                     wc=((-6.695,10.85,1.939),(-9.08,10.713,.896),18),
+                     bath=((-6.36,13.69,1.92),(-8.94,13.831,1.02),19))
     joints=json.loads((studio/'layout.json').read_text())['motion']
     rest={k:bpy.data.objects[k].location.copy() for k,*_ in joints}
     latch=bpy.data.objects['Then_truot']
@@ -108,9 +119,9 @@ def render_views():
                 obj.location=rest[parent]+Matrix.Rotation(-angle,3,'Z')@(rest[key]-rest[parent])
         latch.location=latched-X*(0 if name in ('door','shut','porch','leaf') else .265)
         cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f
-        cam.data.type='ORTHO' if name=='plan' else 'PERSP'
-        cam.data.ortho_scale=36.6 if royal else 24 if north else 31.5
-        sc.render.resolution_x,sc.render.resolution_y=(1216,1580) if name=='plan' else (1450,948)
+        cam.data.type='ORTHO' if name in ('aerial','plan') else 'PERSP'
+        cam.data.ortho_scale=36.6 if royal else 24 if north else 34.1
+        sc.render.resolution_x,sc.render.resolution_y=(1216,1580) if name in ('aerial','plan') else (1450,948)
         backdrop.hide_render=name=='side'
         sc.cycles.samples=int(os.getenv('SPP','9')) 
         sc.render.filepath=str(studio/'stills'/(name+'.png'));bpy.ops.render.render(write_still=True)

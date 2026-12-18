@@ -11,13 +11,15 @@ __name__,__file__='components',str(base_file)
 exec(compile(base_file.read_text(),str(base_file),'exec'))
 __name__,__file__=entrypoint,filename
 base_model=prepare
-for unit in (['north.py'] if north else ['structure.py','rooms.py']):
+for unit in (['north.py'] if north else ['structure.py','rooms.py','fitting.py']):
     f=workshop/unit
     exec(compile(f.read_text(),str(f),'exec'))
 def prepare():
     base_model()
     if north:refine()
-    else:estate()
+    else:
+        estate()
+        fit_eaves()
     keys=sum(catalog,[])
     assert len({e[0] for e in keys})==len(keys)
     for label,names,_ in keys:
@@ -35,7 +37,7 @@ def publish():
     if os.getenv('DRY'):return
     export()
     layout=json.loads((studio/'plan.json').read_text())
-    layout.update(catalog=catalog,center=[0,3.05,1.91] if north else [0,7.55 if royal else 6.37,2.12],span=25 if north else 36 if royal else 32,floorLift=.185,extraRoofs=['Mai_bep','Mai_tam'] if north else roofs,motion=motion)
+    layout.update(catalog=catalog,center=[0,3.05,1.91] if north else [0,6.72 if royal else 7.65,2.12],span=25 if north else 36 if royal else 32,floorLift=.185,extraRoofs=['Mai_bep','Mai_tam'] if north else roofs,motion=motion)
     if not north:layout.update(estate=route)
     (studio/'layout.json').write_text(json.dumps(layout,ensure_ascii=False,separators=(',',':')))
     if os.getenv('SAVE','1')=='1':load_house()

@@ -18,7 +18,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue2':south?'nambo3':courtyardHouse?'ngoi4':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
+const version=hue?'hue3':south?'nambo4':courtyardHouse?'ngoi4':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -76,7 +76,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=mien5').then(r=>r.json()),
+   fetch('./mat-bang.json?v=sanmai6').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -414,6 +414,10 @@ async function run(){
      // orientation so that rotating the piece still selects its visible face.
      const [_,parts]=catalog[current.category][current.idx];
      // Distributed ornaments span the full facade. Focus on the nearest complete motif.
+     if(parts.length===1&&parts[0]==='Mang_xoi'){
+       focusPoint(vec(.555,.031,hue ? .407:.43),.46);
+       return;
+     }
      if(parts.length===1&&parts[0]==='Dau_du'){
        focusPoint(vec(.217,.265,.006),.31);
        return;
@@ -619,9 +623,9 @@ async function run(){
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=canal&&!cover.visible?[0,1.28,1.91]:plan.center;
-     const size=timber?(cover.visible?(hue?39:32.5):(hue?30.6:25.5)):courtyardHouse?(cover.visible?25.94:19.68):canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
-     const dist=Math.max(size/cam.aspect,timber?(cover.visible?(hue?28:24):(hue?45.6:38.6)):courtyardHouse?(cover.visible?17.58:23.14):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
-     orbit.target.set(timber&&cover.visible?x-1.06:courtyardHouse&&cover.visible?x+.37:x,cover.visible?z:canal?1.91:1.1,-y-(timber&&!cover.visible?(hue ? .55:1.16):0));
+     const size=timber?(cover.visible?(hue?39:34):(hue?30.6:27.6)):courtyardHouse?(cover.visible?25.94:19.68):canal&&!cover.visible?10.28:three&&!cover.visible?13.1:plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,timber?(cover.visible?(hue?28:24):(hue?45.6:41.8)):courtyardHouse?(cover.visible?17.58:23.14):canal?(cover.visible?12.72:10.76):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     orbit.target.set(timber&&cover.visible?x-1.06:courtyardHouse&&cover.visible?x+.37:x,cover.visible?z:canal?1.91:1.1,-y-(timber&&!cover.visible?(hue ? 1.21:1.28):0));
      cam.position.copy(new T.Vector3(...(timber?(cover.visible?[.339,.531,1]:[.001,1,.026]):courtyardHouse?(cover.visible?[.385,.456,1]:[.001,1,.039]):canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.maxPolarAngle=Math.PI*.493;orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
@@ -696,8 +700,13 @@ async function run(){
        }
      }
      if(timber){
+       // Keep roof inspection next to the floor plan on narrow screens.
+       const planOption=views.querySelector('[value=top]');
+       for(const [key,title] of [['aerial','Nhìn toàn bộ mái'],['seams','Mối nối mái trước'],['eaves','Mối nối mái sau']]){
+         views.add(new Option(title,key),planOption);
+       }
        const names=hue?{bed:'Buồng trái trước',second:'Buồng trái sau',third:'Buồng phải trước',fourth:'Buồng phải sau',salon:'Trà thất',study:'Thư phòng',bath2:'Nhà tắm phải',wc2:'Vệ sinh phải',bath:'Nhà tắm trái',wc:'Vệ sinh trái',courtyard:'Sân trong',granary:'Nhà ngang · Gian ăn'}:
-         {bed:'Buồng chính',second:'Buồng dọc thứ nhất',third:'Buồng dọc thứ hai',study:'Phòng sổ sách',beam:'Bộ vì kèo'};
+         {courtyard:'Sân sau',west:'Dãy tắm bên trái',gallery:'Hành lang tắm giặt',leftroof:'Mái dãy tắm',bed:'Buồng chính',second:'Buồng dọc thứ nhất',third:'Buồng dọc thứ hai',study:'Phòng sổ sách',beam:'Bộ vì kèo'};
        for(const [key,title] of Object.entries({...names,store:'Kho lúa',wash:'Sàn rửa',jar:'Đôi lu nước'})){
          const option=views.querySelector('[value='+key+']');
          if(option)option.textContent=title;
@@ -860,8 +869,9 @@ async function run(){
        if(courtyardHouse){
           cam.near=.035;
           // Widen the lens in portrait mode instead of moving the eye through a door.
-          const inset=timber&&({door:hue ? .344 : 0,screen:.37,basin:.557,ridge:.477,silk:.254,carving:.278,seasons:.398,inlay:.396,bench:.43,stone:.286,tile:.326,panels:.471})[v];
+          const inset=timber&&({aerial:.229,door:hue ? .344 : 0,screen:.37,basin:.557,ridge:.477,silk:.254,carving:.278,seasons:.398,inlay:.396,bench:.43,stone:.286,tile:.326,panels:.471})[v];
           cam.fov=timber&&!inset&&!['side','back'].includes(v)?Math.max(35,2*Math.atan(.4/cam.aspect)*180/Math.PI):inset?Math.max(35,2*Math.atan(inset/cam.aspect)*180/Math.PI):v==='inscription'?Math.max(35,2*Math.atan(.325/cam.aspect)*180/Math.PI):35;
+          if(v==='aerial')cam.fov=Math.max(39,2*Math.atan(.238/cam.aspect)*180/Math.PI);
           cam.updateProjectionMatrix();
        }
        orbit.target.set(...target);

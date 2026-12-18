@@ -232,12 +232,53 @@ def bathroom(x0,x1,y0,y1,k):
         duplicate(' '.join(items),suffix,20.9,0)
         fixed(' '.join(i+suffix for i in ['Ban_cau','Hu_tro','Chau_tam','Lu_tam','San_rua']))
     add('Khu tắm bên phải' if suffix else ('Khu tắm bên trái' if royal else 'Nhà tắm và vệ sinh'),k+' Cua_tam'+suffix+' Cua_ve_sinh'+suffix+' '+' '.join(i+suffix for i in items[:6]),27,True)
+def side_wash():
+    """Left service wing. Doors face the screened gallery, away from the dining table."""
+    k='Gian_tam'
+    x=-7.25
+    deck(k,-10,x,R,16.6,1)
+    deck('Hanh_lang',x,-5.55,R,16.6,1)
+    panelwall(k,-10,R,Y,9,[(a,1.13,2.18,.529) for a in [10.8,13.6]],3.104,True)
+    for y in (9.4,12.2,15):
+        panelwall(k,-10,y,X,2.75,top=3.104,plaster=True)
+    panelwall(k,x,9.4,Y,5.6,[entry('Cua_ve_sinh',x,10.8,Y,1.01,1),entry('Cua_tam',x,13.6,Y,1.01,1)],3.104,True)
+    group(k)
+    for a in (10.8,13.6):
+        for j in range(4):
+            box(-9.91,a,2.24+j*.116,.06,1.127,.042,go)
+    for key,xx,yy,z in [('Ban_cau',-8.98,10.8,F),('Hu_tro',-7.88,11.48,F),
+        ('Chau_tam',-9.03,13.58,F),('Lu_tam',-7.88,14.37,F),('Gia_khan',-8.333,14.807,1.42),
+        ('Thoat_nuoc',-7.986,13.472,F),('San_rua Thau_dong',-8.72,8.38,F-.01)]:
+        move(key,xx,yy,pi/2,z)
+    fixed('Ban_cau Hu_tro Chau_tam Lu_tam San_rua')
+    # Slatted privacy screens stop direct views from the main hall. Both ends
+    # of the 1.70 m gallery remain open, with a vented plinth facing the court.
+    for a in (10.8,13.6):
+        group(k)
+        box(-5.736,a,.687,.153,2.317,.589,'daub',.81,.015)
+        for z in (.99,2.552):
+            box(-5.736,a,z,.177,2.358,.076,lim,.87,.006)
+        for j in range(19):
+            q=V((-5.736,a+(j-9)*.12,1.778))
+            v=V((.039,.057,0))
+            beam(q-v-Z*.744,q-v+Z*.744,.088,.036,walnut,.91,.002,V((.55,.84,0)))
+        block(-5.736,a,.167,2.317)
+    group('Hanh_lang')
+    for i in range(5):
+        y=R+.21+i*2.145
+        porchpost(-5.73,y,3.043)
+        beam((-10,y,3.062),(-5.55,y,3.062),.121,.142,lim,.77,.006,X)
+    for x in (-9.866,-7.25):
+        for y in (R+.21,16.39):porchpost(x,y,3.043)
+    cover('Mai_tam',-7.775,12.1,5.47,9.74,3.132,1.5)
+    add('Nhà tắm và vệ sinh','Gian_tam Cua_tam Cua_ve_sinh Ban_cau Hu_tro Chau_tam Lu_tam Gia_khan Thoat_nuoc',27,True)
+
 def rear():
-    x0,x1,x2,x3,y0,y1=(-8.9,-3.3,3.3,8.9,19.8,24.2) if royal else (-10,-6,-1.35,2.8,10.6,15.6)
+    x0,x1,x2,x3,y0,y1=(-8.9,-3.3,3.3,8.9,19.8,24.2) if royal else (-10,-4.32,3.65,10,18.4,23.4)
     xk=(x0+x1)*.5;xd=(x1+x2)*.5;xs=(x2+x3)*.5
     annexKey='Nha_ngang' if royal else 'Nha_duoi'
     deck(annexKey,x0,x3,y0,y1,1)
-    deck('Hanh_lang',-W if royal else x0,W if royal else 3.8,y0-(1.8 if royal else 1.64),y0,1)
+    deck('Hanh_lang',-W,W,y0-1.8,y0,1)
     if royal:
         for s,k in [(-1,'Gian_tam'),(1,'Khu_tam_dong')]:
             xx=-12 if s==-1 else 8.9
@@ -245,21 +286,12 @@ def rear():
             panelwall(k,xx if s==-1 else 12,y0,Y,4.4,top=3.104,plaster=True)
             panelwall(k,xx,y1,X,3.1,[(xx+.775,.842,2.158,.561),(xx+2.325,.842,2.158,.561)],3.104,True)
             bathroom(xx,xx+3.1,y0,y1,k)
-    else:
-        deck('Gian_tam',-.1,5.5,18.2,20.9,1)
-        deck('Hanh_lang',-.1,5.5,16.6,18.2,1)
-        for x in [-.1,5.5]:panelwall('Gian_tam',x,18.2,Y,2.7,top=3.104,plaster=True)
-        panelwall('Gian_tam',-.1,20.9,X,5.6,[(1.3,1.16,2.158,.561),(4.1,1.16,2.158,.561)],3.104,True)
-        bathroom(-.1,5.5,18.2,20.9,'Gian_tam')
-        cover('Mai_tam',2.7,18.75,6.45,5.124,3.15,1.316)
-        group('Hanh_lang')
-        for x in [.06,3.81,5.31]:porchpost(x,16.81,3.107)
-        box(2.7,16.81,3.121,5.758,.144,.162,go)
+    else:side_wash()
     group('Hanh_lang')
-    for x in ([-11.835,-8.92,-5.667,-1.956,1.956,5.667,8.92,11.835] if royal else [-9.82,-6,-1.35,2.617]):
-        porchpost(x,y0-(1.63 if royal else 1.442),3.184)
-    box(0 if royal else -3.6,y0-(1.63 if royal else 1.442),3.174,24.2 if royal else 12.92,.174,.154,go)
-    cover('Mai_bep',0 if royal else -3.6,(y1+y0)/2-.822,25.04 if royal else 13.86,y1-y0+2.62,3.232,1.87)
+    for x in ([-11.835,-8.92,-5.667,-1.956,1.956,5.667,8.92,11.835] if royal else [-9.82,-5.55,-2,2.46,5.5,9.82]):
+        porchpost(x,y0-1.63,3.184)
+    box(0,y0-1.63,3.174,2*W+.2,.174,.154,go)
+    cover('Mai_bep',0,(y0-1.53+y1+.53)/2,2*W+1.04,y1-y0+2.06,3.574,1.87)
     panelwall(annexKey,x0,y0,Y,y1-y0,top=3.104)
     panelwall(annexKey,x1,y0,Y,y1-y0,top=3.104)
     panelwall(annexKey,x2,y0,Y,y1-y0,[(y0+1.172,1.194,F,2.16)],3.104,True)
@@ -272,11 +304,11 @@ def rear():
     stores(x0,x1,y0,y1)
     move('Ban_an Ghe_dai Mam_com',xd,(y0+y1)/2)
     move('Ke_chen',x1+.425,y1-1.172)
-    move(defs['armoire'],xd+(1.816 if royal else 1.93),y1-1.042,-pi/2)
+    move(defs['armoire'],xd+(1.816 if royal else 2.86),y1-1.042,-pi/2)
     move(defs['kitchen']+' Gia_treo '+defs['tools']+' Cuoi_bep',x3-1.455,y1-.796)
     move('Cui_ngoai',x3-.641,y0+.824)
     move('Ke_bep Cui_bep Thot Dao_bep Gia_vi',x3-.571,y0+2.006)
-    move('Doi_lu',x3-5.678 if royal else -5.02,y0-.569 if royal else 9.879,level=F)
+    move('Doi_lu',x3-5.678 if royal else -8.597,y0-.569 if royal else 15.797,level=F)
     group('Thong_gio')
     for i in range(13):
         a=x3-2.54+i*.182
@@ -287,9 +319,10 @@ def rear():
     add('Nhà ngang và kho' if royal else 'Nhà dưới và kho',annexKey+' Mai_bep Thong_gio Cua_kho Cua_nhap Cua_bep',-33,True)
     add('Hiên và hành lang','Hanh_lang',28,True)
     add('Mái nhà sau','Mai_bep',22,True)
+    if not royal:add('Mái dãy tắm và giặt','Mai_tam',25,True)
 def estate():
     global W,D,P,R,pitch,outer,fore,endY,route,bounds,shutters,motion,roofs,copies
-    W,D,P,R,pitch,outer,fore,endY=(12,6.2,3,8,4.4,6.6,7.77,24.2) if royal else (10,6,2.4,7.6,11/3,5.5,5.7,20.9)
+    W,D,P,R,pitch,outer,fore,endY=(12,6.2,3,8,4.4,6.6,7.77,24.2) if royal else (10,6,2.4,7.6,11/3,5.5,5.7,23.4)
     bounds=[];roofs=[];copies={}
     route={'floor':[],'leaves':[],'fore':fore,'end':endY,'copies':copies}
     rng.seed(1964 if royal else 1922)
@@ -302,7 +335,7 @@ def estate():
         cat[:]=[i for i in cat if not set(i[1]).intersection({'Gian_tam','Binh_phong','Hanh_lang','Nha_ngang','Nha_duoi','Mai_bep'})]
         for entry0 in cat:
             if entry0[0]=='Giường gỗ chái phải':entry0[0]='Khung giường chạm gỗ'
-    grounds();mainhall();wings();rear();furnish()
+    grounds();mainhall();wings();rear();furnish();roof_joints()
     if not royal:add('Bộ vì kèo','Vi_keo',54)
     if royal:
         for x0 in [-2.2,2.2]:block(x0,1.74,.416,.416)
