@@ -481,7 +481,7 @@ def prepare():
     move('Chum_nho',2.946,1.748,-1.085)
     move('Chau_phai',-9.064,.037,.431)
     move('Gio_ca',7.94,.221,-1.085)
-    move('Hanh_tim',.02,1.596)
+    # Keep the shallot peg in front of the porch post, clear of the folding shutters.
     move('Guoc_moc',-.188,.126)
     bounds=[]
     for key in ['Giuong_chieu','Chan_bat','Ruong_ao','Ghe_trong','Ghe_ngoai','Ban_tra','Bep_cui','Ke_bep','Phen_ngan','Lu_nuoc','Chum_nho','Chau_phai','Gio_ca']:
