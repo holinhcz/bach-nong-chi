@@ -579,8 +579,8 @@ async function run(){
          steps:[[4.24,1.541,1.11],[6.688,2.987,3.598]],
          shutter:[[3.174,3.237,-1.385],[6.511,3.58,-.645]],
          prep:[[2.654,2.389,-2.714],[1.748,2.982,-2.188]],
-         jar:[[2.394,2.486,.452],[1.592,3.481,1.502]],
-         stove:[[1.982,2.45,-3.782],[1.818,3.326,-1.622]],
+         jar:[[2.394,2.486,.452],[1.365,3.532,1.187]],
+         stove:[[1.552,2.417,-3.783],[1.97,3.336,-1.924]],
          boat:[[3.69,1.04,3.224],[8.397,4.863,11.56]],
          net:[[2.239,2.918,1.74],[3.057,3.34,4.35]],
          piles:[[1.198,1.02,1.613],[3.58,1.194,6.382]],
@@ -620,8 +620,8 @@ async function run(){
        const [target,eye]=angles[v];
        orbit.target.set(...target);
        cam.position.set(...eye);
-       const zoom={lily:.73,lo:.84,wash:.8,jar:.68,prep:.57,stove:.64,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
-       cam.position.sub(orbit.target).multiplyScalar(Math.max(1,zoom/cam.aspect)).add(orbit.target);
+       const zoom={lily:.73,lo:.84,wash:.8,jar:.48,prep:.57,stove:.56,seat:.75,boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
+       cam.position.sub(orbit.target).multiplyScalar(canal&&v==='jar'?1.28:Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
      draw();
