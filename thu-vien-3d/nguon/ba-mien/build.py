@@ -11,7 +11,7 @@ __name__,__file__='components',str(base_file)
 exec(compile(base_file.read_text(),str(base_file),'exec'))
 __name__,__file__=entrypoint,filename
 base_model=prepare
-for unit in (['north.py'] if north else ['structure.py','rooms.py','fitting.py']):
+for unit in (['north.py'] if north else ['structure.py','rooms.py','fitting.py'])+['interior.py']:
     f=workshop/unit
     exec(compile(f.read_text(),str(f),'exec'))
 def prepare():
@@ -20,6 +20,11 @@ def prepare():
     else:
         estate()
         fit_eaves()
+    fit_interior()
+    for name,obj in groups.items():
+        for material,(pts,faces,normals,colors,uv) in obj.items():
+            assert len(pts)==len(colors)==len(normals),(name,material)
+            if material in mapped:assert len(pts)==len(uv),(name,material)
     keys=sum(catalog,[])
     assert len({e[0] for e in keys})==len(keys)
     for label,names,_ in keys:

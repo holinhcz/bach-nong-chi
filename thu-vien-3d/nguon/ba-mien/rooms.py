@@ -81,7 +81,7 @@ def wings():
             panelwall(k,outerX,y,Y,h,[glazing('ngu_'+str(i),outerX,y+h*.55,s*pi/2)],3.086,royal)
             panelwall(k,min(edgeX,outerX),y,X,abs(outerX-edgeX),top=3.086)
             bedroom(i,(edgeX+outerX)*.5,y,abs(outerX-edgeX),h)
-            if i==2:move('Tu_ao',outerX-s*.577,y+1.032);obstacle('Tu_ao')
+            if i==2:move('Tu_ao',outerX-s*.577,y+1.032,pi if s<0 else 0);obstacle('Tu_ao')
         panelwall(k,min(edgeX,outerX),rear,X,abs(outerX-edgeX),top=3.086)
         group('Hanh_lang')
         for j in range(5):
@@ -159,6 +159,9 @@ def furnish():
     shift('Tu_tho Do_tho Hoanh_phi Cau_doi Buc_tho Kham_tu Lu_dong',0,D-6)
     rescale('Tu_quy',pitch/3.5,1,0,D-6)
     shift('Ban_tra Dia_oi Chieu_tra Ghe_ngoai Ghe_trong Kham_oc '+defs['tea'],3.5-pitch,.397 if royal else -.131)
+    if not royal:
+        # Face the cabinet across an aisle, with both bench ends clear of its doors.
+        move('Ban_tra Dia_oi Chieu_tra Ghe_ngoai Ghe_trong Kham_oc '+defs['tea'],-3.263,2.959,-pi/2)
     move('Tu_che',-pitch, D-.591) if royal else move('Tu_che',-5.108,2.963,pi/2)
     shift(('Sap_gu' if royal else 'Bo_van')+' '+' '.join('Van_'+k for k in defs['tea'].split()),pitch-3.4,.39 if royal else -.123)
     for k in ['Non_la','Hanh_tim']:

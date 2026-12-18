@@ -18,7 +18,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue3':south?'nambo4':courtyardHouse?'ngoi4':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -76,7 +76,7 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=sanmai6').then(r=>r.json()),
+   fetch('./mat-bang.json?v=noithat8').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -414,6 +414,21 @@ async function run(){
      // orientation so that rotating the piece still selects its visible face.
      const [_,parts]=catalog[current.category][current.idx];
      // Distributed ornaments span the full facade. Focus on the nearest complete motif.
+     if(courtyardHouse){
+       // These details sit off centre. Follow the vase, valance or painted body.
+       const feature={
+         Do_tho:[.265,.862,-.34,.68],
+         Man_tuyn:[.208,.87,.469,.78],
+         Giuong_chieu:parts.includes('Man_tuyn')?[.14,.29,.108,1.06]:null,
+         Am_tra:[0,.36,.40,1.26],
+         Tra_cu:[0,.44,-.29,1.13]
+       }[parts[0]];
+       if(feature){
+          const [x,y,z,d]=feature;
+          focusPoint(vec(x,y,z).multiply(current.size),d);
+          return;
+       }
+     }
      if(parts.length===1&&parts[0]==='Mang_xoi'){
        focusPoint(vec(.555,.031,hue ? .407:.43),.46);
        return;
@@ -431,7 +446,7 @@ async function run(){
        Dieu_khac:[-.16,.54,.25,.24],Be_can:[.211,.46,0,.58],Vi_keo:[-.164,.727,0,.84],
        Nen_dap:[.04,1,.38,.355],Cua_bien_0_trai:[-.038,.22,.33,.41],Bep_cui:[.13,.33,0,.93],
        Cot_hien:[0,.061,0],Tu_quy:[-.116,.763,0],Gach_bong:[.035,1,.229,.161],
-       Ghe_trong:[-.38,.749,0],Tu_tho:[0,.491,.41],Vach_go:[0,.53,-.143]
+       Ghe_trong:hue?[-.38,.63,0,.66]:[0,.736,-.38,.71],Tra_cu:[0,.4,-.26,.82],Tu_tho:[0,.491,.41],Vach_go:[0,.53,-.143]
      })[parts[0]];
      if(detail){
         cam.updateMatrixWorld();
@@ -929,7 +944,12 @@ async function run(){
  window.onkeyup=e=>keys.delete(arrows[e.code]||e.code);
  window.onblur=()=>keys.clear();
  labels();$('.tools').hidden=false;home();
- const requested=new URLSearchParams(location.search).get('vat');
+ let requested=new URLSearchParams(location.search).get('vat');
+ if(timber && requested){
+   const legacy={'ghe-truong-ky':hue?'truong-ky-cham-sen':'truong-ky-dan-may',
+     'chan-ke':hue?'chan-gam':'chan-ca-ro','man-tuyn':hue?'man-va-diem-gam':'man-va-diem-ca-ro'};
+   requested=legacy[requested]||requested;
+ }
  const preset=new URLSearchParams(location.search).get('goc');
  if(!requested && (three||canal||courtyardHouse) && preset && Array.from(views.options).some(o=>o.value===preset)){
    views.value=preset;views.onchange();

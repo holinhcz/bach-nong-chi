@@ -26,6 +26,8 @@ for name,file,width,depth,height,*offset in data:
         for prim in g['meshes'][node['mesh']]['primitives']:
             attrs={k:arr(v) for k,v in prim['attributes'].items()}
             assert all(np.isfinite(v).all() for v in attrs.values())
+            assert all(len(v)==len(attrs['POSITION']) for v in attrs.values()),(file,node['name'])
+            assert np.allclose(np.linalg.norm(attrs['NORMAL'],axis=1),1,atol=.001),file
             assert arr(prim['indices']).max()<len(attrs['POSITION'])
             points.append(attrs['POSITION']+np.array(node['translation']))
     xyz=np.concatenate(points)
