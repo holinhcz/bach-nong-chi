@@ -1,0 +1,54 @@
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,"><title>Nhà vườn hiên tre · Nông Bách Chí</title>
+<style>
+:root{--green:#1a4233;--paper:#fffcefef;--line:#6b76543b}
+*{box-sizing:border-box}body{height:100vh;margin:0;overflow:hidden;color:var(--green);font:14px system-ui,sans-serif;background:radial-gradient(ellipse at 43% 36%,#fff9e9 0%,#eeeada 60%,#cecbb8)}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+#stage{position:fixed;inset:0}.panel{background:var(--paper);box-shadow:0 3px 14px #40351e1c,inset 0 0 0 1px #fff9;border:1px solid #84795130}
+header{position:fixed;left:22px;top:20px;padding:13px 19px 14px;border-radius:14px;pointer-events:none}
+header small{display:block;font:700 10px system-ui;color:#986139;letter-spacing:2px;margin-bottom:5px}
+h1{font:normal 26px Georgia,serif;margin:0;letter-spacing:-.65px}
+aside{position:fixed;right:22px;top:20px;display:flex;gap:3px;border-radius:14px;padding:5px}
+button{background:transparent;border:none;color:inherit;cursor:pointer;font:600 14px system-ui;border-radius:10px;white-space:nowrap;padding:11px 14px;transition:background .12s}
+button:focus-visible{outline:2px solid #d78742}button:hover{background:#ede8d4}button[aria-pressed=true]{color:white;background:#214d39}
+aside button{padding:10px;display:grid;place-items:center}svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+nav{display:flex;border-radius:15px;padding:5px;gap:3px;overflow:auto;scrollbar-width:none;max-width:100%}
+footer{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 12px;pointer-events:none}
+nav,aside,#hint{pointer-events:auto}#hint{font-size:12px;background:#fffcecde;border-radius:12px;padding:5px 12px;text-align:center}
+#load{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#f3efdf;color:#204633;gap:14px}
+#load strong{font:normal 32px Georgia,serif}progress{width:185px;height:5px;accent-color:#3e6547}
+[hidden]{display:none!important}#step{position:fixed;right:24px;bottom:124px;display:grid;gap:5px}#step button{min-width:54px;font-size:18px}
+@media(max-width:840px){header{left:9px;top:10px;padding:10px 12px}header small{font-size:8px;letter-spacing:1px}h1{font-size:19px}aside{right:9px;top:10px;gap:1px}aside button{padding:7px}svg{width:18px;height:18px}nav button{font-size:12px;padding:9px 12px}footer{bottom:10px}#hint{font-size:10px}nav{align-self:center}#step{bottom:98px;right:10px}}
+@media(max-width:380px){header small{display:none}h1{font-size:16px}aside button{padding:6px}}
+body{font-size:16px}
+#poster{position:fixed;width:100%;height:100%;inset:0;object-fit:contain}
+#load{inset:auto auto max(96px,13vh) 50%;transform:translateX(-50%);width:max-content;max-width:94vw;box-shadow:0 3px 14px #40351e1c;border-radius:14px;padding:12px 20px;background:#fffcefef;gap:7px;text-align:center;font-size:14px}
+body:has(#load:not([hidden])) #hint,body:has(#retry[hidden]):has(#load:not([hidden])) aside{display:none}
+nav:empty{display:none}
+#hint,nav button,#step button{font-size:14px}header small{font-size:12px;letter-spacing:1px}
+#retry{background:var(--green);color:white}
+@media(max-width:600px){header small{display:none}h1{font-size:17px}#hint{font-size:12px}#load{bottom:110px}#step{bottom:115px}}
+@media(max-height:530px){#hint{display:none}footer{bottom:5px}#load{bottom:68px}header small{display:none}header{top:6px;padding:7px 12px}aside{top:6px}#step{bottom:70px}}
+#album{position:fixed;inset:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#efeada;color:#1a4233;padding:0}
+#album[open]{display:flex;flex-direction:column}#album img{display:block;object-fit:contain;width:100%;flex:1;min-height:0}
+#album section{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;flex-wrap:wrap}#album button,#album a,#photos{background:#fffbee;color:#194832;border-radius:11px;font:600 14px system-ui;padding:10px 14px;text-decoration:none}
+#album strong{font:normal 22px Georgia,serif;margin-right:auto;padding-left:10px}
+#album [aria-pressed=true],#album #close{background:#194832;color:white}
+#photos{position:fixed;top:104px;left:22px;box-shadow:0 3px 14px #40351e1c;z-index:6}
+#snap:disabled{display:none}#snap{gap:5px;display:flex}#album #picks{max-height:29vh;overflow:auto;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+@media(max-width:840px){#photos{top:72px;left:10px}#snap span{display:none}#album strong{font-size:17px}#album a,#album button{padding:9px 10px}#album strong{width:100%;text-align:center}}
+@media(max-width:420px){header{padding:8px}h1{font-size:15px}#photos{top:53px}aside button{padding:6px}#full{display:none}}
+@media(max-height:480px){#photos{top:52px}#album #picks{flex-wrap:nowrap;overflow:auto;justify-content:flex-start}}
+</style></head><body>
+<img id="poster" src="view-0.png" alt="Toàn cảnh nhà vườn hiên tre" fetchpriority="high"><div id="stage"></div>
+<header class="panel"><small>NÔNG BÁCH CHÍ &nbsp; / &nbsp; NAM BỘ</small><h1>Nhà vườn hiên tre</h1></header>
+<aside class="panel">
+<button id="snap" aria-label="Chụp góc hiện tại" title="Tải ảnh góc đang xem" disabled><svg viewBox="0 0 24 24"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg><span>Chụp ảnh</span></button><button id="plan" title="Nhìn từ trên cao" aria-label="Nhìn từ trên cao"><svg viewBox="0 0 24 24"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg></button>
+<button id="walk" title="Đi bộ" aria-label="Đi bộ"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="M5 13l2-4 5-2 4 5 4 1m-8-6-2 7 5 3 1 5m-6-8-2 4-4 3"/></svg></button>
+<button id="home" title="Về toàn cảnh" aria-label="Về toàn cảnh"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg></button>
+<button id="full" title="Toàn màn hình" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+</aside>
+<div id="step" hidden><button class="panel" id="forward">Tiến</button><button class="panel" id="backward">Lùi</button></div>
+<footer><div id="hint">Kéo để xoay · Cuộn để thu phóng · Chuột phải hoặc hai ngón để di chuyển</div><nav class="panel"></nav></footer>
+<div id="load"><progress aria-label="Tiến độ tải" max="1" value="0"></progress><span>Đang mở khu vườn 3D…</span><button id="retry" hidden>Thử lại</button></div>
+<button id="photos">Xem ảnh</button>
+<dialog id="album" aria-label="Ảnh các góc nhà vườn"><section><strong id="caption"></strong><a id="save" download>Tải ảnh</a><button id="close">Về vườn 3D</button></section><img id="large" alt=""><section id="picks"></section></dialog>
+<script src="app.js"></script></body></html>
