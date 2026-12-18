@@ -372,7 +372,10 @@ function openEmbed(m){
  stopRendererWatcher();if(frame)frame.remove();
  const viewerURL=updateModelBar(m);
  loader.hidden=false;
- const el=elt('iframe');el.title='Mô hình 3D: '+m.name;el.allow='fullscreen';el.src=viewerURL.href;
+ const el=elt('iframe');el.title='Mô hình 3D: '+m.name;el.allow='fullscreen';
+ const frameURL=new URL(viewerURL);
+ if(m.assetVersion==='rau-1')frameURL.searchParams.set('nhung','thu-vien');
+ el.src=frameURL.href;
  el.addEventListener('load',()=>{
   if(frame!==el)return;loader.hidden=true;
   try{
