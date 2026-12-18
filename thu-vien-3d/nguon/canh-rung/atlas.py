@@ -19,12 +19,16 @@ def bake():
  cr=noise(5,65)+.32*noise(2,19)
  dark=np.maximum(0,-cr-1.13)
  pale=np.clip((large+.54*speck+.4*noise(18)+.34*fine-1.19)*2.2,0,1)
- aged=raw*1.14+[13,6,0]+(13*cr-23*dark)[:,:,None]
- aged=aged*(1-.64*pale[:,:,None])+pale[:,:,None]*[142,150,123]
+ # Broad lichen stains, broken drying checks and narrow longitudinal seams.
+ fibre=noise(1.68,18)+.35*noise(1,4)
+ fissure=np.clip((-fibre-.6*cr-1.64)*1.87,0,1)
+ raw=raw+.55*(raw-smooth(raw,(1.85,1.85,0)))
+ aged=raw*1.09+[14,10,7]+(11*cr-28*dark+7*fibre-32*fissure)[:,:,None]
+ aged=aged*(1-.64*pale[:,:,None])+pale[:,:,None]*[147,153,141]
  d=raw.mean(2)
- young=(d*.57+89+8*cr+4*fine-28*dark)[:,:,None]*[1.03,.99,.91]
+ young=(d*.69+73+9*cr+6*fine-31*dark+10*fibre-42*fissure)[:,:,None]*[1.03,.99,.91]
  young+=((noise(9,1.2)+.57*speck>2.1)*(27+11*fine))[:,:,None]
- bright=(grain.mean(2)*.66+120+8*noise(3,35)+7*cr+6*fine)[:,:,None]*np.array([1.06,1.02,.96])
+ bright=(grain.mean(2)*.66+120+8*noise(3,35)+7*cr+10*fine+12*fibre-26*fissure)[:,:,None]*np.array([1.06,1.02,.96])
  X=(x-503)/490;Y=(y-504)/490
  radius=np.hypot(X,Y);theta=np.arctan2(Y,X)
  r=radius*(1+.028*np.sin(theta*3)+.016*np.sin(theta*7))+.015*noise(94)+.0022*speck
@@ -41,8 +45,9 @@ def bake():
   pic=np.clip(np.vstack((np.hstack((a,b)),np.hstack((c,d)))),0,255).astype('uint8')
   Image.fromarray(pic).save(fname,quality=85,subsampling=0)
  out('base.jpg',aged,young,bright,cross)
- out('normal.jpg',n,n*.32+norm(.54*cr+.1*speck+.16*fine)*.68,read('rough_wood-n')*.67+norm(.36*cr+.18*fine)*.33,norm(ring*.018))
+ out('normal.jpg',n*.84+norm(.41*fibre-.96*fissure+.31*cr)*.16,n*.39+norm(.69*cr+.23*fibre-.83*fissure+.18*fine)*.61,read('rough_wood-n')*.67+norm(.36*cr+.18*fine)*.33,norm(ring*.018))
  rough=np.zeros((512,512,3),'uint8');rough[:,:,0]=255;rough[:,:,1]=np.clip(211+15*noise(16)[::2,::2],150,250)
- rough[:256,256:,1]-=36
+ rough[:256,256:,1]-=19
+ rough[256:,:,1]-=26
  Image.fromarray(rough).save('rough.jpg',quality=81)
 if __name__=='__main__':bake()
