@@ -15,6 +15,8 @@ window.NhaVuonV2 = (() => {
     'Nhìn dọc hàng dâm bụt','Từ sân nhìn ra cổng','Toàn cảnh nhà vườn và cảnh quan'
   ];
   const quickPhotos=[1,6,8,11,16,15,14,5];
+  const fullFront={cau:'cau-truong-thanh','cau-gia':'cau-gia',xoai:'xoai-cat'};
+  const front=p=>p[2]>13 && p[2]<30 && Math.abs(p[0])<14;
   async function start(T) {
     const {GLTFLoader, Texture, InstancedMesh, Object3D, Matrix4, Vector3, Quaternion, colorSpace} = T;
     const loader=new GLTFLoader();
@@ -39,13 +41,26 @@ window.NhaVuonV2 = (() => {
     });
     const modelKeys=Object.keys(treeFiles);
     const grassKeys=['low','tuft','rough'];
+    const frontP=Promise.all(Object.entries(fullFront).map(async ([k,id])=>[k,(await loader.loadAsync(window.NhaVuonTrees.url(id))).scene]));
     const [sky,data,land,...models]=await Promise.all([
       skyP,dataP,loader.loadAsync(get('land.glb')),
       ...modelKeys.map(k=>loader.loadAsync(assets+treeFiles[k]+'.glb')),
       ...grassKeys.map(k=>loader.loadAsync(get(k+'.glb')))
     ]);
     const root=new Object3D();root.name='Cảnh quan Nhà vườn · V2';
-    land.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=false;}});
+    land.scene.traverse(o=>{if(o.isMesh){
+      o.receiveShadow=true;o.castShadow=false;
+      o.material.onBeforeCompile=shader=>{
+        shader.vertexShader='varying vec3 groundP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n groundP=(modelMatrix*vec4(position,1.0)).xyz;');
+        const fn=[
+          'varying vec3 groundP;',
+          'float soilHash(vec2 p){return fract(sin(dot(p,vec2(17.27,91.7)))*4473.154);}',
+          'float soilNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(soilHash(i),soilHash(i+vec2(1.,0.)),f.x),mix(soilHash(i+vec2(0.,1.)),soilHash(i+vec2(1.,1.)),f.x),f.y);}'
+        ].join('\n')+'\n';
+        shader.fragmentShader=fn+shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n vec2 gXY=groundP.xz; float soil=0.68+0.42*soilNoise(gXY*7.)+0.20*soilNoise(gXY*27.)+0.17*soilNoise(gXY*1.2); diffuseColor.rgb*=soil;');
+      };
+      o.material.customProgramCacheKey=()=> 'garden-v3-soil';
+    }});
     root.add(land.scene);
     const scratch=new Matrix4(), mat=new Matrix4(), at=new Vector3(), scale=new Vector3(), rot=new Quaternion(), axis=new Vector3(0,1,0);
     const mobile=matchMedia('(pointer: coarse)').matches || innerWidth<720;
@@ -65,7 +80,7 @@ window.NhaVuonV2 = (() => {
       scene.updateMatrixWorld(true);
       scene.traverse(o=>{
         if(!o.isMesh || (!grass && /^(Grass|Cỏ)([._ -]|$)/i.test(o.name)))return;
-        o.material.side=2; // foliage surfaces are thin and visible from both sides.
+        if(grass)o.material.side=2;
         for (const pts of cells.values()) {
           const inst=new InstancedMesh(o.geometry,o.material,pts.length);
           inst.castShadow=shadow && pts.some(p=>Math.hypot(p[0],p[2])<34);
@@ -81,7 +96,13 @@ window.NhaVuonV2 = (() => {
         }
       });
     }
-    modelKeys.forEach((k,i)=>batch(models[i].scene,data.trees[k],36,true,false));
+    const detailedFront=Object.fromEntries(await frontP);
+    modelKeys.forEach((k,i)=>{
+      const mdl=models[i].scene;window.NhaVuonTrees.toneObject(mdl);
+      const pts=data.trees[k];const full=detailedFront[k];
+      batch(mdl,full?pts.filter(p=>!front(p)):pts,36,true,false);
+      if(full){window.NhaVuonTrees.toneObject(full);batch(full,pts.filter(front),36,true,false);}
+    });
     grassKeys.forEach((k,i)=>batch(models[modelKeys.length+i].scene,data.grass[k],12,false,true));
     return {
       sky,
@@ -93,10 +114,10 @@ window.NhaVuonV2 = (() => {
         scene.add(root);
         scene.background=sky;scene.backgroundIntensity=1.03;
         const badge=document.querySelector('header small');
-        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · V2';
+        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · V3';
         document.documentElement.dataset.gardenVersion='2';
       },
-      counts:{trees:Object.values(data.trees).flat().length,grass:Object.values(data.grass).flat().length}
+      counts:{trees:Object.values(data.trees).flat().length,grass:Object.values(data.grass).flat().length,foregroundFull:Object.entries(data.trees).filter(([k])=>detailedFront[k]).flatMap(([,ps])=>ps.filter(front)).length}
     };
   }
   return {start,photo,photoViews,quickPhotos};
