@@ -247,7 +247,7 @@ function studio(canvas,bin,bitmap){
    if(dot(n,eye)<0.){
     if(${g.extras.species.startsWith('vu-sua')?'true':'false'}){
      float silk=noise(P.xy*191.+P.z*166.);
-     c=mix(c,vec3(.421,.184,.051)*(.7+.5*silk),.77);
+     c=mix(c,vec3(.343,.161,.046)*(.64+.48*silk),.68);
     }else if(${g.extras.species.startsWith('mang-cau')?'true':'false'}){
      float dust=noise(P.xz*167.+P.y*173.);
      c=mix(c,vec3(.205,.305,.107)*(.86+.28*dust),.474);
@@ -294,7 +294,7 @@ function studio(canvas,bin,bitmap){
     float closeUp=1.-smoothstep(.35,1.31,length(fwidth(pit)));
     n=normalize(n+(.29*(eq-.5)+.19*micro)*closeUp);
     c*=1.+(.39*(bump-.54)+.18*(grain-.5))*closeUp;
-    c=mix(c,vec3(.66,.404,.156),.62*dot(w,smoothstep(vec3(.768),vec3(.913),eq))*closeUp);
+    c=mix(c,vec3(.48,.315,.137),.48*dot(w,smoothstep(vec3(.768),vec3(.913),eq))*closeUp);
    }else if(${g.extras.species.startsWith('mang-cau')?'true':'false'}){
     c*=.981+.072*broad;
     c+=vec3(.082,.118,.012)*pores;
@@ -305,7 +305,7 @@ function studio(canvas,bin,bitmap){
    }
    d=max(0.,dot(n,light));
   }
-  if(kind==5){lightness=.52; d=.11+.78*d;}
+  if(kind==5){lightness=.64; d=.21+.69*d;}
   vec3 hemi=vec3(.74,.89,1.04)*lightness*(.69+.34*top);
   vec3 direct=vec3(1.23,1.025,.71)*s*d*1.39;
   vec3 bounce=vec3(.193,.089,.026)*max(0.,-n.y);
@@ -325,7 +325,7 @@ function studio(canvas,bin,bitmap){
   if(kind==8){
    float wax=pow(max(dot(n,normalize(eye+light)),0.),31.);
    outC+=c*(.184+.048*s);
-   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('vu-sua')?'.245':g.extras.species.startsWith('mang-cau')?'.091':'.016'}*s;
+   outC+=vec3(1.,.95,.78)*wax*${g.extras.species.startsWith('vu-sua')?'.245':g.extras.species.startsWith('mang-cau')?'.083':'.009'}*s;
    outC+=vec3(.86,.43,.29)*.017*rim;
   }
   if(kind==3){

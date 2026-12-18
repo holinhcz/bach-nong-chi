@@ -56,9 +56,9 @@ let id=variants.findIndex(v=>v[0]===key),level=0;
 if(id<0)id=1;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=miet-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=miet-1';
-bindTreeZip($('#package'),variants,asset,variants[1][1]+' V1');
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=miet-3';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=miet-3';
+bindTreeZip($('#package'),variants,asset,variants[1][1]+' V3');
 const names=['Cây con','Trưởng thành','Dáng nghiêng'];
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
@@ -70,11 +70,12 @@ const picks=variants.map(([slug,title,desc],i)=>{
 });
 function reflectSelection(){
  const [slug,title]=variants[id];
- document.title=title+' · Vườn miệt V1';
+ document.title=title+' · Vườn miệt V3';
  preview.src=thumb(slug);
  preview.alt=title;
  const hasFruit=extra.fruit.length>0;
  $('#look').hidden=!hasFruit;
+ $('#bloom').hidden=!extra.flowerViews?.length;
  $('#fruit').closest('label').hidden=!hasFruit;
  nav.setAttribute('aria-label',variants[1][1]);
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
@@ -107,16 +108,18 @@ function outline(buffer){
  }
  return new Float32Array(points);
 }
-let bounds,extra,point=-1;
+let bounds,extra,point=-1,flower=-1;
 function fruitTarget(model,n){return model.fruit[n]}
 function target(){
- const [x,y,z,h]=fruitTarget(extra,extra.focus[point]);
+ const [x,y,z,h]=flower>=0?extra.flowerViews[flower]:fruitTarget(extra,extra.focus[point]);
  const side=x*Math.cos(az)-z*Math.sin(az),high=y*Math.cos(el)-Math.sin(el)*(x*Math.sin(az)+z*Math.cos(az));
- const span=h*[2.11,1.95,2.07][sp];
+ const span=flower>=0?h:h*[2.11,1.95,2.07][sp];
  return [span,span,side,high]
 }
 function pickFruit(){
  if(!extra?.focus.length)return;
+ flower=-1;$('#bloom').textContent='Soi hoa';
+ $('#bloom').setAttribute('aria-pressed','false');$('#pick').setAttribute('aria-pressed','true');
  point=(point+1)%extra.focus.length;
  const [x,y,z]=fruitTarget(extra,extra.focus[point]);
  [az,el]=extra.views?.[point]||[Math.atan2(x,z),-.15];dx=dy=0;zoom=1;
@@ -124,6 +127,17 @@ function pickFruit(){
  setSpin(false);
 }
 $('#pick').onclick=pickFruit;
+function pickFlower(){
+ if(!extra?.flowerViews?.length)return;
+ point=-1;flower=(flower+1)%extra.flowerViews.length;
+ [az,el]=extra.flowerViews[flower].slice(4);
+ dx=dy=0;zoom=1;
+ $('#fruit').checked=true;$('#pick').textContent='Soi quả';
+ $('#bloom').textContent='Hoa tiếp';$('#whole').hidden=false;
+ $('#pick').setAttribute('aria-pressed','false');$('#bloom').setAttribute('aria-pressed','true');
+ setSpin(false);
+}
+$('#bloom').onclick=pickFlower;
 $('#whole').onclick=()=>resetCamera();
 function framing(az,el){
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
@@ -149,11 +163,11 @@ function paint(now){
  const w=Math.round(width*density),h=Math.round(height*density);
  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
  const bottom=nav.offsetHeight+15;
- const [tw,th,cx,cy]=point>=0?target():framing(az,el);
+ const [tw,th,cx,cy]=(point>=0||flower>=0)?target():framing(az,el);
  const scale=Math.min(width*(width<510?.82:.88)/tw,Math.max(1,height-bottom-48)*.908/th);
  const unit=scale*zoom;
  const hidden=[];
- for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],fruit:['Fruit','Calyx','Peduncle'],base:['Roots'],grass:['Grass','Litter']}))
+ for(const [box,names] of Object.entries({leaves:['Leaves','Petioles'],fruit:['Fruit','Calyx','Peduncle','Blossoms'],base:['Roots'],grass:['Grass','Litter']}))
   if(!$('#'+box).checked)hidden.push(...names);
  active({az,el,zoom:unit/Math.min(width/20.1,height/16.8),y:0,
   dx:dx-cx*unit/width,
@@ -163,7 +177,9 @@ function paint(now){
 function request(){if(!pending)pending=requestAnimationFrame(paint)}
 function setSpin(flag){spin=flag;$('#auto').setAttribute('aria-pressed',spin);request()}
 function resetCamera(){
- point=-1;$('#pick').textContent='Soi quả';$('#whole').hidden=true;
+ point=flower=-1;$('#pick').textContent='Soi quả';$('#whole').hidden=true;
+ $('#bloom').textContent='Soi hoa';
+ $('#pick').setAttribute('aria-pressed','false');$('#bloom').setAttribute('aria-pressed','false');
  zoom=1;dx=dy=0;az=-.055;el=.198;
  setSpin(false);
 }
@@ -193,7 +209,7 @@ async function loadTree(nextLevel=level,nextId=id){
    extra=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,new DataView(buf).getUint32(12,true)))).extras;
    active?.dispose();
    active=next;
-   if(id!==nextId)resetCamera();
+   if(id!==nextId || (flower>=0 && nextLevel!==0))resetCamera();
    id=nextId;level=nextLevel;
    $('main').hidden=false;
    reflectSelection();
@@ -236,7 +252,7 @@ $('#auto').onclick=()=>setSpin(!spin);
 $('#reset').onclick=()=>resetCamera();
 
 
-all('input').forEach(b=>b.onchange=()=>{if(!$('#fruit').checked&&point>=0)resetCamera();request()});
+all('input').forEach(b=>b.onchange=()=>{if(!$('#fruit').checked&&(point>=0||flower>=0))resetCamera();request()});
 const pointers=new Map();
 function fingers(){
  const [[x,y],[u,v]]=[...pointers.values()];
@@ -261,7 +277,7 @@ canvas.onpointermove=e=>{
   if(old[2]>4&&p[2]>4)scale(p[2]/old[2],p[0],p[1]);
  }else if(pointers.size===1){
   if(e.shiftKey||e.buttons===2)pan(x-u,y-v);
-  else{az-=(x-u)*5.6/Math.min(canvas.clientWidth,960);el=cap(el+(y-v)*.006,point>=0?-1.45:-.24,1.52)}
+  else{az-=(x-u)*5.6/Math.min(canvas.clientWidth,960);el=cap(el+(y-v)*.006,(point>=0||flower>=0)?-1.45:-.24,1.52)}
  }
  request();
 };
@@ -274,8 +290,8 @@ window.addEventListener('keydown',e=>{
  if(e.target.matches('button,input,a'))return;
  if(e.key==='ArrowRight')az+=.12;
  else if(e.key==='ArrowLeft')az-=.12;
- else if(e.key==='ArrowUp')el=cap(el+.09,point>=0?-1.45:-.24,1.52);
- else if(e.key==='ArrowDown')el=cap(el-.09,point>=0?-1.45:-.24,1.52);
+ else if(e.key==='ArrowUp')el=cap(el+.09,(point>=0||flower>=0)?-1.45:-.24,1.52);
+ else if(e.key==='ArrowDown')el=cap(el-.09,(point>=0||flower>=0)?-1.45:-.24,1.52);
  else if(e.key==='+'||e.key==='=')scale(1.17);
  else if(e.key==='-')scale(1/1.17);
  else if(e.key===' ')setSpin(!spin);

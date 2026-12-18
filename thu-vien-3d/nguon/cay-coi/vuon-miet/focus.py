@@ -9,9 +9,10 @@ def glb(path):
  raw=path.read_bytes()
  n=struct.unpack_from('<I',raw,12)[0]
  return json.loads(raw[20:20+n]),raw[20+n:]
-def annotate(path,ids,views):
+def annotate(path,ids,views,flowers):
  data,body=glb(path)
  data['extras'].update(focus=ids,views=views)
+ if not data['extras']['lod']:data['extras']['flowerViews']=flowers
  h=json.dumps(data,separators=(',',':')).encode()
  h+=b' '*(-len(h)%4)
  path.write_bytes(struct.pack('<4s4I',b'glTF',2,len(h)+len(body)+20,len(h),0x4e4f534a)+h+body)
@@ -22,9 +23,9 @@ def choose(path):
   return np.frombuffer(data,{5123:'<u2',5125:'<u4',5126:'<f4'}[a['componentType']],offset=b['byteOffset']+8,count=a['count']*(3 if a['type']=='VEC3' else 1)).reshape(-1,3)
  vs=[];fs=[];n=0
  for m in g['meshes']:
-  if m['name'] not in ('Leaves','Trunk','Fruit','Peduncle'):continue
+  if m['name'] not in ('Leaves','Trunk','Fruit','Peduncle','Blossoms'):continue
   p=m['primitives'][0];pos=read(p['attributes']['POSITION'])
-  fs.extend((read(p['indices'])+n).tolist());vs.extend(pos.tolist());n+=len(pos)
+  fs.extend((read(p['indices']).astype(np.int64)+n).tolist());vs.extend(pos.tolist());n+=len(pos)
  b=BVHTree.FromPolygons(vs,fs,all_triangles=True)
  fruits=g['extras']['fruit'];opts=[]
  for i,(x,y,z,h) in enumerate(fruits):
@@ -50,7 +51,31 @@ def choose(path):
   ids.append(i);views.append([round(float(a),4),e])
   if len(ids)==5:break
  assert len(ids)==5,path
- print(path.name,ids,views,flush=True)
- for ext in ['','-lod1','-lod2']:annotate(path.with_name(path.stem+ext+'.glb'),ids,views)
+ # Aim towards an open corolla from the lit side, away from overhanging blades.
+ candidates=[]
+ for x,y,z,r,ax,ay,az in g['extras']['flowerSites']:
+  center=Vector((x,y,z));axis=Vector((ax,ay,az))
+  best=None
+  for a in np.arange(-pi,pi,.37):
+   for elev in (-1.09,-.77,-.49,-.26,.04,.24):
+    d=Vector((sin(a)*cos(elev),sin(elev),cos(a)*cos(elev)))
+    if d.dot(axis)<.08:continue
+    U=Vector((cos(a),0,-sin(a)));V=d.cross(U)
+    def visible(u,v):
+     o=center+(u*U+v*V)*r
+     return b.ray_cast(o+d*12,-d,12-r*1.24)[0] is None
+    if not visible(0,0):continue
+    score=sum(visible(u,v) for u,v in [(-.58,0),(.58,0),(0,.58),(0,-.58),(1,1),(-1,1),(1,-1),(-1,-1),(0,1.5),(0,-1.5),(-1.5,0),(1.5,0)])
+    score+=2.4*axis.dot(d)+1.34*d.dot(sun)+.33*center.dot(d)
+    if best is None or score>best[0]:
+     best=(score,[x,y,z,r*6.8,round(float(a),4),elev])
+  if best:candidates.append(best)
+ flowers=[]
+ for score,view in sorted(candidates,reverse=True):
+  if all((Vector(view[:3])-Vector(p[:3])).length>.08 for p in flowers):flowers.append(view)
+  if len(flowers)==4:break
+ assert flowers,path
+ print(path.name,ids,len(flowers),'flower views',flush=True)
+ for ext in ['','-lod1','-lod2']:annotate(path.with_name(path.stem+ext+'.glb'),ids,views,flowers)
 for name,_,_ in json.loads(Path(__file__).with_name('variants.json').read_text()):
  if not name.endswith('-con'):choose(root/(name+'.glb'))

@@ -209,7 +209,19 @@ class TreeSkin:
    pp=pathlib.Path(temp)/'fork.npz'
    np.savez(pp,v=v,f=f)
    subprocess.run(['blender','-b','-t','1','--factory-startup','--python-exit-code','1','-P',str(pathlib.Path(__file__).with_name('relax.py')),'--',str(pp)],check=True)
-   v=np.load(str(pp)+'.npy')
+   relaxed=np.load(str(pp)+'.npy')
+   # Terminal rings are shared landmarks with all lower detail levels.
+   for start,rows,n in self.starts:
+    ring=remap[start+(rows-1)*n:start+rows*n]
+    relaxed[ring]=v[ring]
+   # Guard against two neighbouring points rounding to the same float32
+   # in a very narrow collar. Restore a fraction of its pre-relaxation shape.
+   a,b,d=relaxed.astype(np.float32)[f].transpose(1,0,2)
+   flat=np.linalg.norm(np.cross(b-a,d-a),axis=1)==0
+   if flat.any():
+    restore=np.unique(f[flat])
+    relaxed[restore]=.82*relaxed[restore]+.18*v[restore]
+   v=relaxed
   a,b,d=v[f].transpose(1,0,2)
   normals=norm(np.cross(b-a,d-a));N=np.zeros_like(v)
   for k in range(3):

@@ -39,7 +39,7 @@ for f in files:
  hits={(i,j) for i,j in links(A,A) if i<j}
  tags=g['extras']['tags']
  problems=set(range(len(tags)))-ids
- for name in ['Trunk','Petioles','Twigs','Leaves','Pads']:
+ for name in ['Trunk','Petioles','Twigs','Leaves','Blossoms','Pads']:
   if name in B:problems.update(i for i,_ in links(A,name))
  problems.update(max(i,j) for i,j in hits)
  bad=sorted(set(tags[i] for i in problems))

@@ -2,7 +2,7 @@
 <html lang="vi">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cây ăn trái V1 · Thư viện 3D</title>
+<title>Cây ăn trái V3 · Thư viện 3D</title>
 <style>
 :root{color-scheme:only light}
 *{box-sizing:border-box}
@@ -52,7 +52,7 @@ nav,aside,#quality{z-index:2}
 @media(max-height:465px){#variants span{height:auto}}
 #look{position:fixed;z-index:3;left:13px;top:66px;display:flex;gap:3px;background:#fffaf0ed;padding:4px;border-radius:14px;box-shadow:0 2px 10px #39311c1a}
 #look button{font:600 13px system-ui;padding:0 10px;min-height:35px}
-#look #pick{color:white;background:#345641}
+#look button[aria-pressed="true"]{color:white;background:#345641}
 #look button[hidden]{display:none}
 @media(max-width:480px){#look{top:53px;left:7px}}
 @media(max-height:450px){#look{top:55px;left:7px}}
@@ -72,11 +72,11 @@ nav,aside,#quality{z-index:2}
 <div id="status" role="status">Đang tải cây ăn trái…</div>
 <main hidden>
 <div id="quality" role="group" aria-label="Xem mức chi tiết">
-<button data-lod="0" aria-pressed="true">V1 · Chi tiết</button>
+<button data-lod="0" aria-pressed="true">V3 · Chi tiết</button>
 <button data-lod="1" aria-pressed="false">LOD 1</button>
 <button data-lod="2" aria-pressed="false">LOD 2</button>
 </div>
-<div id="look"><button id="pick">Soi quả</button><button id="whole" hidden>Toàn cây</button></div>
+<div id="look"><button id="pick">Soi quả</button><button id="bloom" hidden>Soi hoa</button><button id="whole" hidden>Toàn cây</button></div>
 <nav id="variants" aria-label="Cây ăn trái"><div id="shapes" role="group" aria-label="Chọn dáng"></div></nav>
 <aside>
 <button id="auto" title="Tự xoay" aria-label="Tự xoay" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16c-3-.8-5-2.2-5-4 0-2.7 4.5-5 10-5s10 2.3 10 5-4.5 5-10 5"/><path d="m14.5 14-3 3 3 3"/></svg></button>
@@ -85,7 +85,7 @@ nav,aside,#quality{z-index:2}
 </aside>
 <section id="settings" hidden>
 <label><input type="checkbox" id="leaves" checked>Tán lá</label>
-<label><input type="checkbox" id="fruit" checked>Quả và cuống</label>
+<label><input type="checkbox" id="fruit" checked>Hoa, quả và cuống</label>
 <label><input type="checkbox" id="base" checked>Rễ nổi</label>
 <label><input type="checkbox" id="grass" checked>Cỏ và lá rụng</label>
 <label><input type="checkbox" id="bright" checked>Nền sáng</label>
@@ -95,7 +95,7 @@ nav,aside,#quality{z-index:2}
 <a id="package" href="#"><span id="packageName"></span> <small>ZIP · 3 dáng × 3 mức GLB</small></a>
 </section>
 </main>
-<script src="./studio.js?v=miet-1"></script>
+<script src="./studio.js?v=miet-3"></script>
 <script src="../thu-vien-3d/bo-cay.js"></script>
-<script src="./viewer.js?v=miet-1"></script>
+<script src="./viewer.js?v=miet-3"></script>
 </html>
