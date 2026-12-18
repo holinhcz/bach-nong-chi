@@ -2,12 +2,12 @@ import * as T from 'three';
 import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
-const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
+const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
 const yard=document.body.hasAttribute('data-yard');
-const coopUrl=new URL(src+'glb?v=ga-ra-2',location.href);
-if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp';
+const coopUrl=new URL(src+'glb?v=ga-ra-3',location.href);
+if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp?v=2';
 if(!yard)for(const ext of ['glb','blend']){
- el(ext).href=src+ext+'?v=ga-ra-2';
+ el(ext).href=src+ext+'?v=ga-ra-3';
  if(window!==window.top)el(ext).hidden=true;
 }
 if(window!==window.top)document.querySelector('h1').hidden=true;
@@ -17,7 +17,7 @@ try{
  const [coop,house]=await Promise.all([loader.loadAsync(coopUrl.href),yard?loader.loadAsync(new URL('nha-dat-hien-tre.glb?v=hien6',coopUrl).href):null]);
  const model=coop.scene;
  if(yard){
-   model.position.set(4.86,0,1.83);
+   model.position.set(6.04,0,1.44);
    scene.add(house.scene);
    house.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
    house.scene.getObjectByName('Cua_trai').rotation.y=-1.38;
@@ -42,11 +42,11 @@ try{
  scene.add(model,new T.HemisphereLight(0xfff6eb,0xe4d5bf,1.99));
  const key=new T.DirectionalLight(0xffecd0,2.25);
  key.position.set(-4,7,5);key.target.position.set(0,1,0);key.castShadow=true;
- Object.assign(key.shadow.camera,{near:.5,far:19,left:-2.65,right:2.65,top:2.65,bottom:-2.65});
+ Object.assign(key.shadow.camera,{near:.5,far:19,left:-3.5,right:3.5,top:3.5,bottom:-3.5});
  if(yard){
    key.position.set(-3,10,9);
    key.target.position.set(.8,1,0);
-   Object.assign(key.shadow.camera,{near:.5,far:29,left:-7,right:7,top:7,bottom:-7});
+   Object.assign(key.shadow.camera,{near:.5,far:29,left:-10,right:10,top:10,bottom:-10});
  }
  key.shadow.mapSize.setScalar(innerWidth>590?2048:1024);
  key.shadow.normalBias=.005;key.shadow.bias=-.00015;
@@ -62,16 +62,16 @@ try{
  const roof=find('Mai_la'),door=find('Cua_phen');
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const views=yard?{
-   home:[[.8,2.12,-.6],[0,4.18,24.6],11.1,6.36],
-   near:[[3.41,1.12,1.6],[3.09,5.88,14.4],5.48,3.34],
-   plan:[[.74,0,-1.14],[0,20,.12],11.1,9.65]
+   home:[[1.84,2.12,-.6],[0,4.18,24.6],13.58,6.48],
+   near:[[4.65,1.14,1.6],[3.99,5.86,14.4],8.02,4.68],
+   plan:[[1.84,0,-.88],[0,20,.12],13.58,10.28]
  }:{
-   home:[[0,.55,.12],[3.4,4.02,5.67],2.43,2.06],
-   front:[[0,.58,.18],[0,.87,6],2.02,1.72],
-   top:[[0,.28,.24],[.01,6,.5],1.76,1.8],
-   nest:[[.38,.23,-.17],[.22,6,1.34],.62,.61],
-   feed:[[.26,.09,.63],[.54,3.2,4.6],.82,.46],
-   back:[[0,.59,0],[-3.8,2,-5.8],2.46,1.94]
+   home:[[0,.98,.29],[3.4,3.31,5.67],5.28,3.97],
+   front:[[0,1.04,.26],[0,1.23,6],4.37,3.08],
+   top:[[0,.6,.48],[.01,6,.5],3.82,3.81],
+   nest:[[1.29,.55,-.09],[.03,6,1.6],1.02,1.89],
+   feed:[[.87,.1,1.45],[.54,3.2,4.6],1.08,.61],
+   back:[[0,1,0],[-3.8,2,-5.8],5.26,3.6]
  };
  let active='home',closed=false,showRoof=true,slide=0,req=0;
  const draw=()=>renderer.render(scene,cam);
@@ -126,7 +126,7 @@ try{
    el('roof').textContent='Tháo mái chuồng';
  }else menu.onchange=()=>setView(menu.value);
  orbit.addEventListener('change',draw);
- el('status').textContent=yard?'Cùng tỉ lệ 1:1 · Kéo để xoay · Chụm để thu nhỏ':'Kéo để xoay · Chụm hai ngón để phóng to';
+ el('status').textContent=yard?'Khung chuồng 3,2 × 2 m · Mái nhà rộng 7,64 m':'3,2 × 2 m · Kéo để xoay, chụm để thu nhỏ';
  for(const e of document.querySelectorAll('select,button'))e.disabled=false;
  setView(new URLSearchParams(location.search).get('goc'));
  pose();new ResizeObserver(size).observe(stage);
