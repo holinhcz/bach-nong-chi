@@ -6,7 +6,7 @@ window.NhaVuonV2 = (() => {
     cau:'cau-truong-thanh-lod2', 'cau-gia':'cau-gia-lod2', xoai:'xoai-cat-lod2',
     tram:'tram-tan-rong-lod2', tre:'tre-lang-lod2', dua:'dua-truong-thanh-lod2'
   };
-  const photo = i => new URL('photo-'+String(i).padStart(2,'0')+'.jpg',here).href;
+  const photo = i => new URL('photo-'+String(i).padStart(2,'0')+'.jpg?v=5',here).href;
   const photoViews = [
     'Nhìn từ trước bên phải','Nhìn từ trước bên trái','Nhìn từ sau bên trái','Nhìn từ sau bên phải',
     'Mặt bằng từ trên cao','Cổng tre và hàng cây cao','Sân trước, xoài và cau','Hiên tre',
@@ -14,23 +14,27 @@ window.NhaVuonV2 = (() => {
     'Chuồng gà','Vườn cây phía sau','Cầu ván trên ao','Từ bờ ao nhìn về nhà','Ao cá giữa hai cây dừa',
     'Nhìn dọc hàng dâm bụt','Từ sân nhìn ra cổng','Toàn cảnh nhà vườn và cảnh quan'
   ];
-  const quickPhotos=[1,6,8,11,16,15,14,5];
+  const frames=window.GardenBlenderFrames || Array.from({length:21},(_,i)=>i+1);
+  const frameTitle=i=>photoViews[frames[i]-1];
+  const albumIndex=number=>Math.max(0,frames.indexOf(number));
+  const quickPhotos=[1,6,8,11,16,15,14,5].map(number=>frames.includes(number)?number:(frames.includes(21)&&number===1?21:6));
   const fullFront={cau:'cau-truong-thanh','cau-gia':'cau-gia',xoai:'xoai-cat'};
   const front=p=>p[2]>13 && p[2]<30 && Math.abs(p[0])<14;
   async function start(T) {
-    const {GLTFLoader, Texture, InstancedMesh, Object3D, Matrix4, Vector3, Quaternion, colorSpace} = T;
+    const {GLTFLoader, Texture, InstancedMesh, Object3D, Matrix4, Vector3, Quaternion, Mesh, SphereGeometry, MeshBasicMaterial, DirectionalLight, colorSpace} = T;
     const loader=new GLTFLoader();
     const get = n => new URL(n,here).href;
     const skyP = new Promise((resolve,reject)=>{
       const img=new Image();
       img.onload=()=>{
         const tx=new Texture(img);
-        tx.mapping=303; // Three.EquirectangularReflectionMapping
+        tx.mapping=300; // UV mapping on the panorama sphere
         tx.colorSpace=colorSpace; tx.needsUpdate=true; resolve(tx);
       };
       img.onerror=()=>reject(Error('Không tải được bầu trời'));
-      img.src=get('sky.jpg');
+      img.src=get('sky-blender.jpg');
     });
+    const profileP=fetch(get('lighting-blender.json')).then(r=>{if(!r.ok)throw Error('Thiếu bản ánh sáng xuất từ Blender');return r.json();});
     const dataP = fetch(get('layout.json.gz')).then(async r=>{
       if (!r.ok) throw Error('Không tải được bố trí cảnh quan');
       const bytes=await r.arrayBuffer();
@@ -42,12 +46,16 @@ window.NhaVuonV2 = (() => {
     const modelKeys=Object.keys(treeFiles);
     const grassKeys=['low','tuft','rough'];
     const frontP=Promise.all(Object.entries(fullFront).map(async ([k,id])=>[k,(await loader.loadAsync(window.NhaVuonTrees.url(id))).scene]));
-    const [sky,data,land,...models]=await Promise.all([
-      skyP,dataP,loader.loadAsync(get('land.glb')),
+    const [sky,profile,data,land,...models]=await Promise.all([
+      skyP,profileP,dataP,loader.loadAsync(get('land.glb')),
       ...modelKeys.map(k=>loader.loadAsync(assets+treeFiles[k]+'.glb')),
       ...grassKeys.map(k=>loader.loadAsync(get(k+'.glb')))
     ]);
-    const root=new Object3D();root.name='Cảnh quan Nhà vườn · V2';
+    const root=new Object3D();root.name='Cảnh quan Nhà vườn · bản Blender';
+    const dome=new Mesh(new SphereGeometry(155,48,24),new MeshBasicMaterial({
+      map:sky,side:1,toneMapped:false,depthWrite:false,depthTest:false
+    }));
+    dome.name='Panorama bản render Blender';dome.frustumCulled=false;dome.renderOrder=-900;root.add(dome);
     land.scene.traverse(o=>{if(o.isMesh){
       o.receiveShadow=true;o.castShadow=false;
       o.material.onBeforeCompile=shader=>{
@@ -105,20 +113,36 @@ window.NhaVuonV2 = (() => {
     });
     grassKeys.forEach((k,i)=>batch(models[modelKeys.length+i].scene,data.grass[k],12,false,true));
     return {
-      sky,
+      sky:null,
+      profile,
+      followSky(camera){dome.position.copy(camera.position);},
+      applyLighting(scene,hemi,key,renderer) {
+        const a=profile.ambient;
+        hemi.color.setRGB(...a.color);
+        hemi.groundColor.setRGB(a.color[0]*.76,a.color[1]*.76,a.color[2]*.76);
+        hemi.intensity=a.strength*1.60;
+        renderer.toneMappingExposure=1.055*Math.pow(2,profile.exposureEV-profile.sourceEV);
+        const setSun=(light,record)=>{
+          light.position.set(...record.position);light.color.setRGB(...record.color);light.intensity=record.energy*(2.65/3);
+          if(light.castShadow)light.shadow.radius=Math.max(1,record.angularSize*12);
+        };
+        setSun(key,profile.suns[0]);
+        const fill=new DirectionalLight();setSun(fill,profile.suns[1]);scene.add(fill);
+        return renderer.toneMappingExposure;
+      },
       addTo(scene, model) {
         model.traverse(o=>{
           if(o.isMesh && !Array.isArray(o.material) &&
              ['Các lớp đất dưới nền','Đất cắt lớp','Cỏ lẫn rơm'].includes(o.material?.name)) o.visible=false;
         });
         scene.add(root);
-        scene.background=sky;scene.backgroundIntensity=1.03;
+        scene.background=null;
         const badge=document.querySelector('header small');
-        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · V4';
-        document.documentElement.dataset.gardenVersion='2';
+        if(badge) badge.textContent='NÔNG BÁCH CHÍ / NAM BỘ · BLENDER';
+        document.documentElement.dataset.gardenVersion='5';
       },
       counts:{trees:Object.values(data.trees).flat().length,grass:Object.values(data.grass).flat().length,foregroundFull:Object.entries(data.trees).filter(([k])=>detailedFront[k]).flatMap(([,ps])=>ps.filter(front)).length}
     };
   }
-  return {start,photo,photoViews,quickPhotos};
+  return {start,photo,photoViews:frames.map((_,i)=>frameTitle(i)),quickPhotos,frames,albumIndex};
 })();
