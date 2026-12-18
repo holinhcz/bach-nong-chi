@@ -8,23 +8,7 @@ Thân gồm một lưới liền từ đầu tới chân (13.380 đỉnh trong B
 
 ## Mẫu nặn 06
 
-Dáng hai tay mở nhẹ theo mẫu ma-nơ-canh: nắn mặt trong bắp tay ở cả hai bên, đồng thời đưa khuỷu và cổ tay ra ngoài để không ép cánh tay sát sườn. Giữ thân, chân, đầu và lưới nguyên khối. Chọn **Trước**, **Cận trong nách** hoặc **So V5**.
-
-## Mẫu thử 05
-
-Dùng một cánh tay trái riêng để nắn lại tiết diện bắp tay phía trong. Sau đó ráp và hàn chung vòng lưới tại vai, với hõm nách được mở và bo lại cục bộ. Không thay đổi đường mép ngoài của bắp tay, không sửa tay phải để dễ đối chiếu. Chọn **Cận trong nách**, **Tay trái riêng** hoặc **So V4**. Tay riêng cũng có [GLB độc lập](./tay-trai-v5.glb). Đây là bản thử một bên, chưa áp dụng cho cả hai bên.
-
-## Mẫu nặn 04
-
-Nắn lại khối từ cơ vai xuống đầu bắp tay thay vì chỉ bồi giữa bắp. Tăng thể tích phía ngoài và theo chiều sâu ngay dưới vai, giữ hõm nách và thu dần về khuỷu. Dùng **Cận vai ¾**, **Cận vai trước** và **So V3** để đối chiếu cùng góc. V1–V3 vẫn có thể mở bằng `?v=1`, `?v=2`, `?v=3`.
-
-## Mẫu nặn 03
-
-Khôi phục bề ngang bắp tay trên giữa vai và khuỷu. Giữ hõm nách, cẳng tay dưới, bàn tay và chân; không sửa topology, rig hay trang phục. Nút **Cận vai** và **So V2** mở lại cùng góc để đối chiếu. V1 cũng còn tại `?v=1`.
-
-## Mẫu nặn 02
-
-Giảm thể tích bắp tay trên, đưa nếp hõm nách lên và làm mượt chuyển tiếp từ vai vào thân. Giữ nguyên topology, bàn tay, cẳng tay dưới, chân và các mốc tỷ lệ. Chọn **Cận vai** để xem và **Bản trước** để đối chiếu mẫu 01. Các tệp của mẫu 01 vẫn còn nguyên.
+Dáng hai tay mở nhẹ theo mẫu ma-nơ-canh: nắn mặt trong bắp tay ở cả hai bên, đồng thời đưa khuỷu và cổ tay ra ngoài để không ép cánh tay sát sườn. Giữ thân, chân, đầu và lưới nguyên khối. Dùng **Cận trong nách**, **Cận vai ¾** và **Cận vai trước** để xem chi tiết.
 
 ## Nguồn và dựng lại
 
