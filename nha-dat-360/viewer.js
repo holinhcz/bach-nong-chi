@@ -2,6 +2,7 @@ const $ = s => document.querySelector(s);
 const stage=$('#stage'), canvas=$('canvas'), still=$('#still'), hint=$('#hint');
 const door=$('#door'), roof=$('#roof'), enter=$('#enter'), pad=$('#pad');
 const names=new Map([
+ ['nha-dat-san-kenh','Nhà sàn ven kênh'],
  ['nha-dat-hien-tre','Nhà tranh hiên tre'],
  ['nha-dat-ba-gian','Nhà tranh ba gian'],
  ['nha-dat-chai-bep','Nhà tranh có chái bếp']
@@ -9,7 +10,8 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
-const version=porch?'hien6':three?'bep7':'hai6';
+const canal=id==='nha-dat-san-kenh';
+const version=canal?'kenh1':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -42,6 +44,10 @@ async function run(){
    Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});
    sun.shadow.camera.updateProjectionMatrix();
  }
+ if(canal){
+   Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11});
+   sun.shadow.camera.updateProjectionMatrix();
+ }
  sun.shadow.mapSize.set(2048,2048);
  sun.shadow.normalBias=.012;sun.shadow.bias=-.00032;
  scene.add(sun);
@@ -54,17 +60,21 @@ async function run(){
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v=bep7').then(r=>r.json()),
+   fetch('./mat-bang.json?v=kenh1').then(r=>r.json()),
    new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
+ // The canal model includes its own water and bank, aligned with the map origin.
+ const lift=plan.floorLift||0;
+ const stairDrop=x=>1.085*Math.max(0,Math.min(1,(x-3.235)/2.105));
+ let eyeHeight=1.728;
  const covers=[cover,...(plan.extraRoofs||[]).map(k=>house.getObjectByName(k))];
  function setRoof(visible){for(const c of covers)c.visible=visible}
  const leaves=[house.getObjectByName('Cua_trai'),house.getObjectByName('Cua_phai')];
  const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  house.traverse(o=>{
     if(!o.isMesh)return;
-    o.castShadow=true;o.receiveShadow=true;
+    o.castShadow=o.name!=='Mat_kenh';o.receiveShadow=true;
     for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap]){
         if(texture)texture.anisotropy=anisotropy;
     }
@@ -321,7 +331,7 @@ async function run(){
      }
      for(let o=hit.mesh;o;o=o.parent){
        if(itemByName.has(o.name)){
-         if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Mai_bep','Mai_loi','Vach_bep_sau','Nen_bep','Loi_bep'].includes(o.name)){
+         if(!['Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Mai_bep','Mai_loi','Vach_bep_sau','Nen_bep','Loi_bep','Bac_ben','San_rua','Cau_van','Coc_tram','Lan_can','Chop_go'].includes(o.name)){
            const [cat,i,variant]=itemByName.get(o.name);
            requestAnimationFrame(()=>isolate(cat,i,variant));
          }
@@ -404,6 +414,7 @@ async function run(){
        const dz=(-ahead*Math.cos(yaw)+side*Math.sin(yaw))*step;
        if(clear(cam.position.x+dx,-cam.position.z))cam.position.x+=dx;
        if(clear(cam.position.x,-cam.position.z-dz))cam.position.z+=dz;
+       if(canal)cam.position.y=lift+eyeHeight-stairDrop(cam.position.x);
        draw();
      }
      cam.rotation.set(pitch,-yaw,0,'YXZ');
@@ -412,7 +423,13 @@ async function run(){
  }
  // Floor plan coordinates use metres, with +y towards the back wall.
  function clear(x,y){
-   if(plan.connection && y>plan.d-.13){
+   if(canal){
+     const main=x>=-3.09&&x<=3.09&&y>=-1.72&&y<=plan.d-.15;
+     const bridge=x>=-6.94&&x<=-3.07&&y>=-.986&&y<=-.31;
+     const stairs=x>=3.08&&x<=5.55&&y>=-1.47&&y<=-.71;
+     const dock=x>=5.53&&x<=6.89&&y>=-2.49&&y<=1.56;
+     if(!main&&!bridge&&!stairs&&!dock)return false;
+   }else if(plan.connection && y>plan.d-.13){
      const {bridge:[l,r],kitchen:[a,b,c,d]}=plan.connection;
      const bridge=y<b+.14 && x>l+.185 && x<r-.185;
      const inside=y>=b && y<=d-.13 && x>=a+.12 && x<=c-.12;
@@ -438,15 +455,16 @@ async function run(){
    if(closeup){draw();return}
    if(!walk){
      const [x,y,z]=plan.center;
-     const size=three&&!cover.visible?13.1:plan.span||10.45;
-     const dist=Math.max(size/cam.aspect,three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
-     orbit.target.set(x,cover.visible?z:1.1,-y);
-     cam.position.copy(new T.Vector3(...(three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
+     const size=canal&&!cover.visible?18.44:three&&!cover.visible?13.1:plan.span||10.45;
+     const dist=Math.max(size/cam.aspect,canal?(cover.visible?12.72:13.82):three?(cover.visible?13.84:16.42):cover.visible?(porch?7.89:9.51):size*.826)/(2*Math.tan(35*Math.PI/360));
+     orbit.target.set(x,cover.visible?z:canal?1.91:1.1,-y);
+     cam.position.copy(new T.Vector3(...(canal?(cover.visible?[.466,.478,1]:[.001,1,.098]):three?(cover.visible?[1.08,.826,1]:[.001,1,.082]):cover.visible?[.49,porch ? .299:.348,1]:[.04,1,.28])).normalize().multiplyScalar(dist)).add(orbit.target);
      orbit.minDistance=2.65;orbit.maxDistance=dist*2.65;orbit.update();
    }
    draw();
  }
  function labels(){
+   if(canal)$('#goKitchen').textContent=views.value==='boat'?'Cầu ván':'Bến xuồng';
    if(three)$('#goKitchen').textContent=views.value==='kitchen'?'Lối đi':'Bếp sau';
    roof.textContent=cover.visible?'Tháo mái':'Lắp mái';
    door.textContent=opened?'Đóng cửa':'Mở cửa';
@@ -462,7 +480,7 @@ async function run(){
    keys.clear();drag=null;
    if(walk){
      travel=0;yaw=0;pitch=-.174;opened=true;
-     cam.position.set(plan.door,1.728,plan.porch+.22);
+     eyeHeight=1.728;cam.position.set(plan.door,eyeHeight+lift,plan.porch+(canal ? .056:.22));
    }
    labels();home();
  }
@@ -493,8 +511,27 @@ async function run(){
      };
      views.add(new Option('Buồng đông','east'));
    }
-   if(!porch && !three)views.add(new Option('Cửa thông sang bếp','passage'));
-   const rooms=three?{
+   if(canal){
+     for(const [value,title] of [['boat','Bến xuồng'],['footbridge','Cầu ván'],['landing','Sàn rửa'],['hammock','Võng vải'],['net','Lưới chài'],['piles','Dưới sàn']]){
+       views.add(new Option(title,value));
+     }
+     const quick=$('#goKitchen');
+     quick.hidden=false;
+     quick.onclick=()=>{
+       views.value=views.value==='boat'?'footbridge':'boat';
+       views.onchange();
+     };
+   }
+   if(!porch && !three && !canal)views.add(new Option('Cửa thông sang bếp','passage'));
+   const rooms=canal?{
+     footbridge:[-6.21,-.69,1.722,1.56,-.096],
+     landing:[6.28,-1.758,1.569,-1.34,-.097],
+     hammock:[.201,-1.196,1.545,-1.604,-.296],
+     kitchen:[1.081,2.211,1.532,.572,-.386],
+     tea:[.448,.933,1.478,1.416,-.427],
+     bed:[-.748,1.314,1.534,-.82,-.294],
+     shelf:[.206,2.163,1.458,-.054,-.107]
+   }:three?{
      altar:[.27,1.12,1.61,-.082,-.097],
      bed:[-1.94,1.44,1.54,-.53,-.226],
      east:[2.717,1.28,1.54,.298,-.24],
@@ -524,10 +561,21 @@ async function run(){
        const [x,y,z,a,b]=room;
        yaw=a;pitch=b;travel=1;progress=1;
        pose(1);
-       cam.position.set(x,z,-y);
+       eyeHeight=z;cam.position.set(x,z+lift-(canal?stairDrop(x):0),-y);
      }else{
        closeup=true;
-       const angles=three?{
+       const angles=canal?{
+         boat:[[3.69,1.04,3.224],[8.397,4.863,11.56]],
+         net:[[2.239,2.918,1.74],[3.057,3.34,4.35]],
+         piles:[[1.198,1.02,1.613],[3.58,1.194,6.382]],
+         thatch:[[.911,5.19,-.448],[3.838,7.265,5.66]],
+         porch:[[.173,2.813,1.371],[-.28,3.134,7.93]],
+         pot:[[1.846,2.529,-1.16],[1.747,2.719,-.602]],
+         flowers:[[-6.762,2.577,1.64],[-6.116,2.963,2.713]],
+         light:[[-2.303,3.505,1.601],[-2.636,3.714,2.772]],
+         back:[[0,2.591,-1.611],[-7,5.585,-16.55]],
+         side:[[2.65,2.234,-.25],[16.14,5.995,4.81]]
+       }:three?{
          thatch:[[1.34,3.6,-.52],[3.18,5.61,4.71]],
          porch:[[-2.91,1.14,1.107],[-3.1,1.726,5.53]],
          pot:[[0,.92,-2.174],[-.192,1.134,-1.678]],
@@ -556,7 +604,7 @@ async function run(){
        const [target,eye]=angles[v];
        orbit.target.set(...target);
        cam.position.set(...eye);
-       const zoom={pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
+       const zoom={boat:1.156,pot:.79,flowers:.69,light:.55,side:1.12,back:1.17}[v]??.97;
        cam.position.sub(orbit.target).multiplyScalar(Math.max(1,zoom/cam.aspect)).add(orbit.target);
        orbit.minDistance=v==='pot' ? .17 : .45;orbit.update();
      }
@@ -602,7 +650,7 @@ async function run(){
  labels();$('.tools').hidden=false;home();
  const requested=new URLSearchParams(location.search).get('vat');
  const preset=new URLSearchParams(location.search).get('goc');
- if(!requested && three && preset && Array.from(views.options).some(o=>o.value===preset)){
+ if(!requested && (three||canal) && preset && Array.from(views.options).some(o=>o.value===preset)){
    views.value=preset;views.onchange();
  }
  if(requested)catalog.forEach((category,c)=>{
