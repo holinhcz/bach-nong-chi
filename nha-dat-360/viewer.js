@@ -413,7 +413,26 @@ async function run(){
         const hit=pickSurface(vec(x,y,.5));
         if(hit.mesh){focusPoint(hit.point);return}
      }
-     focusPoint(orbit.target.clone());
+     // Paired pieces can straddle every sample. Aim through a triangle
+     // near the screen centre, then resolve the frontmost surface there.
+     const uv=vec(),p=vec(),v=vec();
+     let best=Infinity;
+     model.traverseVisible(mesh=>{
+       if(!mesh.isMesh)return;
+       const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index?.array;
+       const count=idx?idx.length:pos.count;
+       for(let i=0;i<count;i+=3){
+          p.fromBufferAttribute(pos,idx?idx[i]:i);
+          for(let k=i+1;k<=i+2;k++)p.add(v.fromBufferAttribute(pos,idx?idx[k]:k));
+          p.multiplyScalar(1/3).applyMatrix4(mesh.matrixWorld).project(cam);
+          if(Math.abs(p.z)>1)continue;
+          const score=(p.x*cam.aspect)**2+p.y**2;
+          if(score<best){best=score;uv.copy(p)}
+       }
+     });
+     if(!Number.isFinite(best)){fitItem();return}
+     const hit=pickSurface(uv.clone());
+     focusPoint(hit.point||uv.unproject(cam));
    };
    function pickSurface(pt){
      const root=current?model:house;
