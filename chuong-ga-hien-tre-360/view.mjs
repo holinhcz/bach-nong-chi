@@ -3,14 +3,27 @@ import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
 const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
-for(const ext of ['glb','blend']){
+const yard=document.body.hasAttribute('data-yard');
+const coopUrl=new URL(src+'glb?v=ga-ra-2',location.href);
+if(yard&&new URLSearchParams(location.search).get('goc')==='near')el('poster').src='sat.webp';
+if(!yard)for(const ext of ['glb','blend']){
  el(ext).href=src+ext+'?v=ga-ra-2';
  if(window!==window.top)el(ext).hidden=true;
 }
 if(window!==window.top)document.querySelector('h1').hidden=true;
 try{
  const scene=new T.Scene(), V=(...a)=>new T.Vector3(...a);
- const model=(await new GLTFLoader().loadAsync(el('glb').href)).scene;
+ const loader=new GLTFLoader();
+ const [coop,house]=await Promise.all([loader.loadAsync(coopUrl.href),yard?loader.loadAsync(new URL('nha-dat-hien-tre.glb?v=hien6',coopUrl).href):null]);
+ const model=coop.scene;
+ if(yard){
+   model.position.set(4.86,0,1.83);
+   scene.add(house.scene);
+   house.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});
+   house.scene.getObjectByName('Cua_trai').rotation.y=-1.38;
+   house.scene.getObjectByName('Cua_phai').rotation.y=1.38;
+   house.scene.getObjectByName('Then_truot').visible=false;
+ }
  const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
  renderer.outputColorSpace=T.SRGBColorSpace;
  renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -30,6 +43,11 @@ try{
  const key=new T.DirectionalLight(0xffecd0,2.25);
  key.position.set(-4,7,5);key.target.position.set(0,1,0);key.castShadow=true;
  Object.assign(key.shadow.camera,{near:.5,far:19,left:-2.65,right:2.65,top:2.65,bottom:-2.65});
+ if(yard){
+   key.position.set(-3,10,9);
+   key.target.position.set(.8,1,0);
+   Object.assign(key.shadow.camera,{near:.5,far:29,left:-7,right:7,top:7,bottom:-7});
+ }
  key.shadow.mapSize.setScalar(innerWidth>590?2048:1024);
  key.shadow.normalBias=.005;key.shadow.bias=-.00015;
  const fill=new T.DirectionalLight(0xfffcf0,1.2);fill.position.set(4,3,2);
@@ -38,12 +56,16 @@ try{
  ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.001;scene.add(ground);
  const cam=new T.OrthographicCamera(-1,1,1,-1,.02,55);
  const orbit=new OrbitControls(cam,renderer.domElement);
- orbit.enablePan=false;orbit.maxPolarAngle=Math.PI*.497;
+ orbit.enablePan=yard;orbit.maxPolarAngle=Math.PI*.497;
  orbit.minZoom=.63;orbit.maxZoom=9;
  const find=n=>model.getObjectByName(n);
  const roof=find('Mai_la'),door=find('Cua_phen');
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const views={
+ const views=yard?{
+   home:[[.8,2.12,-.6],[0,4.18,24.6],11.1,6.36],
+   near:[[3.41,1.12,1.6],[3.09,5.88,14.4],5.48,3.34],
+   plan:[[.74,0,-1.14],[0,20,.12],11.1,9.65]
+ }:{
    home:[[0,.55,.12],[3.4,4.02,5.67],2.43,2.06],
    front:[[0,.58,.18],[0,.87,6],2.02,1.72],
    top:[[0,.28,.24],[.01,6,.5],1.76,1.8],
@@ -70,7 +92,7 @@ try{
    if(slide!==+closed)req=requestAnimationFrame(animate);
  }
  function labels(){
-   for(const [id,pressed,txt] of [['door',closed,closed?'Mở cửa':'Đóng cửa'],['roof',!showRoof,showRoof?'Tháo mái':'Lắp mái']]){
+   for(const [id,pressed,txt] of [['door',closed,closed?'Mở cửa':'Đóng cửa'],['roof',!showRoof,(showRoof?'Tháo mái':'Lắp mái')+(yard?' chuồng':'')]]){
      el(id).textContent=txt;el(id).setAttribute('aria-pressed',pressed);
    }
    if(!req){last=performance.now();req=requestAnimationFrame(animate)}
@@ -88,18 +110,23 @@ try{
    cam.updateProjectionMatrix();draw();
  }
  function setView(v){
-   active=Object.hasOwn(views,v)?v:'home';menu.value=active;
+   active=Object.hasOwn(views,v)?v:'home';if(yard){
+     for(const k of Object.keys(views))el(k).setAttribute('aria-pressed',k===active);
+   }else menu.value=active;
    showRoof=!['top','nest'].includes(active);closed=active==='back';
    const [target,direction]=views[active];
-   orbit.target.set(...target);cam.position.copy(orbit.target).add(V(...direction).normalize().multiplyScalar(8));
+   orbit.target.set(...target);cam.position.copy(orbit.target).add(V(...direction).normalize().multiplyScalar(yard?20:8));
    cam.zoom=1;orbit.update();size();labels();
  }
  el('door').onclick=()=>{closed=!closed;labels()};
  el('roof').onclick=()=>{showRoof=!showRoof;labels()};
  el('reset').onclick=()=>setView('home');
- menu.onchange=()=>setView(menu.value);
+ if(yard){
+   for(const k of Object.keys(views))el(k).onclick=()=>setView(k);
+   el('roof').textContent='Tháo mái chuồng';
+ }else menu.onchange=()=>setView(menu.value);
  orbit.addEventListener('change',draw);
- el('status').textContent='Kéo để xoay · Chụm hai ngón để phóng to';
+ el('status').textContent=yard?'Cùng tỉ lệ 1:1 · Kéo để xoay · Chụm để thu nhỏ':'Kéo để xoay · Chụm hai ngón để phóng to';
  for(const e of document.querySelectorAll('select,button'))e.disabled=false;
  setView(new URLSearchParams(location.search).get('goc'));
  pose();new ResizeObserver(size).observe(stage);
