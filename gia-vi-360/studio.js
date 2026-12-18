@@ -1,4 +1,4 @@
-// Cây ven sông · GLB with indexed geometry and linear vertex colours.
+// Vườn gia vị · GLB with indexed geometry and linear vertex colours.
 async function readGrain(bin){
  const size=new DataView(bin).getUint32(12,true);
  const g=JSON.parse(new TextDecoder().decode(new Uint8Array(bin,20,size)));
@@ -135,7 +135,7 @@ function studio(canvas,bin,bitmap){
   float rim=pow(max(0.,1.-abs(dot(n,eye))),3.);
   vec3 result=c*(ambient+direct+vec3(.14,.092,.036)*max(0.,-n.y));
   float sheen=max(dot(n,normalize(light+eye)),0.);
-  result+=pow(sheen,kind==8?32.:21.)*s*(kind==8?.18:kind==2?.048:.025);
+  result+=pow(sheen,kind==8?32.:21.)*s*(kind==8?.18:kind==2?${species==="la-lot"?".083":".048"}:.025);
   if(thin)result+=c*(rim*.16+.083+max(0.,-lambert)*s*vec3(.23,.16,.044));
   result*=1.08;
   result=result*(1.09+.21*result)/(1.+.49*result);

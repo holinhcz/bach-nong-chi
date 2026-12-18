@@ -93,7 +93,7 @@ def check(path):
         flush=True,
     )
     assert (
-        e["revision"] == 1
+        e["revision"] == 2
         and not pairs
         and min(p[:, 1]) >= 0
         and e["leafCount"] == len(set(ids))

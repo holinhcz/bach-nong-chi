@@ -472,9 +472,9 @@ def plan(spec, corr, level):
     length *= scale
     w *= slender
     n = (
-        [40, 19, 10]
+        [32, 16, 8]
         if sp == 0
-        else [56, 28, 14] if sp == 4 else [30, 14, 8] if sp in (2, 5) else [20, 10, 6]
+        else [56, 28, 14] if sp == 4 else [30, 14, 8] if sp in (2, 5) else [18, 10, 6]
     )[level]
     k = ([6, 4, 2] if sp == 0 else [16, 8, 6] if sp in [2, 4, 5] else [10, 6, 4])[level]
     rows = []
@@ -495,12 +495,14 @@ def plan(spec, corr, level):
         prev = d
         side = Y.cross(e)
         up = d.cross(side)
-        rot = roll * (0.27 + 0.73 * t) + 0.11 * t * sin(8 * t + phase)
+        rot = roll * (0.27 + 0.73 * t) + (
+            0.195 if sp in [1, 2, 4, 5] else 0.11
+        ) * t * sin(8 * t + phase)
         across = side * cos(rot) + up * sin(rot)
         norm = d.cross(across)
         row = []
         if sp == 0:
-            width = (0.58 + 0.44 * (1 - exp(-16 * t))) * (1 - 0.998 * t**3.3)
+            width = (0.36 + 0.66 * (1 - exp(-13 * t))) * (1 - 0.998 * t**3.3)
         elif sp in [1, 2]:
             width = (
                 0.089 * (1 - t)
@@ -523,26 +525,56 @@ def plan(spec, corr, level):
             )
             if sp == 0:
                 y += 0.44 * edge * (1 - t) + 0.38 * x * x * exp(-16 * t)
+            if sp == 1:
+                y += 0.102 * x * sin(17 * t + phase) * t
+            if sp == 3:
+                y += 0.075 * x * x * sin(phase + t * 12) + 0.063 * x * t * cos(
+                    16 * t + phase
+                )
             if sp == 2:
-                y += 0.053 * sin(32 * t - 2 * edge) * edge - 0.09 * t * x * x
+                y += (
+                    0.092 * sin(32 * t - 2 * edge + phase) * edge**2
+                    - 0.28 * t * x * x
+                    + 0.038 * cos(63 * t - 7 * edge) * edge
+                )
             width2 = width
+            if sp == 3 and phase > 5.8 and not tip:
+                width2 *= (
+                    1
+                    - 0.21
+                    * exp(-380 * (t - 0.43 - 0.14 * cos(phase * 7)) ** 2)
+                    * max(x, 0) ** 3
+                )
             if sp == 4:
-                teeth = ((i + (j == 0)) % 2) * (0.089 if level == 0 else 0.095)
+                teeth = (
+                    ((i + (j == 0)) % 2)
+                    * (0.077 + 0.029 * sin(phase + i * 1.31 + x))
+                    * sin(pi * t) ** 0.38
+                )
                 width2 *= 1 - teeth * edge**4
                 y += (
-                    0.069 * sin(46 * t - 7 * edge) * sin(edge * pi)
-                    + 0.055 * cos(t * 26 + phase) * x * x
+                    0.122
+                    * abs(sin(24.5 * t - 4.3 * edge + 0.28 * sin(t * 12 + phase + x)))
+                    ** 0.69
+                    * sin(edge * pi)
+                    + 0.052 * cos(t * 19 + phase + 3 * x) * x * x
+                    + 0.029 * sin(17 * x + phase) * sin(t * 25 + 3 * x)
                 )
             if sp == 5:
-                y -= 0.178 * edge**2 + 0.026 * cos(17 * t + 3 * x)
+                y += (
+                    0.067 * edge**2 * sin(23 * t + phase + 4 * x)
+                    - 0.305 * edge**2
+                    + 0.037 * cos(17 * t + 3 * x + phase)
+                    - 0.19 * exp(-11 * t) * edge
+                )
             if sp == 6:
-                y += 0.09 * edge
+                y += 0.10 * edge + 0.051 * x * sin(phase + 8 * t)
             if tip:
                 y += 0.72 * (1 - t) * x * x
             offset = 0
             if sp in (4, 5):
                 offset = (
-                    -(0.57 if sp == 5 else 0.17)
+                    -(0.68 if sp == 5 else 0.17)
                     * length
                     * (sin(pi * t) ** 0.58)
                     * (1 - t) ** 4
@@ -693,7 +725,7 @@ def drawleaf(spec, fit):
         ["205230", "3d8638", "79aa3c", "b1c454"],
         ["12472d", "28793a", "5b9c3d", "9fba43"],
         ["10402c", "257138", "568e30", "a6c759"],
-        ["423746", "535032", "5f7934", "8b993e"],
+        ["38283e", "4a5430", "59853e", "93a944"],
         ["13432a", "24703c", "518f35", "91b947"],
         ["164d32", "387d3f", "609c3d", "abc66c"],
     ][sp]
@@ -716,7 +748,12 @@ def drawleaf(spec, fit):
             )
             if sp == 4:
                 c = mix(
-                    c, col("863259"), 0.145 + 0.215 * abs(x) ** 3 + 0.18 * sin(phase)
+                    c,
+                    col("78294c"),
+                    0.168
+                    + 0.153 * abs(x) ** 3
+                    + 0.146 * sin(phase)
+                    + 0.037 * cos(15 * t + 7 * x),
                 )
             if old:
                 c = mix(
@@ -733,20 +770,23 @@ def drawleaf(spec, fit):
     strip(L, grid, 0 if sp == 0 else 1 if sp == 5 else 2)
     if sp == 4:
         # Separate purple underside, only fractions of a millimetre below the green surface.
+        first_face = len(M[VN].f)
         strip(
             VN,
             [
                 [
                     (
-                        v - normal * (0.00013 + 0.00024 * sin(pi * j / k)),
+                        v - normal * (0.00012 + 0.00012 * sin(pi * j / k)),
                         mix(c, col("742859"), 0.76),
                     )
-                    for j, (v, c) in enumerate(line[::-1])
+                    for j, (v, c) in enumerate(line)
                 ]
                 for line, (_, normal) in zip(grid, rows)
             ],
             2,
         )
+        # Reverse each triangle, keeping the same diagonals on both sides of the corrugated leaf.
+        M[VN].f[first_face:] = [(a, c, b) for a, b, c in M[VN].f[first_face:]]
     if lod == 2:
         return
     rib = min(0.00165, width * (0.032 if sp != 0 else 0.047))
@@ -830,7 +870,7 @@ def petal(tag, p, d, h, l, w, sweep, colors, shape=0.69, sag=0.0):
     strip(tag, rows, 3)
 
 
-def sleeve(p, d, h, r, l, colors):
+def sleeve(p, d, h, r, l, colors, tag=T):
     v = unit(d.cross(h))
     u = v.cross(d)
     rows = []
@@ -847,7 +887,7 @@ def sleeve(p, d, h, r, l, colors):
             )
             row.append((pos, choose(colors, t) * (0.956 + 0.044 * cos(f * 13))))
         rows.append(row)
-    strip(T, rows, 0)
+    strip(tag, rows, 0)
 
 
 def node(p, d, r, c):
@@ -856,92 +896,115 @@ def node(p, d, r, c):
 
 def lemongrass():
     global pickLeaf
-    n = [4, 12, 19][stage]
+    n = [7, 33, 54][stage]
     shoots = []
+    # Daughter tillers stay close to the basal plate. The axes fan out above it.
+    spacing = [0.017, 0.023, 0.0256][stage]
     for i in range(n):
-        a = i * 2.4 + geo(-0.24, 0.24)
+        a = i * 2.39996 + geo(-0.047, 0.047)
         f = sqrt(i / n)
-        size = geo(0.8, 1.13) * (1 - 0.23 * f) * [0.68, 1, 1.13][stage]
-        p = rad(a) * 0.025 * sqrt(i)
-        shoots.append((a, f, p, size))
+        young = i > n * 0.44 and i % 7 == 3
+        size = (
+            geo(0.91, 1.09)
+            * (1 - 0.24 * f**2)
+            * [0.51, 0.91, 1.075][stage]
+            * (0.57 if young else 1)
+        )
+        p = rad(a) * spacing * 0.59 * sqrt(i)
+        shoots.append((a, f, p, size, young))
     with study("rootStudy", Z + Y * 0.25):
-        for i, (a, f, p, size) in enumerate(shoots):
-            if i:
-                cord(
-                    R,
-                    Y * (-0.012),
-                    p - Y * 0.004,
-                    -Y * 0.018,
-                    0.0065,
-                    0.01,
-                    col("b68f5d"),
-                )
-            roots(p - Y * 0.003, 0.16 * size, 10)
-    for i, (a, f, p, size) in enumerate(shoots):
-        d = unit(Y + rad(a) * (0.17 + 0.59 * f * f))
-        h = size * geo(0.144, 0.209)
-        r = size * 0.0123
-        with study("nodeStudy", Z + 0.25 * Y) if i == 2 else blank():
+        for i, (a, f, p, size, young) in enumerate(shoots):
+            attach = (
+                min((s[2] for s in shoots[:i]), key=lambda v: (v - p).length)
+                if i
+                else p
+            )
+            cord(
+                R,
+                attach - Y * 0.005,
+                p + Y * 0.003,
+                -Y * 0.012,
+                0.008,
+                0.010,
+                col("b68f5d"),
+            )
+            roots(p - Y * 0.003, 0.19 * size, 7)
+    with study("nodeStudy", Z + 0.43 * Y):
+        for i, (a, f, p, size, young) in enumerate(shoots):
+            d = unit(Y + rad(a) * (0.035 + 0.37 * f**2) * geo(0.89, 1.12))
+            h = size * geo(0.213, 0.326)
+            r = spacing * 0.43 * geo(0.94, 1.08) * (0.76 if young else 1)
             tube(
                 T,
                 [p + d * (h * t) for t in [0, 0.08, 0.22, 0.57, 0.84, 1]],
-                [r * z for z in [1, 1.28, 1.18, 0.87, 0.65, 0.14]],
+                [r * z for z in [1.08, 1.28, 1.18, 0.91, 0.65, 0.14]],
                 [
                     col(c)
                     for c in [
-                        "b28c65",
-                        "e7d5ae",
+                        "ae7955",
+                        "d7b492",
                         "eeddda",
                         "b9cb7b",
                         "729d4b",
                         "bace68",
                     ]
                 ],
-                N(16, 9, 5),
+                N(12, 8, 5),
             )
             for j in range(4):
                 sleeve(
-                    p + d * h * (0.016 + 0.122 * j),
+                    p + d * h * (0.016 + 0.133 * j),
                     d,
-                    rad(a + j * 2.72),
-                    r * (1.52 - 0.17 * j),
-                    h * (0.45 + 0.05 * j),
+                    rad(a + j * 2.94),
+                    r * (1.46 - 0.137 * j),
+                    h * (0.47 + 0.04 * j),
                     (
-                        ["caab83", "d5a1a1", "dcdbb3", "9dac66"]
+                        ["b48a63", "d4a39c", "e1d8ab", "9dac66"]
                         if j < 2
                         else ["e6daaf", "d1d29e", "84a450"]
                     ),
                 )
-            if stage == 2 and i % 3 != 1:
-                petal(
-                    T,
-                    p + rad(a) * r,
-                    unit(d * 0.64 + rad(a)),
-                    Y,
-                    size * 0.125,
-                    r * 0.68,
-                    -0.53,
-                    ["b7904a", "dab979", "925435"],
+            if stage and f > 0.66 and not young:
+                for k in range(1 + stage):
+                    e = rad(a + geo(-0.83, 0.83))
+                    petal(
+                        T,
+                        p + d * h * geo(0.05, 0.15) + e * r,
+                        unit(d + e * 0.24),
+                        e,
+                        size * geo(0.09, 0.205),
+                        r * geo(0.44, 0.98),
+                        geo(0.04, 0.46),
+                        ["87603b", "b88750", "d2ad77", "967043"],
+                        0.69,
+                        0.22,
+                    )
+            if i == 1:
+                pickLeaf = len(leaves) + 2
+            count = 4 if young else (7 if i % 3 == 0 else 6)
+            for j in range(count):
+                t = j / (count - 1)
+                z = p + d * h * (0.26 + 0.72 * t)
+                angle = a + (1 if j % 2 else -1) * geo(0.31, 1.47)
+                length = (
+                    size * geo(0.88, 1.16) * (0.82 + 0.21 * sin(t * pi) - 0.115 * t**4)
                 )
-        if i == 1:
-            pickLeaf = len(leaves) + 2
-        for j in range(5 if i % 3 else 6):
-            t = j / (4 if i % 3 else 5)
-            z = p + d * h * (0.22 + 0.757 * t)
-            angle = a + j * 2.924 + geo(-0.29, 0.29)
-            length = size * geo(0.54, 0.83) * (1 - 0.38 * t**4)
-            request(
-                z,
-                angle,
-                length,
-                0.0088 * size * geo(0.8, 1.17),
-                0.9 + 0.51 * t - 0.27 * f,
-                1.97 * (1 - t**1.45) + 0.29 + geo(-0.11, 0.12),
-                geo(0.26, 0.69) + t * 0.23,
-                geo(-0.9, 0.9),
-                stage == 2 and f > 0.61 and j == 0,
-                t > 0.94,
-            )
+                pitch = 1.37 + 0.13 * t - 0.29 * f * f + geo(-0.074, 0.052)
+                fall = (0.39 + 1.27 * f**1.62) * (1.25 - 1.18 * t**1.38) + geo(
+                    0.03, 0.25
+                )
+                request(
+                    z,
+                    angle,
+                    length,
+                    0.0084 * geo(0.78, 1.11) * min(1, size + 0.24),
+                    pitch,
+                    fall,
+                    geo(0.21, 0.57) + t * 0.20,
+                    geo(-0.74, 0.74),
+                    bool(stage and f > 0.66 and j == 0 and not young),
+                    t > 0.95,
+                )
     meta["nodeCount"] = n
 
 
@@ -955,7 +1018,7 @@ def finger(p, d, length, w, seed):
     def at(t):
         return bow(p, p + d * length, bend, t)
 
-    rings = 5 if turmeric else 3
+    rings = (7 if length > 0.1 else 5) if turmeric else (4 if length > 0.074 else 3)
     ts = steps(N(42, 23, 11))
     base = choose(
         ["a45122", "d98530", "de913f"] if turmeric else ["9d602e", "c58d52", "e2b572"],
@@ -965,7 +1028,13 @@ def finger(p, d, length, w, seed):
     def width(t):
         pulse = abs(sin(t * pi * rings + 0.21)) ** 0.52
         return (
-            w * (0.74 + 0.25 * pulse + 0.054 * cos(t * 11)) * (1 - 0.98 * t**8) ** 0.49
+            w
+            * (
+                0.78 + 0.19 * pulse + 0.046 * cos(t * 11)
+                if turmeric
+                else 0.62 + 0.38 * pulse + 0.088 * cos(t * 11 + seed)
+            )
+            * (1 - 0.98 * t**8) ** 0.49
         )
 
     tube(
@@ -986,10 +1055,20 @@ def finger(p, d, length, w, seed):
             tube(
                 R,
                 [center - h * 0.0015, center, center + h * 0.0013],
-                [width(t) * 0.98, width(t) * 1.13, width(t) * 0.974],
+                [width(t) * 0.98, width(t) * 1.085, width(t) * 0.974],
                 [base * 0.61, base * 1.13, base * 0.82],
                 N(16, 9, 5),
             )
+        if lod == 0:
+            # The scar flattens on one side of the internode.
+            v = unit(side * (-1 if j % 2 else 1) + Y * 0.71)
+            arc = [
+                at(t + 0.033 * sin(u * pi))
+                + width(t + 0.033 * sin(u * pi))
+                * (v * cos((u - 0.5) * 3.2) + h.cross(v) * sin((u - 0.5) * 3.2))
+                for u in steps(15)
+            ]
+            tube(R, arc, w * 0.029, base * 0.63, 4)
         if j % 2 == 0:
             v = unit(Y * 0.82 + side * (0.45 if j % 4 else -0.45))
             ball(
@@ -1003,6 +1082,8 @@ def finger(p, d, length, w, seed):
                 N(6, 4, 3),
             )
     roots(at(0.47) - Y * w * 0.47, 0.091, 4)
+    if length > 0.074:
+        roots(at(0.79) - Y * w * 0.41, 0.068, 3)
     return at(0.72)
 
 
@@ -1020,10 +1101,10 @@ def spice_spike(p, d, scale):
         )
         for i in range(count):
             t = i / count
-            v = rad(i * 2.4 + 0.31)
+            v = rad(i * 2.4 + 0.31 + geo(-0.11, 0.11))
             v = unit(v - d * d.dot(v))
             a = p + d * (length * t) + v * (width * (0.43 - 0.29 * t**3))
-            size = scale * (0.8 + 0.25 * sin(t * pi) - 0.29 * t**5)
+            size = scale * geo(0.91, 1.13) * (0.8 + 0.25 * sin(t * pi) - 0.29 * t**5)
             if turmeric:
                 colors = (
                     ["a8bb69", "e2edba", "fff0e8", "ee9abc"]
@@ -1039,7 +1120,7 @@ def spice_spike(p, d, scale):
                 v,
                 (0.066 if turmeric else 0.028) * size,
                 (0.022 if turmeric else 0.014) * size,
-                0.57 + 0.38 * sin(t * pi),
+                geo(0.45, 0.69) + 0.38 * sin(t * pi),
                 colors,
                 0.46,
                 0.18,
@@ -1086,7 +1167,7 @@ def spice_spike(p, d, scale):
 def ginger():
     global pickLeaf
     turmeric = sp == 2
-    n = [1, 3, 4][stage] if turmeric else [2, 5, 7][stage]
+    n = [1, 4, 6][stage] if turmeric else [2, 7, 10][stage]
     shoots = []
     center = -Y * 0.058
     with study("rootStudy", Z + 0.71 * Y):
@@ -1110,8 +1191,8 @@ def ginger():
             q = finger(
                 center,
                 v,
-                geo(0.080, 0.129),
-                geo(0.013, 0.018) if turmeric else geo(0.016, 0.024),
+                geo(0.117, 0.161) if turmeric else geo(0.086, 0.143),
+                geo(0.011, 0.015) if turmeric else geo(0.016, 0.024),
                 i + 119,
             )
             if i < n:
@@ -1119,35 +1200,56 @@ def ginger():
                     q = finger(
                         q,
                         unit(v + Y.cross(v) * geo(-0.88, 0.88)),
-                        geo(0.047, 0.091),
+                        geo(0.071, 0.109) if turmeric else geo(0.055, 0.092),
                         geo(0.010, 0.016),
                         i + 219,
                     )
                 top = V((q.x, 0, q.z))
                 shoots.append((a, top))
+                neck = unit(top - q)
+                ball(
+                    R,
+                    q + neck * 0.014,
+                    neck,
+                    0.025,
+                    0.017 if turmeric else 0.014,
+                    col("c27f39" if turmeric else "c89561"),
+                    N(17, 9, 6),
+                    N(11, 7, 4),
+                    0.065,
+                )
                 cord(
                     R,
                     q,
-                    top,
-                    v * 0.004,
+                    top + Y * 0.005,
+                    v * 0.002,
+                    0.016,
                     0.010,
-                    0.009,
                     col("d89746" if turmeric else "c59563"),
+                )
+                sleeve(
+                    q + neck * 0.011,
+                    neck,
+                    v,
+                    0.014,
+                    0.043,
+                    ["96522e", "cc9458", "e5bf88"],
+                    R,
                 )
             else:
                 tip = q + Y * 0.018
                 ball(R, tip, Y, 0.012, 0.005, col("db8e59" if turmeric else "e2aa88"))
         if stage == 2 and not turmeric:
-            base = Z * 0.138
+            base = Z * 0.189 + X * 0.033
             cord(R, center, base, -Y * 0.023, 0.013, 0.009, col("bc8b53"))
         roots(center, 0.154, 12)
-        # Overlapping sheath bases continue past the soil line in the isolated view.
+        # Continuity between underground shoot scales and above-ground sheaths.
         for a, top in shoots:
             h = rad(a)
             for j in range(3):
                 direction = unit(Y + h * (0.11 + 0.07 * j))
                 sleeve(
-                    top - Y * 0.014,
+                    top - Y * 0.001,
                     direction,
                     rad(a + 2.1 * j),
                     0.013 if not turmeric else 0.021,
@@ -1155,19 +1257,22 @@ def ginger():
                     ["99512c", "d0954f", "ceba88", "95aa4f"],
                 )
         if stage == 2 and not turmeric:
-            sleeve(base - Y * 0.014, Y, Z, 0.01, 0.036, ["92502d", "b08c67", "92b052"])
+            sleeve(base - Y * 0.001, Y, Z, 0.01, 0.036, ["92502d", "b08c67", "92b052"])
     for i, (a, p) in enumerate(shoots):
-        d = unit(Y + rad(a) * (0.073 if i == 0 else geo(0.17, 0.46)))
+        juvenile = bool(stage and i >= n - 2)
+        d = unit(Y + rad(a) * (0.073 if i == 0 else geo(0.14, 0.43)))
         height = (
             ([0.115, 0.224, 0.254] if turmeric else [0.274, 0.618, 0.74])[stage]
             * geo(0.78, 1.09)
-            * (1 - 0.35 * (i / n) ** 2)
+            * (1 - 0.23 * (i / n) ** 2)
+            * (0.54 if juvenile else 1)
         )
         r = (0.018 if turmeric else 0.0085) * (1 - 0.21 * i / n)
-        axis = rad(a) * geo(0.017, 0.047)
+        axis = rad(a) * geo(0.014, 0.061)
+        bowSide = Y.cross(rad(a)) * geo(-0.044, 0.044)
 
         def at(t):
-            return p + height * t * d + axis * t**2
+            return p + height * t * d + axis * t**2 + bowSide * sin(t * pi)
 
         levels = steps(N(28, 14, 7))
         with study("nodeStudy", Z + X * 0.44 + Y * 0.14) if i == 0 else blank():
@@ -1182,6 +1287,8 @@ def ginger():
                 N(14, 8, 5),
             )
             number = ([4, 7, 8] if turmeric else [7, 13, 16])[stage] - i % 3
+            if juvenile:
+                number = 4 if turmeric else 6
             for j in range(number):
                 f = j / (number - 1)
                 t = 0.136 + 0.855 * f
@@ -1198,7 +1305,7 @@ def ginger():
                     d,
                     e,
                     r * (1.46 - 0.73 * t),
-                    height * 1.31 / number,
+                    height * 1.47 / number,
                     (
                         ["718740", "a2b055", "abbd66"]
                         if j
@@ -1206,7 +1313,11 @@ def ginger():
                     ),
                 )
                 if turmeric:
-                    stem = (0.089 + 0.14 * f) * [0.6, 1, 1][stage]
+                    stem = (
+                        (0.089 + 0.14 * f)
+                        * (0.58 if juvenile else 1)
+                        * [0.6, 1, 1][stage]
+                    )
                     end = joint + unit(d + e * (1.22 - 0.92 * f)) * stem
                     cord(T, joint, end, e * 0.011, r * 0.39, r * 0.24, col("79a344"))
                     node(end, unit(end - joint), r * 0.255, col("7f9c3c"))
@@ -1215,7 +1326,8 @@ def ginger():
                 if i == 0 and j == 2:
                     pickLeaf = len(leaves)
                 size = (
-                    geo(0.89, 1.11)
+                    (0.55 if juvenile else 1)
+                    * geo(0.84, 1.15)
                     * (0.76 + 0.26 * sin(f * 2.98) - 0.29 * f**6)
                     * [0.64, 0.96, 1][stage]
                 )
@@ -1225,9 +1337,9 @@ def ginger():
                     (0.49 if turmeric else 0.249) * size,
                     (0.085 if turmeric else 0.0179) * size,
                     0.43 + f * 0.88 + geo(-0.23, 0.13),
-                    1.29 - 1.08 * f + geo(-0.16, 0.22),
+                    (1.52 if turmeric else 1.24) - 1.09 * f + geo(-0.2, 0.19),
                     geo(0.2, 0.47) + 0.31 * f,
-                    geo(-0.52, 0.52),
+                    geo(-0.65, 0.69),
                     stage == 2 and j == 0 and i % 2 == 0,
                     j == number - 1,
                 )
@@ -1237,7 +1349,7 @@ def ginger():
             spice_spike(spike, unit(Y + Z * 0.11), 1.05)
         meta["nodeCount"] += number
     if stage == 2 and not turmeric:
-        tip = base + Y * 0.151 + Z * 0.029
+        tip = base + Y * 0.162 + Z * 0.032
         cord(T, base, tip, Z * 0.008, 0.009, 0.0068, col("85a246"))
         for j in range(6):
             sleeve(
@@ -1248,7 +1360,7 @@ def ginger():
                 0.039,
                 ["78623f", "93a053", "bcc16e"],
             )
-        spice_spike(tip, unit(Y + 0.13 * Z), 1.09)
+        spice_spike(tip, unit(Y + 0.17 * Z), 1.26)
 
 
 def smallleaf(p, a, l, tilt, tone=0.46, sen=False):
@@ -1283,9 +1395,9 @@ def cayenne(p, a, kind):
     # Fruit stalks turn upward, flower stalks bend outward and down.
     v = rad(a)
     if kind == "fruit":
-        d = unit(Y + v * geo(0.12, 0.71))
+        d = unit(Y + v * geo(0.12, 1.06))
         q = p + v * geo(0.018, 0.033) + Y * geo(0.026, 0.042)
-        size = geo(0.038, 0.062) if stage == 2 else geo(0.023, 0.047)
+        size = geo(0.028, 0.061) if stage == 2 else geo(0.023, 0.047)
         hue = geo(0, 1)
         paint = (
             ["5c0910", "bd1912", "ed3121", "e93719", "a8140e"]
@@ -1372,26 +1484,36 @@ def chilli():
     global pickLeaf
     with study("rootStudy", Z + Y * 0.3):
         cord(R, Y * 0.002, -Y * 0.207, X * 0.012, 0.008, 0.00055, col("bf9058"))
-        roots(Y * (-0.013), 0.205, 24)
-    main = Y * [0.111, 0.152, 0.173][stage] + X * 0.012
+        roots(Y * (-0.013), 0.205, 24 if stage else 9)
+    main = Y * [0.111, 0.183, 0.211][stage] + X * 0.012
+
+    def trunk(t):
+        return bow(Y * 0, main, -X * 0.009, t)
+
+    leaders = []
     with study("nodeStudy", Z + Y * 0.11):
         cord(
             T,
             Y * 0,
             main,
             -X * 0.009,
-            0.004 if not stage else 0.010,
-            0.003 if not stage else 0.0059,
-            col("789137" if stage == 0 else "827044"),
+            0.004 if not stage else 0.011,
+            0.003 if not stage else 0.0065,
+            col("71933a" if not stage else "937048"),
         )
-        node(main, Y, 0.003 if not stage else 0.006, col("699138"))
+        node(main, Y, 0.003 if not stage else 0.0074, col("678937"))
         if stage:
-            for a in [0.38, 3.51]:
-                q = main + rad(a) * 0.074 + Y * 0.077
-                cord(T, main, q, rad(a) * 0.011, 0.0044, 0.00351, col("647d2d"))
+            for j, a in enumerate([0.72, 3.37, 5.16]):
+                q = (
+                    main
+                    + rad(a) * [0.052, 0.062, 0.025][j]
+                    + Y * [0.079, 0.062, 0.095][j]
+                )
+                cord(T, main, q, rad(a) * 0.009, 0.0047, 0.0038, col("648133"))
+                node(q, unit(q - main), 0.0041, col("668234"))
+                leaders.append((q, a))
         else:
             for a in [0.38, 3.51]:
-                q = main + rad(a) * 0.006 + Y * 0.022
                 petal(
                     T,
                     main,
@@ -1405,80 +1527,127 @@ def chilli():
     meta["nodeCount"] = 1
     for i in range(7 if stage == 0 else 5):
         u = 0.24 + 0.094 * i
-        p = bow(Y * 0, main, -X * 0.009, u)
-        smallleaf(p, i * 2.4, 0.061 if not stage else 0.104, 0.15, geo(0.33, 0.67))
+        smallleaf(
+            trunk(u),
+            i * 2.4,
+            0.061 if not stage else 0.108,
+            0.15,
+            geo(0.24, 0.61),
+            i == 0 and stage == 2,
+        )
     pickLeaf = 2
     if not stage:
         return
-    counter = 0
+    branch = random.Random(11913 + stage).uniform
 
-    def fork(p, a, depth):
-        nonlocal counter
-        counter += 1
-        j = counter
+    def fork(p, a, depth, tiers, stretch=1, vertical=1):
         h = rad(a)
-        order = [0.112, 0.092, 0.075, 0.054, 0.037][depth] * geo(0.81, 1.17)
-        d = unit(Y * geo(0.7, 1.58) + h)
-        q = p + d * order
-        r = [0.0035, 0.00256, 0.00186, 0.00134, 0.00104][depth]
-        cord(
-            T,
-            p,
-            q,
-            h * 0.009 - Y * 0.005,
-            r,
-            r * 0.76,
-            col("618433" if depth < 2 else "779a39"),
+        length = (
+            [0.124, 0.105, 0.081, 0.065, 0.048][depth] * branch(0.84, 1.18) * stretch
         )
-        node(q, d, r * 0.79, col("769138"))
-        for m in range(3 if depth < 2 else 2 if depth == 2 else 1):
-            b = 0.18 + 0.4 * m if depth < 2 else 0.49 + 0.48 * m
+        d = unit(Y * branch(0.68, 1.63) * vertical + h)
+        q = p + d * length
+        r = [0.0039, 0.00307, 0.00237, 0.00178, 0.00134][depth] * stretch**0.6
+        bend = h * length * 0.068 - Y * 0.004 + Y.cross(h) * branch(-0.006, 0.006)
+        cord(T, p, q, bend, r, r * 0.76, col("618634" if depth < 2 else "7b9c3f"))
+        node(q, d, r * 0.97, col("708c37"))
+        meta["nodeCount"] += 1
+        count = 3 if depth <= 2 else 2
+        for m in range(count):
+            t = (0.16 + 0.81 * m / (count - 1)) + geo(-0.038, 0.026)
+            z = bow(p, q, bend, t)
+            b = a + (0.97, -1.32, 2.64)[m] + geo(-0.59, 0.51)
+            size = geo(0.082, 0.122) * (1 - 0.081 * depth) * stretch**0.41
             smallleaf(
-                bow(p, q, h * 0.009 - Y * 0.005, b),
-                a + (0.96, -1.21, 2.6)[m] + geo(-0.63, 0.6),
-                geo(0.077, 0.113) * (1 - 0.089 * depth),
-                geo(-0.06, 0.31),
-                geo(0.25, 0.68),
+                z,
+                b,
+                size,
+                geo(-0.095, 0.36),
+                geo(0.18, 0.56) + 0.042 * depth,
+                stage == 2 and z.y < 0.245 and m == 0,
             )
         if depth >= 1:
-            ripe = (
-                stage == 2
-                and (depth < 3 or j % 7 not in [1, 2])
-                or stage == 1
-                and j % 4 == 0
+            k = branch(0, 1)
+            chance = (
+                (0.72 if tiers else 0.55) if stage == 2 else (0.25 if tiers else 0.09)
             )
             cayenne(
                 q,
-                a + geo(-0.79, 0.73),
-                "fruit" if ripe else "bud" if j % 3 == 1 else "bloom",
+                a + geo(-1.27, 1.47),
+                "fruit" if k < chance else ("bloom" if k < 0.84 else "bud"),
             )
-        if depth < (3 if stage == 1 else 4):
+        if tiers:
+            split = branch(0.62, 1.16)
             for sign in [-1, 1]:
-                if depth == 3 and sign == 1 and j % 3 == 0:
-                    continue
-                fork(q, a + sign * geo(0.69, 1.4), depth + 1)
+                fork(
+                    q,
+                    a + sign * split + branch(-0.57, 0.62),
+                    depth + 1,
+                    tiers - 1,
+                    stretch * branch(0.91, 1.08),
+                    branch(0.7, 1.55),
+                )
         else:
-            smallleaf(q, a + 2.87, 0.044, 0.35, geo(0.48, 0.79))
+            smallleaf(q, a + 2.83, 0.047 * stretch, 0.33, geo(0.48, 0.76))
 
-    for a in [0.38, 3.51]:
-        fork(main + rad(a) * 0.074 + Y * 0.077, a, 0)
-    for k in range(3):
-        a = 1.46 + 2.21 * k
-        spot = bow(Y * 0, main, -X * 0.009, 0.44 + 0.164 * k)
-        end = spot + rad(a) * 0.081 + Y * 0.062
-        cord(T, spot, end, rad(a) * 0.016, 0.0039, 0.0026, col("627d33"))
-        smallleaf(mix(spot, end, 0.52) + rad(a) * 0.016, a + 0.71, 0.087, 0.15, 0.47)
-        fork(end, a, 2 if stage == 1 else 3)
+    for j, (p, a) in enumerate(leaders):
+        fork(
+            p,
+            a,
+            0,
+            (3 if stage == 2 or j == 1 else 2),
+            [1.06, 0.98, 0.96][j],
+            [1.12, 0.91, 2.1][j],
+        )
+        # Inner shoots branch back towards the light above the main fork.
+        fork(p, a + 2.17, 2, 1, 0.89, 1.4)
+    for j in range(8 if stage == 2 else 6):
+        a = 1.52 + 2.4 * j + branch(-0.3, 0.27)
+        h = rad(a)
+        p = trunk(0.32 + j * 0.082)
+        node(p, Y, 0.0085 - j * 0.00032, col("787637"))
+        q = p + h * branch(0.067, 0.138) + Y * branch(0.049, 0.099)
+        bend = h * 0.019 - Y * 0.013
+        cord(T, p, q, bend, 0.0044, 0.0033, col("657639"))
+        node(q, q - p, 0.0036, col("738339"))
+        for sign in [-1, 1]:
+            smallleaf(
+                bow(p, q, bend, 0.49 + 0.21 * sign),
+                a + 1.02 * sign,
+                0.102,
+                geo(0.04, 0.23),
+                geo(0.23, 0.52),
+            )
+        fork(
+            q,
+            a,
+            1,
+            2 if stage == 2 or j % 2 else 1,
+            branch(0.9, 1.19),
+            branch(0.85, 1.38),
+        )
+        if stage == 2 and j % 2 == 0:
+            fork(bow(p, q, bend, 0.7), a - 1.52, 2, 1, 0.94, 0.78)
+
+    if not lod:
+        # Include axillary branches, petioles and the central fork in a single study.
+        points = np.asarray(M[T].p)
+        ctr = (points.min(0) + points.max(0)) * 0.5
+        meta["nodeStudy"].update(
+            point=[*ctr, float(np.linalg.norm(points - ctr, axis=1).max() * 2.04)],
+            ranges={T: [[0, len(M[T].f) * 3]]},
+        )
 
 
 def inflorescence(p, d, scale):
     # Opposite whorls, two-lipped flowers and green calyces on a slender axis.
     with study("grainStudy", Z + Y * 0.15):
-        end = p + d * 0.118 * scale
-        cord(T, p, end, Z * 0.004, 0.00172, 0.00054, col("894258"))
+        end = p + unit(0.67 * Y + d + rad(geo(0, tau)) * 0.24) * 0.118 * scale
+        curve = rad(geo(0, tau)) * geo(0.005, 0.016)
+        cord(T, p, end, curve, 0.00172, 0.00054, col("894258"))
         for i in range(12):
             t = (i + 0.2 + 0.136 * sin(i * 3.9)) / 11.4
-            q = bow(p, end, Z * 0.004, t)
+            q = bow(p, end, curve, t)
             for j in range(2 if i > 8 else 4):
                 v = plane(d, i * 1.57 + pi * (j % 2) + 0.79 * (j // 2))
                 axis = unit(v * (0.92 + 0.16 * cos(j * 5 + i)) + d * (0.37 + t))
@@ -1510,9 +1679,9 @@ def inflorescence(p, d, scale):
                             0.32,
                             ["682e4a", "975a72", "879344"],
                         )
-                    if i < 2:
+                    if i < 2 or (i in [2, 3] and j == 1):
                         continue
-                    if i >= 9:
+                    if i >= 9 or (i >= 7 and (j + i) % 4 == 0):
                         with study("budStudy", axis + Y.cross(v)):
                             ball(B, b, axis, 0.0029, 0.0016, col("d7a7d6"))
                         meta["budCount"] += 1
@@ -1545,7 +1714,7 @@ def perilla():
     H = [0.128, 0.448, 0.633][stage]
 
     def stem(p, d, l, n, angle, main=False):
-        r = 0.0058 if main else 0.0033
+        r = 0.0065 if main else (0.0034 if n >= 4 else 0.0023)
         end = p + d * l
         bend = rad(angle) * 0.028 * l
         levels = steps(12)
@@ -1564,7 +1733,7 @@ def perilla():
                 for j in range(2):
                     a = angle + pi * 0.5 * i + j * pi + 0.095 * sin(3 * i)
                     size = (
-                        (0.127 if main else 0.094)
+                        (0.139 if main else 0.103 if n >= 4 else 0.076)
                         * (1 - 0.53 * t**3)
                         * geo(0.87, 1.12)
                         * (0.55 if not stage else 1)
@@ -1574,10 +1743,17 @@ def perilla():
                         a,
                         size,
                         geo(0.02, 0.26),
-                        geo(0.14, 0.71) if i < n - 1 else 0.77,
+                        geo(0.16, 0.64) if i < n - 1 else 0.77,
+                        stage == 2 and main and i == 0,
                     )
                 meta["nodeCount"] += 1
-        if stage == 2:
+        if not main and n >= 4:
+            for k in [1, 2] if stage == 2 else [1]:
+                off = angle + k * pi * 0.5 + pi * (k % 2)
+                u = (k + 1) / n
+                origin = bow(p, end, bend, u)
+                stem(origin, unit(Y + rad(off) * 0.95), geo(0.096, 0.143), 2, off + 0.8)
+        if stage == 2 and (main or n >= 4):
             inflorescence(end, d, 1.07 if main else geo(0.64, 1))
         else:
             petal(T, end, d, rad(angle), 0.021, 0.006, 0.43, ["582444", "ae546e"])
@@ -1585,15 +1761,15 @@ def perilla():
     stem(Y * 0, Y, H, [4, 7, 9][stage], 0.31, True)
     pickLeaf = 2
     if stage:
-        for j in range([0, 6, 8][stage]):
-            i = 1 + j // 2
+        for j in range([0, 8, 10][stage]):
+            i = j // 2
             t = (i + 1) / (7 if stage == 1 else 9)
             a = 0.31 + pi * 0.5 * i + (j % 2) * pi + 0.095 * sin(3 * i)
             origin = bow(Y * 0, Y * H, rad(0.31) * 0.028 * H, t)
             stem(
                 origin,
-                unit(rad(a) * 0.82 + Y),
-                H * geo(0.42, 0.58),
+                unit(rad(a) * geo(0.71, 1.37) + Y),
+                H * geo(0.42, 0.63),
                 [0, 4, 5][stage],
                 a + 1.4,
             )
@@ -1601,25 +1777,37 @@ def perilla():
 
 def betel():
     global pickLeaf
-    num = [1, 4, 6][stage]
+    num = [1, 5, 8][stage]
     runs = []
     for i in range(num):
         a = i * tau / num + 0.26 + geo(-0.19, 0.19)
         pts = [Y * 0.009]
-        for j in range([4, 5, 6][stage]):
+        for j in range([5, 6, 7][stage]):
             a += geo(-0.38, 0.38)
-            q = pts[-1] + rad(a) * geo(0.058, 0.104)
+            q = pts[-1] + rad(a) * geo(0.053, 0.089)
             q.y = (
                 0.008
                 + 0.012 * abs(sin(j * 3.76 + i))
-                + 0.143 * (j / ([4, 5, 6][stage] - 1)) ** 4
+                + 0.126 * (j / ([5, 6, 7][stage] - 1)) ** 5
             )
             pts.append(q)
         runs.append(pts)
+        if stage:
+            # Each lateral shares its first node with a parent runner.
+            start = pts[2 + i % 2]
+            branch = [start]
+            b = a + (-1 if i % 2 else 1) * 1.27
+            for k in range(3 if stage == 1 else 4):
+                b += geo(-0.39, 0.39)
+                tip = branch[-1] + rad(b) * geo(0.048, 0.085)
+                tip.y = 0.009 + 0.006 * abs(sin(i + 2 * k)) + 0.009 * k * k
+                branch.append(tip)
+            runs.append(branch)
     with study("rootStudy", Z + 0.8 * Y):
         for line in runs:
-            for q in line[:-2]:
-                roots(q, 0.085, 6)
+            for q in line[:-1]:
+                if q.y <= 0.035:
+                    roots(q, 0.085, 6)
     for i, pts in enumerate(runs):
         for j, (p, q) in enumerate(zip(pts, pts[1:])):
             d = unit(q - p)
@@ -1633,13 +1821,16 @@ def betel():
             smallleaf(
                 q,
                 side,
-                geo(0.115, 0.149) if stage else geo(0.077, 0.11),
-                geo(0.61, 0.94),
-                geo(0.26, 0.64),
+                geo(0.117, 0.164) if stage else geo(0.077, 0.11),
+                geo(0.44, 1.13),
+                geo(0.21, 0.68) if j < len(pts) - 2 else 0.72,
+                stage == 2 and j == 1 and i % 5 == 1,
             )
-            if stage == 2 and j >= len(pts) - 3:
-                axis = unit(Y + rad(side + pi) * 0.71)
+            if stage == 2 and j == len(pts) - 2 and i % 3 != 2:
+                axis = unit(Y + rad(side + pi) * geo(0.31, 0.93))
                 base = q + axis * 0.025
+                length = geo(0.039, 0.065)
+                bend = rad(side + 0.62) * 0.0042
                 with study("floretStudy", Y * 0.11 + Z):
                     cord(
                         T,
@@ -1653,25 +1844,27 @@ def betel():
                     cord(
                         B,
                         base,
-                        base + axis * 0.052,
-                        Y * 0.002,
-                        0.0025,
-                        0.0017,
-                        col("c0cb70"),
+                        base + axis * length,
+                        bend,
+                        0.00267,
+                        0.00094,
+                        col("b3c96d"),
                     )
                     for m in range(98 if lod == 0 else 31):
                         t = m / (98 if lod == 0 else 31)
                         v = plane(axis, 2.4 * m)
-                        pt = bow(base, base + axis * 0.052, Y * 0.002, t)
+                        pt = bow(base, base + axis * length, bend, t)
                         ball(
                             B,
-                            pt + v * (0.0021 - 0.0006 * t),
+                            pt + v * (0.00246 - 0.00142 * t),
                             axis,
-                            0.00143,
-                            0.00072,
-                            choose(["aab856", "ece483", "bac573"], t),
-                            5,
-                            3,
+                            0.00136,
+                            0.00094,
+                            choose(
+                                ["8fa448", "ece483", "c3d57a"], t + 0.085 * cos(m * 3)
+                            ),
+                            6,
+                            4,
                         )
                 meta["bloomCount"] += 1
             meta["nodeCount"] += 1
@@ -1717,22 +1910,27 @@ def butterfly(p, a, mode):
         elif mode == 1:
             # Broad, folded standard. The ivory throat spreads into fine rays.
             rows = []
-            fac = geo(1.02, 1.22)
+            fac = geo(1.05, 1.32)
+            phase = geo(-1.1, 1.1)
             for t in steps(N(28, 15, 8)):
                 row = []
                 for u in steps(N(32, 16, 8)):
                     x = u * 2 - 1
-                    w = 0.0245 * (0.044 + sin(pi * t**1.39) ** 0.398)
+                    w = 0.0245 * (
+                        0.001 + 0.027 * (1 - t) + max(0, sin(pi * t**1.39)) ** 0.398
+                    )
                     folds = (
-                        0.0023 * cos(x * 14 + 1.8 * t) * sin(t * pi)
-                        + 0.0011 * sin(x * 26 + t) * t
+                        0.0032 * cos(x * 14 + 1.8 * t + phase) * sin(t * pi)
+                        + 0.00152 * sin(x * 26 + t + phase) * t * (1 - t**6)
+                        + 0.0011 * cos(6 * x + phase) * t * (1 - t**5)
                     )
                     pos = q + fac * (
                         e * (0.025 * sin(t * 2.52) + folds + w * 0.21 * x * x)
                         + Y
                         * (
                             0.044 * t
-                            - 0.0013 * t**5 * cos(x * 5)
+                            - 0.0024 * t**5 * (1 - t**7) * cos(x * 5 + phase)
+                            + 0.0027 * x * t * (1 - t**6)
                             - 0.009 * x * x * sin(t * pi)
                         )
                         + v * w * x
@@ -1780,8 +1978,8 @@ def butterfly(p, a, mode):
             ball(B, q + e * 0.022, e, 0.006, 0.003, col("f7f4af"))
             meta["bloomCount"] += 1
         else:
-            l = geo(0.083, 0.127)
-            pale = geo(0, 1) > 0.66
+            l = geo(0.105, 0.151)
+            pale = geo(0, 1) > 0.59
             c = (
                 ["8a632a", "c0a05a", "b98c45", "926635"]
                 if pale
@@ -1794,13 +1992,17 @@ def butterfly(p, a, mode):
             seeds = int(l * 72)
             for t in steps(N(54, 24, 12)):
                 center = q + d * l * t - e * (l * 0.27 * t * t)
-                w = 0.0058 * (0.017 + sin(pi * t) ** 0.36)
+                w = (
+                    0.0067
+                    * (0.017 + sin(pi * t) ** 0.39)
+                    * (0.91 + 0.066 * cos(2 * pi * seeds * t + pi))
+                )
                 for i in [0, 1]:
                     edges[i].append(center + side * w * (i * 2 - 1))
                 row = []
                 for f in steps(N(18, 10, 6)):
                     x = tau * f
-                    z = 0.26 + 0.31 * abs(sin(pi * t * seeds)) ** 1.57
+                    z = 0.18 + 0.41 * abs(sin(pi * t * seeds)) ** 1.73
                     row.append(
                         (
                             center + w * (side * cos(x) + v * sin(x) * z),
@@ -1810,11 +2012,11 @@ def butterfly(p, a, mode):
                 rows.append(row)
             strip(F, rows, 0)
             for edge in edges:
-                tube(F, edge, 0.00041, choose(c, 0.43), N(5, 4, 3))
+                tube(F, edge, 0.00048, choose(c, 0.33) * 0.79, N(5, 4, 3))
             meta["fruitCount"] += 1
 
 
-def compound(p, a, scale):
+def compound(p, a, scale, old=False):
     h = rad(a)
     q = p + unit(h + Y * geo(0.22, 0.72)) * 0.136 * scale
     arch = Y * geo(0.008, 0.024)
@@ -1822,7 +2024,7 @@ def compound(p, a, scale):
     for j in range(2 if scale < 0.86 else 3):
         spot = bow(p, q, arch, 0.245 + j * 0.249)
         for sign in [-1, 1]:
-            b = a + sign * (1.31 - 0.063 * j)
+            b = a + sign * (geo(1.13, 1.47) - 0.063 * j)
             end = spot + rad(b) * 0.006 * scale
             tube(T, [spot, end], 0.00071 * scale, col("749040"))
             node(end, rad(b), 0.00082 * scale, col("739041"))
@@ -1833,8 +2035,9 @@ def compound(p, a, scale):
                 0.022 * scale,
                 0.112 + 0.089 * j,
                 0.59,
-                geo(0.32, 0.69),
-                geo(-0.42, 0.42),
+                geo(0.21, 0.70),
+                geo(-0.52, 0.54),
+                old,
             )
     node(q, unit(q - p), 0.00088 * scale, col("739041"))
     request(
@@ -1844,8 +2047,9 @@ def compound(p, a, scale):
         scale * 0.024,
         0.28,
         0.71,
-        geo(0.39, 0.68),
-        geo(-0.35, 0.32),
+        geo(0.29, 0.68),
+        geo(-0.41, 0.47),
+        old,
     )
 
 
@@ -1856,52 +2060,64 @@ def pea():
     def pole(u):
         return Y * (height + 0.085) * u + X * (0.095 * u)
 
-    lev = steps(12)
-    tube(
-        CANE,
-        [pole(t) for t in lev],
-        [0.012 - 0.0016 * t for t in lev],
-        [choose(["917245", "bea165", "a59057", "ccb883"], t) for t in lev],
-        N(15, 9, 5),
-    )
-    for j in range(1, round(height / 0.245) + 1):
-        p = pole(j * 0.206 / (height + 0.085))
-        tube(
-            CANE,
-            [p - Y * 0.005, p - Y * 0.002, p + Y * 0.003, p + Y * 0.007],
-            [0.0117, 0.013, 0.0126, 0.0115],
-            col("a2834d"),
-            N(13, 8, 5),
-        )
     with study("rootStudy", Y * 0.29 + Z):
-        roots(X * 0.04, 0.183, 18)
+        roots(X * 0.045 + Z * 0.012, 0.183, 18)
+
+    def phase(t):
+        return 1.11 + t * tau * turns + 0.41 * sin(9 * t) + 0.175 * sin(19 * t)
 
     def wrap(t):
         return (
             pole(t * height / (height + 0.085))
-            + rad(1.11 + t * tau * turns) * (0.0143 + 0.00047 * sin(t * 9))
+            + rad(phase(t)) * (0.0142 - 0.00234 * t + 0.00026 * sin(t * 9))
             + X * (0.034 * exp(-99 * t))
         )
 
     n = [6, 14, 16][stage]
-    for j in range(n):
-        with study("nodeStudy", Z + Y * 0.27) if j == 2 else blank():
+    # Show the support and an entire turn together. Give the free tip room above the culm.
+    with study("nodeStudy", Z + Y * 0.12):
+        lev = steps(20)
+        tube(
+            CANE,
+            [pole(t) for t in lev],
+            [0.012 - 0.0016 * t for t in lev],
+            [choose(["917245", "bea165", "a59057", "ccb883"], t) for t in lev],
+            N(15, 9, 5),
+        )
+        for j in range(1, round(height / 0.245) + 1):
+            p = pole(j * 0.206 / (height + 0.085))
+            tube(
+                CANE,
+                [p - Y * 0.005, p - Y * 0.002, p + Y * 0.003, p + Y * 0.007],
+                [0.0117, 0.013, 0.0126, 0.0115],
+                col("a2834d"),
+                N(13, 8, 5),
+            )
+        for j in range(n):
             u = [(j + t) / n for t in steps(N(26, 13, 8))]
             tube(
                 T,
                 [wrap(t) for t in u],
                 [0.00305 - 0.00162 * t for t in u],
-                [choose(["72643b", "42742d", "608a2c", "99b23c"], t) for t in u],
+                [choose(["4d5722", "1d662d", "428a2c", "92b23c"], t) for t in u],
                 N(9, 6, 4),
             )
             node(wrap(u[-1]), Y, 0.00246, col("7b9b36"))
-        meta["nodeCount"] += 1
-        a = u[-1] * tau * turns + 1.11
-        pt = wrap(u[-1])
+            meta["nodeCount"] += 1
+    if not lod:
+        mid = pole(0.42 * height / (height + 0.085))
+        meta["nodeStudy"]["point"] = [*mid, 0.31 if stage else 0.206]
+    for j in range(n):
+        a = phase((j + 1) / n)
+        pt = wrap((j + 1) / n)
         scale = geo(0.88, 1.21) * (0.74 if not stage else 1)
-        compound(pt, a + 0.18, scale)
+        compound(pt, a + 0.18, scale, stage == 2 and j in (1, 3))
         if stage and j > 0:
-            tip = pt + rad(a) * geo(0.079, 0.198) + Y * geo(0.045, 0.112)
+            tip = (
+                pt
+                + rad(a + geo(-0.29, 0.29)) * geo(0.086, 0.231)
+                + Y * geo(-0.046, 0.139)
+            )
             arch = Y * 0.028
             cord(T, pt, tip, arch, 0.002, 0.0011, col("548532"))
             compound(tip, a - 0.25, geo(0.85, 1.18))
@@ -1915,12 +2131,23 @@ def pea():
         # Secondary stems emerge at existing nodes and lean back to the support.
         for j in [2, 6, 9]:
             attach = wrap(j / n)
-            a = 1.11 + (j / n) * tau * turns + 1.43
+            a = phase(j / n) + 1.43
             h = rad(a)
             last = attach
             for l in range(4):
                 u = (l + 1) / 4
-                end = attach + h * 0.178 * sin(2.61 * u) + Y * (u * 0.304)
+                end = (
+                    attach
+                    + h
+                    * (0.261 if j == 6 else 0.203)
+                    * sin((1.85 if j == 6 else 2.61) * u)
+                    + Y
+                    * (
+                        u * (0.314 if j != 6 else 0.147)
+                        - (0.28 * u**2.6 if j == 6 else 0)
+                    )
+                    + Y.cross(h) * (0.061 * u**2)
+                )
                 cord(T, last, end, h * 0.009, 0.00161, 0.00136, col("609337"))
                 compound(end, a + 1.42 * (-1) ** l, geo(0.83, 1.03))
                 if l == 1:
@@ -1931,14 +2158,14 @@ def pea():
     cord(
         T,
         apex,
-        apex + Y * 0.084 + X * 0.036,
-        Z * 0.038,
+        apex + Y * 0.134 + X * 0.095,
+        Z * 0.042,
         0.00147,
         0.00033,
         col("99bc58"),
     )
     petal(
-        T, apex + Y * 0.084 + X * 0.036, Y, X, 0.016, 0.003, 0.34, ["78a434", "a4cf67"]
+        T, apex + Y * 0.134 + X * 0.095, Y, X, 0.016, 0.003, 0.34, ["78a434", "a4cf67"]
     )
 
 
@@ -1954,7 +2181,7 @@ def run(key, age):
         U = random.Random(4993 + sp * 43 + age * 5).uniform
         geo = random.Random(5551 + sp * 47 + age * 67).uniform
         meta = dict(
-            revision=1,
+            revision=2,
             lod=lod,
             bloomCount=0,
             fruitCount=0,

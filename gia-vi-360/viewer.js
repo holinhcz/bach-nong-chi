@@ -1,12 +1,12 @@
 'use strict';
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 const canvas=$('canvas'),statusBox=$('#status');
-const plants=[["sa-chanh","Sả chanh","Bờ vườn","Chồi mới","Bụi đẻ nhánh","Bụi già","Bẹ trắng phớt tím ôm sát gốc. Phiến dài gấp dọc, lá ngoài cong xuống và ngả vàng từ ngọn."],["gung","Gừng","Luống đất tơi","Mầm trên củ","Bụi xanh","Cụm hoa sát gốc","Lá hẹp mọc hai dãy dọc thân giả. Cụm hoa mọc riêng từ thân rễ. Chọn Củ để xem các nhánh củ và mắt mầm."],["nghe","Nghệ vàng","Luống đất ẩm","Chồi non","Bụi lá lớn","Trổ hoa","Bẹ tạo thân giả, phiến rộng với gân xiên. Cụm hoa có lá bắc xanh, chóp trắng hồng và hoa vàng. Chọn Củ để xem củ cái và củ nhánh."],["ot-hiem","Ớt hiểm","Vườn nắng","Cây con","Hoa và trái xanh","Trái chín","Cành chia ở chạc. Hoa trắng mọc ở nách, đài xanh ôm trái hướng lên. Trên cây có cả trái xanh, cam và đỏ."],["tia-to","Tía tô","Vườn rau","Cặp lá non","Tán tím xanh","Ra bông","Thân bốn cạnh, lá mọc đối chéo nhau. Phiến nhăn, mép răng cưa, mặt dưới tím. Cụm hoa nhỏ mọc ở ngọn."],["la-lot","Lá lốt","Góc râm ẩm","Ngọn bò","Thảm lá","Ra bông","Thân bò bén rễ ở đốt. Lá hình tim có nhiều gân từ gốc. Cụm hoa dạng bông nhỏ mọc đối diện lá."],["dau-biec","Đậu biếc","Bờ rào","Dây non","Hoa xanh","Mang quả","Thân quấn cọc tre. Lá kép có lá chét tận cùng. Hoa cánh cờ xanh tím, họng trắng vàng. Quả dẹt, nổi gờ hạt."]];
+const plants=[["sa-chanh","Sả chanh","Bờ vườn","Chồi mới","Bụi đẻ nhánh","Bụi già","Các tép mọc sát thành bụi. Lá giữa vươn cao, lớp ngoài cong rủ. Chọn Bẹ để soi cả cụm gốc."],["gung","Gừng","Luống đất tơi","Mầm trên củ","Bụi xanh","Cụm hoa sát gốc","Lá hẹp mọc hai dãy dọc thân giả. Cụm hoa mọc riêng từ thân rễ. Chọn Củ để xem các nhánh củ và mắt mầm."],["nghe","Nghệ vàng","Luống đất ẩm","Chồi non","Bụi lá lớn","Trổ hoa","Bẹ tạo thân giả, phiến rộng với gân xiên. Cụm hoa có lá bắc xanh, chóp trắng hồng và hoa vàng. Chọn Củ để xem củ cái và củ nhánh."],["ot-hiem","Ớt hiểm","Vườn nắng","Cây con","Hoa và trái xanh","Trái chín","Chồi nách tạo nhiều tầng cành. Hoa trắng và trái hướng lên. Chọn Khung cành để soi chạc và các nhánh phụ."],["tia-to","Tía tô","Vườn rau","Cặp lá non","Tán tím xanh","Ra bông","Thân bốn cạnh, lá mọc đối chéo nhau. Phiến nhăn, mép răng cưa, mặt dưới tím. Cụm hoa nhỏ mọc ở ngọn."],["la-lot","Lá lốt","Góc râm ẩm","Ngọn bò","Thảm lá","Ra bông","Thân bò bén rễ ở đốt. Lá hình tim có nhiều gân từ gốc. Cụm hoa dạng bông nhỏ mọc đối diện lá."],["dau-biec","Đậu biếc","Bờ rào","Dây non","Hoa xanh","Mang quả","Thân quấn cọc tre. Lá kép có lá chét tận cùng. Hoa cánh cờ xanh tím, họng trắng vàng. Quả dẹt, nổi gờ hạt."]];
 const key=new URLSearchParams(location.search).get('mon');
 const plant=plants.find(([keyName])=>key?.startsWith(keyName+'-'))||plants[0];
 const [species,commonName,place,small,bloom,old,description]=plant;
 const aquatic=false;
-const elevation=({'sa-chanh':.27,'la-lot':.61,'tia-to':.32,'dau-biec':.14})[species]||.205;
+const elevation=({'sa-chanh':.19,'ot-hiem':.32,'la-lot':.61,'tia-to':.32,'dau-biec':.14})[species]||.205;
 $('#base').checked=false;
 $('#stake').closest('label').hidden=species!=='dau-biec';
 if(['nghe','la-lot'].includes(species))$('#bright').checked=false;
@@ -16,8 +16,8 @@ let id=Math.max(0,variants.findIndex(v=>v[0]===(key||species+"-no"))),level=0;
 $('#release').hidden=window.parent!==window;
 const preview=$('#preview');
 const nav=$('#variants');
-const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=gv-1';
-const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gv-1';
+const asset=(slug,lod)=>(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+slug+(lod?'-lod'+lod:'')+'.glb?v=gv-2';
+const thumb=slug=>'../thu-vien-3d/anh/'+slug+'.webp?v=gv-2';
 const picks=variants.map(([slug,title,desc],i)=>{
  const btn=document.createElement('button'),pic=document.createElement('img'),name=document.createElement('span');
  btn.dataset.tree=slug;btn.type='button';btn.title=desc;btn.setAttribute('aria-label',title);
@@ -43,7 +43,7 @@ function reflectSelection(){
  $('#nodeStudy').hidden=!studies.nodeCount;
  $('#rootStudy').textContent=['gung','nghe'].includes(species)?'Củ':'Rễ';
  $('#grainStudy').textContent='Cụm hoa';
- $('#nodeStudy').textContent=({'ot-hiem':'Chạc','dau-biec':'Dây quấn','la-lot':'Đốt','tia-to':'Đốt'})[species]||'Bẹ';
+ $('#nodeStudy').textContent=({'ot-hiem':'Khung cành','dau-biec':'Dây quấn','la-lot':'Đốt','tia-to':'Đốt'})[species]||'Bẹ';
  for(const b of all('#study button'))b.title=level&&b.id!=='whole'?'Mở bản chi tiết để xem cận cảnh':b.textContent;
  picks.forEach((btn,i)=>btn.setAttribute('aria-pressed',id===i));
 
@@ -53,7 +53,7 @@ function reflectSelection(){
  const android=/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==='Android';
  for(const [id,ext] of [['near-file','glb'],['blend-file','blend']]){
   const a=document.getElementById(id);if(!a)continue;
-  const file=slug+'.'+ext,cache='?v='+'gv-1';
+  const file=slug+'.'+ext,cache='?v='+'gv-2';
   a.href=(android||location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/thu-vien-3d/tep/':'../thu-vien-3d/tep/')+file+cache;
   if(android)a.removeAttribute('download');else a.download=file;
  }
@@ -73,18 +73,20 @@ function outline(buffer){
  const bytes=new DataView(buffer),len=bytes.getUint32(12,true);
  const model=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,20,len)));
  studies=model.extras||{};
- const points=[];
+ const points=[],roots=[];
  for(const mesh of model.meshes){
   const a=model.accessors[mesh.primitives[0].attributes.POSITION];
   const block=model.bufferViews[a.bufferView];
   const v=new Float32Array(buffer,28+len+block.byteOffset,a.count*3);
   const stride=3*Math.max(1,Math.floor(a.count/10000));
-  for(let j=0;j<v.length;j+=stride)points.push(v[j],v[j+1],v[j+2]);
+  const target=mesh.name==='Roots'?roots:points;
+  for(let j=0;j<v.length;j+=stride)target.push(v[j],v[j+1],v[j+2]);
  }
- return new Float32Array(points);
+ return {canopy:new Float32Array(points),all:new Float32Array(points.concat(roots))};
 }
-let bounds,studies={},ranges=null,focus=null;
+let outlinePoints,studies={},ranges=null,focus=null;
 function framing(az,el){
+ const bounds=$('#base').checked?outlinePoints.all:outlinePoints.canopy;
  const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
  let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
  for(let i=0;i<bounds.length;i+=3){
@@ -172,7 +174,7 @@ async function loadTree(nextLevel=level,nextId=id){
    if(change!==seq){bitmap?.close?.();return}
    let next;
    try{ next=studio(canvas,buf,bitmap) }finally{bitmap?.close?.()}
-   bounds=outline(buf);
+   outlinePoints=outline(buf);
    active?.dispose();
    active=next;
    if(id!==nextId||focus)resetCamera();
@@ -272,4 +274,4 @@ canvas.addEventListener('webglcontextrestored',()=>loadTree());
 preview.src=thumb(variants[id][0]);
 loadTree();
 
-bindTreeZip($('#bundle'),variants,asset,species+'-V1');
+bindTreeZip($('#bundle'),variants,asset,species+'-V2');
