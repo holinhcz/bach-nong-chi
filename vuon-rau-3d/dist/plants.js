@@ -15,7 +15,7 @@ function add(p,...args){let q=p.clone();for(let i=0;i<args.length;i+=2)q.addScal
 const lerp=(p,q,f)=>p.clone().lerp(q,f),col=s=>new Color(s),blend=(a,b,t)=>a.clone().lerp(b,min(1,max(0,t))),tone=(c,k)=>c.clone().multiplyScalar(k)
 const basis=d=>cross(d,abs(d.y)<.88?Y:Z),fan=(x,y,a)=>add(v(),x,cos(a),y,sin(a))
 export const labels={Frame:'Giàn tre',Vine:'Thân và cuống',Coil:'Tua cuốn',Leaf:'Lá',Bloom:'Hoa và nụ',Fruit:'Quả'}
-export function grow(sp,stage){
+export function grow(sp,stage,lod=0){
  let seed=3371+sp*3749+stage*937,adult=stage===2,young=!stage,trellis=sp<4
  const rand=(a=0,b=1)=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return a+(b-a)*seed/4294967296}
  const meshes={},sample={},stats={leaves:0,flowers:0,fruits:0},jobs=[],obstacles=[]
@@ -29,6 +29,12 @@ export function grow(sp,stage){
   if(Object.keys(parts).length)sample[kind]=parts
  }
  function grid(o,n,m,surface,loop=false){
+  if(lod){
+   // Keep the authored shape and all the connected parts. Resample only the surface grids.
+   const f=lod===1?.7:.47
+   n=Math.max(Math.min(n,2),Math.round(n*f))
+   m=Math.max(Math.min(m,loop?4:3),Math.round(m*f))
+  }
   const offset=o.p.length/3,w=m+(loop?0:1)
   for(let i=0;i<=n;i++)for(let j=0;j<w;j++){
    let [p,c]=surface(i/n,j/m,i,j)

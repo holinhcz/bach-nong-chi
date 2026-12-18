@@ -310,10 +310,17 @@ function updateModelBar(m){
  const viewerURL=new URL(m.url,location.href);
  if(viewerURL.pathname.includes('/do-bep-rieng-360/'))viewerURL.searchParams.set('ban-tai','tai-truc-tiep');
  read('raw').href=viewerURL.href;
- const garden=m.assetVersion==='rau-1',glb=read('downloadGLB');
+ const garden=m.assetVersion==='rau-1',glb=read('downloadGLB'),blend=read('downloadBlend');
  glb.onclick=null;glb.removeAttribute('target');
- read('downloadBlend').hidden=garden;read('downloadHelp').hidden=garden;
+ blend.hidden=false;read('downloadHelp').hidden=garden;
  if(garden){
+  viewerURL.searchParams.set('v','rau-2');
+  read('raw').href=viewerURL.href;
+  const file='thu-vien-3d/tep/rau/'+m.id+'.blend';
+  const remote=location.hostname==='holinhcz.github.io';
+  blend.href=remote?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/'+file:new URL('../'+file,location.href).href;
+  if(remote)blend.removeAttribute('download');else blend.download=m.id+'.blend';
+  blend.setAttribute('aria-label','Tải tệp Blender: '+m.name);
   glb.href=viewerURL.href;glb.target='_blank';glb.removeAttribute('download');
   glb.setAttribute('aria-label','Tải GLB: '+m.name);
   glb.onclick=e=>{

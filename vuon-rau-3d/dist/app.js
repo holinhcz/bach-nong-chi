@@ -1,5 +1,5 @@
 import {list,labels} from './plants.js'
-import {prepare,glb} from './geometry.js'
+import {prepare,glb} from './geometry.js?v=rau-2'
 import {makeViewer} from './viewer.js'
 const $=id=>document.getElementById(id)
 const icons={
@@ -17,6 +17,14 @@ const icons={
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24">'+icons[k]+'</svg>'
 for(let b of document.querySelectorAll('[data-icon]'))b.insertAdjacentHTML('afterbegin',svg(b.dataset.icon))
 const stageNames=['Cây non','Ra hoa','Sai trái']
+const embedded=document.documentElement.classList.contains('library-embed')
+let lod=0
+if(embedded)$('tools').append($('layers'))
+for(const btn of $('quality').querySelectorAll('button'))btn.onclick=()=>{
+ const next=Number(btn.dataset.lod)
+ if(next!==lod){lod=next;select(plant,age)}
+}
+
 let plant=0,age=2,part='',hidden=new Set(),worker,model,viewer,sequence=0,stillZoom=1,rotate=false
 const stateParams=new URLSearchParams(location.search)
 const initial=list.findIndex(row=>row[0]===stateParams.get('cay'))
@@ -83,6 +91,10 @@ function select(i,s){
  current.searchParams.set('cay',slug);current.searchParams.set('dang',s)
  history.replaceState(null,'',current)
  document.title=name+' · Vườn rau 3D'
+ for(const b of $('quality').querySelectorAll('button')){
+  b.setAttribute('aria-pressed',Number(b.dataset.lod)===lod)
+  b.setAttribute('aria-busy',Number(b.dataset.lod)===lod)
+ }
  $('name').textContent=name;$('latin').textContent=latin
  Array.from($('plants').children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  $('plants').children[i].scrollIntoView({block:'nearest',inline:'nearest'})
@@ -95,6 +107,7 @@ function select(i,s){
   if(seq!==sequence)return
   model=m;$('save').disabled=false
   if(parent!==window)parent.postMessage({type:'vuon-rau-picked',slug:'rau-'+slug+'-'+['non','hoa','trai'][s]},location.origin)
+  for(const b of $('quality').querySelectorAll('button'))b.removeAttribute('aria-busy')
   if(!viewer){fallback();return}
   try{
    viewer.load(model,i,s);populate()
@@ -104,14 +117,14 @@ function select(i,s){
  }
  function local(){
   if(seq!==sequence)return
-  try{display(prepare(i,s))}catch(e){notify('Chưa dựng được cây. Hãy chọn lại dáng.');console.error(e)}
+  try{display(prepare(i,s,lod))}catch(e){notify('Chưa dựng được cây. Hãy chọn lại dáng.');console.error(e)}
  }
  worker?.terminate()
  try{
-  worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('./worker.js?v=rau-2',import.meta.url),{type:'module'})
   worker.onmessage=({data})=>{if(seq===sequence){worker.terminate();display(data)}}
   worker.onerror=()=>{if(seq===sequence){worker.terminate();local()}}
-  worker.postMessage([i,s])
+  worker.postMessage([i,s,lod])
  }catch{setTimeout(local,16)}
 }
 $('layers').onclick=()=>{
@@ -159,7 +172,7 @@ $('save').onclick=()=>{
  const bytes=glb(model,list[plant][1]+' · '+stageNames[age])
  const a=document.createElement('a')
  a.href=URL.createObjectURL(new Blob([bytes],{type:'model/gltf-binary'}))
- a.download=list[plant][0]+'-'+['non','hoa','trai'][age]+'.glb'
+ a.download=list[plant][0]+'-'+['non','hoa','trai'][age]+(lod?'-lod'+lod:'')+'.glb'
  document.body.append(a);a.click();a.remove()
  setTimeout(()=>URL.revokeObjectURL(a.href),60000)
 }

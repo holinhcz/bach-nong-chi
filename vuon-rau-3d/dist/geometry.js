@@ -1,7 +1,7 @@
 import {BufferGeometry,BufferAttribute} from './lib/three.module.min.js'
-import {grow,labels} from './plants.js'
-export function prepare(i,s){
- const model=grow(i,s), result={}
+import {grow,labels} from './plants.js?v=rau-2'
+export function prepare(i,s,lod=0){
+ const model=grow(i,s,lod), result={}
  for(const [k,o] of Object.entries(model.meshes)){
   if(!o.p.length)continue
   const g=new BufferGeometry(),p=new Float32Array(o.p),f=o.p.length/3<65536?new Uint16Array(o.f):new Uint32Array(o.f)
