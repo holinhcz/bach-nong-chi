@@ -99,10 +99,17 @@ def fret(x,y,z,w):
     rod(p-Y*.049,p-Y*.079,.158,ironwood,28)
     rosette(p-Y*.082,.126)
 
+# Keep the shared models untouched. Load only this house's custom joinery.
+file=project/'joinery.py'
+exec(compile(file.read_text(),str(file),'exec'))
+
 def plank(p,A,L,lo,hi,plaster=False):
     if hi<=lo or L<.001:return
     if plaster:
         beam(p+Z*((lo+hi)/2),p+A*L+Z*((lo+hi)/2),.133,hi-lo,lime,.98)
+        return
+    if p.y<7:
+        raised_panel(p,A,L,lo,hi)
         return
     n=max(1,round(L/.228))
     for j in range(n):
@@ -134,7 +141,7 @@ def wall(x,y,A,L,openings=(),top=3.43,plaster=False):
 def main_house():
     group('Nen_dap')
     box(0,2,.168,16.4,8.4,.336,'grit',.85,.026)
-    pave(-8.2,8.2,-2.2,6.2,F,.4,1.14)
+    pavement()
     for i in range(3):
         h=.08+i*.103
         box(0,-2.475-.18*(2-i),h/2+.031,5.6,.55,h-.062,slate,.68,.007)
@@ -148,12 +155,16 @@ def main_house():
         start=5.25 if s>0 else -8
         wall(start,0,X,2.75,[(1.375,1.354,1.424,1.038)])
         wall(s*8,0,Y,6,[(2.86,1.48,1.46,1.06)])
+        if s==1:group('Vach_go')
         wall(s*5.25,0,Y,6,[(1.43,1.136,F,2.22)])
+        group('Vach_dat_va_khung')
         wall(start,6,X,2.75,[(1.375,1.42,1.54,1.044)])
     wall(-5.25,6,X,10.5,[(1.75,1.58,1.51,1.047),(9.61,1.285,F,2.25)])
-    for x in cols:
+    for x in [-7.954,-5.25,-1.75,1.75,5.25,7.954]:
         for y in [-1.91,0,5.985]:
-            stone_post(x,y,3.42,.129,F)
+            if (x,y)==(-1.75,-1.91):group('Cot_hien')
+            lotus_post(x,y,.151 if y<0 else .137)
+            group('Vach_dat_va_khung')
         beam((x,-2.218,3.342),(x,6.23,3.342),.171,.177,walnut,.95,.011)
         for s in [-1,1]:
             if abs(x+s*.6)<8.04:scroll(V((x,-1.91,2.956)),s*X,.666)
@@ -164,7 +175,7 @@ def main_house():
         for s in [-1,1]:
             box(c+1.574*s,-.07,2.984,.122,.175,.723,walnut,.8,.006)
     for x in [-1.75,1.75]:
-        stone_post(x,4.77,3.443,.117,F)
+        lotus_post(x,4.77,.144)
     for x in [-1.75,1.75]:
         box(x,5.868,1.737,.122,.19,2.699,walnut,.93,.007)
     # A timber rear leaf swings against the east partition. Bedroom doors
@@ -199,6 +210,7 @@ def main_house():
             surface(rows,'khan',lights=.78)
             ring((x,1.43+s*.524,1.47),.083,.012,rope,18)
 
+    seasons()
     group('Bao_lam')
     for x in [-3.5,0,3.5]:fret(x,-1.91,3.076,3.31)
     # Sloping louvres in each moving door leaf. Fold pivots come from the common joinery.
@@ -206,6 +218,7 @@ def main_house():
         pivot=anchors[k].copy()
         group(k,pivot)
         x=(-3.5+i//4*3.5)+[-1.125,-.375,1.125,.375][i%4]
+        door_relief(x)
         for j in range(13):
             q=V((x,-.235,1.552+j*.0491))
             beam(q-Y*.032-Z*.02,q+Y*.032+Z*.02,.584,.012,walnut,.97,.002,X)
@@ -400,12 +413,7 @@ def incense():
         q=V((x+s*.098,y,z+.147))
         tube([q,q+X*s*.05+Z*.027,q+X*s*.056+Z*.139,q+X*s*.029+Z*.171,q+Z*.154,q-X*s*.016+Z*.122],.012,brass,9)
     for h,r in [(.137,.122),(.173,.123),(.27,.094),(.296,.092)]:ring((x,y,z+h),r,.005,brass,30)
-    group('Kham_tu')
-    for x in [-.561,0,.561]:
-        for s in [-1,1]:
-            for t in [-1,1]:
-                p=V((x+s*.148,5.041,.954+t*.19))
-                rosette(p,.046,shell,6)
+    cabinet()
 
 def prepare():
     global W,D,F,P,slug,bounds,groups,anchors,motion,shutters,catalog
@@ -474,6 +482,11 @@ def prepare():
             if label=='Cửa bức bàn':entry[0]='Ba bộ cửa lá sách'
     catalog[0].extend([sel('Cửa buồng ngủ','Cua_buong_trai',65),sel('Lư đồng','Lu_dong'),sel('Bộ ván ngựa','Bo_van'),sel('Khay trà trên ván',' '.join('Van_'+k for k in defs['tea'].split())),sel('Bộ bàn ăn','Ban_an Ghe_dai Mam_com',37),sel('Bàn ăn','Ban_an'),sel('Ghế dài','Ghe_dai'),sel('Mâm cơm','Mam_com'),sel('Kệ chén','Ke_chen'),sel('Vách bếp','Cuoi_bep')])
     catalog[1].extend([sel('Cửa hậu','Cua_hau',-14),sel('Bao lam chạm hoa','Bao_lam',9),sel('Nhà dưới','Nha_duoi Mai_bep Thong_gio',-39),sel('Mái nhà dưới','Mai_bep',-46),sel('Hành lang có mái','Hanh_lang Mai_loi'),sel('Sân nước','San_nuoc'),sel('Đôi lu đậy nắp','Doi_lu'),sel('Sàn rửa và rãnh','San_rua'),sel('Thau đồng','Thau_dong')])
+    for label,keys,angle in sum(catalog,[]):
+        if 'Nen_dap' in keys:keys.append('Gach_bong')
+        if 'Vach_dat_va_khung' in keys:keys.extend(['Vach_go','Cot_hien'])
+    catalog[0].extend([sel('Bao lam tứ quý','Tu_quy',8),sel('Vách gỗ ô nổi','Vach_go',72)])
+    catalog[1].extend([sel('Cột và tảng sen','Cot_hien',15),sel('Gạch bông và viền','Gach_bong',9)])
     for label,keys,_ in sum(catalog,[]):assert all(k in groups for k in keys),label
     entries=sum(catalog,[])
     assert len(entries)==len({label for label,_,_ in entries})==len({tuple(keys) for _,keys,_ in entries})

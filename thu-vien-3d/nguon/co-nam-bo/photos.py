@@ -50,6 +50,13 @@ def render_views():
     bpy.ops.object.camera_add()
     cam=bpy.context.object;sc.camera=cam
     views={
+        'inlay':((.387,3.387,1.177),(0,5.067,.998),49),
+        'seasons':((.121,1.29,2.354),(0,4.77,2.635),34),
+        'column':((-1.245,-3.01,.898),(-1.75,-1.91,.687),44),
+        'bench':((-3.148,2.12,1.63),(-4.453,3.1,1.1),28),
+        'floor':((1.345,-.812,1.97),(.712,.859,.39),38),
+        'wall':((3.12,1.618,2.08),(5.25,3.546,1.847),25),
+        'leaf':((.745,-1.506,1.337),(.728,-.264,1.025),44),
         'home':((11.73,-27.5,11.72),(0,2.97,2.347),48),
         'plan':((0,5.58,43),(0,5.59,0),35),
         'dining':((4.1,8.441,2.12),(5.636,11.137,1.018),23),
@@ -78,7 +85,7 @@ def render_views():
         for key in ['Mai_thao_roi','Mai_bep','Mai_tam','Mai_loi']:
             bpy.data.objects[key].hide_render=name=='plan'
         for key,kind,angle,parent in joints:
-            enabled={'main':name not in ('door','shut','porch'),'window':name!='shut',
+            enabled={'main':name not in ('door','shut','porch','leaf'),'window':name!='shut',
                      'private':name not in ('door','home')}[kind]
             obj=bpy.data.objects[key]
             obj.rotation_mode='XYZ'
@@ -86,13 +93,13 @@ def render_views():
             obj.location=rest[key]
             if parent and enabled:
                 obj.location=rest[parent]+Matrix.Rotation(-angle,3,'Z')@(rest[key]-rest[parent])
-        latch.location=latched-X*(0 if name in ('door','shut','porch') else .265)
+        latch.location=latched-X*(0 if name in ('door','shut','porch','leaf') else .265)
         cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f
         cam.data.type='ORTHO' if name=='plan' else 'PERSP'
         cam.data.ortho_scale=25.81
         sc.render.resolution_x,sc.render.resolution_y=(1216,1580) if name=='plan' else (1450,948)
         backdrop.hide_render=name=='back'
-        sc.cycles.samples=int(os.getenv('SPP','9')) if name in ['home','plan','altar'] else 6
+        sc.cycles.samples=int(os.getenv('SPP','9')) 
         sc.render.filepath=str(studio/'stills'/(name+'.png'));bpy.ops.render.render(write_still=True)
 
 

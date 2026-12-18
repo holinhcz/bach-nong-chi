@@ -36,14 +36,14 @@ print(k,count,'GLBs verified')
 assert [i[0] for i in catalog]==[row[0] for row in data]
 icons=sorted((folder.parent/'items').glob('item-*.png'))
 assert len(icons)==count
-dest=root.parents[1]/'tep'/f'{k}-v1-{count}-glb.zip'
+dest=root.parents[1]/'tep'/f'{k}-v2-{count}-glb.zip'
 with zipfile.ZipFile(dest,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for path in sorted(folder.rglob('*')):
         if path.is_file():z.write(path,str(path.relative_to(folder)))
     for i,p in enumerate(icons):
         z.write(p,'Anh/'+Path(data[i][1]).stem+'.png')
     z.writestr('Nguon-vat-lieu.txt','Ảnh vật liệu gốc'+(root.parent/'hien-tre/sources.txt').read_text().split('Ảnh vật liệu gốc')[1])
-    z.writestr('Huong-dan.txt','Nhà cổ Nam Bộ'+f''' • V1 • Nông Bách Chí
+    z.writestr('Huong-dan.txt','Nhà đại điền chủ Nam Kỳ'+f''' • V2 • Nông Bách Chí
 {count} mục gồm {len(layout["catalog"][0])} lựa chọn trong nhà và {len(layout["catalog"][1])} ngoài nhà.
 Mỗi tệp GLB đã có vân vật liệu, gốc tại tâm đáy, đơn vị mét, Y hướng lên.
 Danh-muc.csv ghi kích thước (cm) và toạ độ (m) trong mô hình gốc.
