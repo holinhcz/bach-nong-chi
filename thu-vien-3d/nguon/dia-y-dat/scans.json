@@ -1,0 +1,114 @@
+{
+  "lichen_rock-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_diff_2k.jpg",
+    "5625c90a7b55058b7d89e180376a7cda"
+  ],
+  "lichen_rock-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_disp_1k.jpg",
+    "a3d94ed1381ae64a45005601c1d3048c"
+  ],
+  "lichen_rock-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/lichen_rock/lichen_rock_nor_gl_2k.jpg",
+    "801690ee8bbc1d4aa2f16af2d49acc26"
+  ],
+  "lichen_rock-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/lichen_rock/lichen_rock_rough_1k.jpg",
+    "29bc56b1e789e65d7fa821d31b775f4b"
+  ],
+  "tree_bark_03-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/tree_bark_03/tree_bark_03_diff_2k.jpg",
+    "5ca9ee65b42be92e1c7800385721ff56"
+  ],
+  "tree_bark_03-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_disp_1k.jpg",
+    "79ee79c012bd010c8a3faad0bbc2a63f"
+  ],
+  "tree_bark_03-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/tree_bark_03/tree_bark_03_nor_gl_2k.jpg",
+    "56bd268c14a3293bddb26bca85f03e89"
+  ],
+  "tree_bark_03-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/tree_bark_03/tree_bark_03_rough_1k.jpg",
+    "47a0470b02a4aa3f73b9a88dd75e77f0"
+  ],
+  "rough_wood-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_diff_2k.jpg",
+    "f5f9c55696f047ceaa49dc97c5aa5526"
+  ],
+  "rough_wood-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_disp_1k.jpg",
+    "761ebb34418e43b3a91ede31461c1ffc"
+  ],
+  "rough_wood-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_nor_gl_2k.jpg",
+    "62594f2d00eb246581b9d4fde30209f1"
+  ],
+  "rough_wood-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_wood/rough_wood_rough_1k.jpg",
+    "ef62954e4ea0e9cd78757ce79e6eeb58"
+  ],
+  "mud_forest-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_diff_2k.jpg",
+    "e78c6eae192daae3d00a677a588d1739"
+  ],
+  "mud_forest-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_disp_1k.jpg",
+    "8d668134dbed8d382643e5080ae0fedf"
+  ],
+  "mud_forest-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/mud_forest/mud_forest_nor_gl_2k.jpg",
+    "17635ab324ff50542465d7a4284502e3"
+  ],
+  "mud_forest-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/mud_forest/mud_forest_rough_1k.jpg",
+    "7e8295bca2f2e7fe13c09b9ab0d6f67d"
+  ],
+  "brown_mud_03-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_diff_2k.jpg",
+    "c3eabb7f0e13ef63091d632c03228163"
+  ],
+  "brown_mud_03-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_disp_1k.jpg",
+    "146b50bd9b58cca11ec763d6ddc3b98a"
+  ],
+  "brown_mud_03-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/brown_mud_03/brown_mud_03_nor_gl_2k.jpg",
+    "dc36255da382749c33eba9288b1cab34"
+  ],
+  "brown_mud_03-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_mud_03/brown_mud_03_rough_1k.jpg",
+    "856d543a9dc18df23cf1239a54025411"
+  ],
+  "red_laterite_soil_stones-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_diff_2k.jpg",
+    "4ad08edd225b77462fca6f4329e96cb1"
+  ],
+  "red_laterite_soil_stones-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_laterite_soil_stones/red_laterite_soil_stones_disp_1k.jpg",
+    "55fef21f42937458813f8d7e5d2362b5"
+  ],
+  "red_laterite_soil_stones-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_laterite_soil_stones/red_laterite_soil_stones_nor_gl_2k.jpg",
+    "b034f4899e0d606e23f9cad992df00ea"
+  ],
+  "red_laterite_soil_stones-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_laterite_soil_stones/red_laterite_soil_stones_rough_1k.jpg",
+    "564a0faa8182a6cdb0fcff8e357dc064"
+  ],
+  "red_dirt_mud_01-Diffuse.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_dirt_mud_01/red_dirt_mud_01_diff_2k.jpg",
+    "60f9448199841fade37e2d9cbf137cf9"
+  ],
+  "red_dirt_mud_01-Displacement.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_dirt_mud_01/red_dirt_mud_01_disp_1k.jpg",
+    "2e5daf4b867c65386c163a40f2eb2f77"
+  ],
+  "red_dirt_mud_01-nor_gl.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/red_dirt_mud_01/red_dirt_mud_01_nor_gl_2k.jpg",
+    "fb25b38248e9da0a789bc3c91564a804"
+  ],
+  "red_dirt_mud_01-Rough.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/red_dirt_mud_01/red_dirt_mud_01_rough_1k.jpg",
+    "89fdbf6ed490ea8c2a850827cfb30c49"
+  ]
+}
