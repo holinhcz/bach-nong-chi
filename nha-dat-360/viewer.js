@@ -13,6 +13,18 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
+const shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
+const shellFile='./nha-dat-hien-tre-chi-nha.glb';
+if(porch&&window===window.top){
+ const link=new URL(location.href);
+ link.searchParams.delete('vat');
+ if(shell)link.searchParams.delete('ban');else link.searchParams.set('ban','chi-nha');
+ $('#switchHouse').href=link;
+ $('#switchHouse').textContent=shell?'Bản đầy đủ':'Chỉ nhà';
+ $('#saveHouse').href=shellFile;
+ $('#saveHouse').hidden=!shell;
+ $('#standaloneHouse').hidden=false;
+}
 const canal=id==='nha-dat-san-kenh';
 const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
@@ -20,7 +32,7 @@ const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
 const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'hien6':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
-still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
+if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
 canvas.setAttribute('aria-label',names.get(id));
 
@@ -77,9 +89,17 @@ async function run(){
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
  const [plans,glb]=await Promise.all([
    fetch('./mat-bang.json?v=noithat8').then(r=>r.json()),
-   new T.GLTFLoader().loadAsync((location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
+   new T.GLTFLoader().loadAsync(shell?shellFile:(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/refs/heads/main/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
+ if(shell){
+   // V6 lists the 17 wall segments and 11 fixed supports before furniture.
+   plan.blocks=plan.blocks.slice(0,28);
+   plan.catalog=[];
+   for(const o of [...views.options]){
+     if(!['home','porch','side','back','thatch','inside','top'].includes(o.value))o.remove();
+   }
+ }
  // The canal model includes its own water and bank, aligned with the map origin.
  const lift=plan.floorLift||0;
  const stairDrop=x=>1.085*Math.max(0,Math.min(1,(x-3.235)/2.105));
@@ -672,7 +692,8 @@ async function run(){
    door.hidden=walk;
    roof.hidden=walk;
    pad.hidden=!walk;
-   hint.textContent=walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem';
+   if(shell)hint.textContent=walk?'Kéo để nhìn · Giữ mũi tên để đi':'Chỉ nhà · Kéo để xoay · Chụm để thu phóng';
+   else hint.textContent=walk?'Kéo để nhìn · Giữ mũi tên để đi · Chạm đồ để xem':'Kéo để xoay · Chụm để thu phóng · Chạm đồ để xem';
  }
  function mode(inside){
    closeup=false;walk=inside;orbit.enabled=!inside;setRoof(true);
@@ -695,7 +716,7 @@ async function run(){
    if(views)views.value=cover.visible?'home':'top';
    labels();home();
  };
- if(views && catalog.length){
+ if(views && (catalog.length||shell)){
    views.hidden=false;
    // Eye positions use the floor plan axes. Orbit presets use glTF axes.
    if(courtyardHouse){
@@ -964,6 +985,7 @@ async function run(){
 }
 run().catch(err=>{
  console.error(err);stage.dataset.renderer='raster';canvas.hidden=true;
- $('.tools').hidden=true;still.hidden=false;
+ $('.tools').hidden=true;still.hidden=shell;
+ if(shell){hint.textContent='Không tải được nhà trống. Kiểm tra kết nối và WebGL 2.';return}
  hint.textContent='Ảnh xem trước · Kiểm tra kết nối và hỗ trợ WebGL 2 để mở mô hình.';
 });

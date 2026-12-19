@@ -76,10 +76,13 @@ button:hover{background:#eeebda}
 #joinery button{padding:5px 9px;min-height:36px;font-size:12px;border-radius:9px;box-shadow:0 2px 8px #30251620}
 #views[hidden]~#joinery{display:none}
 @media(max-width:355px){#joinery button,#goKitchen{font-size:11px;padding:4px 6px}}
+#standaloneHouse:not([hidden]){position:absolute;z-index:3;bottom:8px;right:10px;display:flex;gap:5px}
+#standaloneHouse a:not([hidden]){background:#304d37;color:white;text-decoration:none;border-radius:8px;font-size:13px;padding:9px}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
 <img alt="" id="still">
+<nav id="standaloneHouse" hidden><a id="switchHouse"></a><a id="saveHouse" download hidden>Tải GLB · 10,09 MB</a></nav>
 <select id="views" aria-label="Góc xem nhanh" hidden>
 <option value="home">Toàn cảnh</option>
 <option value="porch">Ngoài hiên</option>
@@ -135,5 +138,5 @@ button:hover{background:#eeebda}
 </div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js?v=noithat8"></script>
+<script type="module" src="./viewer.js?v=khung1"></script>
 </html>
