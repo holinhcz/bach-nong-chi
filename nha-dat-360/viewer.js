@@ -14,7 +14,7 @@ const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 const shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=songtre';
+const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=hoicua';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -30,7 +30,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'songtre':three?'bep7':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'hoicua':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -87,9 +87,9 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'439c9e45a3da598528f491ece88ac7a3e731d4d2':'refs/heads/main';
+ const revision=porch?'c388ac8cbb5d3e72d70fa3e2a8c5ad231dccd616':'refs/heads/main';
  const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'songtre':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'hoicua':'noithat8')).then(r=>r.json()),
    new T.GLTFLoader().loadAsync(shell?shellFile:(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
  ]);
  const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
@@ -237,7 +237,15 @@ async function run(){
     const swing=latch?Math.max(0,(t-.245)/.755):t;
     if(latch){const phase=Math.min(1,t/.245);latch.position.x=startX-.265*phase*phase*(3-2*phase)}
     if(courtyardHouse)articulate('main',swing);
-    else for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
+    else if(porch){
+      // Withdraw the bolt, then clear the rebate before the second leaf moves.
+      for(const o of leaves){
+        const {hinge,travel}=o.userData;
+        const u=Math.min(1,Math.max(0,(swing-(hinge>0 ? .12:0))/.88));
+        o.rotation.y=hinge*travel*u*u*(3-2*u);
+      }
+      stage.dataset.entry=t===1?'open':t===0?'closed':'moving';
+    }else for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
     renderer.shadowMap.needsUpdate=true;
  }
  function showGrid(category){
@@ -604,7 +612,7 @@ async function run(){
      draw();
    }
    if(progress!==target){
-     progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*(latch?1.08:1.48));
+     progress+=Math.sign(target-progress)*Math.min(Math.abs(target-progress),elapsed*(porch ? .78 : latch?1.08:1.48));
      pose(progress);
      draw();
    }
@@ -696,7 +704,15 @@ async function run(){
        }
      }
    }
-   if(!courtyardHouse&&y<.02&&y>-.18-plan.half&&Math.abs(Math.abs(x-plan.door)-plan.half)<.205)return false;
+   if(porch){
+     for(const o of leaves){
+       const d=-o.userData.hinge;
+       const dx=d*Math.cos(o.rotation.y),dy=d*Math.sin(o.rotation.y);
+       const px=x-o.position.x,py=y+o.position.z;
+       const along=Math.max(0,Math.min(plan.half,px*dx+py*dy));
+       if(Math.hypot(px-dx*along,py-dy*along)<.265)return false;
+     }
+   }else if(!courtyardHouse&&y<.02&&y>-.18-plan.half&&Math.abs(Math.abs(x-plan.door)-plan.half)<.205)return false;
    return !plan.blocks.some(([a,b,c,d,r])=>{
      const u=Math.max(0,Math.min(a,c)-x,x-Math.max(a,c));
      const v=Math.max(0,Math.min(b,d)-y,y-Math.max(b,d));
@@ -786,6 +802,9 @@ async function run(){
     floor:['Nền đất đầm',[.24,.201,1.52],[.66,1.04,2.47]],
     wall:['Vách đất',[3.21,1.22,-.335],[4.45,1.4,-.08]],
     bamboo:['Song tre',[-2.18,1.57,.028],[-2.18,1.58,.91]],
+    entrance:['Cửa chính',[.32,1.31,.18],[.32,1.38,6.3]],
+    leftGable:['Đầu hồi trái',[-3.16,3.49,-2.2],[-12.65,3.28,-2.2]],
+    rightGable:['Đầu hồi phải',[3.16,3.49,-2.2],[12.65,3.28,-2.2]],
     boards:['Vân gỗ cửa',[.686,1.355,.158],[.96,1.495,1.34]],
     sill:['Bậc hiên',[.364,.14,2.04],[1.15,.664,3.317]],
     column:['Chân cột',[-.916,.499,1.612],[-.38,.811,2.781]],
