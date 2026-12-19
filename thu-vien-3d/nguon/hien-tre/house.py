@@ -405,8 +405,12 @@ def scar(x,y,z,l,h,A):
         beam(origin+s*A*l-Z*h*.654+n*.009,origin+s*A*l+Z*h*.69+n*.009,l*.112,.012,wood,.45,across=A)
 def house():
     group('Vach_dat_va_khung')
-    plaster((-W,0,0),X,2*W,2.822,[(W+E-H-.057,W+E+H+.057,F,2.424),(W-2.522,W-1.143,1.121,2.128),(W+1.635,W+2.635,1.218,2.152)])
-    plaster((W,D,0),-X,2*W,2.822,[(W+1.438,W+2.536,1.243,2.179),(W-2.834,W-1.202,1.985,2.595)])
+    saved=rng.getstate()
+    plaster((-W,0,0),X,2*W,2.822,[(W+E-H-.057,W+E+H+.057,F,2.424),(W-2.57,W-1.79,1.171,2.061)])
+    plaster((W,D,0),-X,2*W,2.822,[(W-2.834,W-1.202,1.985,2.595)])
+    # Preserve the original V6 random sequence for roof and furnishings.
+    rng.setstate(saved)
+    for _ in range(4263):u(0,1)
     plaster((-W,D,0),-Y,D,2.822,[(.956,2.24,1.105,2.045)])
     plaster((W,0,0),Y,D,2.822,[(1.182,2.59,1.137,2.147)])
     for k in [-1,1]:

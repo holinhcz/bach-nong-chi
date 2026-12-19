@@ -79,9 +79,9 @@ Bản chỉ nhà ở ../../../nha-dat-360/nha-dat-hien-tre-chi-nha.glb.
 Bản này giữ chân nền, khung, vách, mái, cửa và then. Bóng tiếp xúc được tính
 riêng sau khi bỏ đồ đạc. Danh sách vật cản cố định nằm ở studio/shell-plan.json.
 
-Năm cửa sổ hiên tre
-Mỗi ô có hai cánh Chop_1_L đến Chop_5_R, gốc tại trục bản lề.
-Thứ tự là hiên trái, hiên phải, mặt sau, hông trái và hông phải.
+Ba cửa sổ hiên tre mở 180°
+Mỗi ô có hai cánh Chop_1_L đến Chop_3_R, gốc tại trục bản lề.
+Thứ tự là hiên trái, hông trái và hông phải.
 Trong GLB, góc 0 là đóng, xoay quanh trục Y theo extras.angle (radian).
 Cánh có extras.lap mang nẹp che giữa, mở trước và đóng sau cánh còn lại.
 Với Blender, xoay quanh Z. Khi dựng ảnh có thể đặt SHUT=1 để xem cửa sổ đóng.

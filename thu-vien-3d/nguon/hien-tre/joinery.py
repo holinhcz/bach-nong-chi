@@ -27,8 +27,8 @@ for side in [-1,1]:
             beam(a,a+X*side*.105+Y*.03,.018,.024,iron,.81,.002)
             rod(a+X*side*.091+.008*Y,a+X*side*.091+.031*Y,.007,bronze,8)
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
-windows=[(V((-2.522,0,1.121)),X,1.379,2.128),(V((1.635,0,1.218)),X,1,2.152),
-         (V((-1.438,D,1.243)),-X,1.098,2.179),(V((-W,3.454,1.105)),-Y,1.284,2.045),
+windows=[(V((-2.57,0,1.171)),X,.78,2.061),
+         (V((-W,3.454,1.105)),-Y,1.284,2.045),
          (V((W,1.182,1.137)),Y,1.408,2.147)]
 for o,a,width,head in windows:
     outwards=a.cross(Z)
@@ -86,11 +86,14 @@ def casements(index,o,a,width,head):
         group('Vach_dat_va_khung')
         inward=-side*a
         edge=o+(a*width if side>0 else zero)
-        pivot=edge+outward*.204
+        pivot=edge+outward*.192
         p=edge+inward*.042+outward*.143
         beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
         levels=[.157,height-.157]
         for z in levels:
+            # Wall stop bears against the rail at full travel.
+            q=edge-inward*(width*.32)+Z*z
+            beam(q+outward*.084,q+outward*.160,.052,.054,wood,.58,.004)
             pin=pivot+Z*z
             rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
             for dz in [-.054,.054]:
@@ -100,8 +103,7 @@ def casements(index,o,a,width,head):
                 rod(q+Z*.016,q+Z*.021,.011,bronze,10)
         name='Chop_%d_%s'%(index,'L' if side<0 else 'R')
         group(name,pivot)
-        travel=[(122,115),(95,125),(154,154),(154,154),(154,154)][index-1]
-        shutters[name]={'windowIndex':index,'angle':side*radians(travel[int(side>0)]),'lap':side>0}
+        shutters[name]={'windowIndex':index,'angle':side*pi,'lap':side>0}
         def at(x,z,depth):
             return edge+inward*x+Z*z+outward*depth
         start=.012;end=width/2-.002
