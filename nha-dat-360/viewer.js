@@ -14,7 +14,7 @@ const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=motnha';
+const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=nendat1';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
