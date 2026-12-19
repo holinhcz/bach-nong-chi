@@ -3,29 +3,42 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f7f4ea;color:#213c30;font:16px system-ui}button,a{font:inherit;color:inherit;cursor:pointer}button{background:none;border:none;padding:0}header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:12px}main{margin:auto;width:min(1320px,94%);padding:22px 0}h1{margin:0;font:normal clamp(25px,4vw,48px) Georgia}small{color:#786043;letter-spacing:.13em;font-size:11px;font-weight:bold}#play,#again{padding:14px 23px;background:#204b38;color:white;border-radius:30px;font-weight:600}figure{margin:20px 0 13px;position:relative;background:#efeadd;border-radius:14px;overflow:hidden;display:grid;place-items:center}#photo{width:100%;height:min(61vh,68vw);object-fit:contain;display:block}figure button{position:absolute;background:#ffffffde;border-radius:100%;width:42px;height:42px;font:32px Georgia}#prev{left:12px}#next{right:12px}nav{display:flex;gap:8px;overflow:auto;padding:12px 0;scrollbar-width:thin}nav img{display:block;width:100px;border-radius:6px}nav button{border-radius:9px;padding:2px;border:2px solid transparent}nav button[aria-current=true]{border-color:#286442}footer{font-size:13px;color:#546459;flex-wrap:wrap}#stage{position:fixed;inset:0;background:#f1eddf;z-index:3}canvas{width:100%;height:100%;display:block;touch-action:none}#back{position:absolute;top:10px;left:10px;background:#fffef5;border-radius:20px;padding:10px 15px}#wait{position:absolute;inset:25% 5% auto;text-align:center}progress{accent-color:#20553b;width:min(400px,90%)}[hidden]{display:none!important}@media(max-width:620px){header{flex-wrap:wrap}#play{width:100%}main{padding:16px 0}figure button{width:34px;height:34px;font-size:25px}#prev{left:3px}#next{right:3px}nav img{width:80px}section{font-size:14px}}
 header{flex-wrap:wrap}.modes{display:flex;gap:10px}#ultra{border-radius:30px;padding:12px 20px;background:#f6d28d;color:#203d32;font-weight:700}#stage{background:#17251d}#game{position:absolute;inset:0;margin:auto}#wait{color:#fff}#resolution{position:absolute;top:14px;right:10px;padding:6px 10px;border-radius:20px;background:#132e27cd;color:white;font-size:12px;pointer-events:none}#back{color:#173329}@media(max-width:620px){.modes{width:100%}#play,#ultra{padding:12px;white-space:nowrap}#play{flex:1;width:auto}#ultra{flex:1}}
-#stage,#game{overscroll-behavior:none;touch-action:none}</style>
-<main><header><div><small>BÁCH NÔNG CHÍ &nbsp; / &nbsp; UNITY WEBGL</small><h1>Nhà vườn hiên tre</h1></div><div class="modes"><button id="play">Vào vườn 3D</button><button id="ultra">Chơi 4K</button></div></header>
+#stage,#game{overscroll-behavior:none;touch-action:none}#near{padding:12px 17px;border-radius:24px;background:#dce9d9;color:#204b38;font-weight:600;white-space:nowrap}
+@media(max-width:600px){.modes{gap:6px;flex-wrap:wrap}#near,#play,#ultra{font-size:14px;padding:12px 9px;flex:1}}
+#wait{background:#17251dee;padding:16px;border-radius:20px}#retryNear{background:#f6d28d;color:#203d32;border-radius:28px;padding:14px;margin:6px}</style>
+<main><header><div><small>BÁCH NÔNG CHÍ &nbsp; / &nbsp; UNITY WEBGL</small><h1>Nhà vườn hiên tre</h1></div><div class="modes"><button id="play">Vào vườn 3D</button><button id="near" title="Giữ mẫu gốc, chỉ vẽ cây cỏ ở gần">Tầm gần</button><button id="ultra">Chơi 4K</button></div></header>
 <figure><img id="photo" src="anh/8.jpg?v=flat5a" alt="Hiên tre"><button id="prev" aria-label="Ảnh trước">‹</button><button id="next" aria-label="Ảnh sau">›</button></figure>
 <section><strong id="caption" aria-live="polite"></strong><a id="full" target="_blank">Mở ảnh lớn ↗</a></section><nav aria-label="24 góc chụp"></nav>
-<footer><span>Unity V5 · 8 ảnh mới và 16 ảnh lưu từ V4</span><span>Chọn Đi bộ · Kéo joystick bên trái · Vuốt để xoay · Chụm hoặc tách hai ngón để zoom</span></footer></main>
-<div id="stage" hidden><canvas id="game" tabindex="0"></canvas><div id="wait"><h2 id="msg">Đang tải khu vườn…</h2><progress max="1" value="0"></progress><p>Trò chơi tải khoảng 356 MB. Nên dùng máy có GPU và Wi-Fi.</p><button id="again" hidden>Thử lại</button></div><span hidden id="resolution"></span><button id="back">‹ Ảnh</button></div>
+<footer><span>Unity V5 · 8 ảnh mới và 16 ảnh lưu từ V4. Chọn Tầm gần nếu máy yếu. Chế độ này chỉ vẽ cây cỏ ở gần máy quay và vẫn tải đủ mẫu gốc.</span><span>Chọn Đi bộ · Kéo joystick bên trái · Vuốt để xoay · Chụm hoặc tách hai ngón để zoom</span></footer></main>
+<div id="stage" hidden><canvas id="game" tabindex="0"></canvas><div id="wait"><h2 id="msg">Đang tải khu vườn…</h2><progress max="1" value="0"></progress><p>Trò chơi tải khoảng 356 MB. Nên dùng máy có GPU và Wi-Fi.</p><button id="again" hidden>Thử lại</button><button hidden id="retryNear">Mở tầm gần</button></div><span hidden id="resolution"></span><button id="back">‹ Ảnh</button></div>
 <script src="shots.js?v=flat5a"></script><script>
 const $=id=>document.getElementById(id),nav=document.querySelector('nav');let n=location.hash==='#co'?2:location.hash==='#dat'?1:0,x;
 function show(i){n=(i+shots.length)%shots.length;$('photo').src=$('full').href='anh/'+photoIds[n]+'.jpg?v=flat5a';$('photo').alt=shots[n];$('caption').textContent=String(n+1).padStart(2,'0')+' / 24 · '+shots[n];[...nav.children].forEach((b,j)=>b.setAttribute('aria-current',j===n));nav.scrollLeft=nav.children[n].offsetLeft-nav.offsetLeft-nav.clientWidth/2+50}
 shots.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML='<img alt="'+s+'" src="anh/t'+photoIds[i]+'.jpg?v=flat5a">';b.onclick=()=>show(i);nav.append(b)});show(n);
 $('prev').onclick=()=>show(n-1);$('next').onclick=()=>show(n+1);$('photo').ontouchstart=e=>x=e.touches[0].clientX;$('photo').ontouchend=e=>{let d=x-e.changedTouches[0].clientX;if(Math.abs(d)>40)show(n+Math.sign(d))};
 onkeydown=e=>{if($('stage').hidden&&['ArrowLeft','ArrowRight'].includes(e.key))show(n+(e.key==='ArrowLeft'?-1:1))};
-$('back').onclick=()=>history.back();$('again').onclick=()=>location.reload();
-function fail(err){console.error(err);$('msg').textContent='Không mở được cảnh 3D. Hãy dùng trình duyệt có WebGL 2.';$('again').hidden=false}
-function start(uhd){
- const hash=uhd?'#4k':'#choi';
+$('back').onclick=()=>location.replace(location.pathname+location.search+'#co');$('again').onclick=()=>location.reload();
+function fail(err){if(lost)return;console.error(err);$('msg').textContent='Không mở được cảnh 3D. Hãy dùng trình duyệt có WebGL 2.';$('again').hidden=false}
+let lost=false;
+function start(uhd,near=false){
+ window.gardenNear=near;
+ $('retryNear').onclick=()=>{location.replace('#gan');location.reload()};
+ const hash=near?'#gan':uhd?'#4k':'#choi';
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  location.hash=hash;
  $('stage').hidden=false;
  document.body.style.overflow='hidden';
  const canvas=$('game'),badge=$('resolution');
+ canvas.addEventListener('webglcontextlost',()=>{
+   lost=true;
+   $('wait').hidden=false;
+   $('msg').textContent='Trình duyệt đã dừng vẽ cảnh 3D';
+   $('wait').querySelector('p').textContent=near?'Đóng bớt ứng dụng rồi thử lại hoặc bấm Ảnh để xem khu vườn.':'Chọn Tầm gần để giảm số cây vẽ cùng lúc hoặc bấm Ảnh để xem khu vườn.';
+   $('again').hidden=false;$('retryNear').hidden=near;
+   document.querySelector('progress').hidden=true;
+ });
  for(const event of ['wheel','gesturestart','gesturechange','gestureend'])canvas.addEventListener(event,e=>e.preventDefault(),{passive:false});
- const config={dataUrl:'Build/WebGL.data.unityweb?v=flat5a',frameworkUrl:'Build/WebGL.framework.js.unityweb?v=flat5a',codeUrl:'Build/WebGL.wasm.unityweb?v=flat5a',streamingAssetsUrl:'StreamingAssets',companyName:'Bach Nong Chi',productName:'Nhà vườn hiên tre',productVersion:'5.0'};
+ const config={dataUrl:'Build/WebGL.data.unityweb?v=flat5b',frameworkUrl:'Build/WebGL.framework.js.unityweb?v=flat5b',codeUrl:'Build/WebGL.wasm.unityweb?v=flat5b',streamingAssetsUrl:'StreamingAssets',companyName:'Bach Nong Chi',productName:'Nhà vườn hiên tre',productVersion:'5.0'};
  if(uhd){
   config.matchWebGLToCanvasSize=false;
   const fit=()=>{
@@ -39,7 +52,7 @@ function start(uhd){
   fit();window.addEventListener('resize',fit);badge.hidden=false;
   $('msg').textContent='Đang tải khu vườn 4K…';
   $('wait').querySelector('p').textContent='Khoảng 356 MB · Nếu máy chạy chậm, chọn Ảnh rồi Vào vườn 3D.';
- }else config.devicePixelRatio=Math.min(Math.max(1,window.devicePixelRatio||1),3,Math.sqrt(2800000/(innerWidth*innerHeight)));
+ }else if(near)config.devicePixelRatio=1;else config.devicePixelRatio=Math.min(Math.max(1,window.devicePixelRatio||1),3,Math.sqrt(2800000/(innerWidth*innerHeight)));
  const models=["buoi-da-xanh", "buoi-da-xanh-nghieng", "chuoi-moc-bui", "chuoi-triu-buong", "co-gau-gia", "co-gau-no", "co-gau-non", "co-gung-gia", "co-gung-no", "co-gung-non", "co-man-trau-gia", "co-man-trau-no", "co-man-trau-non", "co-nen-gia", "co-nen-no", "dam-but-gia", "dam-but-no", "dam-but-non", "dua-can-no", "dua-sai-qua", "dua-truong-thanh", "gung-gia", "hoa-giay-no", "la-dua-gia", "la-lot-gia", "luc-binh-no", "man-roi", "mao-ga-no", "mit-dai", "muoi-gio-kep-no", "nghe-no", "oi-ta", "oi-ta-nghieng", "ot-hiem-no", "rau-ma", "rau-mac-no", "rau-muong-nuoc-no", "sa-chanh-gia", "sa-po-che", "sen-hong-no", "tia-to-gia", "van-tho-no", "vu-sua-lo-ren", "xoai-cat"];
  const jobs=new Map();
  function prepare(key){
@@ -64,20 +77,23 @@ function start(uhd){
   return data;
  };
  window.plantProgress=(i,n)=>{
+  if(lost)return;
   if(i<0){fail('model');$('msg').textContent='Không tải được mẫu cây. Hãy thử lại.';return}
-  if(i===n)$('msg').textContent='Đang vẽ khung hình đầu…';if(i>n){$('msg').textContent='Đang vẽ khung hình đầu…';requestAnimationFrame(()=>requestAnimationFrame(()=>{$('wait').hidden=true;canvas.focus()}));return}
+  if(i===n)$('msg').textContent='Đang vẽ khung hình đầu…';if(i>n){$('msg').textContent='Đang vẽ khung hình đầu…';requestAnimationFrame(()=>requestAnimationFrame(()=>{if(lost)return;$('wait').hidden=true;canvas.focus()}));return}
   $('msg').textContent='Đang dựng vườn · '+i+' / '+n;
   document.querySelector('progress').value=i/n;
   $('wait').querySelector('p').textContent='Đang nạp các mẫu gốc từ thư viện 3D. Nên dùng máy có GPU và kết nối Wi-Fi.';
  };
- const s=document.createElement('script');s.src='Build/WebGL.loader.js?v=flat5a';s.onerror=fail;
+ const s=document.createElement('script');s.src='Build/WebGL.loader.js?v=flat5b';s.onerror=fail;
  s.onload=()=>createUnityInstance(canvas,config,v=>document.querySelector('progress').value=v).then(()=>{
-  if(!$('wait').hidden)$('msg').textContent='Đang mở thư viện cây gốc…';
+  if(!lost&&!$('wait').hidden)$('msg').textContent='Đang mở thư viện cây gốc…';
   if(uhd)badge.textContent=canvas.width+' × '+canvas.height;
  }).catch(fail);
  document.body.append(s);
 }
 $('play').onclick=()=>start(false);$('ultra').onclick=()=>start(true);
-if(['#choi','#4k'].includes(location.hash))start(location.hash==='#4k');
-onhashchange=()=>{if(!location.hash&&!$('stage').hidden)location.reload()}
+$('near').onclick=()=>start(false,true);
+if(location.hash==='#gan')start(false,true);
+else if(['#choi','#4k'].includes(location.hash))start(location.hash==='#4k');
+onhashchange=()=>{if(!['#choi','#4k','#gan'].includes(location.hash)&&!$('stage').hidden)location.reload()}
 </script></html>
