@@ -377,7 +377,7 @@ def plaster(o,A,w,h,holes,hearth=None):
         for z in [l+.21,t-.203]:
             beam(o+A*a+Z*z,o+A*b+Z*z,.063,.043,wood,.66,.004)
         # A rolled reed blind with transverse cords.
-        start=o+A*(a-.05)+Z*(t+.049)+normal*.17
+        start=o+A*(a-.05)+Z*(t+.049)-normal*.19
         for i in range(9):
             p=start-Z*(.022*i)
             rod(p,p+A*(b-a+.1),.011,wood,6,u(.61,.96))
@@ -436,27 +436,8 @@ def house():
             for j in range(3):
                 a=V((x+t*(.096+j*.012),-P-.081,2.265));b=a+Z*.144
                 tube([a,b,b+Y*.158,a+Y*.158,a],.008,rope,5,.72,False)
-    # Half-open outward-folding shutters on the gable walls. Leave the sleeping
-    # and kitchen window bars exposed on the inside.
-    for sign,ya,yb,za,zb in [(-1,2.17,3.454,1.105,2.045),(1,1.182,2.59,1.137,2.147)]:
-        for s0,yy in [(-1,ya),(1,yb)]:
-            missing=sign==-1 and s0==-1
-            if missing:before=rng.getstate()
-            A=Y*s0;B=X*sign
-            width=(yb-ya)*.48
-            a=V((sign*(W+.202),yy,za))
-            for j in range(5):
-                p=a+A*((j+.5)*width/5)
-                beam(p,p+Z*(zb-za),width/5-.005,.032,wood,.535+.09*sin(j*3+yy),.004,A)
-            for lev in (.134,zb-za-.126):
-                q=a+B*.033+Z*lev
-                beam(q,q+A*width,.041,.078,wood,.527,.003)
-                rod(q-A*.039-Z*.067,q-A*.039+Z*.067,.018,iron,9)
-                beam(q-A*.039,q-A*.039-B*.141,.027,.063,'iron',1)
-                for d0 in [.08,width-.076]:
-                    rod(q+A*d0,q+A*d0+B*.03,.009,'metal:745139',8)
-            beam(a+B*.026+Z*.162,a+A*width+B*.026+Z*(zb-za-.16),.035,.05,wood,.51,.003)
-            if missing:rng.setstate(before)
+    # Preserve the seeded detail sequence of the three original static panels.
+    for _ in range(3*26):u(0,1)
     # Pegged sunshade over the long timber stack. Its two supports terminate on the wall.
     for yy in (2.506,3.513):
         beam((3.148,yy,.861),(4.269,yy,.741),.045,.071,wood,.565,.005)

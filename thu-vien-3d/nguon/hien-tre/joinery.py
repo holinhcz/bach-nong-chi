@@ -26,20 +26,6 @@ for side in [-1,1]:
             rod(a-Z*.016,a+Z*.016,.028,iron,12)
             beam(a,a+X*side*.105+Y*.03,.018,.024,iron,.81,.002)
             rod(a+X*side*.091+.008*Y,a+X*side*.091+.031*Y,.007,bronze,8)
-# Rear casements fold flat against the outside wall. Front reed shades hang
-# under the eaves, clear of the outward swing of the main leaves.
-for s,x in [(-1,-2.536),(1,-1.438)]:
-    a=V((x,D+.19,1.246));span=X*s*.54
-    for j in range(5):
-        p=a+span*(j+.5)/5
-        beam(p,p+Z*.931,.104,.031,wood,u(.53,.74),.004,X)
-    for z in [.112,.818]:
-        p=a+Z*z+Y*.033
-        beam(p,p+span,.036,.072,wood,.57,.005)
-        rod(p-Z*.061,p+Z*.061,.015,iron,10)
-        beam(p,p-Y*.105,.039,.043,iron,.76,.003)
-        for t in [.13,.87]:rod(p+span*t,p+span*t+Y*.023,.009,bronze,8)
-    beam(a+Y*.033+Z*.149,a+span+Y*.033+Z*.783,.032,.046,wood,.56,.004)
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
 windows=[(V((-2.522,0,1.121)),X,1.379,2.128),(V((1.635,0,1.218)),X,1,2.152),
          (V((-1.438,D,1.243)),-X,1.098,2.179),(V((-W,3.454,1.105)),-Y,1.284,2.045),
@@ -60,8 +46,8 @@ for o,a,width,head in windows:
                 tube(corners,.0028,rope,4,.79,False)
     for t in [.1,.5,.9]:
         p=o+a*width*t+Z*(head-o.z+.052)
-        rod(p+outwards*.092,p+outwards*.198,.011,aged,8)
-        bind(p+outwards*.169,a,.017,2)
+        rod(p-outwards*.092,p-outwards*.218,.011,aged,8)
+        bind(p-outwards*.189,a,.017,2)
 # Knee braces on the end bays and collar dowels at the porch beam.
 for x in [-W+.061,-.911,1.571,W-.061]:
     for sign in [-1,1]:
@@ -72,14 +58,6 @@ for x in [-W+.061,-.911,1.571,W-.061]:
         z=2.31+.406*(y+P)/P
         bind(V((x-.032,y,z)),X,.079,3)
 
-# Raised bamboo strips close the gap between shutter and frame. The ends
-# of the shutter stays are pinned into the wall, away from the iron hinges.
-for sign,lo,hi,z in [(-1,2.17,3.454,1.105),(1,1.182,2.59,1.137)]:
-    for side,yy in [(-1,lo),(1,hi)]:
-        mid=V((sign*(W+.173),yy+side*(hi-lo)*.39,z+.33))
-        rod(mid-X*(sign*.089),mid+X*(sign*.024),.016,iron,8)
-        rod(mid+X*(sign*.069),mid+X*(sign*.069)+Z*.083,.012,bronze,8)
-        rod(mid,mid+X*(sign*.069),.012,bronze,8)
 # Jamb seals and rain stops behind closed leaves.
 for side in [-1,1]:
     x=E+side*H
@@ -92,3 +70,68 @@ for sign in [-1,1]:
         c=V((sign*(W+.089),D*i/9,3.338))
         bind(c-Y*.024,Y,.046,4)
         tube([c+V((sign*.048,s*.043,s*.048)) for s in [-1,1]],.005,rope,5)
+
+# A runs left to right when viewed from outside. A cross Z points outwards.
+# The aperture is inset 64 mm at each jamb and 54 mm at the head and sill.
+# Export closed, with hinges at the local origin and signed travel in radians.
+shutters={}
+def casements(index,o,a,width,head):
+    outward=a.cross(Z)
+    height=head-o.z
+    group('Vach_dat_va_khung')
+    for z in (.038,height-.038):
+        p=o+outward*.151+Z*z
+        beam(p,p+a*width,.018,.032,wood,.53,.002,outward)
+    for side in [-1,1]:
+        group('Vach_dat_va_khung')
+        inward=-side*a
+        edge=o+(a*width if side>0 else zero)
+        pivot=edge+outward*.204
+        p=edge+inward*.042+outward*.143
+        beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
+        levels=[.157,height-.157]
+        for z in levels:
+            pin=pivot+Z*z
+            rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
+            for dz in [-.054,.054]:
+                q=pin+Z*dz
+                rod(q-Z*.016,q+Z*.016,.016,iron,12)
+                beam(q,q-outward*.081,.024,.026,iron,.95,.002)
+                rod(q+Z*.016,q+Z*.021,.011,bronze,10)
+        name='Chop_%d_%s'%(index,'L' if side<0 else 'R')
+        group(name,pivot)
+        travel=[(122,115),(95,125),(154,154),(154,154),(154,154)][index-1]
+        shutters[name]={'windowIndex':index,'angle':side*radians(travel[int(side>0)]),'lap':side>0}
+        def at(x,z,depth):
+            return edge+inward*x+Z*z+outward*depth
+        start=.012;end=width/2-.002
+        lo=.022;hi=height-.022
+        # Continuous backing closes the recessed plank joints and meets the stop.
+        beam(at((start+end)/2,lo,.166),at((start+end)/2,hi,.166),end-start,.012,wood,.52,0,inward)
+        count=round((end-start)/.114)
+        pitch=(end-start)/count
+        for j in range(count):
+            x=start+pitch*(j+.5)
+            beam(at(x,lo,.182),at(x,hi,.182),pitch-.0018,.02,wood,u(.57,.81),.002,inward)
+        # Diagonal compression brace rises from the bottom hinge to the free edge.
+        beam(at(.052,levels[0]+.041,.206),at(end-.061,levels[1]-.041,.206),.052,.028,wood,.57,.004,outward.cross(inward*(end-.113)+Z*(levels[1]-levels[0]-.082)).normalized())
+        for z in levels:
+            beam(at(start,z,.208),at(end-.033,z,.208),.032,.082,wood,.69,.004,outward)
+            pin=pivot+Z*z
+            rod(pin-Z*.036,pin+Z*.036,.017,iron,12)
+            beam(pin+outward*.014,at(.036,z,.229),.012,.034,iron,.86,.002)
+            beam(at(.035,z,.228),at(.162,z,.228),.009,.04,iron,.93,.002,outward)
+            for x in [.056,.138,end-.067]:
+                rod(at(x,z,.22),at(x,z,.235),.007,bronze,10)
+        if side>0:
+            # The outer astragal opens first and closes last. It bridges both
+            # leaves from top to bottom, extending 22 mm beyond the centreline.
+            beam(at(end,lo,.201),at(end,hi,.201),.048,.018,wood,.76,.002,inward)
+            for z in [.088,height*.5,height-.088]:
+                rod(at(end-.014,z,.207),at(end-.014,z,.214),.0045,bronze,9)
+        # Pull rings accessible through the gaps between the interior bars.
+        hook=at(width/18*8,height*.47,.152)
+        rod(hook-outward*.02,hook+outward*.012,.009,iron,9)
+        ring(hook-outward*.017-Z*.029,.029,.004,bronze,18,outward)
+for index,window in enumerate(windows,1):
+    casements(index,*window)

@@ -3,7 +3,7 @@ def export():
     # Samples of short and long rays capture creases as well as shade under the canopy.
     verts=[];tris=[]
     for key,obj in groups.items():
-        if key.startswith('Cua_') or key=='Then_truot':continue
+        if key.startswith(('Cua_','Chop_')) or key=='Then_truot':continue
         for m,(points,tri,ns,cs,uv) in obj.items():
             off=len(verts)
             tris.extend((a+off,b+off,c+off) for a,b,c in tri)
@@ -80,11 +80,13 @@ def export():
     for key,obj in groups.items():
         node={'name':key,'mesh':len(g['meshes']),'translation':axis(anchors[key])}
         if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1}
+        if key.startswith('Chop_'):
+            node['extras']=shutters[key]
         g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(groups)>12 and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
+        if len(groups)>24 and not key.startswith('Chop_') and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)
@@ -119,6 +121,8 @@ def load_house():
     bpy.context.scene.unit_settings.system='METRIC'
     bpy.ops.import_scene.gltf(filepath=str(out/(slug+'.glb')),merge_vertices=True,import_pack_images=True)
     for name,obj in bpy.data.objects.items():
+        if name.startswith('Chop_'):
+            obj.rotation_mode='XYZ'
         if name=='Then_truot':
             hinge=bpy.data.objects['Cua_trai']
             matrix=obj.matrix_world.copy()
@@ -199,6 +203,8 @@ def photo():
         eye,target,f=views[name]
         bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
         for obj in sc.objects:
+            if obj.name.startswith('Chop_'):
+                obj.rotation_euler.z=0 if os.getenv('SHUT')=='1' else obj['angle']
             if obj.name.startswith('Cua_'):
                 obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock','woodwork') else 1.525)
         latch=bpy.data.objects['Then_truot']
