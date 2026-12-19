@@ -13,8 +13,8 @@ const names=new Map([
 const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
-const shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=hoicua';
+let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
+const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=motnha';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -30,7 +30,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'hoicua':three?'bep7':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'motnha':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -87,19 +87,37 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'c388ac8cbb5d3e72d70fa3e2a8c5ad231dccd616':'refs/heads/main';
- const [plans,glb]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'hoicua':'noithat8')).then(r=>r.json()),
-   new T.GLTFLoader().loadAsync(shell?shellFile:(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
+ const revision=porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
+ const loader=new T.GLTFLoader();
+ const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
+ async function layer(url){
+   const response=await fetch(url);
+   if(!response.ok)throw new Error(url+' '+response.status);
+   const bytes=await response.arrayBuffer();
+   const {scene}=await loader.parseAsync(bytes,'');
+   return {scene,bytes};
+ }
+ const propsURL=assetBase+'-do-dac.glb?v='+version;
+ const [plans,glb,initialProps]=await Promise.all([
+   fetch('./mat-bang.json?v='+(porch?'motnha':'noithat8')).then(r=>r.json()),
+   porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
+   porch&&!shell?layer(propsURL):null
  ]);
- const plan=plans[id], house=glb.scene, cover=house.getObjectByName('Mai_thao_roi');
- if(shell){
-   // V6 lists the 13 wall segments and 11 fixed supports before furniture.
-   plan.blocks=plan.blocks.slice(0,24);
-   plan.catalog=[];
-   for(const o of [...views.options]){
-     if(!['home','porch','side','back','thatch','inside','top'].includes(o.value))o.remove();
+ const plan=plans[id],house=glb.scene,cover=house.getObjectByName('Mai_thao_roi');
+ let props=initialProps;
+
+ const allBlocks=plan.blocks;
+ const furnitureViews=porch?[...views.options].filter(o=>!['home','porch','side','back','thatch','inside','top'].includes(o.value)):[];
+ function showFurniture(enabled){
+   shell=!enabled;
+   if(props){
+     if(enabled)house.add(props.scene);
+     else house.remove(props.scene);
    }
+   plan.blocks=shell?allBlocks.slice(0,plan.structureBlocks):allBlocks;
+   for(const o of furnitureViews)o.hidden=o.disabled=shell;
+   $('#catalogButtons').hidden=shell;
+   stage.dataset.houseMode=shell?'shell':'full';
  }
  // The canal model includes its own water and bank, aligned with the map origin.
  const lift=plan.floorLift||0;
@@ -122,13 +140,14 @@ async function run(){
  function setRoof(visible){for(const c of covers)c.visible=visible}
  const leaves=[house.getObjectByName('Cua_trai'),house.getObjectByName('Cua_phai')];
  const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
- house.traverse(o=>{
+ function prepare(o){
     if(!o.isMesh)return;
     o.castShadow=o.name!=='Mat_kenh';o.receiveShadow=true;
     for(const texture of [o.material.map,o.material.normalMap,o.material.roughnessMap]){
         if(texture)texture.anisotropy=anisotropy;
     }
- });
+ }
+ house.traverse(prepare);
  scene.add(house);
  const orbit=new T.OrbitControls(cam,canvas);
  orbit.maxPolarAngle=Math.PI*.493;orbit.enablePan=false;
@@ -956,6 +975,9 @@ async function run(){
        orbit.update();draw();return;
      }
      if(porch&&surfaces[v]){
+       if(v==='bamboo'){
+         const w=windows[0];w.open=true;w.t=1;poseWindow(w);
+       }
        if(v==='boards'){opened=false;progress=0;pose(0)}
        mode(false);views.value=v;closeup=true;labelWindows();
        const [,target,eye]=surfaces[v];
@@ -1097,17 +1119,70 @@ async function run(){
      'chan-ke':hue?'chan-gam':'chan-ca-ro','man-tuyn':hue?'man-va-diem-gam':'man-va-diem-ca-ro'};
    requested=legacy[requested]||requested;
  }
+ if(porch){
+   if(props)props.scene.traverse(prepare);
+   showFurniture(!shell);
+   let pending;
+   window.setPorchMode=async empty=>{
+     if(!empty&&!props){
+       hint.textContent='Đang tải nội ngoại thất…';
+       try{
+         pending??=layer(propsURL);
+         props=await pending;
+         props.scene.traverse(prepare);
+       }catch(error){
+         pending=null;
+         hint.textContent='Chưa tải được đồ đạc. Bấm Đầy đủ để thử lại.';
+         throw error;
+       }
+     }
+     if(picker.open)picker.close();
+     restore();
+     showFurniture(!empty);
+     if(window===window.top){
+       const url=new URL(location.href);
+       if(empty)url.searchParams.set('ban','chi-nha');else url.searchParams.delete('ban');
+       history.replaceState(history.state,'',url);
+       const switcher=$('#switchHouse');
+       if(empty)url.searchParams.delete('ban');else url.searchParams.set('ban','chi-nha');
+       switcher.href=url;switcher.textContent=empty?'Bản đầy đủ':'Chỉ nhà';
+       $('#saveHouse').hidden=!empty;
+     }
+     if(views.selectedOptions[0]?.disabled)views.value='home';
+     renderer.shadowMap.needsUpdate=true;
+     labels();draw();
+   };
+   if(window===window.top)$('#switchHouse').onclick=async e=>{
+     e.preventDefault();
+     try{await window.setPorchMode(!shell)}catch(error){console.error(error)}
+   };
+   window.porchFiles=()=>[glb.bytes,props?.bytes];
+ }
  const preset=new URLSearchParams(location.search).get('goc');
- if(!requested && (porch||three||canal||courtyardHouse) && preset && Array.from(views.options).some(o=>o.value===preset)){
+ if(!requested && (porch||three||canal||courtyardHouse) && preset && Array.from(views.options).some(o=>!o.disabled&&o.value===preset)){
    views.value=preset;views.onchange();
  }
- if(requested)catalog.forEach((category,c)=>{
+ if(requested&&!shell)catalog.forEach((category,c)=>{
     const i=category.findIndex(([label])=>itemId(label)===requested);
     if(i>=0)isolate(c,i);
  });
  renderer.render(scene,cam);
  stage.dataset.renderer='webgl';still.hidden=true;
- new ResizeObserver(home).observe(stage);
+ // The library toolbar changes height when the layer is switched. Do not
+ // reset the orbit or present an empty drawing buffer after that resize.
+ function resizePorch(){
+   if(current){fitItem();return}
+   const w=stage.clientWidth,h=stage.clientHeight;
+   if(!w||!h)return;
+   renderer.setSize(w,h,false);
+   cam.aspect=w/h;
+   if(closeup&&activeWindow())cam.fov=windowFov();
+   else if(closeup&&surfaces[views.value])cam.fov=2*Math.atan(Math.tan(Math.PI/10)/Math.max(.68,Math.min(1,cam.aspect)))*180/Math.PI;
+   else if(walk)cam.fov=w<h?78:64;
+   cam.updateProjectionMatrix();
+   renderer.render(scene,cam);
+ }
+ new ResizeObserver(porch?resizePorch:home).observe(stage);
 }
 run().catch(err=>{
  console.error(err);stage.dataset.renderer='raster';canvas.hidden=true;
