@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chuồng gà hiên tre · V3 và bản game</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eee9df;color:#223b29;font:14px system-ui;display:flex;flex-direction:column;height:100vh;height:100dvh}
+header,footer{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 6px;background:#f8f5ee}
+a,button,select{font:600 13px system-ui;background:#fffdf7;border:1px solid #c4c7b6;border-radius:9px;padding:9px 12px;color:inherit;text-decoration:none;cursor:pointer}
+a[download],button[aria-pressed=true]{background:#31543d;color:white}
+main{position:relative;flex:1;display:flex;min-height:0;isolation:isolate}
+figure{margin:0;flex:1;position:relative;display:grid;place-items:center;pointer-events:none;min-width:0;min-height:0}
+figure+figure{border-left:1px solid #b7afa1}
+img{position:absolute;width:100%;height:100%;object-fit:contain;background:#d0cbc3;z-index:-1}
+figcaption{position:absolute;top:10px;padding:6px 10px;text-align:center;background:#fffdf3ed;border:1px solid #d1cabb;border-radius:10px;line-height:1.45}
+small{display:block;font-size:12px;color:#596653;font-variant-numeric:tabular-nums}
+canvas{position:absolute;inset:0;z-index:-1;touch-action:none}
+#status{text-align:center;font-size:12px;padding:4px;color:#4d5747}
+[hidden]{display:none!important}
+@media(max-width:600px){a,button,select{font-size:12px;padding:8px 9px}header,footer{gap:4px;padding:6px 3px}main.stack{flex-direction:column}main.stack figure+figure{border-left:none;border-top:1px solid #b7afa1}figcaption{font-size:12px;padding:4px 6px;top:4px}small{font-size:11px}}
+@media(max-height:440px){header,footer{padding:3px}small,#status{display:none}figcaption{top:2px;padding:3px 8px;font-size:11px}}
+</style>
+<script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
+</head>
+<body>
+<header><a href="./?v=game1">V3</a><select id="views" aria-label="Góc nhìn" disabled>
+<option value="home">Toàn cảnh</option><option value="edge">Mép mái</option><option value="top">Trong chuồng</option><option value="nest">Ổ đẻ</option><option value="front">Mặt trước</option><option value="feed">Bát thóc</option><option value="back">Mặt sau</option></select>
+<a download href="chuong-ga-hien-tre-game.glb">Tải GLB game · 1,48 MB</a></header>
+<main id="stage">
+<figure id="original"><img src="../thu-vien-3d/anh/chuong-ga-hien-tre.webp?v=hientre-f4cfa2b" alt="Chuồng gà V3"><figcaption><b>V3 · 12,36 MB</b><small>314.540 tam giác</small></figcaption></figure>
+<figure><img src="game.webp" alt="Chuồng gà dùng trong game"><figcaption><b>Game · 1,48 MB</b><small>29.803 tam giác</small></figcaption></figure>
+</main>
+<div id="status" role="status">Đang mở mô hình 3D…</div>
+<footer><a id="mode" href="?ban=game">Chỉ xem game</a><button id="layout" hidden>Xếp dọc</button><button id="door" disabled>Đóng cửa</button><button id="roof" disabled>Tháo mái</button><button disabled id="reset" aria-label="Về toàn cảnh">↺</button></footer>
+<script type="module" src="compare.mjs?v=1"></script>
+</body></html>

@@ -148,13 +148,14 @@ def house_roof():
     groups['Mai_la']=parts
     anchors['Mai_la']=V((0,0,0))
 
-frame();bedding();feed();house_roof()
-for key,obj in groups.items():
-    for mat,(points,tris,ns,col,uv) in obj.items():
-        assert len(points)==len(ns)==len(col)==len(uv),(key,mat)
-        assert max(max(t) for t in tris)<len(points)
-export()
-load_house()
-# Moving parts use the same pivots and Euler axes as the viewer.
-bpy.data.objects['Cua_phen'].rotation_mode='XYZ'
-bpy.ops.wm.save_as_mainfile(filepath=str(out/(slug+'.blend')),compress=True)
+if Path(__file__).name=="build.py":
+    frame();bedding();feed();house_roof()
+    for key,obj in groups.items():
+        for mat,(points,tris,ns,col,uv) in obj.items():
+            assert len(points)==len(ns)==len(col)==len(uv),(key,mat)
+            assert max(max(t) for t in tris)<len(points)
+    export()
+    load_house()
+    # Moving parts use the same pivots and Euler axes as the viewer.
+    bpy.data.objects['Cua_phen'].rotation_mode='XYZ'
+    bpy.ops.wm.save_as_mainfile(filepath=str(out/(slug+'.blend')),compress=True)

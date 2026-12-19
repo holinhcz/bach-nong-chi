@@ -13,3 +13,16 @@ export STUDIO="$PWD/studio"
 python3 ../hien-tre/surfaces.py
 AO=10 blender -b --factory-startup --python-exit-code 1 -P build.py
 ```
+
+## Bản game
+
+Giữ thư mục studio của V3 để dùng các ảnh gốc. Dựng bản game bằng lệnh sau trong thư mục nguồn của chuồng.
+
+```sh
+python3 maps.py "$STUDIO/tex" "$PWD/game-studio/tex"
+STUDIO="$PWD/game-studio" AO=12 blender -b --factory-startup --python-exit-code 1 -P game.py
+```
+
+Tệp `chuong-ga-hien-tre-360/chuong-ga-hien-tre-game.glb` chứa toàn bộ vật liệu, không cần bộ giải nén. Nút `Khung_chuong` gom các bộ phận tĩnh. Giữ nguyên trục xoay của `Cua_phen` và có thể ẩn `Mai_la`. Bản game dùng 29.803 tam giác kể cả cửa. Khi nhìn gần sẽ thấy ít sợi rạ, mối buộc đơn giản và các thanh tre ít cạnh hơn.
+
+Trên thư viện, thêm `&ban=so-sanh` vào liên kết của chuồng để đối chiếu hai mẫu. Thêm `&ban=game` để chỉ tải GLB game. Trang so sánh dùng chung camera và áp cùng thiết lập chiếu sáng.
