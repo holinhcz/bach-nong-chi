@@ -44,10 +44,6 @@ for o,a,width,head in windows:
             for k in [-1,1]:
                 corners=[mid+a*.023*s+Z*.029*k*s+outwards*.036*t for s,t in [(-1,-1),(-1,1),(1,1),(1,-1),(-1,-1)]]
                 tube(corners,.0028,rope,4,.79,False)
-    for t in [.1,.5,.9]:
-        p=o+a*width*t+Z*(head-o.z+.052)
-        rod(p-outwards*.092,p-outwards*.218,.011,aged,8)
-        bind(p-outwards*.189,a,.017,2)
 # Knee braces on the end bays and collar dowels at the porch beam.
 for x in [-W+.061,-.911,1.571,W-.061]:
     for sign in [-1,1]:
@@ -91,9 +87,6 @@ def casements(index,o,a,width,head):
         beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
         levels=[.157,height-.157]
         for z in levels:
-            # Wall stop bears against the rail at full travel.
-            q=edge-inward*(width*.32)+Z*z
-            beam(q+outward*.084,q+outward*.160,.052,.054,wood,.58,.004)
             pin=pivot+Z*z
             rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
             for dz in [-.054,.054]:

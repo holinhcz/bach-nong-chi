@@ -360,10 +360,14 @@ def plaster(o,A,w,h,holes,hearth=None):
         wall(end,a,F,h);wall(a,b,F,l);wall(a,b,t,h);end=b
         for x in [a,b]:
             p=o+A*x
-            beam(p+Z*max(F,l-.07),p+Z*(t+.086),.259,.128,wood,.54,.012,normal)
+            beam(p+Z*max(F,l-.07),p+Z*(t+(.008 if F<l<=1.9 else .086)),.259,.128,wood,.54,.012,normal)
             for z in [l+.105,t-.074]:
                 knot(p+normal*.133+Z*z,normal)
         for z in [l,t]:
+            if F<l<=1.9 and z==t:
+                # Seat the head inside the opening, without an overhanging board.
+                beam(o+A*(a+.058)+Z*z,o+A*(b-.058)+Z*z,.182,.108,wood,.65,.004)
+                continue
             beam(o+A*(a-.137)+Z*z,o+A*(b+.137)+Z*z,.291,.108 if z>F else .065,wood,.65,.009)
         if l==F:continue
         if l>1.9:
@@ -376,17 +380,8 @@ def plaster(o,A,w,h,holes,hearth=None):
             bamboo(p+l*Z,p+t*Z,u(.016,.024),.89)
         for z in [l+.21,t-.203]:
             beam(o+A*a+Z*z,o+A*b+Z*z,.063,.043,wood,.66,.004)
-        # A rolled reed blind with transverse cords.
-        start=o+A*(a-.05)+Z*(t+.049)-normal*.19
-        for i in range(9):
-            p=start-Z*(.022*i)
-            rod(p,p+A*(b-a+.1),.011,wood,6,u(.61,.96))
-        p=start-Z*.228
-        rod(p,p+A*(b-a+.105),.063,'culm',12)
-        for t0 in [.095,.5,.906]:
-            p1=start+(b-a+.093)*t0*A
-            rod(p1,p1-Z*.428,.006,rope,5)
-            rod(p1-Z*.222,p1+.026*A-Z*.222,.072,dark,10)
+        # Preserve V6 material variation downstream after removing the blind.
+        for _ in range(25):u(0,1)
     wall(end,w,F,h)
 def scar(x,y,z,l,h,A):
     # Small lost areas of daub reveal woven lath and wood battens.
