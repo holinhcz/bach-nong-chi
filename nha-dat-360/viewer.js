@@ -14,7 +14,7 @@ const slug=new URLSearchParams(location.search).get('mon');
 const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const porch=id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 const shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=hien6b';
+const shellFile='./nha-dat-hien-tre-chi-nha.glb?v=chop5';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -30,7 +30,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'hien6b':three?'bep7':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'chop5':three?'bep7':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -87,7 +87,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'c556d16ab23b6af9eb368f9c7e9768618b64ec7c':'refs/heads/main';
+ const revision=porch?'dad2e9e6ef782b8d76e1ce11f128a3c252ef9b77':'refs/heads/main';
  const [plans,glb]=await Promise.all([
    fetch('./mat-bang.json?v=noithat8').then(r=>r.json()),
    new T.GLTFLoader().loadAsync(shell?shellFile:(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id+'.glb?v='+version)
@@ -173,6 +173,44 @@ async function run(){
  }));
  const vertical=vec(0,1,0);
  const auxiliary={window:{t:1,open:true},private:{t:0,open:false}};
+ // Shutters are stored closed. The leaf carrying the overlap moves first
+ // on opening and last on closing, including when reversing mid-swing.
+ const windows=porch?Array.from({length:5},(_,i)=>({
+   t:1,open:true,leaves:['L','R'].map(side=>house.getObjectByName('Chop_'+(i+1)+'_'+side))
+ })):[];
+ const activeWindow=()=>windows[Number(views.value.match(/^win([1-5])$/)?.[1])-1];
+ const windowViews=[
+   ['Hiên trái',[-1.832,1.61,.16],[-1.83,1.61,1.52]],
+   ['Hiên phải',[2.135,1.68,.16],[2.12,1.68,1.45]],
+   ['Mặt sau',[-1.987,1.71,-4.55],[-1.987,1.71,-6.52]],
+   ['Hông trái',[-3.25,1.575,-2.812],[-5.5,1.575,-2.812]],
+   ['Hông phải',[3.25,1.64,-1.886],[5.52,1.64,-1.886]]
+ ];
+ function poseWindow(w){
+   for(const o of w.leaves){
+     const t=Math.min(1,Math.max(0,(w.t-(o.userData.lap?0:.22))/.78));
+     o.rotation.y=o.userData.angle*t*t*(3-2*t);
+   }
+   renderer.shadowMap.needsUpdate=true;
+ }
+ function labelWindows(){
+   const w=activeWindow(),any=windows.some(v=>v.open);
+   $('#shutters').textContent=(any?'Đóng':'Mở')+' 5 cửa sổ';
+   $('#oneWindow').hidden=!w;
+   if(w)$('#oneWindow').textContent=(w.open?'Đóng':'Mở')+' ô này';
+ }
+ function toggleWindows(w){
+   const open=w?!w.open:!windows.some(v=>v.open);
+   for(const target of w?[w]:windows)target.open=open;
+   labelWindows();draw();
+ }
+ if(porch){
+   $('#joinery').hidden=false;
+   $('#bathDoors').hidden=true;
+   $('#shutters').onclick=()=>toggleWindows();
+   $('#oneWindow').onclick=()=>toggleWindows(activeWindow());
+   windows.forEach(poseWindow);
+ }
  function articulate(kind,t){
    const ease=t*t*(3-2*t);
    for(const h of hinges.values()){
@@ -376,7 +414,7 @@ async function run(){
  }
  // A short tap on a visible object resolves the closest triangle, including
  // occluders. Orbit gestures, pinch zooms and walls never open an item.
- if(catalog.length){
+ if(catalog.length||porch){
    const itemByName=new Map();
    catalog.forEach((cat,c)=>cat.forEach(([,parts],i)=>parts.forEach(key=>{
      if(!itemByName.has(key)||parts.length===1)itemByName.set(key,[c,i]);
@@ -419,6 +457,7 @@ async function run(){
        return;
      }
      for(let o=hit.mesh;o;o=o.parent){
+       if(porch&&o.userData.windowIndex){toggleWindows(windows[o.userData.windowIndex-1]);break}
        if(itemByName.has(o.name)){
          if(!['Gach_bat','Gach_bong','Vach_go','Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Mai_bep','Mai_loi','Vach_bep_sau','Nen_bep','Loi_bep','Bac_ben','San_rua','Cau_van','Coc_tram','Lan_can','Chop_go'].includes(o.name)){
            const [cat,i,variant]=itemByName.get(o.name);
@@ -550,6 +589,15 @@ async function run(){
    const elapsed=Math.min(.38,(time-prev)/1000),dt=Math.min(.06,elapsed);prev=time;
    const target=Number(opened);
    if(current){ground.visible=cam.position.y>=0;renderer.render(scene,cam);return}
+   if(porch){
+     for(const w of windows){
+       const delta=Number(w.open)-w.t;
+       if(!delta)continue;
+       w.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*1.14);
+       poseWindow(w);draw();
+     }
+     stage.dataset.shutters=windows.map(w=>w.t===0?'0':w.t===1?'1':'-').join('');
+   }
    if(courtyardHouse)for(const [kind,state] of Object.entries(auxiliary)){
      const delta=Number(state.open)-state.t;
      if(!delta)continue;
@@ -639,6 +687,16 @@ async function run(){
      const annex=id==='nha-dat-chai-bep'&&y>.12&&y<3.57;
      if(x>plan.w+(annex?2.32:0))return false;
      if(porch&&x>plan.w-.13)return false;
+     if(porch&&y<0)for(const w of windows.slice(0,2)){
+       const length=(w.leaves[1].position.x-w.leaves[0].position.x)*.5;
+       for(const o of w.leaves){
+         const d=o.userData.lap?-1:1;
+         const dx=d*Math.cos(o.rotation.y),dy=d*Math.sin(o.rotation.y);
+         const px=x-o.position.x,py=y+o.position.z;
+         const along=Math.max(0,Math.min(length,px*dx+py*dy));
+         if(Math.hypot(px-dx*along,py-dy*along)<.19)return false;
+       }
+     }
    }
    if(!courtyardHouse&&y<.02&&y>-.18-plan.half&&Math.abs(Math.abs(x-plan.door)-plan.half)<.205)return false;
    return !plan.blocks.some(([a,b,c,d,r])=>{
@@ -652,6 +710,9 @@ async function run(){
    cam.fov=timber&&!inset&&!['side','back'].includes(v)?Math.max(35,2*Math.atan(.4/cam.aspect)*180/Math.PI):inset?Math.max(35,2*Math.atan(inset/cam.aspect)*180/Math.PI):v==='inscription'?Math.max(35,2*Math.atan(.325/cam.aspect)*180/Math.PI):35;
    if(v==='aerial')cam.fov=Math.max(39,cam.fov);
  }
+ function windowFov(){
+   return 2*Math.atan(Math.max(.58,(Number(views.value.slice(3))<=2 ? .642 : .52)/cam.aspect))*180/Math.PI;
+ }
  function home(){
    if(current){fitItem();return}
    const w=stage.clientWidth,h=stage.clientHeight;
@@ -664,6 +725,7 @@ async function run(){
    cam.aspect=w/h;
    if(porch)cam.near=closeup ? .019 : .035;
    if(closeup && courtyardHouse)setCloseupLens(views.value);
+   else if(porch&&closeup&&activeWindow())cam.fov=windowFov();
    else if(porch&&closeup&&surfaces[views.value])cam.fov=2*Math.atan(Math.tan(Math.PI/10)/Math.max(.68,Math.min(1,cam.aspect)))*180/Math.PI;
    else cam.fov=walk?(w<h?78:64):35;
    cam.updateProjectionMatrix();
@@ -679,6 +741,7 @@ async function run(){
    draw();
  }
  function labels(){
+   if(porch)labelWindows();
    if(courtyardHouse){
      for(const [button,kind,title] of [['shutters','window','cửa sổ'],['bathDoors','private','cửa phụ']]){
        const open=auxiliary[kind].open;
@@ -733,10 +796,14 @@ async function run(){
  };
  if(views && (catalog.length||shell)){
    if(porch){
+     const pairs=document.createElement('optgroup');
+     pairs.label='Năm cửa sổ';
+     windowViews.forEach(([name],i)=>pairs.append(new Option('Cửa sổ · '+name,'win'+(i+1))));
+     views.insertBefore(pairs,views.options[1]);
      const group=document.createElement('optgroup');
      group.label='Soi vật liệu và kết cấu';
      for(const [key,[name]] of Object.entries(surfaces))group.append(new Option(name,key));
-     views.insertBefore(group,views.options[1]);
+     views.insertBefore(group,pairs.nextSibling);
    }
    views.hidden=false;
    // Eye positions use the floor plan axes. Orbit presets use glTF axes.
@@ -863,9 +930,17 @@ async function run(){
      const v=views.value;
      if(v==='home'||v==='inside'){mode(v==='inside');return}
      if(v==='top'){mode(false);roof.click();return}
+     if(porch&&activeWindow()){
+       const [,target,eye]=windowViews[windows.indexOf(activeWindow())];
+       mode(false);views.value=v;closeup=true;labelWindows();
+       cam.near=.019;cam.fov=windowFov();cam.updateProjectionMatrix();
+       orbit.target.set(...target);cam.position.set(...eye);
+       orbit.minDistance=.13;orbit.maxPolarAngle=Math.PI*.73;
+       orbit.update();draw();return;
+     }
      if(porch&&surfaces[v]){
        if(v==='boards'){opened=false;progress=0;pose(0)}
-       mode(false);views.value=v;closeup=true;
+       mode(false);views.value=v;closeup=true;labelWindows();
        const [,target,eye]=surfaces[v];
        cam.near=.019;
        cam.fov=2*Math.atan(Math.tan(Math.PI/10)/Math.max(.68,Math.min(1,cam.aspect)))*180/Math.PI;
@@ -960,6 +1035,7 @@ async function run(){
    };
  }
  $('#reset').onclick=()=>{
+    for(const w of windows)w.open=true;
     opened=false;auxiliary.window.open=true;auxiliary.private.open=false;mode(false);
  };
  orbit.addEventListener('change',draw);
