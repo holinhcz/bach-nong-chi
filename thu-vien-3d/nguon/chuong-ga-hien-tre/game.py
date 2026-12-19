@@ -135,17 +135,7 @@ def emit(pts,tri,c,uv=None,norm=None,lights=1):
     full_emit(pts,tri,c,uv,norm,lights)
 
 def details():
-    # Latch plate and wooden rotating toggle. Axis is perpendicular to the door.
-    group('Khoa_cua')
-    box(.352,-1.075,.817,.126,.101,.103,'wood:caab81',.96,.004)
-    full_tube([(.334,-1.115,.817),(.334,-1.159,.817)],.031,'805634',10)
-    full_tube([(.334,-1.12,.817),(.334,-1.209,.817)],.012,'584932',9)
-    full_tube([(.334,-1.20,.817),(.334,-1.21,.817)],.018,'806447',9)
-    for z in [.555,1.002]:
-        bind((.247,-1,z),Z,.026,3)
-    group('Chot',(.334,-1.179,.817))
-    box(.256,-1.179,.817,.241,.032,.042,'wood:e8c693',1.15,.005)
-    for x in [.152,.163]:ring((x,-1.179,.817),.026,.004,'946331',12,X)
+    latch()
     group('Vet_mon')
     # A broken trail of chaff by the entrance, below the nests and beside the bowl.
     for i in range(355):

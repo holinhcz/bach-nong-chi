@@ -90,6 +90,11 @@ def frame():
         for side in [-1,1]:
             for dx in [-.005,.005]:
                 ring(q+X*(side*.146+dx)-Z*.017,.035,.003,'88542f',11,X)
+    # Seat each bamboo rail on the ground without moving its upper end.
+    for pts,*_ in groups['Thang_ga'].values():
+        for p in pts:
+            if p.y < -2.09 and p.z < .015:
+                p.z=0
     group('Ngan_o')
     for y in [-.66,-.16,.34,.84]:
         for i in range(7):
@@ -148,8 +153,19 @@ def house_roof():
     groups['Mai_la']=parts
     anchors['Mai_la']=V((0,0,0))
 
+def latch():
+    # Pin through the timber backplate, with a small round shoulder and cap.
+    group('Khoa_cua')
+    box(.352,-1.075,.817,.126,.101,.103,'wood:b99a74',.98,.008)
+    lathe((.334,-1.115,.817),[(.032,0),(.032,.034),(.025,.044)],'805634',10,-Y)
+    lathe((.334,-1.12,.817),[(.012,0),(.012,.078),(.019,.08),(.019,.087),(.013,.091)],'584932',10,-Y)
+    for z in [.555,1.002]:bind((.247,-1,z),Z,.026,3)
+    group('Chot',(.334,-1.179,.817))
+    box(.256,-1.179,.817,.241,.032,.042,'wood:d2b68f',1.1,.007)
+    for x in [.152,.163]:ring((x,-1.179,.817),.026,.004,'946331',12,X)
+
 if Path(__file__).name=="build.py":
-    frame();bedding();feed();house_roof()
+    frame();bedding();feed();house_roof();latch()
     for key,obj in groups.items():
         for mat,(points,tris,ns,col,uv) in obj.items():
             assert len(points)==len(ns)==len(col)==len(uv),(key,mat)

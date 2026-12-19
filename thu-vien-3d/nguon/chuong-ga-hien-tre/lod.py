@@ -20,10 +20,13 @@ def cane(p,q,r=.023):
 
 def tube(path,r,c,n=8,light=1,cap=True):
     radius=r if isinstance(r,(float,int)) else r[0]
-    if in_group('Bat_sanh') or (far and in_group('Mai_thao_roi') and radius<.033):
+    if in_group('Bat_sanh'):
         u(0,1)
         return
-    count=min(len(path), (5 if far else 10) if radius>.11 else (2 if far else 4))
+    if in_group('Mai_thao_roi') and radius in (.022,.017):
+        # Follow the camber of each original roof batten.
+        return full_tube(path[::2],r*1.12,c,4,light,False)
+    count=min(len(path), (8 if far else 10) if radius>.11 else (4 if in_group('Mai_thao_roi') else (2 if far else 4)))
     path=[path[round(i*(len(path)-1)/(count-1))] for i in range(count)]
     full_tube(path,r,c,6 if radius>.1 else 4,light,False)
 
@@ -37,6 +40,7 @@ def bind(p,axis,r,num=4,tail=-.039):
     for _ in range(3):u(0,1)
 
 def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
+    if in_group('Bat_sanh'):return full_lathe(o,prof,c,12,axis,light,cap)
     if in_group('Trung_ga'):prof=prof[::5]+[prof[-1]];n=5
     if far and len(prof)>6:prof=[prof[i] for i in (0,2,4,-2,-1)]
     full_lathe(o,prof,c,min(n,7 if far else 11),axis,light,cap)
@@ -47,10 +51,14 @@ def basket(x,y,z,r,h):
 
 def surface(rows,c,uv=None,lights=1,rev=False):
     if in_group('Vach_nan'):
-        return  # replace woven ribbons with a woven-texture sheet below
+        if far:
+            # Retain individual courses, alternating in front of and behind the uprights.
+            lights*=1.32
+            rows=rows[::3]+([] if (len(rows)-1)%3==0 else [rows[-1]])
+        return full_surface(rows,c,uv,lights,rev)
     if in_group('Mai_thao_roi') and len(rows[0])==153:
         cols=list(range(0,152,10 if far else 6))+[152]
-        rowids=(0,1,3) if far else (0,1,2,3)
+        rowids=(0,1,2,3)
         keys=[i*153+j for i in rowids for j in cols]
         rows=[[rows[i][j] for j in cols] for i in rowids]
         uv=[uv[k] for k in keys];lights=[lights[k] for k in keys]
@@ -64,7 +72,13 @@ def surface(rows,c,uv=None,lights=1,rev=False):
 def emit(pts,tri,c,uv=None,norm=None,lights=1):
     if in_group('Mai_thao_roi'):
         if len(pts)==8 and isinstance(lights,list) and uv is None:
-            if far or detail.random()>(.75 if min(p.z for p in pts)<2.99 else .09):return
+            if far:
+                if min(p.z for p in pts)>=2.99:return
+                if (pts[2]-pts[6]).length<.184 and detail.random()>.22:return
+            elif min(p.z for p in pts)>=2.99 or (pts[2]-pts[6]).length<.184:
+                if detail.random()>(.85 if min(p.z for p in pts)<2.99 else .09):return
+            width=(pts[3]-pts[2])*(1.2 if far else .62)
+            pts[2]-=width;pts[3]+=width
             ids=[2,3,6]
             full_emit([pts[k] for k in ids],[(0,1,2) if tri[0][0]==0 else (2,1,0)],c,
                       norm=[norm[k] for k in ids],lights=[lights[k] for k in ids])
@@ -73,14 +87,14 @@ def emit(pts,tri,c,uv=None,norm=None,lights=1):
     full_emit(pts,tri,c,uv,norm,lights)
 
 def finish_lod():
-    for key in ['Vet_mon','Rom_vun']+(['Ngan_o','O_rom','Trung_ga','Cau_dau','San_nua','Lat_buoc'] if far else []):
+    for key in ['Vet_mon','Rom_vun']:
         groups.pop(key,None)
-    group('Vach_nan')
-    for start,span in [(V((-1.59,1.014,.486)),X*3.18),
-                       (V((-1.587,-.986,.486)),Y*1.972),(V((1.587,-.986,.486)),Y*1.972)]:
-        e=start+span;h=Z*.454
-        face([start,e,e+h,start+h],weave,[(0,0),(span.length,0),(span.length,.454),(0,.454)],.8)
     if far:
+        # Keep the supported perches and three open nests, simplify only the dividers.
+        for key in ['Ngan_o','San_nua','Trung_ga']:
+            groups.pop(key,None)
+        group('San_nua')
         box(0,0,.438,3.16,1.985,.05,'wood:ac8a57',.78)
-        box(1.29,.08,.578,.47,1.5,.23,'wood:ab8b51',.66)
-        for y,z in [(.035,.716),(.46,.908)]:cane((-1.5,y,z),(.894,y,z),.026)
+        group('Ngan_o')
+        for y in [-.66,-.16,.34,.84]:
+            box(1.275,y,.593,.56,.032,.26,'wood:ab8b51',.8)
