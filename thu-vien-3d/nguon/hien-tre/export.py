@@ -79,7 +79,7 @@ def export():
     def axis(p):return (p[0],p[2],-p[1])
     for key,obj in groups.items():
         node={'name':key,'mesh':len(g['meshes']),'translation':axis(anchors[key])}
-        if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1}
+        if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1,'travel':pi}
         if key.startswith('Chop_'):
             node['extras']=shutters[key]
         g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
@@ -206,7 +206,7 @@ def photo():
             if obj.name.startswith('Chop_'):
                 obj.rotation_euler.z=0 if os.getenv('SHUT')=='1' else obj['angle']
             if obj.name.startswith('Cua_'):
-                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock','woodwork') else 1.525)
+                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock','woodwork') else pi)
         latch=bpy.data.objects['Then_truot']
         latch.location.x=.812-(0 if name in ('door','lock','woodwork') else .265)
         cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f

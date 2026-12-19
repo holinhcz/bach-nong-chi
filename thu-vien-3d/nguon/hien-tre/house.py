@@ -458,21 +458,25 @@ def house():
         a=V((E-.78+j*.12,-.167,2.56))
         for side in [-1,1]:
             beam(a-X*.054-Z*.065*side,a+X*.054+Z*.065*side,.02,.019,teak,.903)
+DOOR_PIN=.229
 def doors():
     for s,name in [(-1,'Cua_trai'),(1,'Cua_phai')]:
         x=E+s*H
-        group(name,(x,-.193,F+.032))
+        group(name,(x,-DOOR_PIN,F+.032))
         edge=x-s*.016
         for j in range(6):
             w=(H-.022)/6
             xc=edge-s*(j+.5)*w
             box(xc,-.151+u(-.002,.002),1.299,w-u(.003,.006),.055,2.105-u(0,.007),wood,u(.47,.86),.005)
+        # Recessed boards seal the plank joints. Right leaf carries the inner rebate.
+        box(x-s*(H/2+.004),-.119,1.299,H-.024,.013,2.095,wood,.46,.001)
+        if s>0:box(E,-.103,1.299,.053,.018,2.095,wood,.55,.002)
         for z in [.453,1.258,2.157]:
-            for y in [-.197,-.105]:box(x-s*H*.5,y,z,H-.035,.052,.102,wood,.487,.009)
+            for y in [-.197,-.105]:box(x-s*H*.5,y,z,H-(.082 if y>-.15 else .064),.052,.102,wood,.487,.009)
             box(x-s*.135,-.228,z,.306,.012,.06,iron)
             for j in range(3):knot((x-s*(.059+.079*j),-.235,z),-Y)
-            rod((x,-.193,z-.101),(x,-.193,z+.101),.021,iron,9)
-            for k in [-.075,0,.075]:rod((x,-.193,z+k-.012),(x,-.193,z+k+.012),.025,bronze,9)
+            rod((x,-DOOR_PIN,z-.054),(x,-DOOR_PIN,z+.054),.021,iron,9)
+            for k in [-.04,0,.04]:rod((x,-DOOR_PIN,z+k-.012),(x,-DOOR_PIN,z+k+.012),.025,bronze,9)
             knot((x-s*(H-.065),-.224,z),-Y)
         beam((x-s*.067,-.105,.535),(x-s*(H-.062),-.105,1.176),.044,.073,wood,.59,.004)
         at=V((E+s*.125,-.184,1.155))
@@ -495,8 +499,8 @@ def doors():
     box(E-.15,-.222,1.4,.61,.033,.053,wood,.62,.005)
     for dx in [-.411,-.383]:
         box(E+dx,-.222,1.4,.025,.044,.065,'metal:674327',1,.005)
-    rod((E-.383,-.228,1.399),(E-.383,-.313,1.399),.014,bronze,12)
-    lathe((E-.383,-.304,1.399),[(.017,0),(.023,.01),(.009,.026)],'metal:a87438',14,-Y)
+    rod((E-.383,-.228,1.399),(E-.383,-.282,1.399),.014,bronze,12)
+    lathe((E-.383,-.274,1.399),[(.017,0),(.023,.01),(.009,.026)],'metal:a87438',14,-Y)
 
 def slope(sign,porch=False):
     # Irregular shell plus individually bent and torn blades, grouped into sheaves.
@@ -609,11 +613,9 @@ def roof(with_porch=True):
                 # Fixed porch ties now belong to the frame even with the roof off.
                 u(0,1);u(0,1)
             else:beam((x,-P,2.305),(x,.058,2.724),.123,.116,wood,.53,.01)
-    for s in [-1,1]:
-        for j in range(22):
-            y=u(.23,D-.23);z=2.807+min(y,D-y)*.531
-            a=V((s*(W+.08),y,z));b=a+s*X*.08-Z*u(.092,.241)
-            face([a-.029*Y,a+.024*Y,b],pick([aged,dark,teak]),light=.714)
+    # Retain the V6 random sequence for the furnishings after removing loose gable scraps.
+    for _ in range(44):
+        u(0,1);u(0,1);pick([aged,dark,teak])
 
 def bench(x,y,w,d,h,style=False,mat=wood):
     top=F+h
@@ -1245,8 +1247,8 @@ def logwood(p,q,r):
             face([start,mid-e*r*.014,tip,mid+e*r*.014],'402915',light=.63)
 def yard():
     group('Sap_tre')
-    bench(-1.937,-.828,1.727,.816,.487,True)
-    sheet((-2.652,-1.177,.694),X*1.385,Y*.695,8,5,'rattan',.64,.894)
+    bench(-2.16,-.828,1.59,.816,.487,True)
+    sheet((-2.852,-1.177,.694),X*1.385,Y*.695,8,5,'rattan',.64,.894)
     group('Thung_bi')
     basket(-2.255,-.774,.6991,.274,.168)
     for j in range(3):
@@ -1260,18 +1262,18 @@ def yard():
     group('Den_dau')
     lantern(2.192,-1.604,1.699)
     group('Lu_nuoc')
-    vessel(2.283,-.715,F,1.376,'glaze:894525')
+    vessel(2.49,-.715,F,1.376,'glaze:894525')
     # A wet ring and two concentric waves catch light inside the neck.
     for ri in [.075,.128,.143]:
-        ring((2.283,-.715,F+.577*1.376+.003),ri,.0013,'glass:5b836c',38)
+        ring((2.49,-.715,F+.577*1.376+.003),ri,.0013,'glass:5b836c',38)
     group('Chum_nho')
-    vessel(2.817,-1.147,F,.812,'glaze:48614b')
-    lathe((2.817,-1.147,F+.668*.812),[(.147,0),(.148,.014),(.13,.027),(.041,.049),(.021,.071),(.029,.087),(.024,.095)],'glaze:4b644d',30)
-    block(2.283,-.715,.793,.793);block(2.817,-1.147,.46,.46)
+    vessel(2.656,-1.388,F,.812,'glaze:48614b')
+    lathe((2.656,-1.388,F+.668*.812),[(.147,0),(.148,.014),(.13,.027),(.041,.049),(.021,.071),(.029,.087),(.024,.095)],'glaze:4b644d',30)
+    block(2.49,-.715,.793,.793);block(2.656,-1.388,.46,.46)
     group('Gao_dua')
     # Rest the straight bamboo shaft on both lips. Bowl faces up, clear of the ceramic.
     h=F+.668*1.376+.01704
-    p=V((1.868,-.715,h))
+    p=V((2.075,-.715,h))
     lathe(p,[(.023,-.069),(.049,-.066),(.088,-.028),(.11,.021),(.11,.029),(.101,.029),(.098,.009),(.076,-.026),(.039,-.054),(.023,-.055)],'coir:77411f',48)
     rod(p+X*.1015,p+X*.88,.017,'coir:dcb06e',20)
     for n in [.282,.448,.74]:
@@ -1576,12 +1578,12 @@ def broom():
     # Flared bundles of dried grass gathered around the handle and stitched across.
     state=rng.getstate()
     rng.seed(76)
-    p=V((1.409,-.349,F+.383))
-    d=V((.145,.215,.966)).normalized()
+    p=V((2.902,-.251,F+.383))
+    d=V((.145,.146,.966)).normalized()
     bamboo(p-d*.048,p+d*.853,.018,.83)
     for j in range(15):
         x=(j-7)/7
-        tip=V((1.36+.19*x,-.414+.041*x,F+.003+.031*x*x))
+        tip=V((2.853+.19*x,-.316+.041*x,F+.003+.031*x*x))
         mid=p+X*.087*x+Y*.021*x-Z*.154
         top=p+X*.033*x+Y*.009*x
         for i in range(9):

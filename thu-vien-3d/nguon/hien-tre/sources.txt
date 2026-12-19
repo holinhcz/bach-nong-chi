@@ -28,6 +28,7 @@ Danh mục có 36 lựa chọn nội thất và 20 lựa chọn ngoại thất, 
 Thứ tự này khớp với ảnh thu nhỏ. Kích thước theo trục ngang, sâu, cao (cm).
 Trong tệp GLB, Then_truot là một nút riêng. Trình xem gắn nó vào Cua_trai
 và dịch sang trái 0,265 m trước khi xoay cánh quanh bản lề.
+Mở cánh trái trước cánh phải, góc Y bằng hinge × travel (±π). Đóng theo thứ tự ngược lại.
 Với đồ có thuộc tính _SOLO, dùng lớp màu này thay COLOR_0 khi xem riêng
 để loại bóng tiếp xúc của vật dụng khác.
 Khi cập nhật hình học, nhớ đổi số phiên bản của tài nguyên trong liên kết web.

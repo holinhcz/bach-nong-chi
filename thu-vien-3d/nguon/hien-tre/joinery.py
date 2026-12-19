@@ -22,10 +22,11 @@ for side in [-1,1]:
     for z in [.453,1.258,2.157]:
         box(x+side*.079,-.147,z,.137,.042,.106,wood,.54,.006)
         for k in [-1,1]:
-            a=V((x,-.193,z+.048*k))
+            a=V((x,-DOOR_PIN,z+.079*k))
             rod(a-Z*.016,a+Z*.016,.028,iron,12)
-            beam(a,a+X*side*.105+Y*.03,.018,.024,iron,.81,.002)
-            rod(a+X*side*.091+.008*Y,a+X*side*.091+.031*Y,.007,bronze,8)
+            rod(a,a-Z*(k*.04),.009,iron,9)
+            beam(a,a+X*side*.105+Y*.078,.018,.024,iron,.81,.002)
+            rod(a+X*side*.091+.055*Y,a+X*side*.091+.083*Y,.007,bronze,8)
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
 windows=[(V((-2.57,0,1.171)),X,.78,2.061),
          (V((-W,3.454,1.105)),-Y,1.284,2.045),
@@ -130,3 +131,8 @@ def casements(index,o,a,width,head):
         ring(hook-outward*.017-Z*.029,.029,.004,bronze,18,outward)
 for index,window in enumerate(windows,1):
     casements(index,*window)
+
+# Recessed head and threshold stops cover the swing clearances of the main leaves.
+group('Vach_dat_va_khung')
+for z,height in [(.25,.038),(2.348,.064)]:
+    box(E,-.073,z,2*H-.034,.041,height,wood,.55,.003)
