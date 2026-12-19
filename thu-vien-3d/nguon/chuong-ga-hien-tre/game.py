@@ -176,7 +176,13 @@ def details():
         f=.58+.42*min(1,p.z/.07)+.09*sin(52*p.x+23*p.y)+detail.uniform(-.075,.075)
         colors[i]=tuple(c*f for c in colors[i])
 
+level=int(os.environ.get('COOP_LOD',0))
+if level not in (0,1,2):raise ValueError('COOP_LOD must be 0, 1 or 2')
+if level:
+    profile=here/'lod.py'
+    exec(compile(profile.read_text(),str(profile),'exec'))
 frame();bedding();feed();house_roof();details()
+if level:finish_lod()
 # Batch rigid pieces by material. Preserve hinge and removable roof as separate nodes.
 group('Khung_chuong')
 for name in list(groups):

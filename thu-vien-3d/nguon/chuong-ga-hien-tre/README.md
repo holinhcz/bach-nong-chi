@@ -30,3 +30,24 @@ Tệp `chuong-ga-hien-tre-360/chuong-ga-hien-tre-game.glb` chứa toàn bộ v�
 Khi nhìn gần sẽ thấy ít sợi rạ, mối buộc đơn giản và các thanh tre ít cạnh hơn.
 
 Trên thư viện, thêm `&ban=so-sanh` vào liên kết của chuồng để đối chiếu hai mẫu. Thêm `&ban=game` để chỉ tải GLB game. Trang so sánh dùng chung camera và áp cùng thiết lập chiếu sáng.
+
+### Cảnh thử LOD
+
+Mở chuồng trong Thư viện 3D với tham số `&ban=lod`. Bấm **Chạy thử** để đi từ 6 m ra 44 m rồi trở về trong 14 giây. Có thể xoay, thu phóng hoặc kéo thanh khoảng cách. Các nút LOD khóa mẫu ở cùng góc máy. Ẩn nhà để xoay đủ vòng.
+
+| Mức tự động | Khoảng cách tới tâm chuồng | Tam giác | Byte |
+|---|---|---:|---:|
+| LOD 0 | dưới 10 m | 56.322 | 2.968.136 |
+| LOD 1 | từ 10 đến dưới 30 m | 13.426 | 781.392 |
+| LOD 2 | từ 30 m | 3.912 | 232.580 |
+
+Cảnh tải sẵn ba GLB của chuồng, chỉ vẽ một mẫu mỗi lần. Nhà hiên tre tải riêng sau đó và giữ nguyên độ chi tiết. Thống kê trên màn hình chỉ tính chuồng. Chuyển trực tiếp tại khoảng cách hiển thị, giữ góc mở cửa và chốt.
+
+Sau khi tạo vật liệu bản game, chạy trong thư mục nguồn với cùng biến môi trường của bước dựng bản game.
+
+```sh
+for i in 1 2; do
+  python3 lod_maps.py "$PWD/game-studio/tex" "$PWD/lod$i/tex" "$i"
+  COOP_LOD="$i" STUDIO="$PWD/lod$i" AO=12 blender -b --factory-startup --python-exit-code 1 -P game.py
+done
+```

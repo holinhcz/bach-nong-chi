@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chuồng gà hiên tre · Thử LOD</title>
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#faf8f1;color:#243c30;font:14px system-ui,sans-serif}header,footer,nav,.line,#stats{display:flex;align-items:center;gap:6px}header,footer{padding:9px 12px;justify-content:space-between;flex-wrap:wrap}button,a{border:1px solid #d6d9cc;border-radius:9px;padding:8px 11px;color:inherit;background:#fffdf7;text-decoration:none;font:600 13px system-ui;cursor:pointer}button[aria-pressed=true],#play{background:#285e46;color:white;border-color:transparent}#stage{position:relative;flex:1;min-height:0;overflow:hidden;background:#eee9df}canvas{display:block}#stats,#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);border-radius:20px;white-space:nowrap;font-size:13px;background:#fffc;padding:6px 12px;pointer-events:none;font-variant-numeric:tabular-nums}#stats b{color:#fff;padding:3px 8px;border-radius:12px;background:#286348}#stage[data-lod="1"] b{background:#99621e}#stage[data-lod="2"] b{background:#485587}#status{top:47%}footer{justify-content:center}.line{width:min(100%,820px);gap:14px}#track{flex:1;position:relative;padding:0 0 16px}input{margin:0;width:100%;height:26px;accent-color:#285e46;cursor:pointer}small{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;color:#676e61}#buttons{position:absolute;bottom:9px;left:10px;right:10px;display:flex;justify-content:space-between;gap:4px}#buttons>*{background:#fffc}
+@media(max-width:520px){header,footer{padding:7px}button,a{font-size:12px;padding:8px}header{gap:2px}nav{gap:3px}.line{gap:9px}}
+@media(max-height:380px){header,footer{padding:2px 6px}button,a{padding:4px 7px}#stats{top:3px}#buttons{bottom:3px}}
+</style>
+<script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
+<header><a href="./?v=lod1">‹ V3</a><nav aria-label="Khóa mức chi tiết chuồng"><button aria-pressed="true">Tự động</button><button>LOD 0</button><button>LOD 1</button><button>LOD 2</button></nav></header>
+<main id="stage">
+<div id="stats">Chuồng <b id="level">…</b> <span id="count"></span> · <strong id="meters"></strong></div>
+<div id="status" role="status">Đang tải ba mức chi tiết…</div>
+<div id="buttons"><button id="house" disabled>Đang tải nhà…</button><button id="door" disabled>Mở cửa</button><a id="file" download hidden></a></div>
+</main>
+<footer><div class="line"><button id="play" disabled>Chạy thử</button><div id="track"><input id="distance" aria-label="Khoảng cách tới chuồng (m)" type="range" min="3" max="50" step=".1" value="7"><small style="left:16%">10 m</small><small style="left:57%">30 m</small><small style="right:0;transform:none">50 m</small></div></div></footer>
+<script type="module" src="lod.mjs?v=lod1"></script></html>
