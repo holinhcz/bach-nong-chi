@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Nhà vườn hiên tre · Mobile V6</title>
+<style>
+*{box-sizing:border-box}
+html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;background:#162d25;touch-action:none;overscroll-behavior:none;color:#fcfaed;font:15px system-ui}
+canvas{display:block;outline:0}
+nav{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}
+button,a{font:600 13px system-ui;border:none;text-decoration:none;cursor:pointer;pointer-events:auto;border-radius:25px;background:#fffcf0ed;color:#193d30;padding:10px 14px}
+#wait{position:absolute;inset:0;display:grid;place-items:center;background:linear-gradient(#102c2799,#0a211ede),url('../anh/8.jpg') center/cover;text-align:center}
+#wait[hidden]{display:none}
+section{width:min(88%,390px);padding:30px 22px}
+small{letter-spacing:.18em;font-size:11px;color:#f8d39d}
+h1{font:normal clamp(29px,7vw,39px) Georgia,serif;margin:14px 0 26px}
+progress{width:100%;height:6px;accent-color:#ffcd80}
+p{font-size:14px;line-height:1.6}
+output{position:fixed;top:64px;right:12px;background:#10291fdb;padding:7px 11px;border-radius:8px;font-size:12px;pointer-events:none}
+</style>
+<canvas id="game" tabindex="0"></canvas>
+<div id="wait"><section><small>BÁCH NÔNG CHÍ · MOBILE V6</small><h1>Nhà vườn hiên tre</h1><progress max="1" value="0"></progress><p id="msg">Đang tải khu vườn…</p><button hidden id="retry">Tải lại</button></section></div>
+<nav><a href="../?v=mobile6#co">‹ Ảnh</a><button id="quality">Tự động</button></nav>
+<output id="stats" hidden></output>
+<script>
+const $=id=>document.getElementById(id),canvas=$('game'),bar=document.querySelector('progress'),stats=$('stats');
+let ready=false,lost=false,mode=0,limit=900,changed=0,slow=0,fast=0;
+function resize(){
+ const scale=Math.min(devicePixelRatio||1,limit/Math.min(innerWidth,innerHeight),Math.sqrt(2100000/(innerWidth*innerHeight)));
+ const w=Math.round(innerWidth*scale),h=Math.round(innerHeight*scale);
+ if(canvas.width!==w)canvas.width=w;
+ if(canvas.height!==h)canvas.height=h;
+ changed=performance.now();slow=fast=0;
+}
+resize();addEventListener('resize',resize);
+$('quality').onclick=()=>{
+ mode=(mode+1)%3;limit=[900,720,1080][mode];
+ $('quality').textContent=['Tự động','Tiết kiệm','Nét cao'][mode];resize();stats.hidden=false;
+};
+function fail(){
+ lost=true;$('wait').hidden=false;$('retry').hidden=false;bar.hidden=true;
+ $('msg').textContent='Trình duyệt không mở được cảnh 3D. Hãy đóng bớt ứng dụng và tải lại.';
+}
+$('retry').onclick=()=>location.reload();
+canvas.addEventListener('webglcontextlost',fail);
+for(const name of ['wheel','gesturestart','gesturechange','gestureend'])canvas.addEventListener(name,e=>e.preventDefault(),{passive:false});
+window.plantFetch=async key=>{
+ const res=await fetch('Mobile/'+key+'.bin?v=6');
+ if(!res.ok)throw Error(key+' '+res.status);
+ const bytes=new Uint8Array(await res.arrayBuffer());
+ if(bytes[0]===31&&typeof DecompressionStream==='function'){
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+ }
+ return bytes;
+};
+function monitor(){
+ let start=performance.now(),frames=0;
+ function tick(now){
+  if(lost)return;
+  if(document.hidden){start=now;frames=0}
+  else if(++frames&&now-start>=2200){
+   const fps=frames*1000/(now-start);
+   stats.textContent=canvas.width+' × '+canvas.height+' · '+fps.toFixed(1)+' FPS';
+   if(!mode&&now-changed>5000){
+    slow=fps<26?slow+1:0;fast=fps>46?fast+1:0;
+    if(slow>=2&&limit>720){limit-=180;resize()}
+    if(fast>=3&&limit<1080){limit+=180;resize()}
+   }
+   frames=0;start=now;
+  }
+  requestAnimationFrame(tick);
+ }
+ requestAnimationFrame(tick);
+}
+const config={companyName:'Bach Nong Chi',productName:'Nhà vườn',productVersion:'6.0',matchWebGLToCanvasSize:false,
+ dataUrl:'Build/WebGL.data.unityweb?v=6',frameworkUrl:'Build/WebGL.framework.js.unityweb?v=6',codeUrl:'Build/WebGL.wasm.unityweb?v=6'};
+const script=document.createElement('script');script.src='Build/WebGL.loader.js?v=6';script.onerror=fail;
+script.onload=()=>createUnityInstance(canvas,config,v=>{
+ bar.value=v;$('msg').textContent=v<.9?'Đang tải khu vườn · '+Math.round(v*100)+'%':'Đang dựng cảnh…';
+}).then(game=>{
+ if(lost)return;
+ ready=true;$('wait').hidden=true;canvas.focus();monitor();
+}).catch(e=>{console.error(e);fail()});
+document.body.append(script);
+</script></html>

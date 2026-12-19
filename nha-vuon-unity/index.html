@@ -6,11 +6,11 @@ header{flex-wrap:wrap}.modes{display:flex;gap:10px}#ultra{border-radius:30px;pad
 #stage,#game{overscroll-behavior:none;touch-action:none}#near{padding:12px 17px;border-radius:24px;background:#dce9d9;color:#204b38;font-weight:600;white-space:nowrap}
 @media(max-width:600px){.modes{gap:6px;flex-wrap:wrap}#near,#play,#ultra{font-size:14px;padding:12px 9px;flex:1}}
 #wait{background:#17251dee;padding:16px;border-radius:20px}#retryNear{background:#f6d28d;color:#203d32;border-radius:28px;padding:14px;margin:6px}</style>
-<main><header><div><small>BÁCH NÔNG CHÍ &nbsp; / &nbsp; UNITY WEBGL</small><h1>Nhà vườn hiên tre</h1></div><div class="modes"><button id="play">Vào vườn 3D</button><button id="near" title="Giữ mẫu gốc, chỉ vẽ cây cỏ ở gần">Tầm gần</button><button id="ultra">Chơi 4K</button></div></header>
+<main><header><div><small>BÁCH NÔNG CHÍ &nbsp; / &nbsp; UNITY WEBGL</small><h1>Nhà vườn hiên tre</h1></div><div class="modes"><button id="play">Mobile V6</button><button id="near">PC V5</button><button id="ultra">PC 4K</button></div></header>
 <figure><img id="photo" src="anh/8.jpg?v=flat5a" alt="Hiên tre"><button id="prev" aria-label="Ảnh trước">‹</button><button id="next" aria-label="Ảnh sau">›</button></figure>
 <section><strong id="caption" aria-live="polite"></strong><a id="full" target="_blank">Mở ảnh lớn ↗</a></section><nav aria-label="24 góc chụp"></nav>
-<footer><span>Unity V5 · 8 ảnh mới và 16 ảnh lưu từ V4. Chọn Tầm gần nếu máy yếu. Chế độ này chỉ vẽ cây cỏ ở gần máy quay và vẫn tải đủ mẫu gốc.</span><span>Chọn Đi bộ · Kéo joystick bên trái · Vuốt để xoay · Chụm hoặc tách hai ngón để zoom</span></footer></main>
-<div id="stage" hidden><canvas id="game" tabindex="0"></canvas><div id="wait"><h2 id="msg">Đang tải khu vườn…</h2><progress max="1" value="0"></progress><p>Trò chơi tải khoảng 356 MB. Nên dùng máy có GPU và Wi-Fi.</p><button id="again" hidden>Thử lại</button><button hidden id="retryNear">Mở tầm gần</button></div><span hidden id="resolution"></span><button id="back">‹ Ảnh</button></div>
+<footer><span>Mobile V6 tải cây gần theo vị trí. Album lưu 8 ảnh V5 và 16 ảnh V4.</span><span>Chọn Đi bộ · Kéo joystick bên trái · Vuốt để xoay · Chụm hoặc tách hai ngón để zoom</span></footer></main>
+<div id="stage" hidden><canvas id="game" tabindex="0"></canvas><div id="wait"><h2 id="msg">Đang tải khu vườn…</h2><progress max="1" value="0"></progress><p>Trò chơi tải khoảng 356 MB. Nên dùng máy có GPU và Wi-Fi.</p><button id="again" hidden>Thử lại</button><button hidden id="retryNear">Mở Mobile V6</button></div><span hidden id="resolution"></span><button id="back">‹ Ảnh</button></div>
 <script src="shots.js?v=flat5a"></script><script>
 const $=id=>document.getElementById(id),nav=document.querySelector('nav');let n=location.hash==='#co'?2:location.hash==='#dat'?1:0,x;
 function show(i){n=(i+shots.length)%shots.length;$('photo').src=$('full').href='anh/'+photoIds[n]+'.jpg?v=flat5a';$('photo').alt=shots[n];$('caption').textContent=String(n+1).padStart(2,'0')+' / 24 · '+shots[n];[...nav.children].forEach((b,j)=>b.setAttribute('aria-current',j===n));nav.scrollLeft=nav.children[n].offsetLeft-nav.offsetLeft-nav.clientWidth/2+50}
@@ -22,7 +22,7 @@ function fail(err){if(lost)return;console.error(err);$('msg').textContent='Khôn
 let lost=false;
 function start(uhd,near=false){
  window.gardenNear=near;
- $('retryNear').onclick=()=>{location.replace('#gan');location.reload()};
+ $('retryNear').onclick=()=>{location.assign('mobile/?v=6')};
  const hash=near?'#gan':uhd?'#4k':'#choi';
  if(location.hash)history.replaceState(null,'',location.pathname+location.search);
  location.hash=hash;
@@ -33,7 +33,7 @@ function start(uhd,near=false){
    lost=true;
    $('wait').hidden=false;
    $('msg').textContent='Trình duyệt đã dừng vẽ cảnh 3D';
-   $('wait').querySelector('p').textContent=near?'Đóng bớt ứng dụng rồi thử lại hoặc bấm Ảnh để xem khu vườn.':'Chọn Tầm gần để giảm số cây vẽ cùng lúc hoặc bấm Ảnh để xem khu vườn.';
+   $('wait').querySelector('p').textContent=near?'Đóng bớt ứng dụng rồi thử lại hoặc bấm Ảnh để xem khu vườn.':'Chọn Mobile V6 để giảm số cây vẽ cùng lúc hoặc bấm Ảnh để xem khu vườn.';
    $('again').hidden=false;$('retryNear').hidden=near;
    document.querySelector('progress').hidden=true;
  });
@@ -91,9 +91,9 @@ function start(uhd,near=false){
  }).catch(fail);
  document.body.append(s);
 }
-$('play').onclick=()=>start(false);$('ultra').onclick=()=>start(true);
-$('near').onclick=()=>start(false,true);
-if(location.hash==='#gan')start(false,true);
+$('play').onclick=()=>location.assign('mobile/?v=6');$('ultra').onclick=()=>start(true);
+$('near').onclick=()=>start(false);
+if(location.hash==='#gan')location.replace('mobile/?v=6');
 else if(['#choi','#4k'].includes(location.hash))start(location.hash==='#4k');
 onhashchange=()=>{if(!['#choi','#4k','#gan'].includes(location.hash)&&!$('stage').hidden)location.reload()}
 </script></html>
