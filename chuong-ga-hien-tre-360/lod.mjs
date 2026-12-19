@@ -41,7 +41,7 @@ function prepare(model){
   total+=(o.geometry.index||o.geometry.attributes.position).count/3;
  });
  scene.add(model);
- return total.toLocaleString('vi-VN');
+ return total;
 }
 function requestDraw(shadow=false){
  if(shadow===true)renderer.shadowMap.needsUpdate=true;
@@ -54,6 +54,70 @@ function move(d){
 function stop(){
  playing=false;el('play').textContent='Chạy thử';
 }
+// The two opaque models own complementary screen pixels, including back faces.
+// Never randomize the pattern per frame: it should stay still when zoom stops.
+const masks=files.map(()=>({value:new T.Vector2(0,1)}));
+function installMask(model,index){
+ model.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  for(const mat of [mesh.material].flat()){
+   mat.onBeforeCompile=shader=>{
+    shader.uniforms.lodInterval=masks[index];
+    shader.fragmentShader='uniform vec2 lodInterval;\n'+shader.fragmentShader.replace(
+     '#include <clipping_planes_fragment>',`
+     #include <clipping_planes_fragment>
+     float rankLOD=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+     if(rankLOD < lodInterval.x || rankLOD >= lodInterval.y) discard;
+    `);
+   };
+  }
+ });
+}
+function targetLevel(distance){
+ if(locked>=0)return locked;
+ // Project a reference span onto the shorter viewport axis. At a 42 degree
+ // reference FOV the two blends correspond to 12–18 and 32–42 metres.
+ const projection=cam.projectionMatrix.elements;
+ const scale=Math.max(projection[0],projection[5])*Math.tan(21*Math.PI/180);
+ const d=distance/scale;
+ return T.MathUtils.smoothstep(d,12,18)+T.MathUtils.smoothstep(d,32,42);
+}
+let displayed,lastTime;
+function updateLOD(now){
+ const goal=targetLevel(orbit.getDistance());
+ // Bound jumps from fast wheel / pinch inputs, but leave manual locks exact.
+ const step=Math.min(40,Math.max(1,now-lastTime))/180;
+ lastTime=now;
+ if(displayed===undefined || locked>=0 || Math.abs(goal-displayed)<=step)displayed=goal;
+ else {
+  displayed+=Math.sign(goal-displayed)*step;
+  requestDraw();
+ }
+ const value=Math.round(displayed*10000)/10000;
+ const a=Math.floor(value),b=Math.ceil(value),mix=value-a;
+ if(renderer.shadowMap.needsUpdate && a+b!==0){
+  // Refresh the cached shadow with the same caster even if the door is
+  // toggled mid-blend. The subsequent full frame overwrites this one pixel.
+  models.forEach((m,i)=>m.visible=i===0);
+  renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);
+  renderer.render(scene,cam);
+  renderer.setScissorTest(false);
+ }
+ models.forEach((m,i)=>m.visible=i===a||i===b);
+ masks[a].value.set(mix,1);
+ if(a!==b)masks[b].value.set(0,mix);
+ const level=Math.round(value);
+ if(current!==level){
+  current=level;
+  stage.dataset.lod=level;
+  el('file').href=files[level];el('file').textContent='Tải GLB '+level;
+  el('file').hidden=false;
+ }
+ stage.dataset.blend=String(value);
+ el('level').textContent=a===b?'LOD '+a:'LOD '+a+' ↔ '+b;
+ el('count').textContent=a===b?triangles[a].toLocaleString('vi-VN')+' tam giác':
+  Math.round(mix*100)+'% LOD '+b;
+}
 function draw(now){
  if(playing){
   start??=now;
@@ -65,17 +129,7 @@ function draw(now){
  const d=Math.round(orbit.getDistance()*10)/10;
  slider.value=d;
  el('meters').textContent=d.toFixed(1).replace('.',',')+' m';
- const level=locked>=0?locked:d<10?0:d<30?1:2;
- if(models.length&&current!==level){
-  current=level;
-  models.forEach((m,i)=>m.visible=i===level);
-  renderer.shadowMap.needsUpdate=true;
-  stage.dataset.lod=level;
-  el('level').textContent='LOD '+level;
-  el('count').textContent=triangles[level]+' tam giác';
-  el('file').href=files[level];el('file').textContent='Tải GLB '+level;
-  el('file').hidden=false;
- }
+ if(models.length)updateLOD(now);
  renderer.render(scene,cam);
  if(playing)requestDraw();
 }
@@ -132,7 +186,7 @@ async function loadHouse(){
 }
 try{
  models=await Promise.all(files.map(async url=>(await loader.loadAsync(url)).scene));
- for(const m of models)triangles.push(prepare(m));
+ models.forEach((m,i)=>{installMask(m,i);triangles.push(prepare(m))});
  el('status').hidden=true;el('door').disabled=el('play').disabled=false;
  stage.dataset.renderer='webgl';
  requestDraw(true);loadHouse();
