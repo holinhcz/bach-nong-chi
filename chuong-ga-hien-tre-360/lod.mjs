@@ -3,7 +3,7 @@ import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id),stage=el('stage'),slider=el('distance');
 const modes=[...document.querySelectorAll('nav button')];
-const files=['','-lod1','-lod2'].map(s=>'chuong-ga-hien-tre-game'+s+'.glb?v=lod1');
+const files=['','-lod1','-lod2'].map(s=>'chuong-ga-hien-tre-game'+s+'.glb?v=tre4');
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.04,130);
 scene.background=new T.Color(0xeee9df);
 let renderer;
@@ -15,9 +15,12 @@ renderer.toneMappingExposure=1.13;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=T.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate=false;
-const orbit=new OrbitControls(cam,renderer.domElement);
+// Keep gesture input separate from the displayed radius so wheel ticks,
+// pinch gestures and slider jumps pass through the same continuous zoom.
+const input=cam.clone();
+const orbit=new OrbitControls(input,renderer.domElement);
 orbit.target.set(0,1.08,0);
-cam.position.set(.39,.33,1).setLength(7).add(orbit.target);
+input.position.set(.39,.33,1).setLength(7).add(orbit.target);
 orbit.enablePan=false;
 orbit.minDistance=3;orbit.maxDistance=50;
 orbit.maxPolarAngle=1.56;
@@ -31,7 +34,7 @@ sun.shadow.normalBias=.012;sun.shadow.bias=-.00015;
 const floor=new T.Mesh(new T.PlaneGeometry(150,150),new T.ShadowMaterial({opacity:.21}));
 floor.rotation.x=-Math.PI/2;floor.position.y=-.002;floor.receiveShadow=true;
 scene.add(floor,sun,fill,new T.HemisphereLight(0xfff6eb,0xe4d5bf,1.99));
-let models=[],house,locked=-1,current=-1,open=false,frame=0,playing=false,start;
+let models=[],house,locked=-1,current=-1,open=false,frame=0,playing=false,start,initialRadius;
 const triangles=[];
 function prepare(model){
  let total=0;
@@ -48,7 +51,7 @@ function requestDraw(shadow=false){
  if(!frame)frame=requestAnimationFrame(draw);
 }
 function move(d){
- cam.position.sub(orbit.target).setLength(d).add(orbit.target);
+ input.position.sub(orbit.target).setLength(d).add(orbit.target);
  orbit.update();requestDraw();
 }
 function stop(){
@@ -84,9 +87,9 @@ function targetLevel(distance){
 }
 let displayed,lastTime;
 function updateLOD(now){
- const goal=targetLevel(orbit.getDistance());
+ const goal=targetLevel(radius);
  // Bound jumps from fast wheel / pinch inputs, but leave manual locks exact.
- const step=Math.min(40,Math.max(1,now-lastTime))/180;
+ const step=Math.min(99,Math.max(1,now-lastTime))/180;
  lastTime=now;
  if(displayed===undefined || locked>=0 || Math.abs(goal-displayed)<=step)displayed=goal;
  else {
@@ -118,16 +121,52 @@ function updateLOD(now){
  el('count').textContent=a===b?triangles[a].toLocaleString('vi-VN')+' tam giác':
   Math.round(mix*100)+'% LOD '+b;
 }
+let radius=7,previousTime=0,doorTime=0,doorPhase=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function poseDoor(now){
+ const goal=Number(open);
+ if(doorPhase===goal)return;
+ const delta=reduced.matches?1:Math.max(0,now-doorTime)/640;
+ doorTime=now;
+ doorPhase=T.MathUtils.clamp(goal,doorPhase-delta,doorPhase+delta);
+ const latch=T.MathUtils.smoothstep(doorPhase,0,1/3);
+ const swing=T.MathUtils.smoothstep(doorPhase,1/3,1);
+ for(const model of models){
+  model.getObjectByName('Chot').rotation.z=latch*Math.PI/2;
+  model.getObjectByName('Cua_phen').rotation.y=-1.49*swing;
+ }
+ stage.dataset.door=doorPhase===1?'open':doorPhase===0?'closed':'moving';
+ // Refresh the static shadow once the latch and slats settle.
+ if(doorPhase===goal)renderer.shadowMap.needsUpdate=true;
+ else requestDraw();
+}
 function draw(now){
  if(playing){
   start??=now;
-  const t=Math.min(1,(now-start)/14000);
-  move(6+19*(1-Math.cos(2*Math.PI*t)));
+  const elapsed=now-start;
+  const approach=initialRadius>8?900:320;
+  const travel=elapsed-approach;
+  // Briefly hold the widest shot so the far model settles on slower GPUs.
+  const t=T.MathUtils.clamp((travel-Math.min(1200,Math.max(0,travel-7000)))/14000,0,1);
+  move(6+(initialRadius-6)*(1-T.MathUtils.smoothstep(elapsed,0,approach))
+        +19*(1-Math.cos(2*Math.PI*t)));
   if(t===1)stop();
  }
  frame=0;
- const d=Math.round(orbit.getDistance()*10)/10;
- slider.value=d;
+ const target=orbit.getDistance();
+ // Limit the first tick after idle, then follow elapsed time on slower devices.
+ const dt=previousTime?T.MathUtils.clamp(now-previousTime,1,135):16;
+ previousTime=now;
+ radius+=(target-radius)*(1-Math.exp(-dt/65));
+ if(Math.abs(target-radius)<.012 || reduced.matches || playing){
+  radius=target;previousTime=0;
+ }
+ else requestDraw();
+ cam.position.copy(input.position).sub(orbit.target).setLength(radius).add(orbit.target);
+ cam.quaternion.copy(input.quaternion);
+ poseDoor(now);
+ const d=Math.round(radius*10)/10;
+ slider.value=playing?d:target;
  el('meters').textContent=d.toFixed(1).replace('.',',')+' m';
  if(models.length)updateLOD(now);
  renderer.render(scene,cam);
@@ -138,7 +177,7 @@ new ResizeObserver(()=>{
  if(!w||!h)return;
  cam.aspect=w/h;
  cam.fov=T.MathUtils.radToDeg(2*Math.atan(Math.tan(42*Math.PI/360)/Math.min(1,cam.aspect)));
- cam.updateProjectionMatrix();
+ cam.updateProjectionMatrix();input.aspect=cam.aspect;input.fov=cam.fov;input.updateProjectionMatrix();
  renderer.setSize(w,h);requestDraw();
 }).observe(stage);
 orbit.addEventListener('change',requestDraw);
@@ -153,15 +192,12 @@ function select(i){
 modes.forEach((b,i)=>b.onclick=()=>select(i));
 el('play').onclick=()=>{
  if(playing)return stop();
- select(0);playing=true;start=null;el('play').textContent='Dừng';
+ select(0);playing=true;initialRadius=radius;start=null;el('play').textContent='Dừng';
 };
 el('door').onclick=()=>{
  open=!open;
- for(const m of models){
-  m.getObjectByName('Cua_phen').rotation.y=open?-1.49:0;
-  m.getObjectByName('Chot').rotation.z=open?Math.PI/2:0;
- }
- el('door').textContent=open?'Đóng cửa':'Mở cửa';requestDraw(true);
+ doorTime=performance.now();
+ el('door').textContent=open?'Đóng cửa':'Mở cửa';requestDraw();
 };
 function showHouse(visible){
  house.visible=visible;
@@ -188,6 +224,6 @@ try{
  models=await Promise.all(files.map(async url=>(await loader.loadAsync(url)).scene));
  models.forEach((m,i)=>{installMask(m,i);triangles.push(prepare(m))});
  el('status').hidden=true;el('door').disabled=el('play').disabled=false;
- stage.dataset.renderer='webgl';
+ stage.dataset.door='closed';stage.dataset.renderer='webgl';
  requestDraw(true);loadHouse();
 }catch(e){el('status').textContent='Lỗi tải chuồng. Hãy tải lại trang.';console.error(e)}

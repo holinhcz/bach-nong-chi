@@ -27,13 +27,13 @@ p{font-size:12px;color:#56644f;margin:9px 0 0}
 <script type="importmap">{"imports":{"three":"../cay-xanh-360/three.module.min.js","bgu":"../cay-xanh-360/BufferGeometryUtils.js"}}</script>
 </head>
 <body>
-<main id="stage"><img id="poster" alt="Chuồng gà phên tre mái rạ" src="../thu-vien-3d/anh/chuong-ga-hien-tre.webp?v=hientre-f4cfa2b"></main>
+<main id="stage"><img id="poster" alt="Chuồng gà phên tre mái rạ" src="../thu-vien-3d/anh/chuong-ga-hien-tre.webp?v=tre4"></main>
 <header><h1>Chuồng gà hiên tre</h1>
 <nav><select aria-label="Góc nhìn" id="views" disabled>
 <option value="home">Toàn cảnh</option><option value="front">Mặt trước</option>
 <option value="top">Trong chuồng</option><option value="nest">Ổ đẻ</option>
 <option value="feed">Bát thóc và nước</option><option value="back">Mặt sau</option></select>
-<a href="lod.html?v=fade1">Thử LOD</a><a style="background:#31543d;color:white" href="so-sanh.html?v=fade1">So sánh game</a><a href="san.html?goc=near&amp;v=f4cfa2b">Cạnh nhà tranh</a><a id="glb" download>Tải GLB</a><a id="blend" download>Tải Blender</a></nav></header>
+<a href="lod.html?v=tre4">Thử LOD</a><a style="background:#31543d;color:white" href="so-sanh.html?v=tre4">So sánh game</a><a href="san.html?goc=near&amp;v=tre4">Cạnh nhà tranh</a><a id="glb" download>Tải GLB</a><a id="blend" download>Tải Blender</a></nav></header>
 <footer><nav>
 <button disabled id="door">Đóng cửa</button>
 <button disabled id="roof">Tháo mái</button><button disabled id="reset" aria-label="Về toàn cảnh">↺</button>
@@ -44,7 +44,7 @@ const statusLine=document.getElementById('status');
 if(document.body.hasAttribute('data-yard')){
   function photo(key){
     preview.dataset.angle=key;
-    preview.src=(key==='near'?'sat':'san')+'.webp?v=f4cfa2b';
+    preview.src=(key==='near'?'sat':'san')+'.webp?v=tre4';
     for(const id of ['home','near']){
       const button=document.getElementById(id);
       button.disabled=false;
@@ -62,5 +62,5 @@ function showPhoto(){
   statusLine.append(retry);
 }
 </script>
-<script type="module" src="view.mjs?v=f4cfa2b" onerror="showPhoto()"></script>
+<script type="module" src="view.mjs?v=tre4" onerror="showPhoto()"></script>
 </body></html>

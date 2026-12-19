@@ -2,7 +2,7 @@ import * as T from 'three';
 import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id), stage=el('stage'), menu=el('views');
-const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f4cfa2bfd970906f796f55a35b2b7c5fd6d72d35/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
+const src=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8e7c59d90e8392dfbfb8bf945d9b233c0adab26f/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.';
 const yard=document.body.hasAttribute('data-yard');
 const coopUrl=new URL(src+'glb',location.href);
 
@@ -67,7 +67,7 @@ try{
  orbit.enablePan=yard;orbit.maxPolarAngle=Math.PI*.497;
  orbit.minZoom=.63;orbit.maxZoom=9;
  const find=n=>model.getObjectByName(n);
- const roof=find('Mai_la'),door=find('Cua_phen');
+ const roof=find('Mai_la'),door=find('Cua_phen'),latch=find('Chot');
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const views=yard?{
    home:[[1.84,2.12,-.6],[0,4.18,24.6],13.58,6.48],
@@ -85,7 +85,9 @@ try{
  const draw=()=>renderer.render(scene,cam);
  function pose(){
    const smooth=x=>x*x*(3-2*x);
-   door.rotation.y=-1.49*(1-smooth(slide));
+   const phase=1-slide;
+   if(latch)latch.rotation.z=Math.PI*.5*smooth(Math.min(1,phase*3));
+   door.rotation.y=-1.49*smooth(Math.max(0,(3*phase-1)/2));
    roof.visible=showRoof;
    draw();
  }
@@ -93,7 +95,7 @@ try{
  function animate(){
    req=0;
    const target=+closed;
-   const step=still?1:Math.min(1,(performance.now()-last)/390);
+   const step=still?1:Math.min(1,(performance.now()-last)/640);
    last=performance.now();
    slide=Math.max(slide-step,Math.min(slide+step,target));
    pose();

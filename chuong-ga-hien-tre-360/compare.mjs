@@ -3,10 +3,10 @@ import {GLTFLoader} from '../cay-xanh-360/GLTFLoader.js';
 import {OrbitControls} from '../cay-xanh-360/OrbitControls.js';
 const el=id=>document.getElementById(id),stage=el('stage'),status=el('status');
 const params=new URLSearchParams(location.search),solo=params.get('ban')==='game';
-const v3=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f4cfa2bfd970906f796f55a35b2b7c5fd6d72d35/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.glb';
+const v3=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8e7c59d90e8392dfbfb8bf945d9b233c0adab26f/':'../')+'thu-vien-3d/tep/chuong-ga-hien-tre.glb';
 if(solo){
  el('original').hidden=true;
- el('mode').href='so-sanh.html?v=game3';
+ el('mode').href='so-sanh.html?v=tre4';
  el('mode').textContent='So sánh V3';
 }
 const views={
@@ -40,7 +40,7 @@ function build(model){
 }
 async function start(){
  const loader=new GLTFLoader();
- const files=['chuong-ga-hien-tre-game.glb?v=game3'];
+ const files=['chuong-ga-hien-tre-game.glb?v=tre4'];
  if(!solo)files.unshift(v3);
  const panels=await Promise.all(files.map(async url=>build((await loader.loadAsync(url)).scene)));
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});
