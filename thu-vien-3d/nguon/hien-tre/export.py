@@ -51,7 +51,10 @@ def export():
         if m in mapped:
             for suffix in ('','-n','-r'):
                 ext='.png' if m=='muslin' else '.jpg'
-                p=studio/'tex'/(base+suffix+ext)
+                key=base
+                if suffix and 'culm' in mats:
+                    key={'wood':'timber','daub':'lime','earth':'soil'}.get(base,base)
+                p=studio/'tex'/(key+suffix+ext)
                 if not p.is_file():
                     if not suffix:raise FileNotFoundError(p)
                     continue
@@ -59,7 +62,7 @@ def export():
                 g['images'].append({'name':m+suffix,'bufferView':blob(p.read_bytes()),
                     'mimeType':'image/png' if ext=='.png' else 'image/jpeg'})
                 g['textures'].append({'source':ident})
-                if suffix=='-n':spec['normalTexture']={'index':ident,'scale':.88}
+                if suffix=='-n':spec['normalTexture']={'index':ident,'scale':{'wood':.7,'daub':.74,'earth':.8,'culm':.68}.get(m,.88) if 'culm' in mats else .88}
                 elif suffix=='-r':
                     pbr['metallicRoughnessTexture']={'index':ident}
                     pbr['roughnessFactor']=1
@@ -81,7 +84,7 @@ def export():
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(groups)>12 and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
+        if len(groups)>12 and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)
@@ -108,7 +111,7 @@ def export():
     path=out/(slug+'.glb')
     path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,len(meta)+len(buf)+28,len(meta),b'JSON')+meta+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
     plan={'half':H,'door':E,'w':W,'d':D,'porch':P,'center':[0,1.05,2.003],'blocks':[[round(float(x),4) for x in b]for b in bounds]}
-    (studio/'plan.json').write_text(json.dumps(plan,separators=(',',':')))
+    (studio/('shell-plan.json' if os.getenv('SHELL_ONLY')=='1' else 'plan.json')).write_text(json.dumps(plan,separators=(',',':')))
     print(path,path.stat().st_size,flush=True)
 def load_house():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -148,8 +151,8 @@ def photo():
         else:ob.data.shadow_soft_size=size
     light('SUN',(5,-5,7),3.94,(1,.922,.796),.102)
     light('AREA',(0,-5.1,3.3),525,(1,.921,.876),5)
-    light('POINT',(2.192,-1.604,1.87),4.7,(1,.414,.085),.056)
-    light('POINT',(1.507,3.448,.46),3.3,(1,.147,.014),.106)
+    if 'Den_dau' in bpy.data.objects:light('POINT',(2.192,-1.604,1.87),4.7,(1,.414,.085),.056)
+    if 'Lo_1' in bpy.data.objects:light('POINT',(1.507,3.448,.46),3.3,(1,.147,.014),.106)
     light('POINT',(0,1.67,2.28),153,(1,.936,.851),1.1)
     light('POINT',(-2.131,2.45,1.942),108,(.815,.891,1),.76)
     light('POINT',(2.323,2.56,2.155),114,(1,.896,.781),.735)
@@ -186,6 +189,10 @@ def photo():
       'lock':((.462,-1.328,1.399),(.259,-.198,1.329),44),
       'main':((.34,.132,1.711),(.18,3.341,1.32),19),
       'plan':((.08,-2.13,13.8),(0,1.23,.76),34),
+      'ground':((.72,-2.61,.942),(.27,-1.71,.192),31),
+      'shade':((-2.18,-.942,1.534),(-1.824,0,1.432),36),
+      'woodwork':((.964,-1.352,1.55),(.653,-.151,1.254),45),
+      'plaster':((4.49,1.235,1.36),(3.196,.63,1.175),39),
       'roof':((4.432,-4.41,4.98),(1.788,.052,3.182),45)
     }
     for name in os.getenv('VIEWS','home').split(','):
@@ -193,9 +200,9 @@ def photo():
         bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
         for obj in sc.objects:
             if obj.name.startswith('Cua_'):
-                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock') else 1.525)
+                obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock','woodwork') else 1.525)
         latch=bpy.data.objects['Then_truot']
-        latch.location.x=.812-(0 if name in ('door','lock') else .265)
+        latch.location.x=.812-(0 if name in ('door','lock','woodwork') else .265)
         cam.location=eye;cam.rotation_euler=(V(target)-V(eye)).to_track_quat('-Z','Y').to_euler();cam.data.lens=f
         sc.render.filepath=str(studio/'stills'/(name+'.png'));bpy.ops.render.render(write_still=True)
 

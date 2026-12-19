@@ -56,6 +56,10 @@ def emit(pts,tri,c,uv=None,norm=None,lights=1):
     else:tex.extend([(0,0)]*len(pts))
 def face(pts,c,uv=None,light=1,n=None):
     p=list(map(V,pts))
+    if c=='daub' and uv is None:
+        axis=max(range(3),key=lambda i:abs((p[1]-p[0]).cross(p[2]-p[0])[i]))
+        i,j=[k for k in range(3) if k!=axis]
+        uv=[(v[i]/1.96,v[j]/1.96) for v in p]
     if uv is None and c in ('iron','steel','grit','wood','cut','rings'):
         # Project onto the broadest plane, including non-quad faces and caps.
         normal=(p[1]-p[0]).cross(p[2]-p[0])
@@ -104,6 +108,7 @@ def tube(path,r,c,n=8,light=1,cap=True):
             v=a*cos(tau*i/n)+b*sin(tau*i/n)
             pts.append(p+r[j]*v);norm.append(v)
             if c.startswith('fruit:'):tex.append((i/n,j/(len(path)-1)))
+            elif c=='culm':tex.append((off+i/n,dist*.67+off))
             elif c=='bark':tex.append((off+i/n,dist*1.1))
             elif c.startswith('coir:'):tex.append((off+i/n,dist*2.45))
             elif c.startswith('metal:') or c=='iron':tex.append((off+i/n,dist*3.58))
@@ -178,6 +183,21 @@ def box(x,y,z,w,d,h,c=wood,l=1,bev=0):
     elif d>=h:beam(p-Y*d/2,p+Y*d/2,w,h,c,l,bev)
     else:beam(p-Z*h/2,p+Z*h/2,d,w,c,l,bev)
 def bamboo(p,q,r=.038,l=1):
+    if cur is groups.get('Vach_dat_va_khung') and 'culm' in mats:
+        # Each node swells toward its collar and tapers on the upper side.
+        p,q=V(p),V(q);d=q-p;axis=d.normalized()
+        count=max(1,round(d.length/.36))
+        path=[p];rs=[r*1.04];joints=[]
+        for j in range(count):
+            t=(j+.48+.102*sin(8*p.x+12*p.y+3*j))/count
+            mid=p+t*d;rr=r*(1.04-.125*t)
+            joints.append((mid,rr))
+            for dz,f in [(-.035,1),(-.007,1.095),(.003,1.12),(.015,.99)]:
+                path.append(mid+axis*dz);rs.append(rr*f)
+        tube(path+[q],rs+[r*.915],'culm',12,l)
+        for mid,rr in joints:
+            rod(mid-axis*.004,mid+axis*.001,rr*1.134,'79502a',12,.81*l)
+        return
     d=V(q)-V(p);a=d.normalized()
     tube([p,V(p)+d*.52,q],[r*1.04,r,r*.915],'wood',9,l)
     for j in range(round(d.length/.36)):
@@ -227,7 +247,19 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
             v=p+a*t+b*s
             if rough and 0<i<n and 0<j<m:v+=normal*rough*(u(-.75,.75)+.34*sin(19*t+16*s))
             row.append(v);uv.append((ox+t*a.length/scale,oy+s*b.length/scale))
-            lights.append(l*(shade(v,t,s) if shade else 1))
+            strength=l*(shade(v,t,s) if shade else 1)
+            if c=='daub':
+                # Same projection on adjacent runs and on the lintel.
+                uv[-1]=((v.x if abs(a.x)>.01 else v.y)/1.96,v.z/1.96)
+                band=exp(-max(0,v.z-F)*5.2)
+                strength*=1-.28*band*(.7+.3*sin(v.x*11+v.y*7))
+            elif c=='earth':
+                lane=exp(-((v.x-E-.17*sin(v.y*1.7))/.66)**2)
+                rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
+                v.z=max(.199,min(F,v.z+.005-.002*lane))
+                uv[-1]=((v.x*.934+v.y*.357)/1.65,(v.y*.934-v.x*.357)/1.65)
+                strength*=.98+.12*lane-.29*exp(-max(0,rim)*5)+.049*sin(4*v.x+.7*v.y)
+            lights.append(strength)
         rows.append(row)
     surface(rows,c,uv,lights)
     if c in ('rattan','reedmat'):
@@ -297,7 +329,7 @@ def plaster(o,A,w,h,holes,hearth=None):
         p=o+A*a+Z*l;L=A*(b-a);B=Z*(t-l)
         def paint(v,i,j):
             dirt=.163+.59*(1-exp(-3.56*(v.z-F)))+.064*sin(v.x*5+v.y*4)+u(-.061,.063)
-            if hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
+            if os.getenv('SHELL_ONLY')!='1' and side<0 and hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
                 stain=sum(exp(-((v.x-k-.049*sin(v.z*8))**2*5+(v.y-smoke_y)**2*2)) for k in hearth)
                 dirt*=max(.187,1-(.69*stain+.127*sin(8*v.x+v.z)*stain)*min(1,v.z)*exp(-.4*(v.z-1.306)**2))
             return dirt
@@ -350,7 +382,7 @@ def plaster(o,A,w,h,holes,hearth=None):
             p=start-Z*(.022*i)
             rod(p,p+A*(b-a+.1),.011,wood,6,u(.61,.96))
         p=start-Z*.228
-        rod(p,p+A*(b-a+.105),.063,'split',12)
+        rod(p,p+A*(b-a+.105),.063,'culm',12)
         for t0 in [.095,.5,.906]:
             p1=start+(b-a+.093)*t0*A
             rod(p1,p1-Z*.428,.006,rope,5)
@@ -408,7 +440,8 @@ def house():
     # and kitchen window bars exposed on the inside.
     for sign,ya,yb,za,zb in [(-1,2.17,3.454,1.105,2.045),(1,1.182,2.59,1.137,2.147)]:
         for s0,yy in [(-1,ya),(1,yb)]:
-            if sign==-1 and s0==-1:continue
+            missing=sign==-1 and s0==-1
+            if missing:before=rng.getstate()
             A=Y*s0;B=X*sign
             width=(yb-ya)*.48
             a=V((sign*(W+.202),yy,za))
@@ -423,6 +456,7 @@ def house():
                 for d0 in [.08,width-.076]:
                     rod(q+A*d0,q+A*d0+B*.03,.009,'metal:745139',8)
             beam(a+B*.026+Z*.162,a+A*width+B*.026+Z*(zb-za-.16),.035,.05,wood,.51,.003)
+            if missing:rng.setstate(before)
     # Pegged sunshade over the long timber stack. Its two supports terminate on the wall.
     for yy in (2.506,3.513):
         beam((3.148,yy,.861),(4.269,yy,.741),.045,.071,wood,.565,.005)
@@ -447,7 +481,7 @@ def house():
 def doors():
     for s,name in [(-1,'Cua_trai'),(1,'Cua_phai')]:
         x=E+s*H
-        group(name,(x,-.154,F+.032))
+        group(name,(x,-.193,F+.032))
         edge=x-s*.016
         for j in range(6):
             w=(H-.022)/6
@@ -590,7 +624,11 @@ def roof(with_porch=True):
             beam((x,D/2+s*1.181,2.584),(x,D/2,3.502),.098,.099,wood,.62,.009)
             beam((x,D/2+s*1.022,2.61),(x,D/2+s*1.022,3.515),.071,.072,wood,.73,.006)
         bind((x,D/2,3.507),Z,.089)
-        if with_porch: beam((x,-P,2.305),(x,.058,2.724),.123,.116,wood,.53,.01)
+        if with_porch:
+            if 'culm' in mats:
+                # Fixed porch ties now belong to the frame even with the roof off.
+                u(0,1);u(0,1)
+            else:beam((x,-P,2.305),(x,.058,2.724),.123,.116,wood,.53,.01)
     for s in [-1,1]:
         for j in range(22):
             y=u(.23,D-.23);z=2.807+min(y,D-y)*.531
