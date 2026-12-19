@@ -54,6 +54,7 @@ def export(path,parts,obstacles,plan_file):
                 key=base
                 if 'culm' in mats:
                     key={'wood':'timber','daub':'lime','earth':'soil'}.get(base,base)
+                    if base=='earth' and 'Nen_dap' in parts:key='packed'
                     if suffix and base=='straw':key='reed'
                 p=studio/'tex'/(key+suffix+ext)
                 if not p.is_file():

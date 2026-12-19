@@ -107,3 +107,36 @@ for key,base in [('lime','daub'),('soil','earth')]:
 v=value('straw')
 stems=unit(gaussian_filter(v,(2,.65),mode='wrap'))
 maps('reed',.38*stems+.09*noise(234,12,drift),.81-.051*stems+.033*noise(27,6))
+
+# A single, padded field for the entire 6.51 x 6.62 m floor. Reuse only the
+# fine soil detail. Its original broad colour patches made a grid at distance.
+def packed_floor():
+    size=1536
+    gen=np.random.default_rng(8613)
+    yy,xx=np.indices((size,size),dtype=np.float32)/size
+    def field(k):
+        return unit(map_coordinates(gen.standard_normal((k+3,k+3),dtype=np.float32),
+                                    [1+yy*k,1+xx*k],order=3))
+    original=np.asarray(Image.open(folder/'soil.jpg').convert('L'),np.float32)
+    detail=unit(original-gaussian_filter(original,10,mode='wrap'))
+    # Bend and blend two differently oriented samples. Only small-scale
+    # scratches and grains survive this step, without tile boundaries.
+    u=xx+.012*field(5)+.0017*field(19)
+    v=yy+.012*field(5)+.0017*field(19)
+    def sample(angle,scale):
+        c,s=np.cos(angle)*scale,np.sin(angle)*scale
+        return map_coordinates(detail,[(v*c-u*s)*len(detail),(u*c+v*s)*len(detail)],
+                               mode='grid-wrap',order=1)
+    mix=np.clip(.52+.27*field(6),0,1)
+    grains=unit(mix*sample(.27,2.74)+(1-mix)*sample(-.83,2.39))
+    clouds=field(4)+.55*field(10)+.32*field(24)
+    mottling=field(52)+.69*field(124)+.4*field(285)
+    dust=gen.standard_normal(xx.shape,dtype=np.float32)
+    # Slight polishing along the path through the door.
+    track=np.exp(-((xx-.55-.028*np.sin(yy*9))/.12)**2)*(1-yy)
+    pigment=3.9*clouds+3.6*mottling+8.6*grains+3*dust+3*track
+    colour=np.asarray(Image.open(folder/'soil.jpg'),np.float32).mean(axis=(0,1))
+    save('packed',colour+layer(pigment)+layer(clouds)*[1.,.35,-.65],(size,size),82)
+    height=.24*grains+.085*mottling+.066*dust
+    maps('packed',height*(1-.16*track),.805+.037*clouds+.042*grains-.065*track,(1024,1024))
+packed_floor()

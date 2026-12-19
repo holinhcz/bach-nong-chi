@@ -262,10 +262,10 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
             elif c=='earth':
                 lane=exp(-((v.x-E-.17*sin(v.y*1.7))/.66)**2)
                 rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
-                # Contact at the floor plane under furniture, slight wear on the entry path.
                 v.z=F-.0015*lane*exp(-.39*v.y*v.y)-.001*abs(sin(7*v.x+v.y*2))
-                uv[-1]=((v.x*.934+v.y*.357)/1.65,(v.y*.934-v.x*.357)/1.65)
-                strength*=.96+.085*lane-.10*exp(-((v.x-2.49)**2+(v.y+.715)**2)*3.8)-.29*exp(-max(0,rim)*5)+.049*sin(4*v.x+.7*v.y)
+                # Unique UVs across the whole house, inset for filtered edges.
+                uv[-1]=(.01+.98*t,.01+.98*s)
+                strength*=1-.19*exp(-max(0,rim)*5)
             lights.append(strength)
         rows.append(row)
     surface(rows,c,uv,lights)
@@ -275,7 +275,10 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
 def base():
     group('Nen_dap')
     box(0,(D-P-.22)/2,.098,W*2+.336,D+P+.63,.193,'earth',.69,.033)
-    sheet((-W-.155,-P-.415,.198),X*(W*2+.31),Y*(D+P+.607),56,54,'earth',2.03,.86,.006,lambda v,i,j:.77+.14*sin(v.x*1.66)+u(-.08,.08)+.26*exp(-1.8*(v.x-E)**2))
+    def floor_tone(v,i,j):
+        u(0,1)  # Preserve the seeded stream for the rest of the structure.
+        return .84+.038*sin(1.54*v.x+.58*v.y)+.052*exp(-1.5*(v.x-E)**2)
+    sheet((-W-.155,-P-.415,.198),X*(W*2+.31),Y*(D+P+.607),56,54,'earth',2.03,.86,.006,floor_tone)
     for j in range(2):
         for i in range(25):
             w=(W*2+.373)/25;x=-W-.186+w*(i+.5)
