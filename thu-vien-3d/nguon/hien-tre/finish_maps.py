@@ -60,3 +60,50 @@ for key,base in [('lime','daub'),('soil','earth')]:
     if not wall:
         h+=.09*noise(10,152,.003*noise(4))
     maps(key,h,(.87 if wall else .79)+.038*pigment+.054*pores-.035*grain)
+
+# Independent colour layers keep repeated runs from degrading the input JPEGs.
+def base_rgb(name):
+    return np.asarray(Image.open(folder/(name+'.jpg')).convert('RGB').resize((n,n)),float)
+def layer(a):
+    return a[:,:,None]
+# UVs follow the member length. Sun-bleached latewood and short splits
+# follow the same annual bands in the colour and microrelief.
+v=value('wood')
+cracks=np.clip((noise(342,8,drift)-2.1)*1.3,0,1)
+silver=np.clip(.21*noise(17,4,drift)+.12*noise(82,7,drift),0,.58)
+lumber=base_rgb('wood')
+save('timber',lumber*(1-layer(silver*.45))+layer(silver*.45)*[189,166,132]-layer(47*cracks),(1024,1024),87)
+maps('timber',.47*unit(gaussian_filter(v,(2,.6),mode='wrap'))-.4*grooves-.56*cracks,
+     .65+.075*grooves+.08*silver+.09*cracks-.045*unit(v))
+# Faded, fibrous outer skin with sparse wear through the waxy surface.
+wear=np.clip(noise(91,8,drift)-1.6,0,1)
+blotch=np.clip(age*.51+.27*streak,-1,1)
+save('culm',layer(tone)*[169,133,81]+layer(blotch)*[22,21,22]+layer(wear)*[32,34,35],(768,512),88)
+maps('culm',.19*fibres+.11*streak-.34*flecks-.25*wear,.54+.047*age+.045*streak+.13*wear,(512,384))
+for key,base in [('lime','daub'),('soil','earth')]:
+    wall=key=='lime'
+    # Short irregular inclusions under clay slip, curved broom tracks on soil.
+    inclusions=np.zeros_like(x)
+    for _ in range(1240 if wall else 230):
+        angle=rng.uniform(0,2*np.pi)
+        t=np.arange(rng.integers(5,28) if wall else rng.integers(38,137))
+        a,b=rng.integers(n,size=2)
+        for k in range(1 if wall else 7):
+            r=t*t*.0013+k*3.5
+            ix=(a+t*np.cos(angle)-r*np.sin(angle)).astype(int)%n
+            iy=(b+t*np.sin(angle)+r*np.cos(angle)).astype(int)%n
+            inclusions[iy,ix]=np.sin(np.pi*t/len(t))*rng.uniform(-.8,1.5)
+    inc=gaussian_filter(inclusions,.63,mode='wrap')
+    basecolor=base_rgb(base)
+    v=basecolor.mean(2)
+    relief=unit(v-gaussian_filter(v,6,mode='wrap'))
+    pits=np.maximum(noise(345)-1.69,0)
+    patch=noise(11)+.55*noise(51)
+    save(key,basecolor+layer(5*patch+inc*(61 if wall else 26)-pits*26),
+         (1024,1024) if wall else (768,768),86)
+    maps(key,.21*relief+.114*patch-.48*pits+inc*(1.13 if wall else .63),
+         (.86 if wall else .78)+.047*patch+.081*pits-.032*relief)
+# Split dry ends and damp straw share a directional relief map.
+v=value('straw')
+stems=unit(gaussian_filter(v,(2,.65),mode='wrap'))
+maps('reed',.38*stems+.09*noise(234,12,drift),.81-.051*stems+.033*noise(27,6))

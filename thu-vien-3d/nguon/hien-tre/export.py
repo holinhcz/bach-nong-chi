@@ -1,8 +1,8 @@
 # This file is evaluated in house.py's scene namespace by Blender.
-def export():
+def export(path,parts,obstacles,plan_file):
     # Samples of short and long rays capture creases as well as shade under the canopy.
     verts=[];tris=[]
-    for key,obj in groups.items():
+    for key,obj in obstacles.items():
         if key.startswith(('Cua_','Chop_')) or key=='Then_truot':continue
         for m,(points,tri,ns,cs,uv) in obj.items():
             off=len(verts)
@@ -52,8 +52,9 @@ def export():
             for suffix in ('','-n','-r'):
                 ext='.png' if m=='muslin' else '.jpg'
                 key=base
-                if suffix and 'culm' in mats:
+                if 'culm' in mats:
                     key={'wood':'timber','daub':'lime','earth':'soil'}.get(base,base)
+                    if suffix and base=='straw':key='reed'
                 p=studio/'tex'/(key+suffix+ext)
                 if not p.is_file():
                     if not suffix:raise FileNotFoundError(p)
@@ -77,7 +78,7 @@ def export():
         if position:spec.update(min=data.min(0).tolist(),max=data.max(0).tolist())
         g['accessors'].append(spec);return len(g['accessors'])-1
     def axis(p):return (p[0],p[2],-p[1])
-    for key,obj in groups.items():
+    for key,obj in parts.items():
         node={'name':key,'mesh':len(g['meshes']),'translation':axis(anchors[key])}
         if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1,'travel':pi}
         if key.startswith('Chop_'):
@@ -86,7 +87,7 @@ def export():
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(groups)>24 and not key.startswith('Chop_') and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
+        if len(parts)>24 and not key.startswith('Chop_') and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)
@@ -110,16 +111,17 @@ def export():
         print(key,ao.cache_info(),flush=True)
     g['buffers']=[{'byteLength':len(buf)}]
     meta=json.dumps(g,separators=(',',':')).encode('utf8');meta+=b' '*(-len(meta)%4)
-    path=out/(slug+'.glb')
+    path.parent.mkdir(exist_ok=True,parents=True)
     path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,len(meta)+len(buf)+28,len(meta),b'JSON')+meta+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
-    plan={'half':H,'door':E,'w':W,'d':D,'porch':P,'center':[0,1.05,2.003],'blocks':[[round(float(x),4) for x in b]for b in bounds]}
-    (studio/('shell-plan.json' if os.getenv('SHELL_ONLY')=='1' else 'plan.json')).write_text(json.dumps(plan,separators=(',',':')))
+    plan={'structureBlocks':boundary,'half':H,'door':E,'w':W,'d':D,'porch':P,'center':[0,1.05,2.003],'blocks':[[round(float(x),4) for x in b]for b in (bounds[:boundary] if plan_file=='shell-plan.json' else bounds)]}
+    (studio/plan_file).write_text(json.dumps(plan,separators=(',',':')))
     print(path,path.stat().st_size,flush=True)
 def load_house():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.scene.unit_settings.system='METRIC'
-    bpy.ops.import_scene.gltf(filepath=str(out/(slug+'.glb')),merge_vertices=True,import_pack_images=True)
+    for path in ([shell_path] if shell else [shell_path,props_path]):
+        bpy.ops.import_scene.gltf(filepath=str(path),merge_vertices=True,import_pack_images=True)
     for name,obj in bpy.data.objects.items():
         if name.startswith('Chop_'):
             obj.rotation_mode='XYZ'
@@ -136,7 +138,7 @@ def load_house():
             sp.region_3d.view_location=(0,1.0,2.05);sp.region_3d.view_distance=12
             sp.region_3d.view_rotation=V((-.49,1,-.31)).to_track_quat('-Z','Y')
     if os.getenv('SAVE','1')=='1':
-        bpy.ops.wm.save_as_mainfile(filepath=str(out/(slug+'.blend')),compress=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(shell_path.with_suffix('.blend') if shell else out/(slug+'.blend')),compress=True)
 def photo():
     sc=bpy.context.scene
     sc.render.engine='CYCLES';sc.cycles.samples=int(os.getenv('SPP','6'))

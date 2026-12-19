@@ -108,7 +108,7 @@ def tube(path,r,c,n=8,light=1,cap=True):
             v=a*cos(tau*i/n)+b*sin(tau*i/n)
             pts.append(p+r[j]*v);norm.append(v)
             if c.startswith('fruit:'):tex.append((i/n,j/(len(path)-1)))
-            elif c=='culm':tex.append((off+i/n,dist*.67+off))
+            elif c=='culm':tex.append((off+i/n,dist*.88+off+.004*sin(6*dist+off*22)))
             elif c=='bark':tex.append((off+i/n,dist*1.1))
             elif c.startswith('coir:'):tex.append((off+i/n,dist*2.45))
             elif c.startswith('metal:') or c=='iron':tex.append((off+i/n,dist*3.58))
@@ -116,6 +116,10 @@ def tube(path,r,c,n=8,light=1,cap=True):
             if j and i:
                 ix=len(pts)-1
                 tri.extend([(ix-n-2,ix-n-1,ix),(ix-n-2,ix,ix-1)])
+    if c=='culm':
+        # Warm nodes, bleached internodes and a shaded side on each cane.
+        light=[light*(.91+.088*cos(i*tau/n+off*17)+.078*sin(j*1.8+off*21)
+                      -(.17 if j%4==2 else 0)) for j in range(len(path)) for i in range(n+1)]
     emit(pts,tri,c,tex,norm,light)
     if cap:
         m='rings' if c in ('wood','bark') else c
@@ -176,7 +180,7 @@ def beam(start,end,w,h,c=wood,l=1,bevel=0,across=None):
         scale=1.38 if c==wood else 1.54
         if c==weave:scale=1.9
         k=f+width*scale;g=y0+length*(.928 if c==wood else scale)
-        face([p,q,rows[1][j],rows[1][i]],c,[(f,y0),(k,y0),(k,g),(f,g)],l*(1.1 if v and i%2 else 1));f=k
+        face([p,q,rows[1][j],rows[1][i]],c,[(f,y0),(k,y0),(k,g),(f,g)],l*((1.14+.084*sin(f*29+y0*13)) if c==wood and v and i%2 else 1));f=k
 def box(x,y,z,w,d,h,c=wood,l=1,bev=0):
     p=V((x,y,z))
     if w>=max(d,h):beam(p-X*w/2,p+X*w/2,d,h,c,l,bev)
@@ -251,14 +255,17 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
             if c=='daub':
                 # Same projection on adjacent runs and on the lintel.
                 uv[-1]=((v.x if abs(a.x)>.01 else v.y)/1.96,v.z/1.96)
-                band=exp(-max(0,v.z-F)*5.2)
-                strength*=1-.28*band*(.7+.3*sin(v.x*11+v.y*7))
+                run=v.x if abs(a.x)>.01 else v.y
+                damp=.19+.052*sin(5*run+.8)+.037*sin(12.7*run+1.6)
+                band=exp(-max(0,v.z-F-.05)/damp)
+                strength*=(1-.4*band)*(.99+.042*sin(run*3.8+v.z*1.7))
             elif c=='earth':
                 lane=exp(-((v.x-E-.17*sin(v.y*1.7))/.66)**2)
                 rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
-                v.z=max(.199,min(F,v.z+.005-.002*lane))
+                # Contact at the floor plane under furniture, slight wear on the entry path.
+                v.z=F-.0015*lane*exp(-.39*v.y*v.y)-.001*abs(sin(7*v.x+v.y*2))
                 uv[-1]=((v.x*.934+v.y*.357)/1.65,(v.y*.934-v.x*.357)/1.65)
-                strength*=.98+.12*lane-.29*exp(-max(0,rim)*5)+.049*sin(4*v.x+.7*v.y)
+                strength*=.96+.085*lane-.10*exp(-((v.x-2.49)**2+(v.y+.715)**2)*3.8)-.29*exp(-max(0,rim)*5)+.049*sin(4*v.x+.7*v.y)
             lights.append(strength)
         rows.append(row)
     surface(rows,c,uv,lights)
@@ -329,7 +336,7 @@ def plaster(o,A,w,h,holes,hearth=None):
         p=o+A*a+Z*l;L=A*(b-a);B=Z*(t-l)
         def paint(v,i,j):
             dirt=.163+.59*(1-exp(-3.56*(v.z-F)))+.064*sin(v.x*5+v.y*4)+u(-.061,.063)
-            if os.getenv('SHELL_ONLY')!='1' and side<0 and hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
+            if side<0 and hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
                 stain=sum(exp(-((v.x-k-.049*sin(v.z*8))**2*5+(v.y-smoke_y)**2*2)) for k in hearth)
                 dirt*=max(.187,1-(.69*stain+.127*sin(8*v.x+v.z)*stain)*min(1,v.z)*exp(-.4*(v.z-1.306)**2))
             return dirt
@@ -532,9 +539,12 @@ def slope(sign,porch=False):
     for j in range(courses):
         tint=u(.818,1.04);off=u(0,1)
         def toe(x):
-            return (j+.097*sin(4.8*x+j*5.5)+.064*cos(11*x+1.3*j)+.041*sin(37*x)+.042*sin(26*x+j)+.083*cos(1.62*x+j*.6))/courses
+            # Overlapping, hand-tied bundles. Vary the lip without uncovering the decking.
+            sweep=.14*sin(2.4*x+j*1.4)+.093*sin(5.1*x+j*3.6)
+            clump=.069*cos(13*x+1.3*j)+.052*sin(37*x+j*1.8)+.045*sin(26*x+j)
+            return (j+sweep+clump)/courses
         def tuft(x):
-            return .014*cos(6*x+2*j)+.007*sin(18*x)+.004*sin(42*x+j)
+            return .018*cos(6*x+2*j)+.009*sin(18*x+j)+.007*sin(42*x+j)
         def sample(x,m):
             t=toe(x)+m/courses
             height=.019+.094*exp(-.78*max(0,m)) + tuft(x)
@@ -547,15 +557,15 @@ def slope(sign,porch=False):
                 x=w*(2*i/nseg-1);q=sample(x,m)
                 if m<0:q-=normal*(.166 if j==0 else .055)
                 row.append(q)
-                uv.append((off+x*.613,.11+m*.418))
+                uv.append((off+x*.624+.008*sin(x*6+j)*m,.11+off*.56+m*.418))
                 ls.append(shade*tint*(.924+.11*sin(3*x+j*.739)+u(-.093,.083)-.275*exp(-((x+1.71)**2+(j-1.47)**2*.27))-.22*exp(-((x-2.781)**2+(j-4)**2*.156))))
             rows.append(row)
         surface(rows,reed,uv,ls,sign<0)
         for idx in [0,-1]:face([row[idx] for row in rows],dark)
         for i in range(118 if j else 252):
             x=u(-w+.012,w-.012);delta=u(.002,.010)
-            bend=u(.033,.227 if not j else .142)
-            drift=u(-.019,.019)
+            bend=u(.04,.218 if not j else .167)*(.88+.24*cos(8*x+j))
+            drift=u(-.024,.024)+.014*sin(x*13+j)
             a=sample(x,.56)-normal*.009
             b=sample(x,.077)+normal*u(.001,.012)
             c=sample(x,0)-side*bend*.51+normal*.001+X*drift*.43
@@ -1311,6 +1321,13 @@ def yard():
             y=2.627+j*.127+k*.0635
             z=.0635+k*.127*sqrt(.75)
             logwood((3.403,y,z),(u(3.981,4.21),y,z),.0635)
+    for x,y,name in [(-2.675,-1.599,'Chau_trai'),(2.302,-1.677,'Chau_phai')]:
+        group(name)
+        flowering_pot(V((x,y,F)),x>0)
+        block(x,y,.34,.34)
+    veranda()
+
+def footing():
     group('Nen_dap')
     # Hand-set facing with uneven joints and flecks of lichen around the footing.
     for s in [-1,1]:
@@ -1336,11 +1353,6 @@ def yard():
         r=u(.019,.086)
         if x>0 and 2.43<y<3.478:continue
         lathe((x,y,0),[(r,0),(r*.781,r*.56),(r*.332,r*.86)],'grit',6,light=u(.51,.947))
-    for x,y,name in [(-2.675,-1.599,'Chau_trai'),(2.302,-1.677,'Chau_phai')]:
-        group(name)
-        flowering_pot(V((x,y,F)),x>0)
-        block(x,y,.34,.34)
-    veranda()
 
 def veranda():
     # A rattan creel with a narrow funnel and shoulder strap under the eaves.

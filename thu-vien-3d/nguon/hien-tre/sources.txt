@@ -14,9 +14,12 @@ Trong trình xem web, chọn từng món rồi nhấn Soi gần hoặc chạm v�
 điểm trên bề mặt để xem chi tiết. Nhấn Xem toàn món để đặt lại góc nhìn.
 
     python surfaces.py
+    python finish_maps.py
     AO=24 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
-Hai tệp mô hình xuất ra ../../tep/. Dữ liệu va chạm nằm ở studio/plan.json.
+Nhà gốc nằm ở ../../../nha-dat-360/nha-dat-hien-tre-chi-nha.glb.
+Phần rời ở ../../tep/nha-dat-hien-tre-do-dac.glb chứa 75 nhóm đồ đạc và cảnh trí.
+Blender nhập hai lớp cùng gốc tọa độ để tạo tệp .blend. Trang web chỉ ghép GLB khi tải xuống. Dữ liệu va chạm nằm ở studio/plan.json.
 Trong nha-dat-360/mat-bang.json, thay giá trị của khóa nha-dat-hien-tre
 bằng nội dung studio/hien-tre.json sau khi xuất danh mục đồ vật với các lệnh bên dưới.
 
@@ -71,10 +74,9 @@ https://polyhaven.com/a/rough_linen
 Cập nhật bề mặt và kết cấu hiên tre
 Sau surfaces.py, chạy python finish_maps.py trong cùng thư mục. Các lớp vân tre,
 pháp tuyến và độ nhám bổ sung được tạo xác định bằng NumPy và SciPy.
-Dùng cùng STUDIO cho cả hai lần xuất GLB. Chạy từ thư mục này:
+Một lệnh xuất cả nhà và đồ đạc. Dùng SHELL_ONLY=1 khi chỉ sửa nhà.
 
     AO=12 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
-    SHELL_ONLY=1 AO=12 RENDER=0 SAVE=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Bản chỉ nhà ở ../../../nha-dat-360/nha-dat-hien-tre-chi-nha.glb.
 Bản này giữ chân nền, khung, vách, mái, cửa và then. Bóng tiếp xúc được tính
