@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trâu nước · So sánh 3D V7 và V8</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header><a id="library" href="../thu-vien-3d/?nhom=dong-vat">Thư viện 3D</a>
+<div class="strip" id="modes" role="group" aria-label="Phiên bản">
+<button data-mode="v7">V7 chi tiết</button>
+<button data-mode="so-sanh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6M6 9v6m12-6v6"/></svg>So sánh</button>
+<button data-mode="v8">V8 tối ưu</button>
+</div>
+<div id="files"><a id="get7" download="trau-nuoc-v7.glb">GLB V7</a><a id="get8" download="trau-nuoc-v8.glb">GLB V8</a></div></header>
+<main id="stage" aria-label="Trâu nước 3D">
+<div id="orbit"><canvas id="v7" hidden></canvas><canvas id="v8" hidden></canvas>
+<img src="../thu-vien-3d/anh/trau-nuoc.webp" alt="Trâu nước đứng thẳng" id="poster"></div>
+<div id="tags" aria-hidden="true"><span id="l7"><b>V7 · 52,36 MB</b>1.169.121 tam giác</span><span id="l8"><b>V8 · 4,81 MB</b>116.360 tam giác</span></div>
+<div id="divider" hidden role="slider" tabindex="0" aria-label="Phần hiển thị bản V7" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+<div id="tools" class="strip"><button id="zoom" aria-label="Phóng to">+</button><button id="out" aria-label="Thu nhỏ">−</button><button id="reset" aria-label="Căn lại"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2"/></svg></button></div>
+<div id="notice" role="status"><span id="progress">Đang mở mô hình…</span><button id="retry" hidden>Thử lại</button></div>
+</main>
+<footer>
+<nav class="strip" aria-label="Góc nhìn"><button>Toàn thân</button><button>Chính diện</button><button>Ngang</button><button>Đầu</button><button>Móng</button></nav>
+<div class="actions"><button id="play" aria-pressed="false">Tự xoay</button><button id="wire" aria-pressed="false">Hiện lưới</button><button id="floor" aria-pressed="false">Lưới nền</button></div>
+<small id="hint"></small>
+</footer>
+<script type="module" src="./app.js"></script>
+</body></html>
