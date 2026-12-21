@@ -29,9 +29,8 @@ def masonry():
     group('Nen_dap')
     depth = D + P + 0.616
     box(0, (D - P - 0.22) / 2, 0.096, W * 2 + 0.38, depth, 0.19, 'earth', 0.69, 0.019)
-    box(0, -1.05, 0.194, 2 * W + 0.32, 1.96, 0.008, 'earth', 0.52)
-    start = -0.069
-    sheet((-W - 0.167, start, 0.2047), X * (2 * W + 0.334), Y * (D + 0.186 - start), 60, 48, 'earth', 1.93, 0.92, 0.0015)
+    # One continuous mortar bed and tile grid, from veranda to back door.
+    box(0, (D-.22-P)/2, .194, 2*W+.32, depth-.016, .008, 'earth', .52)
     n = round((2 * W + 0.36) / 0.32)
     pitch = (2 * W + 0.36) / n
     for i in range(n):
@@ -49,10 +48,10 @@ def masonry():
                 continue
             box(side * (W + 0.178), y, 0.093, 0.128, depth / 22 - 0.009, 0.178, 'grit', u(0.48, 0.78), 0.016)
     for i in range(24):
-        for j in range(5):
+        for j in range(-12,6):
             x = (i - 11.5) * 0.376
-            y = -0.27 - j * 0.386
-            box(x, y, 0.195, 0.37, 0.38, 0.02, 'clay:' + pick(['ae653d', 'b56742', 'a95e3c', 'b56440']), u(0.88, 0.97), 0.004)
+            y = .147 - j * .3958
+            box(x, y, 0.195, 0.37, 0.3898, 0.02, 'clay:' + pick(['ae653d', 'b56742', 'a95e3c', 'b56440']), u(0.88, 0.97), 0.004)
 
 def frame():
     group('Vach_dat_va_khung')
@@ -124,10 +123,11 @@ def frame():
 
 def roof_plane(a, b, c, d, layers):
     a, b, c, d = map(V, (a, b, c, d))
+    # Flip the winding of the whole thatch strip, including its outer skin.
+    if (b-a).cross(d-a).z < 0:
+        a,b,c,d=b,a,d,c
     e = (b - a).normalized()
     up = e.cross(d - a).normalized()
-    if up.z < 0:
-        up = -up
     width = (b - a).length
 
     def pt(x, t):

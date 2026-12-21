@@ -1,26 +1,15 @@
-"""Cement yard and a private washroom on the west side of the rear kitchen."""
+"""Packed earth yard and a private washroom on the west side of the rear kitchen."""
 bath_left,bath_right=-W,-2.08
-cement='grit:d4e0ec'
-porcelain='glaze:f1ead7'
 
 def washroom():
     a,b=bath_left,bath_right
     x=(a+b)/2
-    group('San_xi_mang')
-    # Cement floats over the shared base, falling slightly towards the side drains.
-    box(0,(D+rear+.18)/2,.095,2*W+.36,rear+.18-D,.19,cement,.78,.014)
+    group('San_dat')
+    box(0,(D+rear+.18)/2,.095,2*W+.36,rear+.18-D,.19,'earth',.76,.014)
     def slab(l,r,y,t):
-        sheet((l,y,F-.002),X*(r-l),Y*(t-y),max(4,round((r-l)*9)),max(4,round((t-y)*9)),cement,2.9,1.36,.001,
-              lambda p,i,j:.94+.047*sin(3*p.x+1.4*p.y)-.13*exp(-min(i,1-i,j,1-j)*30))
+        sheet((l,y,.2047),X*(r-l),Y*(t-y),round((r-l)*9),round((t-y)*9),'earth',1.76,.797,.0015)
     slab(-W-.18,W+.18,D+.186,front-.181)
-    slab(b-.05,left+.12,front-.181,rear+.18)
-    for xx in [-4.39,4.39]:
-        for k in range(7):
-            yy=D+.345+k*.309
-            box(xx,yy,F,.108,.302,.008,'grit',.38,.003)
-            for i in range(7):box(xx,yy+(i-3)*.041,F+.005,.09,.018,.009,iron,.72,.002)
-    for xx in (-2.87,-.94,1.02,3.12):
-        box(xx,6.188,F-.001,.006,2.17,.002,'grit',.52)
+    slab(b-.05,left-.181,front-.181,rear+.18)
     group('Nha_tam')
     slab(a-.18,b-.05,front-.181,rear+.18)
     plaster((a,front,0),X,b-a,2.54,[(.38,1.29,F,2.26)],hearth=())
@@ -35,11 +24,12 @@ def washroom():
         peak=(x,yy,3.32)
         face([(a,yy,2.5),(b,yy,2.5),peak],'split',[(0,0),(1.3,0),(.65,.54)],.7)
         for xx in (a,b):beam((xx,yy,2.5),peak,.086,.111,wood,.6,.006)
-    # Raised wet-area skirting and trapped floor drain.
-    for xx in [a+.116,b-.116]:box(xx,9.31,.39,.038,3.49,.37,cement,.86,.006)
-    box(x,rear-.116,.39,b-a-.21,.04,.37,cement,.86,.006)
-    box(-2.48,8.76,.206,.18,.18,.006,'2f302c')
-    for j in range(8):box(-2.48,8.76+.022*(j-3.5),.211,.18,.012,.008,'steel',.39)
+    # Removable split-bamboo duckboard in the washing area.
+    for xx in [-3.65,-3.035]:
+        beam((xx,7.908,.232),(xx,9.266,.232),.059,.051,wood,.62,.005)
+    for i in range(19):
+        yy=7.95+i*.071
+        box(-3.348,yy,.271,.789,.062,.031,'split',u(.68,.88),.005)
     # External sliding door, upper track and retaining pins.
     box(-3.07,front-.219,2.37,2.23,.105,.104,wood,.63,.009)
     box(-3.07,front-.275,2.35,2.17,.016,.034,iron)
@@ -66,41 +56,44 @@ def washroom():
     beam((x,s,3.222),(x,t,3.222),.12,.135,wood,.6,.008)
     for yy in [front,9.31,rear]:
         for xx in (a,b):beam((xx,yy,2.44),(x,yy,3.232),.093,.12,wood,.65,.01)
-    # Glazed squat pan with recessed bowl, foot treads and raised splash guard.
-    group('Ban_cau')
+    # Dry privy. Two joists carry the boards above a recessed clay receptacle.
+    group('San_go_xi')
     cx,cy=-3.29,10.388
-    box(cx,cy,.289,.974,1.026,.172,cement,.95,.024)
-    box(cx,cy,.381,.637,.829,.043,porcelain,.97,.019)
-    lathe((cx,cy,.402),[(.122,0),(.119,.009),(.123,.018)],'24201d',32)
-    rows=[]
-    for rx,ry,z in [(.085,.142,.019),(.121,.209,.04),(.139,.282,.086),(.159,.295,.092),(.18,.327,.071),(.182,.329,0)]:
-        rows.append([V((cx+rx*cos(i*pi/24),cy+ry*sin(i*pi/24),.402+z)) for i in range(49)])
-    surface(rows,porcelain,lights=.92)
+    lathe((cx,cy,F),[(.15,0),(.205,.091),(.191,.147),(.164,.156),(.145,.143),(.125,.015)],'clay:78422c',40,Z,light=.54,cap=False)
+    lathe((cx,cy,F),[(.128,.013),(.13,.018)],'271a11',32)
     for side in [-1,1]:
-        xx=cx+side*.247
-        box(xx,cy,.433,.142,.58,.075,porcelain,.88,.016)
-        for j in range(14):box(xx,cy+(j-6.5)*.037,.474,.117,.015,.009,porcelain,1,.004)
-    box(cx,cy+.332,.49,.398,.045,.226,porcelain,.9,.02)
+        for sign in [-1,1]:
+            box(cx+side*.391,cy+sign*.398,.275,.087,.103,.146,wood,.59,.006)
+        box(cx,cy+side*.398,.351,1.013,.093,.091,wood,.63,.008)
+        box(cx+side*.171,cy,.356,.074,.716,.079,wood,.62,.007)
+        for i in range(3):
+            xx=cx+side*(.187+i*.119)
+            box(xx,cy,.423,.115,1.011,.056,wood,u(.65,.82),.005)
+            for sign in [-1,1]:
+                rod((xx,cy+sign*.398,.45),(xx,cy+sign*.398,.453),.009,dark,9)
+        box(cx,cy+side*.353,.423,.255,.305,.056,wood,.68,.005)
+        box(cx+side*.253,cy,.468,.197,.439,.036,'split',.77,.006)
     block(cx,cy,.974,1.026)
-    group('Be_nuoc')
+    group('Lu_tam')
     xx,yy=-2.592,8.388
-    for s in [-1,1]:
-        box(xx+s*.313,yy,.565,.074,1.136,.722,cement,1.01,.009)
-        box(xx,yy+s*.531,.56,.584,.074,.71,cement,1.04,.008)
-        box(xx+s*.313,yy,.935,.092,1.165,.04,porcelain,.78,.007)
-        box(xx,yy+s*.531,.935,.547,.094,.04,porcelain,.78,.007)
-    box(xx,yy,.816,.55,.98,.013,'glaze:49746b',.78)
-    for r in [.073,.128]:ring((xx,yy+.24,.825),r,.002,'glass:8ab2aa',32)
-    tube([(-2.25,yy+.24,.255),(-2.25,yy+.24,1.282),(xx,yy+.24,1.282),(xx,yy+.24,1.18)],.021,'steel',14)
-    rod((xx+.114,yy+.24,1.28),(xx+.114,yy+.24,1.36),.023,bronze)
-    box(xx+.114,yy+.24,1.36,.138,.029,.02,bronze,.84,.005)
-    lathe((xx+.075,yy-.22,.776),[(.054,0),(.112,.04),(.135,.107),(.128,.115),(.115,.054),(.045,.019)],'coir:8b5e36',32)
-    rod((xx,yy-.22,.864),(xx-.453,yy-.22,1.016),.018,wood)
-    block(xx,yy,.70,1.136)
-    # Half-height splash screen and towel rail.
-    group('Vach_uot')
-    box(-2.686,9.505,1.009,1.014,.106,1.608,cement,1.12,.01)
-    box(-2.686,9.505,1.816,1.06,.138,.044,wood,.63,.006)
+    # Pottery with a turned lip, throwing lines and a visible inner wall.
+    lathe((xx,yy,F),[(.184,0),(.204,.018),(.196,.052),(.249,.122),(.301,.263),(.336,.435),(.334,.525),(.312,.615),(.262,.679),(.243,.704),(.257,.724),(.256,.745),(.246,.755),(.225,.752),(.216,.732),(.218,.704),(.24,.654),(.292,.586),(.308,.51),(.301,.368),(.205,.06)],'clay:934e30',64,light=.84,cap=False)
+    for z,r in [(.045,.2),(.528,.334),(.549,.329),(.682,.261),(.73,.258)]:
+        ring((xx,yy,F+z),r,.005,'clay:643620',56)
+    lathe((xx,yy,F),[(.286,.579),(.291,.583)],'glaze:405040',48)
+    # Coconut scoop rests across the mouth.
+    lathe((xx+.097,yy,.9),[(.055,0),(.113,.04),(.123,.096),(.116,.099),(.105,.046),(.049,.011)],'coir:8b5e36',32)
+    rod((xx+.013,yy,.978),(xx-.406,yy,.992),.016,wood)
+    bind((xx-.034,yy,.98),X,.017,3)
+    block(xx,yy,.682,.682)
+    group('Phen_tam')
+    for tx in [-3.152,-2.237]:
+        bamboo((tx,9.505,F),(tx,9.505,2.095),.038)
+    sheet((-3.15,9.505,.291),X*.913,Z*1.695,13,25,'reedmat',.86,.85,.004)
+    for zz in [.32,1.125,1.972]:
+        for ty in [9.476,9.534]:
+            bamboo((-3.195,ty,zz),(-2.204,ty,zz),.021)
+        for tx in [-3.152,-2.237]:bind((tx,9.505,zz),Z,.056,4)
     block(-2.686,9.505,1.014,.106)
     for yy in [8.21,9.16]:rod((-4.276,yy,1.736),(-4.087,yy,1.736),.022,bronze)
     bamboo((-4.087,8.15,1.736),(-4.087,9.22,1.736),.027)
@@ -109,8 +102,8 @@ def washroom():
         t=j/26;ang=pi*min(1,max(0,(t-.418)/.164))
         towel.append([V((-4.087+.036*cos(ang)+.008*sin(1.7*i),8.29+.023*i,1.736+.039*sin(ang)-max(0,.418-t)*1.1-max(0,t-.582)*1.47)) for i in range(21)])
     surface(towel,'khan')
-    catalog[1].extend([selection('Sân xi măng','San_xi_mang'),selection('Phòng tắm và vệ sinh','Nha_tam Canh_tam Mai_tam Ban_cau Be_nuoc Vach_uot',35)])
-    catalog[0].extend([selection('Bệ xí','Ban_cau'),selection('Bể tắm và gáo','Be_nuoc')])
+    catalog[1].extend([selection('Sân đất đầm','San_dat'),selection('Phòng tắm và vệ sinh','Nha_tam Canh_tam Mai_tam San_go_xi Lu_tam Phen_tam',35)])
+    catalog[0].extend([selection('Cầu tiêu sàn gỗ','San_go_xi'),selection('Lu sành và gáo dừa','Lu_tam')])
 
 def wash_items():
     group('Ghe_tam')
