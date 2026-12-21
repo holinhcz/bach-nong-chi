@@ -76,3 +76,37 @@ def staple(cx):
     for z,d in [(1.365,-1),(1.439,1)]:
         box(cx,-.187,z+d*.008,.042,.030,.046,'iron',1.25,.005)
         stud((cx,-.201,z+d*.019))
+
+# Window hardware. A forked strap clamps the shutter from both sides.
+# The front leaf lands on the cross rail, the return on the plank itself.
+def shutter_socket(pin,n):
+    a=Z.cross(n)
+    base=pin-n*.060
+    beam(base-Z*.091,base+Z*.091,.090,.009,'iron',1.26,.003,a)
+    for s in (-1,1):
+        q=pin+Z*(s*.059)
+        beam(q-n*.008,q-n*.061,.016,.022,'iron',1.26,.002,a)
+        barrel(q,.014,.018)
+        rod(q+Z*(s*.013),q+Z*(s*.016),.016,brass,16)
+        for sign in (-1,1):
+            p=base+a*(sign*.031)+Z*(s*.066)+n*.004
+            rod(p,p+n*.004,.006,brass,12)
+    rod(pin-Z*.081,pin+Z*.081,.006,'iron',16)
+    lathe(pin+Z*.074,[(.014,0),(.014,.004),(.009,.007),(.004,.009)],brass,16)
+
+def shutter_clamp(pin,inward,n):
+    # 14 mm axial bore, 12 mm pin. The sleeve clears both fixed ears.
+    lathe(pin,[(.007,-.040),(.015,-.040),(.017,-.038),(.017,.038),
+               (.015,.040),(.007,.040),(.007,-.040)],'iron',16,cap=False)
+    for sign in (-1,1):
+        lathe(pin+Z*(sign*.0425),[(.007,-.0017),(.018,-.0017),(.018,.0017),
+               (.007,.0017),(.007,-.0017)],brass,16,cap=False)
+        out=n*sign
+        p=pin+out*.035
+        beam(pin+out*.012+inward*.009,p+inward*.017,.008,.041,'iron',1.32,.0015)
+        beam(p+inward*.015,p+inward*.202,.008,.049,'iron',1.28,.002,out)
+        # Turned heads sit in dark iron washers on each face.
+        for dx in (.074,.164):
+            q=p+inward*dx+out*.003
+            rod(q,q+out*.002,.010,'iron',12,1.6)
+            lathe(q+out*.0015,[(.0068,0),(.0068,.002),(.0045,.004),(.002,.0047)],brass,12,out)

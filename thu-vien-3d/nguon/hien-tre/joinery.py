@@ -104,12 +104,23 @@ def casements(index,o,a,width,head):
         edge=o+(a*width if side>0 else zero)
         pivot=edge+outward*.192
         p=edge+inward*.042+outward*.143
-        beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
         levels=[.157,height-.157]
+        if 'bay_windows' in globals():
+            # Rebate the two clamp seats, leaving a continuous wooden stop.
+            cuts=[.054,levels[0]-.028,levels[0]+.028,levels[1]-.028,levels[1]+.028,height-.054]
+            for j,(lo,hi) in enumerate(zip(cuts,cuts[1:])):
+                recess=.013 if j%2 else 0
+                q=p-outward*(recess/2)
+                beam(q+Z*lo,q+Z*hi,.037,.034-recess,wood,.59,.002,inward)
+        else:
+            beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
         for z in levels:
             pin=pivot+Z*z
             with socket_part(index,pin,outward) as first:
                 if not first:continue
+                if 'bay_windows' in globals():
+                    shutter_socket(pin,outward)
+                    continue
                 rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
                 for dz in [-.054,.054]:
                     q=pin+Z*dz
@@ -121,7 +132,9 @@ def casements(index,o,a,width,head):
         shutters[name]={'windowIndex':index,'angle':side*pi,'lap':side>0}
         def at(x,z,depth):
             return edge+inward*x+Z*z+outward*depth
-        start=.012;end=width/2-.002
+        # Clear the 18 mm fixed ears throughout the full 180 degree swing.
+        start=.0205 if 'bay_windows' in globals() else .012
+        end=width/2-.002
         lo=.022;hi=height-.022
         # Continuous backing closes the recessed plank joints and meets the stop.
         beam(at((start+end)/2,lo,.166),at((start+end)/2,hi,.166),end-start,.012,wood,.52,0,inward)
@@ -135,6 +148,10 @@ def casements(index,o,a,width,head):
         for z in levels:
             beam(at(start,z,.208),at(end-.033,z,.208),.032,.082,wood,.69,.004,outward)
             pin=pivot+Z*z
+            if 'bay_windows' in globals():
+                shutter_clamp(pin,inward,outward)
+                rod(at(end-.067,z,.22),at(end-.067,z,.235),.007,bronze,10)
+                continue
             rod(pin-Z*.036,pin+Z*.036,.017,iron,12)
             beam(pin+outward*.014,at(.036,z,.229),.012,.034,iron,.86,.002)
             beam(at(.035,z,.228),at(.162,z,.228),.009,.04,iron,.93,.002,outward)
