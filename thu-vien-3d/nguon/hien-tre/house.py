@@ -298,7 +298,35 @@ def base():
     for k in [-1,1]:
         for j in range(21):
             box(k*(W+.163),-P-.247+j*.316,.091,.135,.307,.174,'grit',u(.49,.76),.019)
-def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None):
+def stone_foot(x,y,phase,detailed):
+    rows=[];uv=[]
+    for k,(z,r0) in enumerate([(-.014,.164),(.044,.159),(.178,.149),(.206,.137)]):
+        row=[]
+        for i in range(13):
+            a=tau*i/12;v=cos(a);w=sin(a)
+            r=r0/max(.81,abs(v),abs(w))+.004*sin(7*a+z*14+phase)
+            row.append(V((x+r*v,y+r*w,F+z+.006*sin(3*a+phase))))
+            uv.append((i/9,k*.16))
+        rows.append(row)
+    surface(rows,'grit',uv,.69);face(rows[-1][:-1],'grit')
+    for i in range(9 if detailed else 0):
+        a=tau*i/9
+        pt=V((x+.16*cos(a),y+.16*sin(a),F-.002))
+        lathe(pt,[(.031,0),(.026,.014),(.017,.023)],pick(['54503a','686340','57563a','706a4b']),6)
+    box(x,y,F+.22,.247,.243,.066,'grit',.64,.012)
+
+def porch_foot(x,y):
+    # Identical local geometry and material variation at each exposed foot.
+    state=rng.getstate()
+    rng.seed(4661)
+    stone_foot(x,y,-1.475,True)
+    p=V((x,y,F+.245))
+    tube([p,p+Z*.126],[.0912,.0892],wood,19,.69)
+    bind(p+Z*.043,Z,.092,3)
+    rng.setstate(state)
+    return p+Z*.122
+
+def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,porch_base=False):
     if embedded:
         # Within the 208 mm daub wall, including its uneven plaster faces.
         # Collisions are already covered by the wall itself.
@@ -307,22 +335,23 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None):
         rod((x,y,F+.218),(x,y,height),radius,wood,16,.67)
         return
     block(x,y,.22,.22)
-    rows=[];uv=[]
-    for k,(z,r0) in enumerate([(-.014,.164),(.044,.159),(.178,.149),(.206,.137)]):
-        row=[]
-        for i in range(13):
-            a=tau*i/12;v=cos(a);w=sin(a)
-            r=r0/max(.81,abs(v),abs(w))+.004*sin(7*a+z*14+x)
-            row.append(V((x+r*v,y+r*w,F+z+.006*sin(3*a+x))))
-            uv.append((i/9,k*.16))
-        rows.append(row)
-    surface(rows,'grit',uv,.69);face(rows[-1][:-1],'grit')
-    for i in range(9 if exposed else 0):
-        a=tau*i/9
-        pt=V((x+.16*cos(a),y+.16*sin(a),F-.002))
-        lathe(pt,[(.031,0),(.026,.014),(.017,.023)],pick(['54503a','686340','57563a','706a4b']),6)
+    if porch_base:
+        shoulder=porch_foot(x,y)
+        if wall_role=='corner':
+            # Inset nibs bridge the two wall rebates behind the round neck.
+            state=rng.getstate()
+            box(x-copysign(.083,x),y,F+.306,.048,.192,.128,wood,.60,.003)
+            box(x,y+(.083 if y==0 else -.083),F+.306,.192,.048,.128,wood,.60,.003)
+            rng.setstate(state)
+            beam(shoulder,V((x,y,height)),.216,.216,wood,.69,.005)
+            return
+        assert exposed and radius==.08
+        # Keep the random stream of the pre-existing porch and its furnishings.
+        for _ in range(9):pick(['54503a','686340','57563a','706a4b'])
+        u(0,1);u(0,1)
+    else:
+        stone_foot(x,y,x,exposed)
     z=height;r=radius
-    box(x,y,F+.22,.247,.243,.066,'grit',.64,.012)
     p=V((x,y,F+.245));q=V((x,y,z))
     if wall_role:
         # Retain the projecting stone footing, with no exposed lashings in daub.
@@ -332,8 +361,11 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None):
             assert wall_role=='stud'
             rod(p,q,.075,wood,16,.67)
         return
-    tube([p,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[r*1.14,r*1.07,r,r*.93],wood,19,u(.54,.79))
-    bind(p+.043*Z,Z,r*1.15,3)
+    if porch_base:
+        tube([shoulder,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[.0892,r*1.07,r,r*.93],wood,19,u(.54,.79))
+    else:
+        tube([p,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[r*1.14,r*1.07,r,r*.93],wood,19,u(.54,.79))
+        bind(p+.043*Z,Z,r*1.15,3)
     if exposed:
         for j in range(8):
             a=.718*j+.8;v=V((cos(a),sin(a),0))

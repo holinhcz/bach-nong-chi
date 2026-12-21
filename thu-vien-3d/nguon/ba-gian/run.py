@@ -67,12 +67,12 @@ def frame():
     for y in [0, D]:
         beam((-W - .108, y, 2.737), (W + .108, y, 2.737), .244, .204, wood, 0.505, 0.013)
         for x in [-W, *cols[1:3], W]:
-            post(x, y, 2.66, wall_role='corner' if abs(x)==W else 'stud')
+            post(x, y, 2.66, wall_role='corner' if abs(x)==W else 'stud', porch_base=abs(x)==W)
     for x in [-W, W]:
         beam((x, .106, 2.737), (x, D - .106, 2.737), .244, .204, wood, 0.57, 0.009)
     beam((-W - 0.25, -P, 2.334), (W + 0.25, -P, 2.334), 0.158, 0.142, wood, 0.59, 0.014)
     for x in cols:
-        post(x, -P, 2.372, 0.08, True)
+        post(x, -P, 2.372, 0.08, True, porch_base=True)
         for s in [-1, 1]:
             bind((x + 0.102 * s, -P, 2.334), X, 0.103, 3)
     for x, sign in zip(cols[1:3], [-1, 1]):
