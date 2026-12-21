@@ -115,6 +115,7 @@ def export(path,parts,obstacles,plan_file):
     path.parent.mkdir(exist_ok=True,parents=True)
     path.write_bytes(struct.pack('<4sIII4s',b'glTF',2,len(meta)+len(buf)+28,len(meta),b'JSON')+meta+struct.pack('<I4s',len(buf),b'BIN\0')+buf)
     plan={'structureBlocks':boundary,'half':H,'door':E,'w':W,'d':D,'porch':P,'center':[0,1.05,2.003],'blocks':[[round(float(x),4) for x in b]for b in (bounds[:boundary] if plan_file=='shell-plan.json' else bounds)]}
+    plan['openingRanges']=[opening_spans['entry']]+[opening_spans[aperture(w[0])] for w in windows]
     (studio/plan_file).write_text(json.dumps(plan,separators=(',',':')))
     print(path,path.stat().st_size,flush=True)
 def load_house():

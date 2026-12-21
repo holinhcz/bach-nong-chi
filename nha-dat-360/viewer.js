@@ -102,7 +102,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(wing?'chaigoc3':porch?'motnha':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'cuarieng1':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -160,7 +160,7 @@ async function run(){
  let queued=false,prev=0;
  // Keep the house and camera state intact while an object is displayed.
  const picker=$('#picker'), grid=$('#itemGrid'), catalog=plan.catalog||[];
- const sections=['Nội thất','Ngoại thất'];
+ const sections=['Nội thất','Ngoại thất','Cửa'];
  const rows=Math.ceil(catalog.flat().length/8);
  const sprite='./do-dac-'+id.slice(8)+'.webp?v='+version;
  const bundle=$('#partsZip');
@@ -210,6 +210,48 @@ async function run(){
    ['Hông bếp',[5.68,1.60,-1.7175],[7.38,1.60,-1.7175]]
  );
  else windowViews.push(['Hông phải',[3.25,1.64,-1.886],[5.52,1.64,-1.886]]);
+ const swingSolo=$('#swingSolo');
+ const frames=new Map();
+ if(porch){
+   catalog.push([
+     ['Cửa chính',['Cua_trai','Cua_phai','Then_truot'],9],
+     ...windowViews.map(([name],i)=>['Cửa sổ · '+name,['Chop_'+(i+1)+'_L','Chop_'+(i+1)+'_R'],9])
+   ]);
+   tabs.push($('#doorTab'));
+   $('#doorTab').hidden=$('#openings').hidden=false;
+   $('#openings').onclick=()=>showGrid(2);
+   swingSolo.onclick=()=>{
+     current.open=!current.open;
+     swingSolo.textContent=current.open?'Đóng cửa':'Mở cửa';
+     if(current.magnified)fitItem();
+     draw();
+   };
+ }
+ // Index spans in the existing wall primitives cover jambs, bars and hardware.
+ // Keep the buffers shared and cache only a small selection of triangle indices.
+ function fixedFrame(idx){
+   if(!frames.has(idx)){
+     const frame=house.clone(false);
+     frame.visible=true;
+     for(const [key,i,start,end] of plan.openingRanges[idx]){
+       const part=house.getObjectByName(key);
+       const mesh=(part.isMesh?part:part.children[i]).clone(false);
+       const src=mesh.geometry,g=new src.constructor();
+       for(const [attr,values] of Object.entries(src.attributes))g.setAttribute(attr,values);
+       g.setIndex(new src.index.constructor(src.index.array.slice(start,end),1));
+       mesh.geometry=g;
+       frame.add(mesh);
+     }
+     frames.set(idx,frame);
+   }
+   return frames.get(idx).clone();
+ }
+ function poseSolo(){
+   const {idx,t,leaves}=current;
+   if(idx)poseWindow(current);
+   else pose(t,leaves,model.getObjectByName('Then_truot'));
+   stage.dataset.solo=t===0?'closed':t===1?'open':'moving';
+ }
  function poseWindow(w){
    for(const o of w.leaves){
      const t=Math.min(1,Math.max(0,(w.t-(o.userData.lap?0:.22))/.78));
@@ -259,25 +301,28 @@ async function run(){
    articulate('window',1);
  }
 
- function pose(t){
-    const swing=latch?Math.max(0,(t-.245)/.755):t;
-    if(latch){const phase=Math.min(1,t/.245);latch.position.x=startX-.265*phase*phase*(3-2*phase)}
+ function pose(t,pair=leaves,bolt=latch){
+    const swing=bolt?Math.max(0,(t-.245)/.755):t;
+    if(bolt){const phase=Math.min(1,t/.245);bolt.position.x=startX-.265*phase*phase*(3-2*phase)}
     if(courtyardHouse)articulate('main',swing);
     else if(porch){
       // Withdraw the bolt, then clear the rebate before the second leaf moves.
-      for(const o of leaves){
+      for(const o of pair){
         const {hinge,travel}=o.userData;
         const u=Math.min(1,Math.max(0,(swing-(hinge>0 ? .12:0))/.88));
         o.rotation.y=hinge*travel*u*u*(3-2*u);
       }
-      stage.dataset.entry=t===1?'open':t===0?'closed':'moving';
-    }else for(const o of leaves)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
+      if(pair===leaves)stage.dataset.entry=t===1?'open':t===0?'closed':'moving';
+    }else for(const o of pair)o.rotation.y=o.userData.hinge*1.56*swing*swing*(3-2*swing);
     renderer.shadowMap.needsUpdate=true;
  }
  function showGrid(category){
     keys.clear();drag=null;
     selectedCategory=category;
-    $('#pickerTitle').textContent='Xem riêng từng món';
+    $('#pickerTitle').textContent=category===2?'Xem riêng từng cửa':'Xem riêng từng món';
+    grid.classList.toggle('openings',category===2);
+    bundle.hidden=category===2;
+    picker.querySelector('nav').hidden=shell;
     tabs.forEach((b,i)=>{
       b.setAttribute('aria-pressed',String(category===i));
       b.textContent=sections[i]+' · '+catalog[i].length;
@@ -291,7 +336,7 @@ async function run(){
        image.style.backgroundSize='800% '+(100*rows)+'%';
        image.style.backgroundPosition=(n%8*100/7)+'% '+(Math.floor(n/8)*100/(rows-1))+'%';
        image.setAttribute('aria-hidden','true');caption.textContent=label;
-       button.append(image,caption);button.dataset.index=idx;
+       if(category===2)button.append(caption);else button.append(image,caption);button.dataset.index=idx;
        if(current?.category===category&&current.idx===idx)button.setAttribute('aria-current','true');
        button.onclick=()=>{picker.close();isolate(category,idx)};
        grid.append(button);
@@ -335,7 +380,7 @@ async function run(){
        const span=Math.max(Math.abs(v.dot(right))/(.875*cam.aspect),Math.abs(v.dot(up))/Math.max(.38,1-156/h));
        d=Math.max(d,v.dot(direction)+span/tangent);
     }
-    d=Math.max(d,2.52);
+    d=Math.max(d,2.52)*(current.spread||1);
     orbit.target.copy(center);
     cam.position.copy(center).addScaledVector(direction,d);
     current.fitDistance=d;zoomLabel(false);
@@ -360,6 +405,9 @@ async function run(){
     o.geometry=soloGeometry.get(source);
  }
  function isolate(category,idx,variant){
+    if(porch&&category===1&&catalog[category][idx][1].includes('Cua_trai')){category=2;idx=0}
+    swingSolo.hidden=category!==2;
+    delete stage.dataset.solo;
     if(!current){
        saved={position:cam.position.clone(),rotation:cam.rotation.clone(),target:orbit.target.clone(),
               fov:cam.fov,near:cam.near,polar:orbit.maxPolarAngle,min:orbit.minDistance,max:orbit.maxDistance,enabled:orbit.enabled};
@@ -372,12 +420,18 @@ async function run(){
     model=house.clone(false);
     const [label,defaultParts,deg]=catalog[category][idx];
     const parts=variant?[variant]:defaultParts;
+    if(category===2){
+       const frame=fixedFrame(idx);
+       model.add(frame);
+       const left=house.getObjectByName(parts[0]),right=house.getObjectByName(parts[1]);
+       model.rotation.y=Math.atan2(right.position.z-left.position.z,right.position.x-left.position.x);
+    }
     for(const name of parts){
        if(name==='Then_truot')continue; // already parented to Cua_trai
        const obj=house.getObjectByName(name).clone();
        if(parts.length===1 || (timber&&['Nen_dap','Vach_dat_va_khung'].includes(parts[0])))obj.traverse(useSoloLighting);
        obj.visible=true;
-       if(name.startsWith('Cua_'))obj.rotation.y=0;
+       if(category===2||name.startsWith('Cua_'))obj.rotation.set(0,0,0);
        if(hinges.has(name))obj.position.copy(hinges.get(name).rest);
        const bar=obj.getObjectByName('Then_truot');
        if(bar)bar.position.x=startX;
@@ -388,14 +442,15 @@ async function run(){
     model.traverse(o=>{
        if(!o.isMesh)return;
        const a=o.geometry.attributes.position;
-       for(let j=0;j<a.count;j++){
-          vertex.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld);
+       const indices=o.geometry.index;
+       for(let j=0;j<(indices?indices.count:a.count);j++){
+          vertex.fromBufferAttribute(a,indices?indices.getX(j):j).applyMatrix4(o.matrixWorld);
           lo.min(vertex);hi.max(vertex);
        }
     });
     const size=hi.clone().sub(lo),scale=2.1/Math.max(size.x,size.y,size.z);
     const cm=n=>Math.max(1,Math.round(n*100));
-    $('#dimensions').textContent=[size.x,size.z,size.y].map(cm).join(' × ')+' cm';
+    $('#dimensions').textContent=(category===2?'Cả khung khi đóng · ':'')+[size.x,size.z,size.y].map(cm).join(' × ')+' cm';
     $('#dimensions').title='Ngang × sâu × cao';
     $('#objectName').textContent=label;
     setItemUrl(label);
@@ -408,12 +463,19 @@ async function run(){
     renderer.toneMappingExposure=pale ? .91:1.25;
     current={category,idx,size:size.multiplyScalar(scale),angle:deg*Math.PI/180,
              elevation:parts.includes('Mai_thao_roi')? .34:(size.y<.53? .78:.432)};
+    if(category===2){
+       current.leaves=parts.slice(0,2).map(k=>model.getObjectByName(k));
+       current.t=0;current.open=false;current.elevation=.13;
+       swingSolo.textContent='Mở cửa';
+       poseSolo();
+    }
     ground.position.y=-.002;
     renderer.shadowMap.needsUpdate=true;
     fitItem();
  }
  function restore(){
     if(!current)return;
+    swingSolo.hidden=true;delete stage.dataset.solo;
     scene.remove(model);model=null;current=null;house.visible=true;setItemUrl(null);
     scene.environmentIntensity=courtyardHouse ? .77:.61;renderer.toneMappingExposure=1.035;
     ground.visible=true;ground.position.y=0;
@@ -489,7 +551,8 @@ async function run(){
        return;
      }
      for(let o=hit.mesh;o;o=o.parent){
-       if(porch&&o.userData.windowIndex){toggleWindows(windows[o.userData.windowIndex-1]);break}
+       if(porch&&o.userData.windowIndex){isolate(2,o.userData.windowIndex);break}
+       if(porch&&['Cua_trai','Cua_phai','Then_truot'].includes(o.name)){isolate(2,0);break}
        if(itemByName.has(o.name)){
          if(!['Gach_bat','Gach_bong','Vach_go','Nen_dap','Vach_dat_va_khung','Mai_thao_roi','Mai_bep','Mai_loi','Vach_bep_sau','Nen_bep','Loi_bep','Bac_ben','San_rua','Cau_van','Coc_tram','Lan_can','Chop_go'].includes(o.name)){
            const [cat,i,variant]=itemByName.get(o.name);
@@ -620,6 +683,19 @@ async function run(){
    queued=false;
    const elapsed=Math.min(.38,(time-prev)/1000),dt=Math.min(.06,elapsed);prev=time;
    const target=Number(opened);
+   if(current?.category===2){
+     const delta=Number(current.open)-current.t;
+     if(delta){
+       current.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*(current.idx?1.14:.78));
+       poseSolo();
+       // Widen the view as the two leaves unfold. Keep the user's orbit.
+       const k=1+.78*Math.max(0,(current.t-.5)*2);
+       const last=current.spread||1;
+       cam.position.sub(orbit.target).multiplyScalar(k/last).add(orbit.target);
+       current.spread=k;
+       orbit.update();draw();
+     }
+   }
    if(current){ground.visible=cam.position.y>=0;renderer.render(scene,cam);return}
    if(porch){
      for(const w of windows){
@@ -1173,7 +1249,8 @@ async function run(){
  if(!requested && (porch||three||canal||courtyardHouse) && preset && Array.from(views.options).some(o=>!o.disabled&&o.value===preset)){
    views.value=preset;views.onchange();
  }
- if(requested&&!shell)catalog.forEach((category,c)=>{
+ if(requested)catalog.forEach((category,c)=>{
+    if(shell&&c!==2)return;
     const i=category.findIndex(([label])=>itemId(label)===requested);
     if(i>=0)isolate(c,i);
  });

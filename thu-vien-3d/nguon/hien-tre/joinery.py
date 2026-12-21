@@ -17,6 +17,7 @@ for a,b in globals().get('footings',[((-W,0),(E-H-.04,0)),((E+H+.04,0),(W,0)),((
     for j in range(n):
         beam(a+d*(j+.012)/n+Z*.039,a+d*(j+.988)/n+Z*.039,.244,.079,'earth:e3a475',u(.73,1.03),.006)
 group('Vach_dat_va_khung')
+before=start_frame()
 # Jamb-side hinge straps and fixed sockets on the same pin axis as the leaves.
 for side in [-1,1]:
     x=E+side*H
@@ -28,12 +29,14 @@ for side in [-1,1]:
             rod(a,a-Z*(k*.04),.009,iron,9)
             beam(a,a+X*side*.105+Y*.078,.018,.024,iron,.81,.002)
             rod(a+X*side*.091+.055*Y,a+X*side*.091+.083*Y,.007,bronze,8)
+finish_frame(before,"entry")
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
 porch_windows=[(V((-2.57,0,1.171)),X,.78,2.061),
          (V((-W,3.454,1.105)),-Y,1.284,2.045),
          (V((W,1.182,1.137)),Y,1.408,2.147)]
 windows=porch_windows if 'kitchen_windows' not in globals() else porch_windows[:2]+kitchen_windows
 for o,a,width,head in windows:
+    before=start_frame()
     outwards=a.cross(Z)
     p=o+outwards*.173-Z*.024
     beam(p-a*.092,p+a*(width+.092),.078,.044,wood,.73,.007)
@@ -48,6 +51,7 @@ for o,a,width,head in windows:
             for k in [-1,1]:
                 corners=[mid+a*.023*s+Z*.029*k*s+outwards*.036*t for s,t in [(-1,-1),(-1,1),(1,1),(1,-1),(-1,-1)]]
                 tube(corners,.0028,rope,4,.79,False)
+    finish_frame(before,aperture(o))
 # Knee braces on the end bays and collar dowels at the porch beam.
 for x in globals().get('cols',[-W+.061,-.911,1.571,W-.061]):
     for sign in [-1,1]:
@@ -58,12 +62,14 @@ for x in globals().get('cols',[-W+.061,-.911,1.571,W-.061]):
         z=2.31+.406*(y+P)/P
         bind(V((x-.032,y,z)),X,.079,3)
 
+before=start_frame()
 # Jamb seals and rain stops behind closed leaves.
 for side in [-1,1]:
     x=E+side*H
     box(x,-.069,1.303,.039,.053,2.139,wood,.61,.004)
     for z in [.358,2.31]:
         rod((x+side*.05,-.135,z),(x+side*.05,-.159,z),.011,aged,9)
+finish_frame(before,"entry")
 # Bamboo laths on the gable are tied at each crossing.
 for sign in [-1,1]:
     for i in range(3,7):
@@ -134,9 +140,14 @@ def casements(index,o,a,width,head):
         rod(hook-outward*.02,hook+outward*.012,.009,iron,9)
         ring(hook-outward*.017-Z*radius,radius,.004,bronze,18,outward)
 for index,window in enumerate(windows,1):
+    before=start_frame()
     casements(index,*window)
+    finish_frame(before,aperture(window[0]))
 
+before=start_frame()
 # Recessed head and threshold stops cover the swing clearances of the main leaves.
 group('Vach_dat_va_khung')
 for z,height in [(.25,.038),(2.348,.064)]:
     box(E,-.073,z,2*H-.034,.041,height,wood,.55,.003)
+
+finish_frame(before,"entry")

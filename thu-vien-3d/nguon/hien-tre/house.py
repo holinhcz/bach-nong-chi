@@ -342,6 +342,25 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False):
         beam(q-Z*.546,q+Y*.49+.028*Z,.065,.08,wood,.582,.009)
         box(x,y-.014,z-.075,.228,.229,.112,wood,.71,.011)
         box(x,y-.119,z-.105,.095,.072,.069,wood,.4,.008)
+# Store spans of fixed frame triangles alongside the moving door nodes.
+# Coordinates identify the aperture regardless of the order walls are built.
+opening_spans={}
+def aperture(origin):
+    return tuple(round(float(c),3) for c in origin)
+
+def start_frame():
+    return {(g,m):len(mesh[1]) for g,parts in groups.items() if g.startswith('Vach_')
+            for m,mesh in parts.items()}
+
+def finish_frame(before,key):
+    for g,parts in groups.items():
+        if not g.startswith('Vach_'):continue
+        for i,(m,mesh) in enumerate(parts.items()):
+            start=before.get((g,m),0)
+            end=len(mesh[1])
+            if end>start:
+                opening_spans.setdefault(key,[]).append([g,i,3*start,3*end])
+
 def plaster(o,A,w,h,holes,hearth=None):
     smoke_y=D if hearth is None else o[1]
     if hearth is None:hearth=(1.56,2.479)
@@ -380,6 +399,7 @@ def plaster(o,A,w,h,holes,hearth=None):
     end=0
     for a,b,l,t in sorted(holes):
         wall(end,a,F,h);wall(a,b,F,l);wall(a,b,t,h);end=b
+        before=start_frame()
         for x in [a,b]:
             p=o+A*x
             beam(p+Z*max(F,l-.07),p+Z*(t+(.008 if F<l<=1.9 else .086)),.259,.128,wood,.54,.012,normal)
@@ -391,7 +411,9 @@ def plaster(o,A,w,h,holes,hearth=None):
                 beam(o+A*(a+.058)+Z*z,o+A*(b-.058)+Z*z,.182,.108,wood,.65,.004)
                 continue
             beam(o+A*(a-.137)+Z*z,o+A*(b+.137)+Z*z,.291,.108 if z>F else .065,wood,.65,.009)
-        if l==F:continue
+        if l==F:
+            if A==X:finish_frame(before,"entry")
+            continue
         if l>1.9:
             for j in range(4):
                 z=l+.098+j*.141
@@ -403,6 +425,7 @@ def plaster(o,A,w,h,holes,hearth=None):
             bamboo(p+l*Z,p+t*Z,u(.016,.024),.89)
         for z in [l+.21,t-.203]:
             beam(o+A*a+Z*z,o+A*b+Z*z,.063,.043,wood,.66,.004)
+        finish_frame(before,aperture(o+A*a+Z*l))
         # Preserve V6 material variation downstream after removing the blind.
         for _ in range(25):u(0,1)
     wall(end,w,F,h)
