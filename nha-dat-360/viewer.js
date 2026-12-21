@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+(three?'bachan5':wing?'chaigoc3':'nendat1');
+const shellFile='./'+id+'-chi-nha.glb?v='+(three?'bamau6':wing?'chaigoc3':'nendat1');
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -24,7 +24,7 @@ if(porch&&window===window.top){
  $('#switchHouse').textContent=shell?'Bản đầy đủ':'Chỉ nhà';
  $('#saveHouse').href=shellFile;
  $('#saveHouse').download=id+'-chi-nha.glb';
- if(three)$('#saveHouse').textContent='Tải GLB · 25,91 MB';
+ if(three)$('#saveHouse').textContent='Tải GLB · 23,06 MB';
  else if(wing)$('#saveHouse').textContent='Tải GLB · 13,28 MB';
  $('#saveHouse').hidden=!shell;
  $('#standaloneHouse').hidden=false;
@@ -34,14 +34,14 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'bachan5':wing?'chaigoc3':porch?'motnha':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'bamau6':wing?'chaigoc3':porch?'motnha':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
 canvas.setAttribute('aria-label',names.get(id));
 
 async function run(){
- const T=await import('../san-lang-360/three-r170.min.js');
+ const T=await import('../san-lang-360/three-r170.min.js'+(three?'?v=instances1':''));
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.035,120);
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
  renderer.setPixelRatio(Math.min(devicePixelRatio,timber?1.6:2));
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=three?'6c42a47326074a808498adf06b7cbf800ca97526':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
+ const revision=three?'c29645473d9e7b5cb01509a8feeef754c029d57f':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(three?'bachan5':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(three?'bamau6':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -163,7 +163,60 @@ async function run(){
         if(texture)texture.anisotropy=anisotropy;
     }
  }
+ // Retain the named nodes for picking and isolated views. Static repeated
+ // primitives render in one GPU batch per geometry and material.
+ function batchStatic(root){
+   if(!three||!T.InstancedMesh)return;
+   root.updateMatrixWorld(true);
+   const sets=new Map();
+   root.traverse(o=>{
+     if(!o.isMesh||o.isInstancedMesh)return;
+     let node=o;
+     while(node.parent&&node.parent!==root&&node.parent.parent!==root)node=node.parent;
+     if(node.userData.windowIndex||node.name.startsWith('Chop_')||covers.includes(node))return;
+     if(!sets.has(o.geometry))sets.set(o.geometry,[]);
+     sets.get(o.geometry).push(o);
+   });
+   let count=0;
+   for(const [geometry,items] of sets){
+     if(items.length<3||!items.every(o=>o.material===items[0].material))continue;
+     const batch=new T.InstancedMesh(geometry,items[0].material,items.length);
+     if(items[0].name.startsWith('Gach_tau_')){
+       batch.material=batch.material.clone();
+       batch.material.onBeforeCompile=shader=>{
+         shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`#include <uv_vertex>
+           vec2 shiftUV = fract(instanceMatrix[3].xz * vec2(1.731, 2.039));
+           #ifdef USE_MAP
+             vMapUv += shiftUV;
+           #endif
+           #ifdef USE_NORMALMAP
+             vNormalMapUv += shiftUV;
+           #endif
+           #ifdef USE_ROUGHNESSMAP
+             vRoughnessMapUv += shiftUV;
+           #endif
+         `);
+       };
+     }
+     const inv=root.matrixWorld.clone().invert();
+     items.forEach((o,i)=>{
+       batch.setMatrixAt(i,inv.clone().multiply(o.matrixWorld));
+       if(o.name.startsWith('Gach_tau_')){
+         const tint=o.material.color.clone().setRGB(1,1,1);
+         tint.multiplyScalar(.86+.23*(.5+.5*Math.sin(i*37.612+Math.sin(i*4.731)*31)));
+         batch.setColorAt(i,tint);
+       }
+       o.layers.disable(0);
+     });
+     batch.instanceMatrix.needsUpdate=true;
+     batch.castShadow=batch.receiveShadow=true;
+     root.add(batch);
+     count+=items.length;
+   }
+   stage.dataset.batched=String(Number(stage.dataset.batched||0)+count);
+ }
  house.traverse(prepare);
+ batchStatic(house);
  scene.add(house);
  const orbit=new T.OrbitControls(cam,canvas);
  orbit.maxPolarAngle=Math.PI*.493;orbit.enablePan=false;
@@ -258,6 +311,12 @@ async function run(){
      frame.visible=true;
      for(const [key,i,start,end] of plan.openingRanges[idx]){
        const part=house.getObjectByName(key);
+       if(i===-1){
+         const fixed=part.clone();
+         fixed.traverse(o=>o.layers.enable(0));
+         frame.add(fixed);
+         continue;
+       }
        const mesh=(part.isMesh?part:part.children[i]).clone(false);
        const src=mesh.geometry,g=new src.constructor();
        for(const [attr,values] of Object.entries(src.attributes))g.setAttribute(attr,values);
@@ -442,7 +501,7 @@ async function run(){
     if(model)scene.remove(model);
     model=house.clone(false);
     const [label,defaultParts,deg]=catalog[category][idx];
-    const parts=variant?[variant]:defaultParts;
+    const parts=variant?[variant,...(plan.related?.[variant]||[])]:defaultParts;
     if(category===2){
        const frame=fixedFrame(idx);
        model.add(frame);
@@ -452,6 +511,7 @@ async function run(){
     for(const name of parts){
        if(name==='Then_truot')continue; // already parented to Cua_trai
        const obj=house.getObjectByName(name).clone();
+       if(three)obj.traverse(o=>o.layers.enable(0));
        if(name==='Canh_tam')obj.position.x=0;
        if(parts.length===1 || (timber&&['Nen_dap','Vach_dat_va_khung'].includes(parts[0])))obj.traverse(useSoloLighting);
        obj.visible=true;
@@ -553,6 +613,12 @@ async function run(){
      if(!itemByName.has(base))continue;
      for(const key of keys)itemByName.set(key,[...itemByName.get(base),key]);
    }
+   if(three){
+     if(itemByName.has('Chan_cot_01'))for(let n=2;n<=8;n++)itemByName.set('Chan_cot_0'+n,itemByName.get('Chan_cot_01'));
+     for(const [base,keys] of Object.entries(plan.related||{})){
+       if(itemByName.has(base))for(const key of keys)itemByName.set(key,itemByName.get(base));
+     }
+   }
    const pointers=new Set();
    let tap;
    canvas.addEventListener('pointerdown',e=>{
@@ -575,6 +641,8 @@ async function run(){
        return;
      }
      for(let o=hit.mesh;o;o=o.parent){
+       if(three&&/^Khung_so_[1-9]$/.test(o.name)){isolate(2,Number(o.name.slice(9)));break}
+       if(three&&o.userData.batch&&!o.userData.batch.startsWith('Song_hien'))break;
        if(o===slider){$('#bathSlide').click();break}
        if(porch&&o.userData.windowIndex){isolate(2,o.userData.windowIndex);break}
        if(porch&&['Cua_trai','Cua_phai','Then_truot'].includes(o.name)){isolate(2,0);break}
@@ -647,7 +715,7 @@ async function run(){
      const uv=vec(),p=vec(),v=vec();
      let best=Infinity;
      model.traverseVisible(mesh=>{
-       if(!mesh.isMesh)return;
+       if(!mesh.isMesh||mesh.isInstancedMesh)return;
        const pos=mesh.geometry.attributes.position,idx=mesh.geometry.index?.array;
        const count=idx?idx.length:pos.count;
        for(let i=0;i<count;i+=3){
@@ -670,7 +738,7 @@ async function run(){
      let distance=Infinity,match=null;
      const a=vec(),b=vec(),c=vec(),h=vec(),s=vec(),q=vec();
      root.traverseVisible(mesh=>{
-       if(!mesh.isMesh)return;
+       if(!mesh.isMesh||mesh.isInstancedMesh)return;
        const g=mesh.geometry;
        if(!g.boundingSphere)g.computeBoundingSphere();
        const center=g.boundingSphere.center.clone().applyMatrix4(mesh.matrixWorld).sub(origin);
@@ -1277,7 +1345,7 @@ async function run(){
    requested=legacy[requested]||requested;
  }
  if(porch){
-   if(props)props.scene.traverse(prepare);
+   if(props){props.scene.traverse(prepare);batchStatic(props.scene)}
    showFurniture(!shell);
    let pending;
    window.setPorchMode=async empty=>{
@@ -1286,7 +1354,7 @@ async function run(){
        try{
          pending??=layer(propsURL);
          props=await pending;
-         props.scene.traverse(prepare);
+         props.scene.traverse(prepare);batchStatic(props.scene);
        }catch(error){
          pending=null;
          hint.textContent='Chưa tải được đồ đạc. Bấm Đầy đủ để thử lại.';
