@@ -22,6 +22,9 @@ before=start_frame()
 for side in [-1,1]:
     x=E+side*H
     for z in [.453,1.258,2.157]:
+        if 'bay_windows' in globals():
+            socket(x,side,z)
+            continue
         box(x+side*.079,-.147,z,.137,.042,.106,wood,.54,.006)
         for k in [-1,1]:
             a=V((x,-DOOR_PIN,z+.079*k))
@@ -150,7 +153,13 @@ def casements(index,o,a,width,head):
         ring(hook-outward*.017-Z*radius,radius,.004,bronze,18,outward)
 for index,window in enumerate(windows,1):
     before=start_frame()
-    casements(index,*window)
+    if 'bay_windows' in globals():
+        # Restore the palette after the shutter pass.
+        old_hardware=iron,bronze
+        iron,bronze='iron',brass
+        casements(index,*window)
+        iron,bronze=old_hardware
+    else:casements(index,*window)
     finish_frame(before,aperture(window[0]))
 
 before=start_frame()

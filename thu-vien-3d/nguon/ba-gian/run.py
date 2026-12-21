@@ -25,6 +25,7 @@ exec(compile(source.read_text(), str(source), 'exec'))
 
 exec((root/'washroom.py').read_text())
 exec((root/'linked.py').read_text())
+exec((root/'hardware.py').read_text())
 
 def fired_tile():
     # A tileable matte slip with fine mineral grain, separate from pottery.
