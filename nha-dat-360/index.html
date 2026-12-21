@@ -89,6 +89,8 @@ button:hover{background:#eeebda}
 #picker:has(.openings) nav button{padding:5px;font-size:12px}
 @media(max-width:365px){#openings,#joinery button{font-size:11px;padding:4px 6px}}
 @media(max-width:325px){#stage:has(#oneWindow:not([hidden])) #openings{top:102px}}
+#stage:has(#openings:not([hidden])) #goKitchen{top:calc(max(10px,env(safe-area-inset-top)) + 88px)}
+@media(max-width:325px){#stage:has(#openings:not([hidden])):has(#oneWindow:not([hidden])) #goKitchen{top:145px}}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
@@ -151,5 +153,5 @@ button:hover{background:#eeebda}
 </div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js?v=cuarieng1"></script>
+<script type="module" src="./viewer.js?v=bagoc1"></script>
 </html>
