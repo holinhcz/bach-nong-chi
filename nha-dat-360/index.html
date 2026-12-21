@@ -91,6 +91,8 @@ button:hover{background:#eeebda}
 @media(max-width:325px){#stage:has(#oneWindow:not([hidden])) #openings{top:102px}}
 #stage:has(#openings:not([hidden])) #goKitchen{top:calc(max(10px,env(safe-area-inset-top)) + 88px)}
 @media(max-width:325px){#stage:has(#openings:not([hidden])):has(#oneWindow:not([hidden])) #goKitchen{top:145px}}
+#bathSlide{position:absolute;right:9px;bottom:14px;font-size:13px;background:#31563e;color:#fffdf6}
+#views[hidden]~#bathSlide{display:none}
 </style>
 <div id="stage">
 <canvas aria-label="Nhà tranh 3D"></canvas>
@@ -113,6 +115,7 @@ button:hover{background:#eeebda}
 <option value="top">Mặt bằng</option>
 </select>
 <button id="goKitchen" hidden>Bếp sau</button>
+<button id="bathSlide" hidden>Mở cửa tắm</button>
 <button id="openings" aria-haspopup="dialog" hidden>Xem riêng cửa</button>
 <button id="swingSolo" hidden>Mở cửa</button>
 <div id="joinery" hidden><button id="oneWindow" hidden></button><button id="shutters">Cửa sổ</button><button id="bathDoors">Cửa phụ</button></div>
@@ -153,5 +156,5 @@ button:hover{background:#eeebda}
 </div>
 <span id="hint" role="status">Đang mở nhà 3D…</span>
 </footer>
-<script type="module" src="./viewer.js?v=bagoc1"></script>
+<script type="module" src="./viewer.js?v=basau2"></script>
 </html>
