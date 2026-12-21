@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+(three?'batrau3':wing?'chaigoc3':'nendat1');
+const shellFile='./'+id+'-chi-nha.glb?v='+(three?'bacot4':wing?'chaigoc3':'nendat1');
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -24,7 +24,7 @@ if(porch&&window===window.top){
  $('#switchHouse').textContent=shell?'Bản đầy đủ':'Chỉ nhà';
  $('#saveHouse').href=shellFile;
  $('#saveHouse').download=id+'-chi-nha.glb';
- if(three)$('#saveHouse').textContent='Tải GLB · 26,21 MB';
+ if(three)$('#saveHouse').textContent='Tải GLB · 25,77 MB';
  else if(wing)$('#saveHouse').textContent='Tải GLB · 13,28 MB';
  $('#saveHouse').hidden=!shell;
  $('#standaloneHouse').hidden=false;
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'batrau3':wing?'chaigoc3':porch?'motnha':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'bacot4':wing?'chaigoc3':porch?'motnha':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=three?'90fcc782e4f4fe8fce3f1d90caa5ac53da1081fa':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
+ const revision=three?'8eeb02dfc099eed777d1de70b5e54de6e406bf21':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(three?'batrau3':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(three?'bacot4':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -951,6 +951,12 @@ async function run(){
     panel:['Vách sau',[0,1.62,-4.5],[0,2.1,-10.8]]
  };
  if(three)Object.assign(surfaces,{
+    cornerFL:['Cột góc trước trái',[-4.37,1.45,0],[-7.75,1.68,1.27]],
+    cornerFR:['Cột góc trước phải',[4.37,1.45,0],[7.75,1.68,1.27]],
+    cornerBL:['Cột góc sau trái',[-4.37,1.45,-4.91],[-7.55,1.68,-6.94]],
+    cornerBR:['Cột góc sau phải',[4.37,1.45,-4.91],[7.55,1.68,-6.94]],
+    rearStud:['Chân cột vách sau',[-1.475,.94,-5.014],[-1.475,1.12,-7.11]],
+    wallPlate:['Kèo và vách hông',[4.47,2.52,-3.02],[6.94,2.13,-3.02]],
     yardFloor:['Nền đất sân sau',[-.37,.205,-6.2],[.29,1.57,-5.39]],
     bathRoof:['Mái tranh nhà tắm',[-3.26,2.93,-9.31],[-9.88,7.54,-7.95]],
     floor:['Gạch tàu nhà chính',[.4,.205,-.84],[1.01,1.2,-.17]],
@@ -962,7 +968,7 @@ async function run(){
     boards:['Vân gỗ cửa',[.43,1.355,.158],[.69,1.49,1.34]],
     column:['Chân cột',[-1.475,.49,1.63],[-.82,.81,2.82]],
     joint:['Mộng và dây buộc',[1.475,2.23,1.63],[.675,1.56,1.95]],
-    panel:['Vách sau',[-1.4,1.62,-5.02],[-2.9,2.1,-10.8]]
+    panel:['Vách sau',[-1.475,1.91,-5.02],[-1.475,1.45,-7.14]]
  });
  if(wing)Object.assign(surfaces,{
     wall:['Vách đất',[-3.21,1.23,-.57],[-4.62,1.42,-.47]],
