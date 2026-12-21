@@ -1,0 +1,438 @@
+"""Three-bay thatched house with rear cookhouse. Blender 4.3+, metre units, +Y towards rear."""
+import os, json, math
+from pathlib import Path
+from mathutils import Matrix
+root = Path(__file__).resolve().parent
+shared = root.parent / 'hien-tre'
+kind = 'ba-gian'
+
+three = kind == 'ba-gian'
+for source in [shared / 'house.py', shared / 'export.py']:
+    exec(compile(source.read_text(), str(source), 'exec'))
+from runpy import run_path
+definitions = run_path(str(shared / 'catalog.py'))
+for field in ['catalog', 'selection', 'tea', 'bedset', 'armoire', 'tools', 'kitchen']:
+    globals()[field] = definitions[field]
+slug = 'nha-dat-' + kind
+mats.add('culm');mapped.add('culm')
+shell=False
+shell_path=root.parents[2]/'nha-dat-360'/(slug+'-chi-nha.glb')
+props_path=out/(slug+'-do-dac.glb')
+W, D, P, E, H = (4.37, 4.91, 1.63, 0, 0.922)
+cols = [-W + 0.11, *[-1.475, 1.475], W - 0.11]
+source = root / 'rear.py'
+exec(compile(source.read_text(), str(source), 'exec'))
+
+def masonry():
+    group('Nen_dap')
+    depth = D + P + 0.616
+    box(0, (D - P - 0.22) / 2, 0.096, W * 2 + 0.38, depth, 0.19, 'earth', 0.69, 0.019)
+    box(0, -1.05, 0.194, 2 * W + 0.32, 1.96, 0.008, 'earth', 0.52)
+    start = -0.069
+    sheet((-W - 0.167, start, 0.2047), X * (2 * W + 0.334), Y * (D + 0.186 - start), 60, 48, 'earth', 1.93, 0.92, 0.0015)
+    n = round((2 * W + 0.36) / 0.32)
+    pitch = (2 * W + 0.36) / n
+    for i in range(n):
+        x = (i + 0.5 - n / 2) * pitch
+        box(x, D + 0.193, 0.092, pitch - 0.006, 0.106, 0.18, 'grit', u(0.52, 0.83), 0.012)
+        box(x, -P - 0.425, 0.097, pitch - 0.006, 0.109, 0.192, 'grit', u(0.51, 0.95), 0.01)
+    for i in range(9):
+        x = E + (i - 4) * 0.271
+        box(x, -P - 0.68, 0.049, 0.266, 0.408, 0.096, 'grit', u(0.6, 1), 0.009)
+        box(x, -P - 0.68, 0.106, 0.266, 0.408, 0.025, 'clay:c47349', u(0.69, 0.96), 0.006)
+    for side in [-1, 1]:
+        for i in range(22):
+            y = -P - 0.414 + (i + 0.5) * depth / 22
+            if side == 1 and (not three) and (-0.22 < y < 3.88):
+                continue
+            box(side * (W + 0.178), y, 0.093, 0.128, depth / 22 - 0.009, 0.178, 'grit', u(0.48, 0.78), 0.016)
+    for i in range(24):
+        for j in range(5):
+            x = (i - 11.5) * 0.376
+            y = -0.27 - j * 0.386
+            box(x, y, 0.195, 0.37, 0.38, 0.02, 'clay:' + pick(['ae653d', 'b56742', 'a95e3c', 'b56440']), u(0.88, 0.97), 0.004)
+
+def frame():
+    group('Vach_dat_va_khung')
+    windows = [(-3.05, 1.12), (3.05, 1.12)]
+    plaster((-W, 0, 0), X, 2 * W, 2.825, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
+    back = [(W - 3.91, W - 3.23, 1.03, 1.97), (W - opening[1], W - opening[0], F, 2.302), (W + 2.31, W + 3.55, 1.31, 2.25)]
+    plaster((W, D, 0), -X, 2 * W, 2.825, back, hearth=())
+    plaster((-W, D, 0), -Y, D, 2.825, [(0.956, 2.24, 1.105, 2.045)])
+    plaster((W, 0, 0), Y, D, 2.825, [(2.4, 3.58, 1.186, 2.124)], hearth=())
+    for y in [0, D]:
+        beam((-W - 0.17, y, 2.736), (W + 0.17, y, 2.736), 0.262, 0.177, wood, 0.505, 0.013)
+        for x in [-W, *cols[1:3], W]:
+            post(x, y, 2.866, 0.103)
+    for x in [-W, W]:
+        beam((x, -0.1, 2.744), (x, D + 0.1, 2.744), 0.251, 0.168, wood, 0.57, 0.009)
+    beam((-W - 0.25, -P, 2.334), (W + 0.25, -P, 2.334), 0.158, 0.142, wood, 0.59, 0.014)
+    for x in cols:
+        post(x, -P, 2.372, 0.08, True)
+        for s in [-1, 1]:
+            bind((x + 0.102 * s, -P, 2.334), X, 0.103, 3)
+    for x, sign in zip(cols[1:3], [-1, 1]):
+        p = V((x, -P - 0.069, 2.264))
+        for k in [0, 1]:
+            line = []
+            for j in range(17):
+                t = j * pi / 32
+                line.append(p + X * sign * (0.48 - 0.456 * cos(t)) + Z * (-0.49 + 0.457 * sin(t) - k * 0.041))
+            tube(line, 0.022 if not k else 0.012, wood, 8, 0.73)
+        for j in range(4):
+            v = p + sign * X * (0.106 + j * 0.082)
+            rod(v - Z * (0.147 - 0.032 * j), v + Z * 0.042, 0.014, wood, 9, 0.64)
+        for j in range(7):
+            q = p + sign * X * (0.055 + 0.047 * j) - Z * (0.354 - 0.049 * j)
+            rod(q - Y * 0.026, q + Y * 0.067, 0.008, 'metal:a66832', 9)
+    for i in range(15):
+        p = V((E + (i - 7) * H * 0.126, -0.145, 2.552))
+        for s in [-1, 1]:
+            beam(p - X * 0.056 - Z * 0.062 * s, p + X * 0.056 + Z * 0.062 * s, 0.016, 0.017, teak, 0.87)
+    box(E, -0.113, 2.55, H * 2, 0.03, 0.141, wood, 0.21)
+    for x in cols[1:3]:
+        post(x, D * 0.53, 2.807, 0.089)
+    group('Lan_can')
+    for s in [-1, 1]:
+        a = 1.475
+        b = W - 0.11
+        for z in [0.506, 1.013]:
+            bamboo((s * a, -P, z), (s * b, -P, z), 0.046, 0.73)
+        for i in range(13):
+            x = s * (a + (i + 0.5) * (b - a) / 13)
+            bamboo((x, -P, 0.496), (x, -P, 1.013), 0.021, 0.829)
+            for z in [0.51, 0.99]:
+                bind((x, -P, z), Z, 0.043, 2)
+        block(s * (a + b) * 0.5, -P, b - a, 0.109)
+    group('Phen_ngan')
+    for x in cols[1:3]:
+        a = D * 0.53
+        b = D
+        sheet((x, a, 0.366), Y * (b - a), Z * 1.87, 20, 16, 'weave', 0.61, 0.78, 0.009)
+        for z in [0.36, 1.28, 2.23]:
+            bamboo((x, a, z), (x, b, z), 0.047, 0.78)
+            for y in [a + 0.133, b - 0.133]:
+                bind((x, y, z), Y, 0.048)
+        for y in [a + 0.08, (a + b) / 2, b - 0.08]:
+            bamboo((x, y, 0.36), (x, y, 2.237), 0.03)
+        block(x, (a + b) * 0.5, 0.084, b - a)
+    group('Vach_dat_va_khung')
+    for x, y, d in [(-W - 0.116, 1.426, -Y), (W - 0.53, -0.115, X), (-W + 0.32, -0.115, X)]:
+        scar(x, y, 0.62, 0.131, 0.158, d)
+
+def roof_plane(a, b, c, d, layers):
+    a, b, c, d = map(V, (a, b, c, d))
+    e = (b - a).normalized()
+    up = e.cross(d - a).normalized()
+    if up.z < 0:
+        up = -up
+    width = (b - a).length
+
+    def pt(x, t):
+        r = a.lerp(b, x).lerp(d.lerp(c, x), t)
+        r.z -= 0.055 * sin(t * pi) + 0.032 * sin(pi * x) + 0.008 * sin(17 * r.x + 5 * r.y)
+        return r
+    surface([[pt(i / 24, j / 8) - up * 0.078 for i in range(25)] for j in range(9)], reed, [(i * width / 48, j * 0.22) for j in range(9) for i in range(25)], 0.56)
+    steps = ceil(width / 0.435)
+    for j in range(layers):
+        t = (j + 0.47) / layers
+        tube([pt(k / 14, t) - up * 0.103 for k in range(15)], 0.036, wood, 8, 0.77)
+    for i in range(steps):
+        x = (i + 0.5) / steps
+        side = (pt(x, 1) - pt(x, 0)).normalized()
+        tube([pt(x, 0.02 + j * 0.157) - up * 0.152 for j in range(7)], 0.049, wood, 9, 0.655)
+        bind(pt(x, 0.5 / layers) - up * 0.153, side, 0.051, 3)
+    for j in range(layers):
+        off = u(0, 1)
+        n = max(9, round((pt(1, j / layers) - pt(0, j / layers)).length * 19))
+
+        def point(x, h):
+            wav = 0.079 * sin(x * width * 6 + j) + 0.035 * cos(13 * width * x - 2 * j) + 0.031 * sin(41 * x * width)
+            t = min(1.002, (j + wav + h) / layers)
+            return pt(x, t) + up * (0.034 + 0.094 * exp(-max(0, h) * 1.1) + 0.018 * cos(9 * x * width + j) + 0.006 * sin(31 * width * x))
+        uv = []
+        rows = []
+        lights = []
+        for m, light in [(-0.04, 0.29), (0.048, 0.83), (0.39, 1), (1.31, 0.87)]:
+            row = []
+            for i in range(n + 1):
+                x = i / n
+                r = point(x, m)
+                if m < 0:
+                    r -= up * (0.195 if j == 0 else 0.061)
+                row.append(r)
+                uv.append((off + e.dot(r) * 0.619, 0.154 + 0.48 * m))
+                lights.append(light * (0.915 + u(-0.101, 0.09) + 0.094 * sin(5 * e.dot(r) + j)))
+            rows.append(row)
+        surface(rows, reed, uv, lights)
+        for i in range(n * 2):
+            x = (i + u(0.04, 0.94)) / (n * 2)
+            p = point(x, 0.052) + up * 0.004
+            q = point(x, -u(0.051, 0.267)) - up * u(0.033, 0.096)
+            w = e * u(0.005, 0.017)
+            z = q + e * u(-0.014, 0.014)
+            face([p - w, p + w, z + w * 0.54, z - w * 0.17], pick(['cba46d', 'a38150', '916438', 'cfaf7e', '735133']), light=u(0.62, 1))
+    for x in [0, 1]:
+        tube([pt(x, i / 9) + up * 0.036 for i in range(10)], 0.086, reed, 9, 0.83)
+    for x in [0.093, 0.335, 0.665, 0.907]:
+        path = [pt(x, 0.043 + j * 0.074) + up * 0.141 for j in range(14)]
+        tube(path, 0.019, wood, 9, 0.56)
+        for j in [1, 5, 10]:
+            bind(path[j], path[j + 1] - path[j], 0.022, 2)
+
+def rafters():
+    group('Mai_thao_roi')
+    w = W + 0.556
+    y = D / 2
+    h = 4.78
+    t = 2.21
+    l = (-t, y, h)
+    r = (t, y, h)
+    a = (-w, -0.31, 2.852)
+    b = (w, -0.31, 2.852)
+    c = (w, D + 0.54, 2.694)
+    d = (-w, D + 0.54, 2.694)
+    roof_plane(a, b, r, l, 10)
+    roof_plane(c, d, l, r, 10)
+    roof_plane(b, c, r, r, 10)
+    roof_plane(d, a, l, l, 10)
+    roof_plane((-w + 0.066, -P - 0.49, 2.44), (w - 0.066, -P - 0.49, 2.44), (w - 0.066, -0.036, 2.973), (-w + 0.066, -0.036, 2.973), 6)
+    for j, (v, q) in enumerate([(l, r), (a, l), (b, r), (c, r), (d, l)]):
+        v = V(v)
+        q = V(q)
+        axis = (q - v).normalized()
+        width = 0.201 if not j else 0.141
+        n = ceil((v - q).length / 0.39)
+        pts = [v.lerp(q, i / n) + Z * (0.048 - 0.038 * sin(pi * i / n)) for i in range(n + 1)]
+        tube(pts, width, reed, 14, 0.863)
+        for sign in [-1, 1]:
+            tube([p + sign * Z.cross(axis) * width * 0.73 + Z * width * 0.67 for p in pts], 0.028, wood, 8, 0.78)
+        for p in pts:
+            ring(p, width + 0.006, 0.013, dark, 16, axis)
+            ring(p + axis * 0.024, width + 0.008, 0.008, rope, 14, axis)
+        if j:
+            beam(v - Z * 0.208, q - Z * 0.218, 0.117, 0.149, wood, 0.635, 0.007)
+    beam((-t, y, h - 0.253), (t, y, h - 0.253), 0.173, 0.172, wood, 0.57, 0.012)
+    for x in [-W, *cols[1:3], W]:
+        apex = h - 0.265 if abs(x) < t or not three else 2.927
+        beam((x, -0.154, 2.599), (x, D + 0.12, 2.599), 0.151, 0.188, wood, 0.621, 0.011)
+        beam((x, -P, 2.294), (x, 0, 2.751), 0.105, 0.137, wood, 0.611, 0.01)
+        rod((x, y, 2.578), (x, y, apex), 0.081, wood, 14, 0.625)
+        for end in [0, D]:
+            beam((x, end, 2.621), (x, y, apex), 0.134, 0.139, wood, 0.672, 0.012)
+            if apex > 3.4:
+                beam((x, 0.476 * end + 0.524 * y, 2.64), (x, y, 3.562), 0.088, 0.092, wood, 0.65, 0.007)
+                bind((x, y, 3.53), Z, 0.079)
+            bind((x, end + 0.126, 2.596), Y, 0.113)
+    for s in [-1, 1]:
+        beam((s * W, y, 2.794), (s * t, y, h - 0.266), 0.158, 0.136, wood, 0.641, 0.008)
+
+def ancestral():
+    group('Tu_tho')
+    y = D - 0.584
+    z = F + 1.077
+    walnut = 'wood:a35d37'
+    for s in [-1, 1]:
+        for t in [-1, 1]:
+            p = V((s * 0.866, y + t * 0.28, F))
+            lathe(p, [(0.067, 0), (0.078, 0.021), (0.064, 0.068), (0.046, 0.086), (0.059, 0.158)], walnut, 16)
+            box(p.x, p.y, F + 0.573, 0.101, 0.105, 0.854, walnut, 0.813, 0.009)
+    box(0, y, F + 0.553, 1.786, 0.593, 0.768, walnut, 0.482, 0.012)
+    for dx, h0, w0, d0 in [(0, 0.154, 1.917, 0.698), (0, 0.219, 1.849, 0.682), (0, 0.919, 1.884, 0.706), (0, 0.988, 1.961, 0.766), (0, 1.051, 2.018, 0.819)]:
+        box(dx, y, F + h0, w0, d0, 0.052, walnut, 0.75, 0.01)
+        box(dx, y - d0 / 2, F + h0, 0.997 * w0, 0.008, 0.008, 'metal:c99643', 0.86)
+    for i in [-1, 0, 1]:
+        x = i * 0.561
+        for k, (w0, h0, l) in enumerate([(0.54, 0.651, 0.94), (0.479, 0.566, 0.57), (0.406, 0.499, 1)]):
+            box(x, y - 0.309 - k * 0.022, F + 0.564, w0, 0.041, h0, walnut, l, 0.012)
+        for j in range(8):
+            a = j * pi / 4
+            p = V((x, y - 0.379, F + 0.562))
+            v = X * cos(a) + Z * sin(a)
+            tube([p, p + v * 0.063, p + v * 0.124], [0.004, 0.021, 0.004], 'metal:bb8031', 7, 0.79)
+        ring((x, y - 0.391, F + 0.565), 0.142, 0.004, 'metal:be8b44', 28, Y)
+        ring((x, y - 0.39, F + 0.754), 0.031, 0.006, 'metal:e4ad5d', 22, Y)
+        rod((x, y - 0.369, F + 0.781), (x, y - 0.396, F + 0.781), 0.01, bronze)
+    block(0, y, 2.02, 0.82)
+    group('Hoanh_phi')
+    box(0, D - 0.151, 2.205, 1.837, 0.092, 0.492, walnut, 0.549, 0.012)
+    for j in [-1, 1]:
+        box(0, D - 0.215, 2.205 + j * 0.221, 1.835, 0.049, 0.058, walnut, 1, 0.007)
+        box(j * 0.884, D - 0.215, 2.205, 0.063, 0.049, 0.408, walnut, 1, 0.007)
+    for i in range(3):
+        x = (i - 1) * 0.571
+        for j in range(12):
+            a = j * pi / 6
+            p = V((x, D - 0.201, 2.205))
+            v = X * cos(a) + Z * sin(a)
+            tube([p, p + v * 0.086, p + v * 0.16], [0.008, 0.019, 0.001], 'metal:c99846', 7)
+        ring((x, D - 0.225, 2.205), 0.053, 0.011, 'metal:dcb566', 25, Y)
+    group('Do_tho')
+    for s in [-1, 1]:
+        x = s * 0.732
+        lathe((x, y + 0.064, z), [(0.096, 0), (0.098, 0.021), (0.052, 0.068), (0.024, 0.116), (0.038, 0.132), (0.021, 0.171), (0.024, 0.26), (0.063, 0.294), (0.085, 0.302), (0.082, 0.316), (0.041, 0.314), (0.036, 0.332)], 'metal:c89445', 32)
+        rod((x, y + 0.064, z + 0.315), (x, y + 0.064, z + 0.506), 0.028, 'b5351b', 20)
+        rod((x, y + 0.064, z + 0.504), (x, y + 0.064, z + 0.519), 0.002, dark)
+        lathe((s * 0.439, y + 0.17, z), [(0.06, 0), (0.061, 0.024), (0.093, 0.113), (0.075, 0.168), (0.034, 0.209), (0.031, 0.292), (0.047, 0.304), (0.037, 0.313), (0.026, 0.304), (0.026, 0.258)], 'glaze:537578', 32)
+        for k in [0.022, 0.301]:
+            ring((s * 0.439, y + 0.17, z + k), 0.062 if k < 0.1 else 0.044, 0.003, 'metal:c79743', 32)
+    lathe((0, y, z), [(0.114, 0), (0.124, 0.023), (0.1, 0.049), (0.145, 0.088), (0.148, 0.169), (0.159, 0.183), (0.158, 0.197), (0.139, 0.2), (0.133, 0.17), (0.124, 0.127)], 'glaze:638e78', 40)
+    for k, r in [(0.016, 0.124), (0.07, 0.129), (0.164, 0.148), (0.198, 0.151)]:
+        ring((0, y, z + k), r, 0.004, 'metal:b78038', 36)
+    rod((0, y, z + 0.132), (0, y, z + 0.167), 0.134, 'grit', 32, 0.599)
+    for i in [-1, 0, 1]:
+        p = V((0.025 * i, y, z + 0.155))
+        q = p + Z * 0.385 + X * (0.024 * i)
+        rod(p, q, 0.003, 'bc3b21', 8)
+        rod(q, q + Z * 0.019, 0.003, '51504c', 8)
+    for i in [-1, 0, 1]:
+        bowl(i * 0.169, y - 0.287, z, 0.818)
+
+def furnish():
+    global groups, anchors, bounds
+    scene = (groups, anchors, bounds)
+    groups = {}
+    anchors = {}
+    bounds = []
+    rng.seed(4661)
+    bed()
+    rack()
+    brew()
+    state = rng.getstate()
+    stove()
+    rng.setstate(state)
+    yard()
+    source = groups
+    groups, anchors, bounds = scene
+
+    def place(keys, dx=0, dy=0, angle=0, suffix='', dz=0):
+        rot = Matrix.Rotation(angle, 3, 'Z')
+        delta = V((dx, dy, dz))
+        for name in keys.split():
+            key = name + suffix
+            group(key)
+            for m, (points, tri, normals, colors, uv) in source[name].items():
+                cur[m] = [[rot @ v + delta for v in points], tri, [rot @ v for v in normals], colors, uv]
+
+    def obstacle(names):
+        p = np.asarray([v for name in names.split() for primitive in groups[name].values() for v in primitive[0]])
+        lo, hi = (p.min(0), p.max(0))
+        bounds.append([*lo[:2], *hi[:2], 0])
+    tx, ty = (-1.847, 1.014)
+    place('Ban_tra Ghe_ngoai Ghe_trong Dia_oi Chieu_tra ' + tea, tx, ty)
+    for k in ['Ban_tra', 'Ghe_ngoai', 'Ghe_trong']:
+        obstacle(k)
+    beds = bedset + ' Man_tuyn'
+    place(beds, -0.991, 0.636)
+    place(beds, 5.35, 0.636, suffix='_dong')
+    for k in ['Chan_vai_dong', 'Goi_trai_dong']:
+        for prim in groups[k].values():
+            prim[3] = [(r * 1.553, g * 0.65, b * 0.445) for r, g, b in prim[3]]
+    place('Dem_ngoi Ruong_ao', -0.991, 0.387)
+    place('Khan_treo', -1.27, 0)
+    place(armoire, 1.141, 6.75)
+    obstacle('Giuong_chieu_dong')
+    ancestral()
+    for k in ['Giuong_chieu', 'Ruong_ao', 'Chan_bat']:
+        obstacle(k)
+    place('Choi', 1.30, -.04)
+    place('Den_dau', 0.591, 1.604 - P)
+    for pts, *_ in groups['Den_dau'].values():
+        for point in pts:
+            if point.z > 2.25:
+                point.z += 0.023
+    place('Non_la', cols[0] + 3.039, 1.604 - P)
+    place('Hanh_tim', cols[1] + 0.911, 1.604 - P)
+    place('Guoc_moc', E - 0.24, 1.604 - P)
+    place('Nia_tre', 0, D - 4.41)
+    place('Lu_nuoc Gao_dua', .464, -.262)
+    place('Chum_nho', 1.082, 0.108)
+    place('Sap_tre Thung_bi', -1.16, 0.186)
+    place('Gio_ca', -0.43, 0.522)
+    place('Chau_phai', -0.125, 0.532)
+    place('Chau_trai', 0.004, 0.257)
+    for k in ['Sap_tre', 'Chum_nho', 'Lu_nuoc', 'Gio_ca', 'Chau_phai', 'Chau_trai']:
+        obstacle(k)
+    edge = W
+    place('Mon_trai', 3.03 - W, -0.145)
+    place('Mon_phai', edge - 2.95, -0.63)
+    place('Cui_ngoai', edge - 3.1, -0.421)
+    group('Bui_mon_va_co')
+    for i in range(182):
+        s = pick([-1, 1])
+        y = u(-1.958, D + 0.04)
+        x = s * ((W if s < 0 or y < -0.19 or y > 3.84 else edge) + u(0.27, 0.55))
+        if s > 0 and 1.9 < y < 3.3:
+            continue
+        p = V((x, y, 0.002))
+        r = u(0.016, 0.073)
+        lathe(p, [(r, 0), (r * 0.76, r * 0.5), (r * 0.43, r * 0.781)], 'grit', 6, light=u(0.46, 0.81))
+        if i % 4:
+            continue
+        for j in range(13):
+            v = radial(j * 2.4)
+            side = v.cross(Z) * 0.009
+            tip = p + v * u(0.052, 0.13) + Z * u(0.061, 0.236)
+            mid = (p + tip) * 0.5 + Z * 0.046
+            face([p, mid - side, tip, mid + side], pick(['697832', 'adb166', '7b8c38']), light=0.73)
+    kitchen_tools(place, obstacle)
+
+def shelter():
+    edge=W
+    group('Che_cui')
+    for y in [2.056, 3.032]:
+        beam((edge + 0.1, y, 0.875), (edge + 1.21, y, 0.719), 0.054, 0.076, wood, 0.592, 0.006)
+        beam((edge + 0.1, y, 0.325), (edge + 0.898, y, 0.777), 0.047, 0.049, wood, 0.61, 0.004)
+    for j in range(11):
+        y = 1.982 + j * 0.113
+        beam((edge + 0.115, y, 0.926), (edge + 1.225, y, 0.772), 0.108, 0.039, wood, 0.613 + 0.08 * sin(2 * j), 0.006)
+
+# Apertures follow the outside view, from the observer's left jamb.
+bay_windows=[
+ (V((-3.61,0,1.126)),X,1.12,2.142),(V((2.49,0,1.126)),X,1.12,2.142),
+ (V((-W,D-.956,1.105)),-Y,1.284,2.045),(V((W,2.4,1.186)),Y,1.18,2.124),
+ (V((-2.31,D,1.31)),-X,1.24,2.25),(V((3.91,D,1.03)),-X,.68,1.97),
+ (V((left+3.58,front,1.243)),X,1.12,2.084),
+ (V((left,rear-1.225,1.19)),-Y,1.25,2.13),
+ (V((right,front+1.15,1.133)),Y,1.25,2.103)]
+footings=[((-W,0),(-H-.04,0)),((H+.04,0),(W,0)),((-W,0),(-W,D)),((W,0),(W,D)),
+          ((-W,D),(opening[0],D)),((opening[1],D),(W,D)),
+          ((left,front),(left+1.28,front)),((left+2.51,front),(right,front)),
+          ((left,front),(left,rear)),((right,front),(right,rear)),((left,rear),(right,rear))]
+
+def prepare():
+    global boundary
+    masonry()
+    frame()
+    doors()
+    rafters()
+    passage()
+    cookhouse()
+    shelter()
+    exec(compile((shared / 'joinery.py').read_text(), str(shared / 'joinery.py'), 'exec'), globals())
+    boundary = len(bounds)
+    structure = dict(groups)
+    export(shell_path, structure, structure, 'shell-plan.json')
+    furnish()
+    export(props_path, {k: v for k, v in groups.items() if k not in structure}, groups, 'plan.json')
+    catalog[0].extend([selection('Gian thờ', 'Tu_tho Do_tho Hoanh_phi', -18), selection('Tủ thờ', 'Tu_tho'), selection('Bộ đồ thờ', 'Do_tho', -11), selection('Bảng chạm hoa', 'Hoanh_phi', 8), selection('Giường gian đông', ' '.join((k + '_dong' for k in (bedset + ' Man_tuyn').split())), -36)])
+    catalog[1].append(selection('Lan can hiên', 'Lan_can'))
+    catalog[1].append(selection('Mái che củi', 'Che_cui', 57))
+    for name, parts, _ in sum(catalog, []):
+        assert all((k in groups for k in parts)), name
+
+def save_plan():
+    for _,keys,_ in sum(catalog,[]):
+        for k,indices in [('Vach_dat_va_khung',range(1,7)),('Vach_bep_sau',range(7,10))]:
+            if k in keys:keys.extend(f'Chop_{i}_{side}' for i in indices for side in 'LR')
+    plan = json.loads((studio / 'plan.json').read_text())
+    plan.update(catalog=catalog, center=[0, 1.29, 2.05], span=13.49)
+    plan.update(center=[0.7, 4.52, 2.08], span=18.8, connection=dict(bridge=path_edges, kitchen=[left, front, right, rear]), extraRoofs=['Mai_bep', 'Mai_loi'])
+    (studio / 'layout.json').write_text(json.dumps(plan, ensure_ascii=False, separators=(',', ':')))
+if os.getenv('BUILD','1')=='1':
+    prepare()
+    save_plan()
+if os.getenv('SAVE','1')=='1' or os.getenv('RENDER','1')=='1':load_house()
+if os.getenv('RENDER','1')=='1':
+    exec((root/'photos.py').read_text())
+    render_views()

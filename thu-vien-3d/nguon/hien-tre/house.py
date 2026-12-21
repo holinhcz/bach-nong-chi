@@ -412,7 +412,7 @@ def plaster(o,A,w,h,holes,hearth=None):
                 continue
             beam(o+A*(a-.137)+Z*z,o+A*(b+.137)+Z*z,.291,.108 if z>F else .065,wood,.65,.009)
         if l==F:
-            if A==X:finish_frame(before,"entry")
+            if A==X and o.y==0:finish_frame(before,"entry")
             continue
         if l>1.9:
             for j in range(4):

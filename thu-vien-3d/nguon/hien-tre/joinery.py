@@ -35,6 +35,7 @@ porch_windows=[(V((-2.57,0,1.171)),X,.78,2.061),
          (V((-W,3.454,1.105)),-Y,1.284,2.045),
          (V((W,1.182,1.137)),Y,1.408,2.147)]
 windows=porch_windows if 'kitchen_windows' not in globals() else porch_windows[:2]+kitchen_windows
+if 'bay_windows' in globals():windows=bay_windows
 for o,a,width,head in windows:
     before=start_frame()
     outwards=a.cross(Z)
