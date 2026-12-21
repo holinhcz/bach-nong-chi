@@ -8,8 +8,7 @@ def export(path,parts,obstacles,plan_file):
             off=len(verts)
             tris.extend((a+off,b+off,c+off) for a,b,c in tri)
             if key in globals().get('linked',{}):
-                shift=anchors[key]-anchors[linked[key]]
-                verts.extend(p+shift for p in points)
+                verts.extend(placed_vertex(key,p) for p in points)
             else:verts.extend(points)
     placements=globals().get('foot_instances',{})
     master=next(iter(placements),None)
@@ -103,6 +102,9 @@ def export(path,parts,obstacles,plan_file):
         if key in globals().get('batches',{}):
             node['extras']={'batch':batches[key]}
         if key in refs:
+            if key in linked_scales:
+                sx,sy,sz=linked_scales[key]
+                node['scale']=[sx,sz,sy]
             node['mesh']=mesh_index[refs[key]]
             continue
         mesh_index[key]=node['mesh']

@@ -2,9 +2,12 @@
 # Coordinates in the same frame as the main house, +Y towards the back garden.
 left,right,front,rear=W-5.50,W,7.46,11.16
 shift=W-5.66
-path_x=2.04
-opening=(1.632,2.546)
-path_edges=(1.29,2.79)
+# One clear lane from the east partition through both 128 mm jamb sets.
+path_x=2.10
+clear_width=1.20
+jamb=.128
+opening=tuple(path_x+s*(clear_width+jamb)/2 for s in (-1,1))
+path_edges=tuple(path_x+s*(clear_width/2+.18) for s in (-1,1))
 
 def ridge_cap(lo,hi,r):
     a=V(lo);b=V(hi);axis=(b-a).normalized()
@@ -31,7 +34,7 @@ def passage():
         beam((x,D+.12,2.189),(x,front-.12,2.189),.105,.091,wood,.61,.008)
     # A timber and woven bamboo screen protects the bed from the walking lane.
     group('Phen_buong_dong')
-    x=2.406
+    x=path_x+clear_width/2+.075
     for y in [2.28,4.557]:
         bamboo((x,y,F),(x,y,2.357),.037)
         for z in [.457,1.197,2.17]:bind((x,y,z),Z,.046)
@@ -45,13 +48,13 @@ def passage():
     roof_plane((path_x+.973,b,2.32),(path_x+.973,a,2.32),(path_x,a,2.85),(path_x,b,2.85),5)
     ridge_cap((path_x,a,2.89),(path_x,b,2.89),.151)
     for y in [D+.323,center,front-.323]:
-        beam((1.197,y,2.144),(2.883,y,2.144),.081,.084,wood,.59,.006)
+        beam((path_edges[0]-.093,y,2.144),(path_edges[1]+.093,y,2.144),.081,.084,wood,.59,.006)
         for x in path_edges:beam((x,y,2.144),(path_x,y,2.68),.071,.086,wood,.62,.007)
     beam((path_x,a,2.59),(path_x,b,2.59),.11,.12,wood,.67,.008)
     # Opposite the utility window, a short rope supports a bamboo drying pole.
     group('Sao_phoi')
     for y in [a+.389,b-.89]:
-        tube([(1.28,y,2.2),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
+        tube([(path_edges[0],y,2.2),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
     bamboo((.98,a+.256,1.775),(.98,b-.768,1.775),.026,.884)
     for y in [a+.389,b-.89]:bind((.98,y,1.775),Y,.028,3)
     rows=[]
@@ -79,7 +82,7 @@ def cookhouse():
             box(x+s*(w/2+.19),y+(i-6)*.315,.091,.113,.31,.173,'grit',u(.49,.91),.011)
     group('Vach_bep_sau')
     # Large openings admit cross-drafts. Louvered smoke vent above the hearth.
-    framed_wall((left,front,0),X,w,2.483,[(.69,1.73,1.243,2.084),(2.555,3.785,F,2.299)],hearth=())
+    framed_wall((left,front,0),X,w,2.483,[(.69,1.73,1.243,2.084),(opening[0]-left,opening[1]-left,F,2.299)],hearth=())
     framed_wall((right,rear,0),-X,w,2.598,[(.412,2.476,1.994,2.581)],hearth=(2.496,3.409))
     framed_wall((left,rear,0),-Y,d,2.557,[(1.34,2.36,1.19,2.13)],hearth=())
     framed_wall((right,front,0),Y,d,2.557,[(1.15,2.4,1.133,2.103)],hearth=())

@@ -381,7 +381,11 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,por
             if abs(x+s*.49)<W:
                 beam(q-Z*.474,q+X*.43*s-Z*.071,.071,.093,wood,.56,.008)
                 knot(q-Y*r-Z*.36,-Y)
-        beam(q-Z*.546,q+Y*.49+.028*Z,.065,.08,wood,.582,.009)
+        # Leave the main door's full swing clear below the inner braces.
+        if porch_base and abs(x)<1.3:
+            beam(q-Z*.398,q+Y*.361+.015*Z,.065,.08,wood,.582,.009)
+        else:
+            beam(q-Z*.546,q+Y*.49+.028*Z,.065,.08,wood,.582,.009)
         box(x,y-.014,z-.075,.228,.229,.112,wood,.71,.011)
         box(x,y-.119,z-.105,.095,.072,.069,wood,.4,.008)
 # Store spans of fixed frame triangles alongside the moving door nodes.

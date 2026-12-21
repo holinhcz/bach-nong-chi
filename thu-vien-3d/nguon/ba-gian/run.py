@@ -19,7 +19,7 @@ shell=False
 shell_path=root.parents[2]/'nha-dat-360'/(slug+'-chi-nha.glb')
 props_path=out/(slug+'-do-dac.glb')
 W, D, P, E, H = (4.37, 4.91, 1.63, 0, 0.922)
-cols = [-W + 0.11, *[-1.475, 1.475], W - 0.11]
+cols = [-W + 0.11, *[-1.19, 1.19], W - 0.11]
 source = root / 'rear.py'
 exec(compile(source.read_text(), str(source), 'exec'))
 
@@ -92,7 +92,18 @@ def masonry():
                 else:u(0,1);u(0,1)
 
 def framed_wall(o,axis,width,height,holes,hearth=None):
+    start=len(bounds)
     plaster(o,axis,width,height,holes,hearth,framed=True)
+    if o[1] in (D,front) and abs(axis.x)==1:
+        # A rounded wall-end collider would eat 34 mm beyond each jamb.
+        for i in range(start,len(bounds)):
+            x,y,u,v,r=bounds[i]
+            if abs(y-v)>.0001:continue
+            lo,hi=sorted((x,u))
+            if abs(hi-opening[0])<.0001:hi=path_x-clear_width/2
+            elif abs(lo-opening[1])<.0001:lo=path_x+clear_width/2
+            else:continue
+            bounds[i]=[lo,y-.1295,hi,y+.1295,0]
 
 def frame():
     group('Vach_dat_va_khung')
@@ -151,7 +162,7 @@ def frame():
             else:block(x,D*.53,.22,.22)
     group('Lan_can')
     for s in [-1, 1]:
-        a = 1.475
+        a = cols[2]
         b = W - 0.11
         for z in [0.506, 1.013]:
             bamboo((s * a, -P, z), (s * b, -P, z), 0.046, 0.73)
@@ -392,7 +403,7 @@ def furnish():
                 cur[m] = [[rot @ v + delta for v in points], tri, [rot @ v for v in normals], colors, uv]
 
     def obstacle(names):
-        p = np.asarray([v+anchors[name]-anchors[linked.get(name,name)] for name in names.split() for primitive in groups[name].values() for v in primitive[0]])
+        p = np.asarray([placed_vertex(name,v) for name in names.split() for primitive in groups[name].values() for v in primitive[0]])
         lo, hi = (p.min(0), p.max(0))
         bounds.append([*lo[:2], *hi[:2], 0])
     tx, ty = (-1.847, 1.014)
@@ -402,6 +413,13 @@ def furnish():
     beds = bedset + ' Man_tuyn'
     place(beds, -0.991, 0.636)
     place(beds, 5.35, 0.636, suffix='_dong')
+    # A 1.20 m single bed. Keep the wall edge and all bedding aligned
+    # using one world-space transform, without duplicating the west meshes.
+    for item in beds.split():
+        k=item+'_dong'
+        width_scale=.745
+        linked_scales[k]=V((width_scale,1,1))
+        anchors[k].x=4.23+(anchors[k].x-4.23)*width_scale
     place('Dem_ngoi Ruong_ao', -0.991, 0.387)
     place('Khan_treo', -1.27, 0)
     place(armoire, 1.141+shift, 6.75)
@@ -471,7 +489,7 @@ bay_windows=[
  (V((right,front+1.15,1.133)),Y,1.25,2.103)]
 footings=[((-W,0),(-H-.04,0)),((H+.04,0),(W,0)),((-W,0),(-W,D)),((W,0),(W,D)),
           ((-W,D),(opening[0],D)),((opening[1],D),(W,D)),
-          ((left,front),(left+2.555,front)),((left+3.785,front),(right,front)),
+          ((left,front),(opening[0],front)),((opening[1],front),(right,front)),
           ((left,front),(left,rear)),((right,front),(right,rear)),((left,rear),(right,rear))]
 
 def prepare():

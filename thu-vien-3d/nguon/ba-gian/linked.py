@@ -1,6 +1,14 @@
-"""Shared prototypes. Coordinates of instances are translations in Blender metres."""
+"""Shared prototypes. Instance transforms use Blender axes and metre units."""
 from contextlib import contextmanager
 linked = {}
+linked_scales = {}
+
+def placed_vertex(name,v):
+    if name not in linked:return v
+    point=v-anchors[linked[name]]
+    if name in linked_scales:point=point*linked_scales[name]
+    return point+anchors[name]
+
 members = defaultdict(list)
 batches = {}
 series_count = defaultdict(int)

@@ -56,8 +56,8 @@ def extract(keys):
         assert src is layers[keys[0]][1]
         for prim in src['meshes'][node['mesh']]['primitives']:
             pos=src['accessors'][prim['attributes']['POSITION']]
-            lo.append(np.array(pos['min'])+node['translation'])
-            hi.append(np.array(pos['max'])+node['translation'])
+            lo.append(np.array(pos['min'])*node.get('scale',1)+node['translation'])
+            hi.append(np.array(pos['max'])*node.get('scale',1)+node['translation'])
         g['nodes'].append(dict(node,mesh=copy_ref('meshes',node['mesh'])))
     a,b=np.min(lo,axis=0),np.max(hi,axis=0)
     center=(a+b)/2;center[1]=a[1]
