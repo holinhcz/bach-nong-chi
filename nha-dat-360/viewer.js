@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+(three?'gachcu9':wing?'chaigoc3':'nendat1');
+const shellFile='./'+id+'-chi-nha.glb?v='+(three?'kimloai10':wing?'chaigoc3':'nendat1');
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -24,7 +24,7 @@ if(porch&&window===window.top){
  $('#switchHouse').textContent=shell?'Bản đầy đủ':'Chỉ nhà';
  $('#saveHouse').href=shellFile;
  $('#saveHouse').download=id+'-chi-nha.glb';
- if(three)$('#saveHouse').textContent='Tải GLB · 22,70 MB';
+ if(three)$('#saveHouse').textContent='Tải GLB · 23,39 MB';
  else if(wing)$('#saveHouse').textContent='Tải GLB · 13,28 MB';
  $('#saveHouse').hidden=!shell;
  $('#standaloneHouse').hidden=false;
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'gachcu9':wing?'chaigoc3':porch?'motnha':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'kimloai10':wing?'chaigoc3':porch?'motnha':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=three?'15800a66b0458f06fe2ca7aad5852ff2a499289d':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
+ const revision=three?'bcfc886d4825e6849bf101bc46a15cf83fdeacd2':wing?'921977ab13dca280d65a1f6caab391b76236e0b0':porch?'30ef78ae8d0f57f3c8da38b8cee6d74074e29cb2':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(three?'gachcu9':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(three?'kimloai10':porch?'cuarieng1':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -1024,6 +1024,8 @@ async function run(){
  };
  if(three)Object.assign(surfaces,{
     sill:['Bậc hiên',[.69,.085,2.44],[1.13,.41,3.18]],
+    pullDetail:['Tay nắm cửa',[.126,1.117,.22],[.229,1.158,.542]],
+    hingeDetail:['Bản lề cửa',[.908,1.258,.222],[.717,1.307,.549]],
     footFL:['Chân cột góc trước trái',[-4.37,.407,0],[-4.99,.687,.62]],
     footFR:['Chân cột góc trước phải',[4.37,.407,0],[4.99,.687,.62]],
     footBL:['Chân cột góc sau trái',[-4.37,.407,-4.91],[-4.99,.687,-5.53]],
@@ -1207,7 +1209,7 @@ async function run(){
        if(v==='bamboo'){
          const w=windows[0];w.open=true;w.t=1;poseWindow(w);
        }
-       if(v==='boards'){opened=false;progress=0;pose(0)}
+       if(['boards','pullDetail','hingeDetail'].includes(v)){opened=false;progress=0;pose(0)}
        mode(false);views.value=v;closeup=true;labelWindows();
        const [,target,eye]=surfaces[v];
        cam.near=.019;
