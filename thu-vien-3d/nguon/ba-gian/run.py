@@ -33,11 +33,17 @@ def fired_tile():
     n=256
     y,x=np.mgrid[:n,:n]*tau/n
     v=rand.normal(0,2.1,(n,n))
-    for scale,weight in [(4,.56),(15,.44),(56,.34)]:
+    for scale,weight in [(3,1.55),(7,1.25),(18,.86),(65,.52)]:
         for _ in range(12):
             i,j=rand.integers(-scale,scale+1,2)
             v+=weight*np.cos(i*x+j*y+rand.uniform(0,tau))
-    pix=np.clip(v+240,228,249).astype('uint8')
+    # Faded slip and fine, interrupted abrasion marks, no soot specks.
+    for _ in range(65):
+        cx,cy=rand.uniform(0,tau,2)
+        dx=np.sin((x-cx)*.5)*2
+        dy=np.sin((y-cy)*.5)*2
+        v+=rand.uniform(3,14)*np.exp(-(dx/.18)**2-((dy+.21*dx)/.017)**2)
+    pix=np.clip(v+232,210,250).astype('uint8')
     def chunk(t,data):
         return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data))
     rows=b''.join(bytes(1)+row.tobytes() for row in pix)
@@ -76,7 +82,13 @@ def masonry():
             y = .147 - j * .3958
             pick(['ae653d','b56742','a95e3c','b56440']); u(.88,.97)
             with part('Nen_dap','Gach_tau',(x,y,.195)) as first:
-                if first:box(x,y,.195,.37,.3898,.02,'terracotta:ae5232',.87,.004)
+                if first:
+                    box(x,y,.195,.37,.3898,.02,'terracotta:a85b3f',.87,.0055)
+                    pts,_,normals,colors,_=cur['terracotta']
+                    # Pale rubbed edges on the upper bevel only.
+                    for j,(pt,normal) in enumerate(zip(pts,normals)):
+                        if pt.z>.198 and .1<normal.z<.95:
+                            colors[j]=color('be8061',.89)
                 else:u(0,1);u(0,1)
 
 def framed_wall(o,axis,width,height,holes,hearth=None):
@@ -86,7 +98,7 @@ def frame():
     group('Vach_dat_va_khung')
     windows = [(-3.05, 1.12), (3.05, 1.12)]
     framed_wall((-W, 0, 0), X, 2 * W, 2.646, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
-    back = [(W - 3.91, W - 3.23, 1.03, 1.97), (W - opening[1], W - opening[0], F, 2.302), (W + 2.31, W + 3.55, 1.31, 2.25)]
+    back = [(W - opening[1], W - opening[0], F, 2.302)]
     framed_wall((W, D, 0), -X, 2 * W, 2.646, back, hearth=())
     framed_wall((-W, D, 0), -Y, D, 2.646, [(0.956, 2.24, 1.105, 2.045)])
     framed_wall((W, 0, 0), Y, D, 2.646, [(2.4, 3.58, 1.186, 2.124)], hearth=())
@@ -454,7 +466,6 @@ def shelter():
 bay_windows=[
  (V((-3.61,0,1.126)),X,1.12,2.142),(V((2.49,0,1.126)),X,1.12,2.142),
  (V((-W,D-.956,1.105)),-Y,1.284,2.045),(V((W,2.4,1.186)),Y,1.18,2.124),
- (V((-2.31,D,1.31)),-X,1.24,2.25),(V((3.91,D,1.03)),-X,.68,1.97),
  (V((left+.69,front,1.243)),X,1.04,2.084),
  (V((left,rear-1.34,1.19)),-Y,1.02,2.13),
  (V((right,front+1.15,1.133)),Y,1.25,2.103)]
@@ -487,16 +498,16 @@ def prepare():
     catalog[1].append(selection('Chân cột đá',next(iter(foot_instances)),35))
     catalog[1].append(selection('Lan can hiên', 'Lan_can'))
     catalog[1].append(selection('Mái che củi', 'Che_cui', 57))
-    for idx in range(1,10):
+    for idx in range(1,len(bay_windows)+1):
         for key in members[f'Khung_so_{idx}']:
-            members['Vach_dat_va_khung' if idx<=6 else 'Vach_bep_sau'].append(key)
+            members['Vach_dat_va_khung' if idx<=4 else 'Vach_bep_sau'].append(key)
     for name, parts, _ in sum(catalog, []):
         parts.extend(extra for key in list(parts) for extra in members.get(key,()))
         assert all((k in groups or k in foot_instances for k in parts)), name
 
 def save_plan():
     for _,keys,_ in sum(catalog,[]):
-        for k,indices in [('Vach_dat_va_khung',range(1,7)),('Vach_bep_sau',range(7,10))]:
+        for k,indices in [('Vach_dat_va_khung',range(1,5)),('Vach_bep_sau',range(5,len(bay_windows)+1))]:
             if k in keys:keys.extend(f'Chop_{i}_{side}' for i in indices for side in 'LR')
     plan = json.loads((studio / 'plan.json').read_text())
     plan['related']={k:v for k,v in members.items() if k.startswith(('Bat_','Chen_','Chau_','Den_'))}

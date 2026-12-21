@@ -43,7 +43,7 @@ def split_windows():
     for idx,(o,*_) in enumerate(bay_windows,1):
         name=f'Khung_so_{idx}'
         group(name,o)
-        members['Vach_dat_va_khung' if idx<=6 else 'Vach_bep_sau'].append(name)
+        members['Vach_dat_va_khung' if idx<=4 else 'Vach_bep_sau'].append(name)
         for owner,i,a,b in opening_spans[aperture(o)]:
             spans[owner,i].append((name,a//3,b//3))
         opening_spans[aperture(o)]=[[k,-1,0,0] for k in [name,*members[name]]]
