@@ -298,7 +298,7 @@ def base():
     for k in [-1,1]:
         for j in range(21):
             box(k*(W+.163),-P-.247+j*.316,.091,.135,.307,.174,'grit',u(.49,.76),.019)
-def post(x,y,height,radius=.08,exposed=False,*,embedded=False):
+def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None):
     if embedded:
         # Within the 208 mm daub wall, including its uneven plaster faces.
         # Collisions are already covered by the wall itself.
@@ -324,6 +324,14 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False):
     z=height;r=radius
     box(x,y,F+.22,.247,.243,.066,'grit',.64,.012)
     p=V((x,y,F+.245));q=V((x,y,z))
+    if wall_role:
+        # Retain the projecting stone footing, with no exposed lashings in daub.
+        if wall_role=='corner':
+            beam(p,q,.216,.216,wood,.69,.005)
+        else:
+            assert wall_role=='stud'
+            rod(p,q,.075,wood,16,.67)
+        return
     tube([p,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[r*1.14,r*1.07,r,r*.93],wood,19,u(.54,.79))
     bind(p+.043*Z,Z,r*1.15,3)
     if exposed:
@@ -361,7 +369,7 @@ def finish_frame(before,key):
             if end>start:
                 opening_spans.setdefault(key,[]).append([g,i,3*start,3*end])
 
-def plaster(o,A,w,h,holes,hearth=None):
+def plaster(o,A,w,h,holes,hearth=None,*,framed=False):
     smoke_y=D if hearth is None else o[1]
     if hearth is None:hearth=(1.56,2.479)
     o=V(o);normal=A.cross(Z)
@@ -396,7 +404,8 @@ def plaster(o,A,w,h,holes,hearth=None):
                     face([o1,o2,o2+A*.003,o1+A*.005],'704526',light=.65)
                     if j==2:face([o1,o1+A*.089-Z*.07,o1+.004*A],dark)
                     o1=o2
-    end=0
+    # Terminate the plaster in the rebate of the square corner post.
+    end=.101 if framed else 0
     for a,b,l,t in sorted(holes):
         wall(end,a,F,h);wall(a,b,F,l);wall(a,b,t,h);end=b
         before=start_frame()
@@ -428,7 +437,7 @@ def plaster(o,A,w,h,holes,hearth=None):
         finish_frame(before,aperture(o+A*a+Z*l))
         # Preserve V6 material variation downstream after removing the blind.
         for _ in range(25):u(0,1)
-    wall(end,w,F,h)
+    wall(end,w-.101 if framed else w,F,h)
 def scar(x,y,z,l,h,A):
     # Small lost areas of daub reveal woven lath and wood battens.
     origin=V((x,y,z));n=A.cross(Z);pts=[]

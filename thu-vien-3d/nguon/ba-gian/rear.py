@@ -77,15 +77,17 @@ def cookhouse():
             box(x+s*(w/2+.19),y+(i-6)*.315,.091,.113,.31,.173,'grit',u(.49,.91),.011)
     group('Vach_bep_sau')
     # Large openings admit cross-drafts. Louvered smoke vent above the hearth.
-    plaster((left,front,0),X,w,2.656,[(.69,1.73,1.243,2.084),(2.555,3.785,F,2.299)],hearth=())
-    plaster((right,rear,0),-X,w,2.656,[(.412,2.476,1.994,2.581)],hearth=(2.496,3.409))
-    plaster((left,rear,0),-Y,d,2.656,[(1.34,2.36,1.19,2.13)],hearth=())
-    plaster((right,front,0),Y,d,2.656,[(1.15,2.4,1.133,2.103)],hearth=())
+    framed_wall((left,front,0),X,w,2.483,[(.69,1.73,1.243,2.084),(2.555,3.785,F,2.299)],hearth=())
+    framed_wall((right,rear,0),-X,w,2.598,[(.412,2.476,1.994,2.581)],hearth=(2.496,3.409))
+    framed_wall((left,rear,0),-Y,d,2.557,[(1.34,2.36,1.19,2.13)],hearth=())
+    framed_wall((right,front,0),Y,d,2.557,[(1.15,2.4,1.133,2.103)],hearth=())
     for yy in [front,rear]:
-        for xx in [left,1.135,right]:post(xx,yy,2.682,.088)
-        beam((left-.158,yy,2.612),(right+.158,yy,2.612),.207,.127,wood,.591,.012)
+        for xx in [left,1.135,right]:post(xx,yy,2.625,wall_role='stud' if xx==1.135 else 'corner')
+        bottom=2.475 if yy==front else 2.593
+        z=(bottom+2.68)/2
+        beam((left-.108,yy,z),(right+.108,yy,z),.244,2.68-bottom,wood,.591,.012)
     for xx in [left,right]:
-        beam((xx,front-.12,2.596),(xx,rear+.12,2.596),.181,.149,wood,.533,.011)
+        beam((xx,front+.106,2.613),(xx,rear-.106,2.613),.244,.134,wood,.533,.011)
         face([V((xx,front,2.625)),V((xx,rear,2.625)),V((xx,y,3.832))],
              'split',[(0,0),(2,0),(1,.81)],.744)
         for j in range(1,10):
@@ -102,7 +104,7 @@ def cookhouse():
     ridge_cap((a-.05,y,3.981),(b+.05,y,3.981),.169)
     beam((a,y,3.718),(b,y,3.718),.149,.164,wood,.58,.011)
     for xx in [left,1.135,right]:
-        beam((xx,front-.182,2.523),(xx,rear+.182,2.523),.134,.153,wood,.564,.011)
+        beam((xx,front,2.523),(xx,rear,2.523),.134,.153,wood,.564,.011)
         rod((xx,y,2.56),(xx,y,3.752),.071,wood,14,.586)
         for yy in [front,rear]:
             beam((xx,yy,2.546),(xx,y,3.768),.109,.114,wood,.585,.008)

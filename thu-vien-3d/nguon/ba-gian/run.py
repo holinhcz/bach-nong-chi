@@ -53,20 +53,23 @@ def masonry():
             y = .147 - j * .3958
             box(x, y, 0.195, 0.37, 0.3898, 0.02, 'clay:' + pick(['ae653d', 'b56742', 'a95e3c', 'b56440']), u(0.88, 0.97), 0.004)
 
+def framed_wall(o,axis,width,height,holes,hearth=None):
+    plaster(o,axis,width,height,holes,hearth,framed=True)
+
 def frame():
     group('Vach_dat_va_khung')
     windows = [(-3.05, 1.12), (3.05, 1.12)]
-    plaster((-W, 0, 0), X, 2 * W, 2.825, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
+    framed_wall((-W, 0, 0), X, 2 * W, 2.646, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
     back = [(W - 3.91, W - 3.23, 1.03, 1.97), (W - opening[1], W - opening[0], F, 2.302), (W + 2.31, W + 3.55, 1.31, 2.25)]
-    plaster((W, D, 0), -X, 2 * W, 2.825, back, hearth=())
-    plaster((-W, D, 0), -Y, D, 2.825, [(0.956, 2.24, 1.105, 2.045)])
-    plaster((W, 0, 0), Y, D, 2.825, [(2.4, 3.58, 1.186, 2.124)], hearth=())
+    framed_wall((W, D, 0), -X, 2 * W, 2.646, back, hearth=())
+    framed_wall((-W, D, 0), -Y, D, 2.646, [(0.956, 2.24, 1.105, 2.045)])
+    framed_wall((W, 0, 0), Y, D, 2.646, [(2.4, 3.58, 1.186, 2.124)], hearth=())
     for y in [0, D]:
-        beam((-W - 0.17, y, 2.736), (W + 0.17, y, 2.736), 0.262, 0.177, wood, 0.505, 0.013)
+        beam((-W - .108, y, 2.737), (W + .108, y, 2.737), .244, .204, wood, 0.505, 0.013)
         for x in [-W, *cols[1:3], W]:
-            post(x, y, 2.866, 0.103)
+            post(x, y, 2.66, wall_role='corner' if abs(x)==W else 'stud')
     for x in [-W, W]:
-        beam((x, -0.1, 2.744), (x, D + 0.1, 2.744), 0.251, 0.168, wood, 0.57, 0.009)
+        beam((x, .106, 2.737), (x, D - .106, 2.737), .244, .204, wood, 0.57, 0.009)
     beam((-W - 0.25, -P, 2.334), (W + 0.25, -P, 2.334), 0.158, 0.142, wood, 0.59, 0.014)
     for x in cols:
         post(x, -P, 2.372, 0.08, True)
@@ -217,7 +220,7 @@ def rafters():
     beam((-t, y, h - 0.253), (t, y, h - 0.253), 0.173, 0.172, wood, 0.57, 0.012)
     for x in [-W, *cols[1:3], W]:
         apex = h - 0.265 if abs(x) < t or not three else 2.927
-        beam((x, -0.154, 2.599), (x, D + 0.12, 2.599), 0.151, 0.188, wood, 0.621, 0.011)
+        beam((x, 0, 2.599), (x, D, 2.599), 0.151, 0.188, wood, 0.621, 0.011)
         beam((x, -P, 2.294), (x, 0, 2.751), 0.105, 0.137, wood, 0.611, 0.01)
         rod((x, y, 2.578), (x, y, apex), 0.081, wood, 14, 0.625)
         for end in [0, D]:
@@ -225,7 +228,8 @@ def rafters():
             if apex > 3.4:
                 beam((x, 0.476 * end + 0.524 * y, 2.64), (x, y, 3.562), 0.088, 0.092, wood, 0.65, 0.007)
                 bind((x, y, 3.53), Z, 0.079)
-            bind((x, end + 0.126, 2.596), Y, 0.113)
+            if abs(x)<t:
+                bind((x, .206 if end==0 else D-.239, 2.596), Y, 0.113)
     for s in [-1, 1]:
         beam((s * W, y, 2.794), (s * t, y, h - 0.266), 0.158, 0.136, wood, 0.641, 0.008)
 
