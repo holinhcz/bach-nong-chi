@@ -82,6 +82,12 @@ for sign in [-1,1]:
 # The aperture is inset 64 mm at each jamb and 54 mm at the head and sill.
 # Export closed, with hinges at the local origin and signed travel in radians.
 shutters={}
+from contextlib import nullcontext
+def socket_part(index,pin,outward):
+    if 'bay_windows' not in globals():return nullcontext(True)
+    direction={(-1,0):'T',(1,0):'P',(0,-1):'Tr',(0,1):'S'}[tuple(outward[:2])]
+    return part(f'Khung_so_{index}','Ban_le_'+direction,pin)
+
 def casements(index,o,a,width,head):
     outward=a.cross(Z)
     height=head-o.z
@@ -99,12 +105,14 @@ def casements(index,o,a,width,head):
         levels=[.157,height-.157]
         for z in levels:
             pin=pivot+Z*z
-            rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
-            for dz in [-.054,.054]:
-                q=pin+Z*dz
-                rod(q-Z*.016,q+Z*.016,.016,iron,12)
-                beam(q,q-outward*.081,.024,.026,iron,.95,.002)
-                rod(q+Z*.016,q+Z*.021,.011,bronze,10)
+            with socket_part(index,pin,outward) as first:
+                if not first:continue
+                rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
+                for dz in [-.054,.054]:
+                    q=pin+Z*dz
+                    rod(q-Z*.016,q+Z*.016,.016,iron,12)
+                    beam(q,q-outward*.081,.024,.026,iron,.95,.002)
+                    rod(q+Z*.016,q+Z*.021,.011,bronze,10)
         name='Chop_%d_%s'%(index,'L' if side<0 else 'R')
         group(name,pivot)
         shutters[name]={'windowIndex':index,'angle':side*pi,'lap':side>0}

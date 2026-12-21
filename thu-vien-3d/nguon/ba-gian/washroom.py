@@ -17,7 +17,10 @@ def washroom():
     framed_wall((a,rear,0),-Y,rear-front,2.424,[(.91,2.36,2.014,2.39)],hearth=())
     framed_wall((b,front,0),Y,rear-front,2.424,[],hearth=())
     for xx in (a,b):
-        for yy in (front,rear):post(xx,yy,2.44,wall_role='corner')
+        for yy in (front,rear):
+            with part('Nha_tam','Cot_tam',(xx,yy,F)) as first:
+                if first:post(xx,yy,2.44,wall_role='corner')
+                else:block(xx,yy,.22,.22)
         beam((xx,front+.106,2.49),(xx,rear-.106,2.49),.244,.145,wood,.61,.009)
     for yy in (front,rear):
         beam((a-.11,yy,2.483),(b+.11,yy,2.483),.244,.14,wood,.64,.008)
@@ -29,7 +32,9 @@ def washroom():
         beam((xx,7.908,.232),(xx,9.266,.232),.059,.051,wood,.62,.005)
     for i in range(19):
         yy=7.95+i*.071
-        box(-3.348,yy,.271,.789,.062,.031,'split',u(.68,.88),.005)
+        with part('Nha_tam','Nan_tam',(-3.348,yy,.271)) as first:
+            if not first:continue
+            box(-3.348,yy,.271,.789,.062,.031,'split',u(.68,.88),.005)
     # External sliding door, upper track and retaining pins.
     box(-3.07,front-.219,2.37,2.23,.105,.104,wood,.63,.009)
     box(-3.07,front-.275,2.35,2.17,.016,.034,iron)
@@ -55,7 +60,9 @@ def washroom():
     ridge_cap((x,s-.04,3.43),(x,t+.04,3.43),.155)
     beam((x,s,3.222),(x,t,3.222),.12,.135,wood,.6,.008)
     for yy in [front,9.31,rear]:
-        for xx in (a,b):beam((xx,yy,2.44),(x,yy,3.232),.093,.12,wood,.65,.01)
+        with part('Mai_tam','Vi_tam',(x,yy,2.44)) as first:
+            if not first:continue
+            for xx in (a,b):beam((xx,yy,2.44),(x,yy,3.232),.093,.12,wood,.65,.01)
     # Dry privy. Two joists carry the boards above a recessed clay receptacle.
     group('San_go_xi')
     cx,cy=-3.29,10.388

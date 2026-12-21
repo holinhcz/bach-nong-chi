@@ -24,6 +24,7 @@ source = root / 'rear.py'
 exec(compile(source.read_text(), str(source), 'exec'))
 
 exec((root/'washroom.py').read_text())
+exec((root/'linked.py').read_text())
 
 def masonry():
     group('Nen_dap')
@@ -39,8 +40,10 @@ def masonry():
         box(x, -P - 0.425, 0.097, pitch - 0.006, 0.109, 0.192, 'grit', u(0.51, 0.95), 0.01)
     for i in range(9):
         x = E + (i - 4) * 0.271
-        box(x, -P - 0.68, 0.049, 0.266, 0.408, 0.096, 'grit', u(0.6, 1), 0.009)
-        box(x, -P - 0.68, 0.106, 0.266, 0.408, 0.025, 'clay:c47349', u(0.69, 0.96), 0.006)
+        with part('Nen_dap','Bac_hien',(x,-P-.68,0)) as first:
+            if not first:continue
+            box(x, -P - 0.68, 0.049, 0.266, 0.408, 0.096, 'grit', u(0.6, 1), 0.009)
+            box(x, -P - 0.68, 0.106, 0.266, 0.408, 0.025, 'clay:c47349', u(0.69, 0.96), 0.006)
     for side in [-1, 1]:
         for i in range(22):
             y = -P - 0.414 + (i + 0.5) * depth / 22
@@ -51,7 +54,10 @@ def masonry():
         for j in range(-12,6):
             x = (i - 11.5) * 0.376
             y = .147 - j * .3958
-            box(x, y, 0.195, 0.37, 0.3898, 0.02, 'clay:' + pick(['ae653d', 'b56742', 'a95e3c', 'b56440']), u(0.88, 0.97), 0.004)
+            pick(['ae653d','b56742','a95e3c','b56440']); u(.88,.97)
+            with part('Nen_dap','Gach_tau',(x,y,.195)) as first:
+                if first:box(x,y,.195,.37,.3898,.02,'clay:b56742',.94,.004)
+                else:u(0,1);u(0,1)
 
 def framed_wall(o,axis,width,height,holes,hearth=None):
     plaster(o,axis,width,height,holes,hearth,framed=True)
@@ -67,12 +73,25 @@ def frame():
     for y in [0, D]:
         beam((-W - .108, y, 2.737), (W + .108, y, 2.737), .244, .204, wood, 0.505, 0.013)
         for x in [-W, *cols[1:3], W]:
-            post(x, y, 2.66, wall_role='corner' if abs(x)==W else 'stud', porch_base=abs(x)==W)
+            if abs(x)==W:
+                post(x,y,2.66,wall_role='corner',porch_base=True)
+            else:
+                with part('Vach_dat_va_khung','Cot_am',(x,y,F)) as first:
+                    if first:post(x,y,2.66,wall_role='stud')
+                    else:block(x,y,.22,.22)
     for x in [-W, W]:
         beam((x, .106, 2.737), (x, D - .106, 2.737), .244, .204, wood, 0.57, 0.009)
     beam((-W - 0.25, -P, 2.334), (W + 0.25, -P, 2.334), 0.158, 0.142, wood, 0.59, 0.014)
     for x in cols:
-        post(x, -P, 2.372, 0.08, True, porch_base=True)
+        # The end posts have handed braces. Only the inner pair is interchangeable.
+        if abs(x)>2:
+            post(x,-P,2.372,.08,True,porch_base=True)
+        else:
+            with part('Vach_dat_va_khung','Cot_hien',(x,-P,F)) as first:
+                if first:post(x,-P,2.372,.08,True,porch_base=True)
+                else:
+                    block(x,-P,.22,.22)
+                    porch_foot(x,-P)
         for s in [-1, 1]:
             bind((x + 0.102 * s, -P, 2.334), X, 0.103, 3)
     for x, sign in zip(cols[1:3], [-1, 1]):
@@ -95,7 +114,9 @@ def frame():
             beam(p - X * 0.056 - Z * 0.062 * s, p + X * 0.056 + Z * 0.062 * s, 0.016, 0.017, teak, 0.87)
     box(E, -0.113, 2.55, H * 2, 0.03, 0.141, wood, 0.21)
     for x in cols[1:3]:
-        post(x, D * 0.53, 2.807, 0.089)
+        with part('Vach_dat_va_khung','Cot_giua',(x,D*.53,F)) as first:
+            if first:post(x,D*.53,2.807,.089)
+            else:block(x,D*.53,.22,.22)
     group('Lan_can')
     for s in [-1, 1]:
         a = 1.475
@@ -104,14 +125,20 @@ def frame():
             bamboo((s * a, -P, z), (s * b, -P, z), 0.046, 0.73)
         for i in range(13):
             x = s * (a + (i + 0.5) * (b - a) / 13)
-            bamboo((x, -P, 0.496), (x, -P, 1.013), 0.021, 0.829)
-            for z in [0.51, 0.99]:
-                bind((x, -P, z), Z, 0.043, 2)
+            with part('Lan_can','Song_hien',(x,-P,.496)) as first:
+                if first:
+                    bamboo((x,-P,.496),(x,-P,1.013),.021,.829)
+                    for z in [.51,.99]:bind((x,-P,z),Z,.043,2)
         block(s * (a + b) * 0.5, -P, b - a, 0.109)
     group('Phen_ngan')
     for x in cols[1:3]:
         a = D * 0.53
         b = D
+        if x>0:
+            link('Phen_ngan_phai','Phen_ngan',(2*x,0,0))
+            members['Phen_ngan'].append('Phen_ngan_phai')
+            block(x,(a+b)*.5,.084,b-a)
+            continue
         sheet((x, a, 0.366), Y * (b - a), Z * 1.87, 20, 16, 'weave', 0.61, 0.78, 0.009)
         for z in [0.36, 1.28, 2.23]:
             bamboo((x, a, z), (x, b, z), 0.047, 0.78)
@@ -219,17 +246,19 @@ def rafters():
             beam(v - Z * 0.208, q - Z * 0.218, 0.117, 0.149, wood, 0.635, 0.007)
     beam((-t, y, h - 0.253), (t, y, h - 0.253), 0.173, 0.172, wood, 0.57, 0.012)
     for x in [-W, *cols[1:3], W]:
-        apex = h - 0.265 if abs(x) < t or not three else 2.927
-        beam((x, 0, 2.599), (x, D, 2.599), 0.151, 0.188, wood, 0.621, 0.011)
-        beam((x, -P, 2.294), (x, 0, 2.751), 0.105, 0.137, wood, 0.611, 0.01)
-        rod((x, y, 2.578), (x, y, apex), 0.081, wood, 14, 0.625)
-        for end in [0, D]:
-            beam((x, end, 2.621), (x, y, apex), 0.134, 0.139, wood, 0.672, 0.012)
-            if apex > 3.4:
-                beam((x, 0.476 * end + 0.524 * y, 2.64), (x, y, 3.562), 0.088, 0.092, wood, 0.65, 0.007)
-                bind((x, y, 3.53), Z, 0.079)
-            if abs(x)<t:
-                bind((x, .206 if end==0 else D-.239, 2.596), Y, 0.113)
+        with part('Mai_thao_roi','Vi_bien' if abs(x)==W else 'Vi_giua',(x,0,2.599)) as first:
+            if not first:continue
+            apex = h - 0.265 if abs(x) < t or not three else 2.927
+            beam((x, 0, 2.599), (x, D, 2.599), 0.151, 0.188, wood, 0.621, 0.011)
+            beam((x, -P, 2.294), (x, 0, 2.751), 0.105, 0.137, wood, 0.611, 0.01)
+            rod((x, y, 2.578), (x, y, apex), 0.081, wood, 14, 0.625)
+            for end in [0, D]:
+                beam((x, end, 2.621), (x, y, apex), 0.134, 0.139, wood, 0.672, 0.012)
+                if apex > 3.4:
+                    beam((x, 0.476 * end + 0.524 * y, 2.64), (x, y, 3.562), 0.088, 0.092, wood, 0.65, 0.007)
+                    bind((x, y, 3.53), Z, 0.079)
+                if abs(x)<t:
+                    bind((x, .206 if end==0 else D-.239, 2.596), Y, 0.113)
     for s in [-1, 1]:
         beam((s * W, y, 2.794), (s * t, y, h - 0.266), 0.158, 0.136, wood, 0.641, 0.008)
 
@@ -276,12 +305,16 @@ def ancestral():
     group('Do_tho')
     for s in [-1, 1]:
         x = s * 0.732
-        lathe((x, y + 0.064, z), [(0.096, 0), (0.098, 0.021), (0.052, 0.068), (0.024, 0.116), (0.038, 0.132), (0.021, 0.171), (0.024, 0.26), (0.063, 0.294), (0.085, 0.302), (0.082, 0.316), (0.041, 0.314), (0.036, 0.332)], 'metal:c89445', 32)
-        rod((x, y + 0.064, z + 0.315), (x, y + 0.064, z + 0.506), 0.028, 'b5351b', 20)
-        rod((x, y + 0.064, z + 0.504), (x, y + 0.064, z + 0.519), 0.002, dark)
-        lathe((s * 0.439, y + 0.17, z), [(0.06, 0), (0.061, 0.024), (0.093, 0.113), (0.075, 0.168), (0.034, 0.209), (0.031, 0.292), (0.047, 0.304), (0.037, 0.313), (0.026, 0.304), (0.026, 0.258)], 'glaze:537578', 32)
-        for k in [0.022, 0.301]:
-            ring((s * 0.439, y + 0.17, z + k), 0.062 if k < 0.1 else 0.044, 0.003, 'metal:c79743', 32)
+        with part('Do_tho','Chan_nen',(x,y+.064,z)) as first:
+            if first:
+                lathe((x, y + 0.064, z), [(0.096, 0), (0.098, 0.021), (0.052, 0.068), (0.024, 0.116), (0.038, 0.132), (0.021, 0.171), (0.024, 0.26), (0.063, 0.294), (0.085, 0.302), (0.082, 0.316), (0.041, 0.314), (0.036, 0.332)], 'metal:c89445', 32)
+                rod((x, y + 0.064, z + 0.315), (x, y + 0.064, z + 0.506), 0.028, 'b5351b', 20)
+                rod((x, y + 0.064, z + 0.504), (x, y + 0.064, z + 0.519), 0.002, dark)
+        with part('Do_tho','Binh_tho',(s*.439,y+.17,z)) as first:
+            if first:
+                lathe((s * 0.439, y + 0.17, z), [(0.06, 0), (0.061, 0.024), (0.093, 0.113), (0.075, 0.168), (0.034, 0.209), (0.031, 0.292), (0.047, 0.304), (0.037, 0.313), (0.026, 0.304), (0.026, 0.258)], 'glaze:537578', 32)
+                for k in [0.022, 0.301]:
+                    ring((s * 0.439, y + 0.17, z + k), 0.062 if k < 0.1 else 0.044, 0.003, 'metal:c79743', 32)
     lathe((0, y, z), [(0.114, 0), (0.124, 0.023), (0.1, 0.049), (0.145, 0.088), (0.148, 0.169), (0.159, 0.183), (0.158, 0.197), (0.139, 0.2), (0.133, 0.17), (0.124, 0.127)], 'glaze:638e78', 40)
     for k, r in [(0.016, 0.124), (0.07, 0.129), (0.164, 0.148), (0.198, 0.151)]:
         ring((0, y, z + k), r, 0.004, 'metal:b78038', 36)
@@ -292,7 +325,9 @@ def ancestral():
         rod(p, q, 0.003, 'bc3b21', 8)
         rod(q, q + Z * 0.019, 0.003, '51504c', 8)
     for i in [-1, 0, 1]:
-        bowl(i * 0.169, y - 0.287, z, 0.818)
+        with part('Do_tho','Chen_tho',(i*.169,y-.287,z)) as first:
+            if not first:continue
+            bowl(i * 0.169, y - 0.287, z, 0.818)
 
 def furnish():
     global groups, anchors, bounds
@@ -316,12 +351,16 @@ def furnish():
         delta = V((dx, dy, dz))
         for name in keys.split():
             key = name + suffix
+            if suffix and name in groups:
+                ref=next(iter(groups[name].values()))[0][0]
+                link(key,name,rot@next(iter(source[name].values()))[0][0]+delta-ref)
+                continue
             group(key)
             for m, (points, tri, normals, colors, uv) in source[name].items():
                 cur[m] = [[rot @ v + delta for v in points], tri, [rot @ v for v in normals], colors, uv]
 
     def obstacle(names):
-        p = np.asarray([v for name in names.split() for primitive in groups[name].values() for v in primitive[0]])
+        p = np.asarray([v+anchors[name]-anchors[linked.get(name,name)] for name in names.split() for primitive in groups[name].values() for v in primitive[0]])
         lo, hi = (p.min(0), p.max(0))
         bounds.append([*lo[:2], *hi[:2], 0])
     tx, ty = (-1.847, 1.014)
@@ -331,9 +370,6 @@ def furnish():
     beds = bedset + ' Man_tuyn'
     place(beds, -0.991, 0.636)
     place(beds, 5.35, 0.636, suffix='_dong')
-    for k in ['Chan_vai_dong', 'Goi_trai_dong']:
-        for prim in groups[k].values():
-            prim[3] = [(r * 1.553, g * 0.65, b * 0.445) for r, g, b in prim[3]]
     place('Dem_ngoi Ruong_ao', -0.991, 0.387)
     place('Khan_treo', -1.27, 0)
     place(armoire, 1.141+shift, 6.75)
@@ -342,8 +378,8 @@ def furnish():
     for k in ['Giuong_chieu', 'Ruong_ao', 'Chan_bat']:
         obstacle(k)
     place('Choi', 1.30, -.04)
-    place('Den_dau', 0.591, 1.604 - P)
-    for pts, *_ in groups['Den_dau'].values():
+    place('Den_dau Den_dau_moc', 0.591, 1.604 - P)
+    for pts, *_ in groups['Den_dau_moc'].values():
         for point in pts:
             if point.z > 2.25:
                 point.z += 0.023
@@ -355,8 +391,8 @@ def furnish():
     place('Chum_nho', 1.082, 0.108)
     place('Sap_tre Thung_bi', -1.16, 0.186)
     place('Gio_ca', -0.43, 0.522)
-    place('Chau_phai', -0.125, 0.532)
-    place('Chau_trai', 0.004, 0.257)
+    place('Chau_phai Chau_phai_gom', -0.125, 0.532)
+    place('Chau_trai Chau_trai_gom', 0.004, 0.257)
     for k in ['Sap_tre', 'Chum_nho', 'Lu_nuoc', 'Gio_ca', 'Chau_phai', 'Chau_trai']:
         obstacle(k)
     edge = W
@@ -418,24 +454,34 @@ def prepare():
     shelter()
     washroom()
     exec(compile((shared / 'joinery.py').read_text(), str(shared / 'joinery.py'), 'exec'), globals())
+    split_windows()
     boundary = len(bounds)
     structure = dict(groups)
     export(shell_path, structure, structure, 'shell-plan.json')
     furnish()
+    link_contents()
     export(props_path, {k: v for k, v in groups.items() if k not in structure}, groups, 'plan.json')
     catalog[0].extend([selection('Gian thờ', 'Tu_tho Do_tho Hoanh_phi', -18), selection('Tủ thờ', 'Tu_tho'), selection('Bộ đồ thờ', 'Do_tho', -11), selection('Bảng chạm hoa', 'Hoanh_phi', 8), selection('Giường gian đông', ' '.join((k + '_dong' for k in (bedset + ' Man_tuyn').split())), -36)])
+    for _,keys,_ in catalog[1]:
+        if 'Vach_dat_va_khung' in keys:keys.extend(foot_instances)
+    catalog[1].append(selection('Chân cột đá và dây buộc',next(iter(foot_instances)),35))
     catalog[1].append(selection('Lan can hiên', 'Lan_can'))
     catalog[1].append(selection('Mái che củi', 'Che_cui', 57))
+    for idx in range(1,10):
+        for key in members[f'Khung_so_{idx}']:
+            members['Vach_dat_va_khung' if idx<=6 else 'Vach_bep_sau'].append(key)
     for name, parts, _ in sum(catalog, []):
-        assert all((k in groups for k in parts)), name
+        parts.extend(extra for key in list(parts) for extra in members.get(key,()))
+        assert all((k in groups or k in foot_instances for k in parts)), name
 
 def save_plan():
     for _,keys,_ in sum(catalog,[]):
         for k,indices in [('Vach_dat_va_khung',range(1,7)),('Vach_bep_sau',range(7,10))]:
             if k in keys:keys.extend(f'Chop_{i}_{side}' for i in indices for side in 'LR')
     plan = json.loads((studio / 'plan.json').read_text())
+    plan['related']={k:v for k,v in members.items() if k.startswith(('Bat_','Chen_','Chau_','Den_'))}
     plan.update(catalog=catalog, center=[0, 1.29, 2.05], span=13.49)
-    plan.update(center=[0, 4.52, 2.08], span=18.8, connection=dict(yard=[-W,D,W,front],bath=[bath_left,front,bath_right,rear], kitchen=[left, front, right, rear]), extraRoofs=['Mai_bep', 'Mai_loi', 'Mai_tam'])
+    plan.update(center=[0, 4.52, 2.08], span=18.8, connection=dict(yard=[-W,D,W,front],bath=[bath_left,front,bath_right,rear], kitchen=[left, front, right, rear]), extraRoofs=['Mai_bep', 'Mai_loi', 'Mai_tam']+[key for roof in ('Mai_thao_roi','Mai_bep','Mai_tam') for key in members[roof]])
     (studio / 'layout.json').write_text(json.dumps(plan, ensure_ascii=False, separators=(',', ':')))
 if os.getenv('BUILD','1')=='1':
     prepare()

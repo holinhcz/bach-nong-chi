@@ -7,7 +7,19 @@ def export(path,parts,obstacles,plan_file):
         for m,(points,tri,ns,cs,uv) in obj.items():
             off=len(verts)
             tris.extend((a+off,b+off,c+off) for a,b,c in tri)
-            verts.extend(points)
+            if key in globals().get('linked',{}):
+                shift=anchors[key]-anchors[linked[key]]
+                verts.extend(p+shift for p in points)
+            else:verts.extend(points)
+    placements=globals().get('foot_instances',{})
+    master=next(iter(placements),None)
+    if master in obstacles:
+        for name,anchor in list(placements.items())[1:]:
+            delta=anchor-anchors[master]
+            for points,tri,*_ in obstacles[master].values():
+                off=len(verts)
+                tris.extend((a+off,b+off,c+off) for a,b,c in tri)
+                verts.extend(p+delta for p in points)
     print(len(verts),'vertices',len(tris),'triangles',flush=True)
     tree=BVHTree.FromPolygons(verts,tris,all_triangles=True)
     samples=int(os.getenv('AO','20'))
@@ -79,12 +91,25 @@ def export(path,parts,obstacles,plan_file):
         if position:spec.update(min=data.min(0).tolist(),max=data.max(0).tolist())
         g['accessors'].append(spec);return len(g['accessors'])-1
     def axis(p):return (p[0],p[2],-p[1])
+    refs=globals().get('linked',{})
+    prototypes=set(refs.values())
+    mesh_index={}
     for key,obj in parts.items():
         node={'name':key,'mesh':len(g['meshes']),'translation':axis(anchors[key])}
         if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1,'travel':pi}
         if key.startswith('Chop_'):
             node['extras']=shutters[key]
         g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
+        if key in globals().get('batches',{}):
+            node['extras']={'batch':batches[key]}
+        if key in refs:
+            node['mesh']=mesh_index[refs[key]]
+            continue
+        mesh_index[key]=node['mesh']
+        if key==master:
+            for name,anchor in list(placements.items())[1:]:
+                g['nodes'][0]['children'].append(len(g['nodes']))
+                g['nodes'].append(dict(node,name=name,translation=axis(anchor)))
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
@@ -102,6 +127,7 @@ def export(path,parts,obstacles,plan_file):
                 if local is not None:
                     factor=ao(*(round(float(v),3) for v in (*p,*n)),local)
                     isolated.append([max(1,min(255,round(factor*v*255))) for v in col]+[255])
+                if key==master or key in prototypes: f=factor
                 colors.append([max(1,min(255,round(f*v*255))) for v in col]+[255])
             attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}

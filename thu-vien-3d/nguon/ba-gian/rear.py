@@ -23,7 +23,9 @@ def passage():
     for x in path_edges:
         a=D+.323;b=front-.323
         for y in [a,b]:
-            post(x,y,2.23,.062)
+            with part('Loi_bep','Cot_loi',(x,y,F)) as first:
+                if first:post(x,y,2.23,.062)
+                else:block(x,y,.22,.22)
             beam((x,y,1.851),(x,center,2.38),.057,.066,wood,.73,.007)
             bind((x,y,2.06),Z,.069,3)
         beam((x,D+.12,2.189),(x,front-.12,2.189),.105,.091,wood,.61,.008)
@@ -82,7 +84,10 @@ def cookhouse():
     framed_wall((left,rear,0),-Y,d,2.557,[(1.34,2.36,1.19,2.13)],hearth=())
     framed_wall((right,front,0),Y,d,2.557,[(1.15,2.4,1.133,2.103)],hearth=())
     for yy in [front,rear]:
-        for xx in [left,1.135,right]:post(xx,yy,2.625,wall_role='stud' if xx==1.135 else 'corner')
+        for xx in [left,1.135,right]:
+            with part('Vach_bep_sau','Cot_bep_am' if xx==1.135 else 'Cot_bep_goc',(xx,yy,F)) as first:
+                if first:post(xx,yy,2.625,wall_role='stud' if xx==1.135 else 'corner')
+                else:block(xx,yy,.22,.22)
         bottom=2.475 if yy==front else 2.593
         z=(bottom+2.68)/2
         beam((left-.108,yy,z),(right+.108,yy,z),.244,2.68-bottom,wood,.591,.012)
@@ -104,13 +109,15 @@ def cookhouse():
     ridge_cap((a-.05,y,3.981),(b+.05,y,3.981),.169)
     beam((a,y,3.718),(b,y,3.718),.149,.164,wood,.58,.011)
     for xx in [left,1.135,right]:
-        beam((xx,front,2.523),(xx,rear,2.523),.134,.153,wood,.564,.011)
-        rod((xx,y,2.56),(xx,y,3.752),.071,wood,14,.586)
-        for yy in [front,rear]:
-            beam((xx,yy,2.546),(xx,y,3.768),.109,.114,wood,.585,.008)
-            beam((xx,(yy+y)/2,2.548),(xx,y,3.197),.078,.082,wood,.61,.006)
-        bind((xx,y,3.216),Z,.076,3)
-        bind((xx,y,3.559),Z,.076,3)
+        with part('Mai_bep','Vi_bep',(xx,front,2.523)) as first:
+            if not first:continue
+            beam((xx,front,2.523),(xx,rear,2.523),.134,.153,wood,.564,.011)
+            rod((xx,y,2.56),(xx,y,3.752),.071,wood,14,.586)
+            for yy in [front,rear]:
+                beam((xx,yy,2.546),(xx,y,3.768),.109,.114,wood,.585,.008)
+                beam((xx,(yy+y)/2,2.548),(xx,y,3.197),.078,.082,wood,.61,.006)
+            bind((xx,y,3.216),Z,.076,3)
+            bind((xx,y,3.559),Z,.076,3)
     # A short heat shield of staggered, smoke-darkened fired brick.
     group('Tuong_chan_lua')
     for j in range(8):
@@ -124,7 +131,7 @@ def cookhouse():
 
 def kitchen_tools(place,obstacle):
     before=set(groups)
-    first=len(bounds)
+    first_block=len(bounds)
     place(kitchen+' Gia_treo '+tools,2.258,6.75)
     place('Ke_bep Cui_bep Thot Dao_bep Gia_vi',2.48,6.528)
     place('Lu_nuoc Gao_dua',-1.488,8.871,suffix='_bep')
@@ -140,9 +147,11 @@ def kitchen_tools(place,obstacle):
         bamboo((x+s*.211,y+.001,z+.025),(x+s*.211,y+.558,z+.025),.017,.78)
     for j in range(4):
         p=V((x,y+.094+j*.091,z+.18));axis=V((0,1,-.187)).normalized()
-        lathe(p,[(.063,-.015),(.068,-.013),(.07,-.004),(.101,.005),(.14,.026),(.149,.033),
-                 (.148,.039),(.139,.039),(.101,.011),(.081,.006)],'glaze:eeeadd',42,axis)
-        ring(p+axis*.04,.142,.0029,'glaze:245279',40,axis)
+        with part('Ke_rua','Dia_men',p) as first:
+            if not first:continue
+            lathe(p,[(.063,-.015),(.068,-.013),(.07,-.004),(.101,.005),(.14,.026),(.149,.033),
+                     (.148,.039),(.139,.039),(.101,.011),(.081,.006)],'glaze:eeeadd',42,axis)
+            ring(p+axis*.04,.142,.0029,'glaze:245279',40,axis)
     group('Thau_men')
     p=V((x,y-.285,z))
     lathe(p,[(.143,0),(.165,.003),(.182,.019),(.222,.096),(.236,.129),(.25,.131),
@@ -181,8 +190,9 @@ def kitchen_tools(place,obstacle):
     box(x,y,p.z+.078,.179,.054,.023,wood,.706,.006)
     obstacle('Khap_gao')
     group('Den_bep')
-    lantern(1.135-shift,9.29,1.699)
-    for prim in groups['Den_bep'].values():prim[0]=[p+Z*.275 for p in prim[0]]
+    lantern(1.135-shift,9.29,1.699,'Den_bep_moc')
+    for name in ['Den_bep','Den_bep_moc']:
+        for prim in groups[name].values():prim[0]=[p+Z*.275 for p in prim[0]]
     group('Cui_kho')
 
     # Keep logs off the wet ground on a pegged rack under the right eave.
@@ -203,9 +213,13 @@ def kitchen_tools(place,obstacle):
         beam((5.75,y,1.131),(6.752,y,.994),.111,.041,wood,u(.48,.779),.006)
     # All equipment uses a single translation, including the collision boxes.
     for key in groups.keys()-before:
+        if key in batches:anchors[key]+=shift*X
+        if key in linked:
+            if key not in batches: anchors[key]+=shift*X
+            continue
         for prim in groups[key].values():
             prim[0]=[point+shift*X for point in prim[0]]
-    for i in range(first,len(bounds)):
+    for i in range(first_block,len(bounds)):
         x,y,a,b,r=bounds[i]
         bounds[i]=[x+shift,y,a+shift,b,r]
     # Keep existing rooms and the saved main-house objects independently accessible.

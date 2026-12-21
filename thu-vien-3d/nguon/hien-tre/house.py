@@ -315,7 +315,16 @@ def stone_foot(x,y,phase,detailed):
         lathe(pt,[(.031,0),(.026,.014),(.017,.023)],pick(['54503a','686340','57563a','706a4b']),6)
     box(x,y,F+.22,.247,.243,.066,'grit',.64,.012)
 
+foot_instances={}
 def porch_foot(x,y):
+    global cur
+    anchor=V((x,y,F))
+    name=f'Chan_cot_{len(foot_instances)+1:02d}'
+    foot_instances[name]=anchor
+    if len(foot_instances)>1:
+        return anchor+Z*.367
+    parent=cur
+    group(name,anchor)
     # Identical local geometry and material variation at each exposed foot.
     state=rng.getstate()
     rng.seed(4661)
@@ -324,6 +333,7 @@ def porch_foot(x,y):
     tube([p,p+Z*.126],[.0912,.0892],wood,19,.69)
     bind(p+Z*.043,Z,.092,3)
     rng.setstate(state)
+    cur=parent
     return p+Z*.122
 
 def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,porch_base=False):
@@ -1275,7 +1285,7 @@ def hat(center,axis):
     surface(sash,'913440')
     for k in [0,2]:tube([row[k]for row in sash],.0012,'d08e55',4)
     for i in [0,-1]:tube([strap[i],strap[i]-d*.052],.009,'703028',7)
-def lantern(x,y,z):
+def lantern(x,y,z,hook=None):
     # Hurricane lamp with a separate chimney and visible flame.
     c=V((x,y,z))
     metal='metal:384941';edge='metal:886737'
@@ -1294,7 +1304,9 @@ def lantern(x,y,z):
         tube([(x-.072,y,z+.114),(x,y+s*.084,z+.166),(x+.083,y,z+.287)],.003,'metal:71573b',6)
         tube([(x+.072,y,z+.114),(x,y+s*.084,z+.166),(x-.083,y,z+.287)],.003,'metal:71573b',6)
     tube([c+V((.109*cos(j*pi/22),0,.283+.211*sin(j*pi/22)))for j in range(23)],.005,'metal:584835',7)
+    if hook:group(hook)
     tube([(x,y,2.261),(x,y,2.21),(x,y-.014,z+.493),(x,y,z+.484),(x,y+.019,z+.487),(x,y+.022,z+.511)],.006,iron,8)
+    if hook:group(hook.removesuffix('_moc'))
     rod(c-Y*.077+Z*.068,c-Y*.105+Z*.068,.011,edge,10)
     lathe(c-Y*.107+Z*.068,[(.015,0),(.017,.008),(.012,.011)],edge,16,-Y)
 def taro(x,y,z,sz):
@@ -1363,7 +1375,7 @@ def yard(bench_width=1.59):
     tube([(-3.04,-1.656,1.929),(-3.04,-1.807,1.925),(-3.04,-1.829,1.958)],.011,iron,8)
     tube([(-3.129,-1.757,1.872),(-3.036,-1.813,1.944),(-2.952,-1.801,1.88)],.008,rope,6)
     group('Den_dau')
-    lantern(2.192,-1.604,1.699)
+    lantern(2.192,-1.604,1.699,'Den_dau_moc' if 'bay_windows' in globals() else None)
     group('Lu_nuoc')
     vessel(2.49,-.715,F,1.376,'glaze:894525')
     # A wet ring and two concentric waves catch light inside the neck.
@@ -1538,6 +1550,8 @@ def flowering_pot(o,right):
     # Pointed leaf lobes, ray florets and a raised disc on each flower head.
     state=rng.getstate()
     rng.seed(723 if right else 453)
+    pot='Chau_phai' if right else 'Chau_trai'
+    if 'bay_windows' in globals():group(pot+'_gom')
     clay='clay:b75e36' if right else 'clay:9c4928'
     lathe(o,[(.079,.011),(.084,0),(.111,0),(.117,.008),(.119,.02),
         (.115,.031),(.126,.05),(.146,.12),(.162,.222),(.166,.242),
@@ -1548,6 +1562,7 @@ def flowering_pot(o,right):
                        (.253,.18,.003,'9f4a25'),(.283,.18,.002,'cf844d')]:
         ring(o+h*Z,r,t,col,48)
     lathe(o,[(.14,.232),(.15,.258),(.133,.262),(.06,.266),(.01,.265)],'earth',36,light=.174)
+    if 'bay_windows' in globals():group(pot)
     for j in range(49):
         v=radial(j*2.4);d=.139*sqrt(j/49);p=o+v*d+Z*(.265-.006*(d/.14)**2)
         r=u(.003,.013)

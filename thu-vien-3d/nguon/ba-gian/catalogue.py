@@ -41,9 +41,6 @@ def extract(keys):
         elif table=='meshes':
             for prim in item['primitives']:
                 a=prim['attributes']
-                pos=src['accessors'][a['POSITION']]
-                lo.append(np.array(pos['min'])+node['translation'])
-                hi.append(np.array(pos['max'])+node['translation'])
                 solo=a.pop('_SOLO',None)
                 if solo is not None and len(keys)==1:a['COLOR_0']=solo
                 prim['attributes']={k:copy_ref('accessors',v) for k,v in a.items()}
@@ -57,6 +54,10 @@ def extract(keys):
     for name in keys:
         node,src,binary=layers[name]
         assert src is layers[keys[0]][1]
+        for prim in src['meshes'][node['mesh']]['primitives']:
+            pos=src['accessors'][prim['attributes']['POSITION']]
+            lo.append(np.array(pos['min'])+node['translation'])
+            hi.append(np.array(pos['max'])+node['translation'])
         g['nodes'].append(dict(node,mesh=copy_ref('meshes',node['mesh'])))
     a,b=np.min(lo,axis=0),np.max(hi,axis=0)
     center=(a+b)/2;center[1]=a[1]
@@ -67,7 +68,7 @@ def extract(keys):
     blob=struct.pack('<4sIII4s',b'glTF',2,28+len(meta)+len(data),len(meta),b'JSON')+meta+struct.pack('<I4s',len(data),b'BIN\0')+data
     return blob,np.round((b-a)[[0,2,1]]*100,2),np.round(center,5)
 
-out=web/'thu-vien-3d/tep/ba-gian-v7-80-glb.zip'
+out=web/'thu-vien-3d/tep/ba-gian-v7-81-glb.zip'
 table=io.StringIO()
 w=csv.writer(table)
 w.writerow(['Tên','Tệp','Ngang (cm)','Sâu (cm)','Cao (cm)','Vị trí gốc X (m)','Vị trí gốc Y (m)','Vị trí gốc Z (m)'])
