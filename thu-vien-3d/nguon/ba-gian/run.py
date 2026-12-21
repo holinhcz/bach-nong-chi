@@ -26,7 +26,27 @@ exec(compile(source.read_text(), str(source), 'exec'))
 exec((root/'washroom.py').read_text())
 exec((root/'linked.py').read_text())
 
+def fired_tile():
+    # A tileable matte slip with fine mineral grain, separate from pottery.
+    import zlib
+    rand=np.random.default_rng(771)
+    n=256
+    y,x=np.mgrid[:n,:n]*tau/n
+    v=rand.normal(0,2.1,(n,n))
+    for scale,weight in [(4,.56),(15,.44),(56,.34)]:
+        for _ in range(12):
+            i,j=rand.integers(-scale,scale+1,2)
+            v+=weight*np.cos(i*x+j*y+rand.uniform(0,tau))
+    pix=np.clip(v+240,228,249).astype('uint8')
+    def chunk(t,data):
+        return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data))
+    rows=b''.join(bytes(1)+row.tobytes() for row in pix)
+    png=bytes.fromhex('89504e470d0a1a0a')+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,0,0,0,0))
+    (studio/'tex/terracotta.png').write_bytes(png+chunk(b'IDAT',zlib.compress(rows))+chunk(b'IEND',b''))
+    mapped.add('terracotta')
+
 def masonry():
+    fired_tile()
     group('Nen_dap')
     depth = D + P + 0.616
     box(0, (D - P - 0.22) / 2, 0.096, W * 2 + 0.38, depth, 0.19, 'earth', 0.69, 0.019)
@@ -56,7 +76,7 @@ def masonry():
             y = .147 - j * .3958
             pick(['ae653d','b56742','a95e3c','b56440']); u(.88,.97)
             with part('Nen_dap','Gach_tau',(x,y,.195)) as first:
-                if first:box(x,y,.195,.37,.3898,.02,'clay:b56742',.94,.004)
+                if first:box(x,y,.195,.37,.3898,.02,'terracotta:ae5232',.87,.004)
                 else:u(0,1);u(0,1)
 
 def framed_wall(o,axis,width,height,holes,hearth=None):
@@ -464,7 +484,7 @@ def prepare():
     catalog[0].extend([selection('Gian thờ', 'Tu_tho Do_tho Hoanh_phi', -18), selection('Tủ thờ', 'Tu_tho'), selection('Bộ đồ thờ', 'Do_tho', -11), selection('Bảng chạm hoa', 'Hoanh_phi', 8), selection('Giường gian đông', ' '.join((k + '_dong' for k in (bedset + ' Man_tuyn').split())), -36)])
     for _,keys,_ in catalog[1]:
         if 'Vach_dat_va_khung' in keys:keys.extend(foot_instances)
-    catalog[1].append(selection('Chân cột đá và dây buộc',next(iter(foot_instances)),35))
+    catalog[1].append(selection('Chân cột đá',next(iter(foot_instances)),35))
     catalog[1].append(selection('Lan can hiên', 'Lan_can'))
     catalog[1].append(selection('Mái che củi', 'Che_cui', 57))
     for idx in range(1,10):

@@ -62,7 +62,7 @@ def export(path,parts,obstacles,plan_file):
         if m=='ember':spec['emissiveFactor']=[.51,.046,.004]
         if m in mapped:
             for suffix in ('','-n','-r'):
-                ext='.png' if m=='muslin' else '.jpg'
+                ext='.png' if m in ('muslin','terracotta') else '.jpg'
                 key=base
                 if 'culm' in mats:
                     key={'wood':'timber','daub':'lime','earth':'soil'}.get(base,base)
@@ -113,7 +113,7 @@ def export(path,parts,obstacles,plan_file):
         mesh={'name':key,'primitives':[]};g['meshes'].append(mesh)
         # Preserve a local-only occlusion pass for surfaces that can be viewed empty.
         local=None
-        if len(parts)>24 and not key.startswith('Chop_') and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
+        if len(parts)>24 and (not key.startswith('Chop_') or placements) and key not in ('Nen_dap','Vach_dat_va_khung','Mai_thao_roi') and key not in ('Cua_trai','Cua_phai','Then_truot','Bui_mon_va_co'):
             v=[];t=[]
             for pts,faces,*_ in obj.values():
                 start=len(v)
@@ -127,7 +127,10 @@ def export(path,parts,obstacles,plan_file):
                 if local is not None:
                     factor=ao(*(round(float(v),3) for v in (*p,*n)),local)
                     isolated.append([max(1,min(255,round(factor*v*255))) for v in col]+[255])
-                if key==master or key in prototypes: f=factor
+                # Hinged leaves move away from the wall. Use only their own
+                # occlusion and one exposure on every side of the house.
+                if local is not None and (key==master or key in prototypes):f=factor
+                if local is not None and key.startswith('Chop_'):f=.68*factor
                 colors.append([max(1,min(255,round(f*v*255))) for v in col]+[255])
             attrs={'POSITION':attr([axis(p-anchors[key]) for p in points],position=True),
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}

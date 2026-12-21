@@ -321,20 +321,17 @@ def porch_foot(x,y):
     anchor=V((x,y,F))
     name=f'Chan_cot_{len(foot_instances)+1:02d}'
     foot_instances[name]=anchor
-    if len(foot_instances)>1:
-        return anchor+Z*.367
+    seat=anchor+Z*.252
+    if len(foot_instances)>1:return seat
     parent=cur
     group(name,anchor)
     # Identical local geometry and material variation at each exposed foot.
     state=rng.getstate()
     rng.seed(4661)
-    stone_foot(x,y,-1.475,True)
-    p=V((x,y,F+.245))
-    tube([p,p+Z*.126],[.0912,.0892],wood,19,.69)
-    bind(p+Z*.043,Z,.092,3)
+    stone_foot(x,y,-1.475,False)
     rng.setstate(state)
     cur=parent
-    return p+Z*.122
+    return seat
 
 def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,porch_base=False):
     if embedded:
@@ -348,11 +345,6 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,por
     if porch_base:
         shoulder=porch_foot(x,y)
         if wall_role=='corner':
-            # Inset nibs bridge the two wall rebates behind the round neck.
-            state=rng.getstate()
-            box(x-copysign(.083,x),y,F+.306,.048,.192,.128,wood,.60,.003)
-            box(x,y+(.083 if y==0 else -.083),F+.306,.192,.048,.128,wood,.60,.003)
-            rng.setstate(state)
             beam(shoulder,V((x,y,height)),.216,.216,wood,.69,.005)
             return
         assert exposed and radius==.08
@@ -372,12 +364,12 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,por
             rod(p,q,.075,wood,16,.67)
         return
     if porch_base:
-        tube([shoulder,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[.0892,r*1.07,r,r*.93],wood,19,u(.54,.79))
+        tube([shoulder,shoulder.lerp(q,.185),shoulder.lerp(q,.61),q],[r*1.14,r*1.07,r,r*.93],wood,19,u(.54,.79))
     else:
         tube([p,p.lerp(q,.185)+.008*X,p.lerp(q,.61)-.01*Y,q],[r*1.14,r*1.07,r,r*.93],wood,19,u(.54,.79))
         bind(p+.043*Z,Z,r*1.15,3)
     if exposed:
-        for j in range(8):
+        for j in range(0 if porch_base else 8):
             a=.718*j+.8;v=V((cos(a),sin(a),0))
             start=p+Z*(.16+.179*j)+v*r*(1.12-.025*j)
             face([start,start+.004*v.cross(Z),start+Z*.134-v*.002],dark,light=.622)
