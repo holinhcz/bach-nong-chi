@@ -1,6 +1,6 @@
 """Detail pass for the porch house, independent of the furniture random stream."""
 group('Nen_dap')
-if 'footings' not in globals():
+if 'footings' not in globals() or globals().get('include_steps'):
     # Close the exposed back edge of the plinth. Mortar is recessed below the nosing.
     for i in range(24):
         x=(i-11.5)*.267
@@ -29,9 +29,10 @@ for side in [-1,1]:
             beam(a,a+X*side*.105+Y*.078,.018,.024,iron,.81,.002)
             rod(a+X*side*.091+.055*Y,a+X*side*.091+.083*Y,.007,bronze,8)
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
-windows=globals().get('window_specs',[(V((-2.57,0,1.171)),X,.78,2.061),
+porch_windows=[(V((-2.57,0,1.171)),X,.78,2.061),
          (V((-W,3.454,1.105)),-Y,1.284,2.045),
-         (V((W,1.182,1.137)),Y,1.408,2.147)])
+         (V((W,1.182,1.137)),Y,1.408,2.147)]
+windows=porch_windows if 'kitchen_windows' not in globals() else porch_windows[:2]+kitchen_windows
 for o,a,width,head in windows:
     outwards=a.cross(Z)
     p=o+outwards*.173-Z*.024

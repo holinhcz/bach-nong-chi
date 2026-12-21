@@ -262,10 +262,10 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
             elif c=='earth':
                 lane=exp(-((v.x-E-.17*sin(v.y*1.7))/.66)**2)
                 if slug=='nha-dat-chai-bep':
-                    edge=W+2.569 if -.10<=v.y<=3.74 else W+.167
-                    rim=min(v.x+W+.167,edge-v.x,D+.186-v.y,v.y+P+.406)
-                    t=(v.x+W+.167)/(2*W+2.736)
-                    s=(v.y+P+.406)/(D+P+.592)
+                    edge=W+2.569 if -.10<=v.y<=3.74 else W+.155
+                    rim=min(v.x+W+.155,edge-v.x,D+.186-v.y,v.y+P+.415)
+                    t=(v.x+W+.155)/(2*W+2.724)
+                    s=(v.y+P+.415)/(D+P+.607)
                 else:rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
                 v.z=F-.0015*lane*exp(-.39*v.y*v.y)-.001*abs(sin(7*v.x+v.y*2))
                 # Unique UVs across the whole house, inset for filtered edges.
@@ -421,7 +421,7 @@ def scar(x,y,z,l,h,A):
         beam(origin-A*d+s*Z*h+n*.003,origin+A*d+s*Z*h+n*.003,.012,h*.156,wood,.38)
     for s in [-.54,-.08,.41]:
         beam(origin+s*A*l-Z*h*.654+n*.009,origin+s*A*l+Z*h*.69+n*.009,l*.112,.012,wood,.45,across=A)
-def house():
+def house(passage=None):
     group('Vach_dat_va_khung')
     saved=rng.getstate()
     plaster((-W,0,0),X,2*W,2.822,[(W+E-H-.057,W+E+H+.057,F,2.424),(W-2.57,W-1.79,1.171,2.061)])
@@ -430,7 +430,17 @@ def house():
     rng.setstate(saved)
     for _ in range(4263):u(0,1)
     plaster((-W,D,0),-Y,D,2.822,[(.956,2.24,1.105,2.045)])
+    # Isolate the side panel so replacing it never reseeds posts, roof or doors.
+    if passage:
+        group('_side_panel')
+        mark=len(bounds)
     plaster((W,0,0),Y,D,2.822,[(1.182,2.59,1.137,2.147)])
+    if passage:
+        del groups['_side_panel'],anchors['_side_panel'],bounds[mark:]
+        group('Vach_dat_va_khung')
+        resume=rng.getstate()
+        plaster((W,0,0),Y,D,2.822,[(*passage,F,2.399)],hearth=())
+        rng.setstate(resume)
     for k in [-1,1]:
         for y in [0,D]:
             post(W*k,y,2.865,.109)
@@ -461,6 +471,7 @@ def house():
     # Preserve the seeded detail sequence of the three original static panels.
     for _ in range(3*26):u(0,1)
     # Pegged sunshade over the long timber stack. Its two supports terminate on the wall.
+    if passage:group('Che_cui')
     for yy in (2.506,3.513):
         beam((3.148,yy,.861),(4.269,yy,.741),.045,.071,wood,.565,.005)
         beam((3.19,yy,.345),(3.966,yy,.794),.047,.045,wood,.61,.003)
@@ -471,6 +482,7 @@ def house():
         for x1 in [3.32,4.045]:
             z1=.945-.108*(x1-3.209)
             rod((x1,yy,z1-.01),(x1,yy,z1),.008,iron,7)
+    if passage:group('Vach_dat_va_khung')
     scar(-2.765,-.111,.678,.103,.129,X)
     scar(W+.115,3.185,.628,.137,.119,Y)
 
