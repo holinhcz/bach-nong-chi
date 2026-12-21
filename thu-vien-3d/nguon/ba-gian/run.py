@@ -32,8 +32,8 @@ def fired_tile():
     rand=np.random.default_rng(771)
     n=256
     y,x=np.mgrid[:n,:n]*tau/n
-    v=rand.normal(0,2.1,(n,n))
-    for scale,weight in [(3,1.55),(7,1.25),(18,.86),(65,.52)]:
+    v=rand.normal(0,3.8,(n,n))
+    for scale,weight in [(2,1.97),(5,1.63),(13,1.45),(32,1.06),(74,.82)]:
         for _ in range(12):
             i,j=rand.integers(-scale,scale+1,2)
             v+=weight*np.cos(i*x+j*y+rand.uniform(0,tau))
@@ -43,13 +43,65 @@ def fired_tile():
         dx=np.sin((x-cx)*.5)*2
         dy=np.sin((y-cy)*.5)*2
         v+=rand.uniform(3,14)*np.exp(-(dx/.18)**2-((dy+.21*dx)/.017)**2)
-    pix=np.clip(v+232,210,250).astype('uint8')
+    pix=np.clip(v+226,196,249).astype('uint8')
     def chunk(t,data):
         return struct.pack('>I',len(data))+t+data+struct.pack('>I',zlib.crc32(t+data))
     rows=b''.join(bytes(1)+row.tobytes() for row in pix)
     png=bytes.fromhex('89504e470d0a1a0a')+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,0,0,0,0))
     (studio/'tex/terracotta.png').write_bytes(png+chunk(b'IDAT',zlib.compress(rows))+chunk(b'IEND',b''))
     mapped.add('terracotta')
+
+def tread(x,y,kind):
+    # Sweep the nosing with a broken bevel on selected bricks. Each
+    # station defines the surviving height and recession of the front lip.
+    cuts={
+        'Gach_bac':[],
+        'Me_trai':[(-.114,0,0),(-.106,.006,.003),(-.097,.014,.007),
+                   (-.086,.012,.012),(-.080,.009,.005),(-.065,0,0)],
+        'Me_phai':[(.074,0,0),(.086,.003,.005),(.091,.008,.004),
+                    (.104,.019,.011),(.112,.015,.007),(.122,.023,.013),(.133,.025,.014)]
+    }[kind]
+    sections=[]
+    for dx,d,h in [(-.133,0,0),*cuts]+([] if kind=='Me_phai' else [(.133,0,0)]):
+        edge=max(0,abs(dx)-.129)
+        profile=[(.003,.094),(0,.097),(0,.115-h),(.003+d,.1185-edge),
+                 (.404,.1185-edge),(.408,.115),(.408,.094)]
+        sections.append([V((x+dx,y-.204+v,w)) for v,w in profile])
+    for a,b in zip(sections,sections[1:]):
+        for j in range(len(a)):
+            k=(j+1)%len(a)
+            quad=[a[j],b[j],b[k],a[k]]
+            chipped=j==2 and min(a[j].z,b[j].z)<.1149
+            c='terracotta:'+('c68b62' if chipped else 'ac6041' if j==3 else 'a25134')
+            uv=[((p.x-x)*2.7+.45,(p.y-y+p.z)*2.7+.26) for p in quad]
+            if j==2:
+                for ids in [(0,1,2),(0,2,3)]:
+                    face([quad[i] for i in ids],c,[uv[i] for i in ids],.82 if chipped else .93)
+            else:face(quad,c,uv,.91)
+    for points in [sections[0],sections[-1][::-1]]:
+        face(points,'terracotta:904c34',[(v.y*3,v.z*4) for v in points],.8)
+
+def moss_on_risers(y):
+    # Local, irregular cushions occupy the damp stone below the tread.
+    # Keep them off the walking surface and clear of mortar gaps.
+    rand=random.Random(802)
+    for i,offset,length in [(0,-.078,.057),(1,.089,.038),(3,-.107,.017),
+                            (6,.093,.039),(7,-.095,.024),(8,.049,.071)]:
+        x=E+(i-4)*.271
+        for j in range(round(length*630)):
+            t=rand.uniform(-1,1)
+            dx=offset+t*length
+            r=rand.uniform(.002,.012)*(1-.52*abs(t))
+            z=.012+rand.random()**2*.035*(1-abs(t))
+            if abs(dx)+r>.123:continue
+            c=rand.choice(('586032','696833','717b3e','535829','858049'))
+            p=V((x+dx,y-.2045-rand.random()*.001,z))
+            ringpts=[]
+            for k in range(12):
+                a=k*tau/12
+                ringpts.append(p+V((cos(a),0,.78*sin(a)))*r*rand.uniform(.46,1.17))
+            for k,q in enumerate(ringpts):
+                face([p-Y*r*.26,q,ringpts[(k+1)%12]],c,light=rand.uniform(.63,1.08))
 
 def masonry():
     fired_tile()
@@ -64,12 +116,18 @@ def masonry():
         x = (i + 0.5 - n / 2) * pitch
         box(x, D + 0.193, 0.092, pitch - 0.006, 0.106, 0.18, 'grit', u(0.52, 0.83), 0.012)
         box(x, -P - 0.425, 0.097, pitch - 0.006, 0.109, 0.192, 'grit', u(0.51, 0.95), 0.01)
+    stair_y=-P-.68
     for i in range(9):
-        x = E + (i - 4) * 0.271
-        with part('Nen_dap','Bac_hien',(x,-P-.68,0)) as first:
-            if not first:continue
-            box(x, -P - 0.68, 0.049, 0.266, 0.408, 0.096, 'grit', u(0.6, 1), 0.009)
-            box(x, -P - 0.68, 0.106, 0.266, 0.408, 0.025, 'clay:c47349', u(0.69, 0.96), 0.006)
+        x=E+(i-4)*.271
+        with part('Nen_dap','Bac_hien',(x,stair_y,0)) as first:
+            if first:
+                box(x,stair_y,.049,.266,.408,.096,'grit',u(.6,1),.009)
+                # Preserve the old cap's random stream for the rest of the house.
+                for _ in range(3):u(0,1)
+        kind={1:'Me_phai',4:'Me_trai',7:'Me_phai'}.get(i,'Gach_bac')
+        with part('Nen_dap',kind,(x,stair_y,0)) as first:
+            if first:tread(x,stair_y,kind)
+    moss_on_risers(stair_y)
     for side in [-1, 1]:
         for i in range(22):
             y = -P - 0.414 + (i + 0.5) * depth / 22
@@ -83,12 +141,12 @@ def masonry():
             pick(['ae653d','b56742','a95e3c','b56440']); u(.88,.97)
             with part('Nen_dap','Gach_tau',(x,y,.195)) as first:
                 if first:
-                    box(x,y,.195,.37,.3898,.02,'terracotta:a85b3f',.87,.0055)
+                    box(x,y,.195,.37,.3898,.02,'terracotta:91523d',.72,.0055)
                     pts,_,normals,colors,_=cur['terracotta']
                     # Pale rubbed edges on the upper bevel only.
                     for j,(pt,normal) in enumerate(zip(pts,normals)):
                         if pt.z>.198 and .1<normal.z<.95:
-                            colors[j]=color('be8061',.89)
+                            colors[j]=color('a17155',.69)
                 else:u(0,1);u(0,1)
 
 def framed_wall(o,axis,width,height,holes,hearth=None):
