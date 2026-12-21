@@ -298,7 +298,14 @@ def base():
     for k in [-1,1]:
         for j in range(21):
             box(k*(W+.163),-P-.247+j*.316,.091,.135,.307,.174,'grit',u(.49,.76),.019)
-def post(x,y,height,radius=.08,exposed=False):
+def post(x,y,height,radius=.08,exposed=False,*,embedded=False):
+    if embedded:
+        # Within the 208 mm daub wall, including its uneven plaster faces.
+        # Collisions are already covered by the wall itself.
+        assert radius <= .08 and not exposed
+        box(x,y,F+.11,.162,.162,.22,'grit',.64,.006)
+        rod((x,y,F+.218),(x,y,height),radius,wood,16,.67)
+        return
     block(x,y,.22,.22)
     rows=[];uv=[]
     for k,(z,r0) in enumerate([(-.014,.164),(.044,.159),(.178,.149),(.206,.137)]):
@@ -1264,10 +1271,11 @@ def logwood(p,q,r):
             tip=pos+v*r*.946
             mid=pos+v*r*.75+e*r*.061
             face([start,mid-e*r*.014,tip,mid+e*r*.014],'402915',light=.63)
-def yard():
+def yard(bench_width=1.59):
     group('Sap_tre')
-    bench(-2.16,-.828,1.59,.816,.487,True)
-    sheet((-2.852,-1.177,.694),X*1.385,Y*.695,8,5,'rattan',.64,.894)
+    bench(-2.16,-.828,bench_width,.816,.487,True)
+    mat_width=bench_width-.205
+    sheet((-2.16-mat_width*.5,-1.177,.694),X*mat_width,Y*.695,8,5,'rattan',.64,.894)
     group('Thung_bi')
     basket(-2.255,-.774,.6991,.274,.168)
     for j in range(3):

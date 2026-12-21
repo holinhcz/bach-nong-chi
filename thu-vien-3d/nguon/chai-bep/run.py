@@ -10,8 +10,16 @@ slug='nha-dat-chai-bep'
 shell=os.getenv('SHELL_ONLY')=='1'
 shell_path=root.parents[2]/'nha-dat-360'/(slug+'-chi-nha.glb')
 props_path=out/(slug+'-do-dac.glb')
-W, D, P, E, H = (3.27, 4.3, 1.42, -0.37, 0.772)
-cols = [-W + 0.11, *[-1.55, 0.878], W - 0.11]
+W, D, P, E, H = (3.27, 4.3, 1.42, 0.0, 0.772)
+bay = 1.214
+cols = [-W + 0.11, E - bay, E + bay, W - 0.11]
+assert E == 0 and cols == [-x for x in reversed(cols)]
+
+def cross_wall(origin, axis, length, height, holes, hearth=None):
+    # Continue across the end grain of the side walls without moving openings.
+    cap = .104
+    plaster(V(origin)-axis*cap, axis, length+2*cap, height,
+            [(a+cap,b+cap,z,t) for a,b,z,t in holes], hearth=hearth)
 
 def masonry():
     group('Nen_dap')
@@ -45,15 +53,15 @@ def masonry():
 def frame():
     group('Vach_dat_va_khung')
     windows = [(-2.56, 0.54)]
-    plaster((-W, 0, 0), X, 2 * W, 2.825, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
+    cross_wall((-W, 0, 0), X, 2 * W, 2.825, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
     back = [(W - 2.91, W - 1.35, 1.992, 2.612)]
-    plaster((W, D, 0), -X, 2 * W, 2.825, back, hearth=())
+    cross_wall((W, D, 0), -X, 2 * W, 2.825, back, hearth=())
     plaster((-W, D, 0), -Y, D, 2.825, [(0.956, 2.24, 1.105, 2.045)])
     plaster((W, 0, 0), Y, D, 2.825, [(0.699, 2.082, F, 2.399)], hearth=())
     for y in [0, D]:
         beam((-W - 0.17, y, 2.736), (W + 0.17, y, 2.736), 0.262, 0.177, wood, 0.505, 0.013)
         for x in [-W, *cols[1:3], W]:
-            post(x, y, 2.866, 0.103)
+            post(x, y, 2.81, .075, embedded=True)
     for x in [-W, W]:
         beam((x, -0.1, 2.744), (x, D + 0.1, 2.744), 0.251, 0.168, wood, 0.57, 0.009)
         peak = V((x, D / 2, 4.538))
@@ -90,11 +98,11 @@ def frame():
     box(E, -0.113, 2.55, H * 2, 0.03, 0.141, wood, 0.21)
     group('Vach_chai')
     end = W + 2.42
-    plaster((W, 0.12, 0), X, 2.42, 2.328, [(0.74, 1.68, 1.16, 2.067)])
-    plaster((end, 3.57, 0), -X, 2.42, 2.328, [], hearth=(4.03, 4.94))
+    cross_wall((W, 0.12, 0), X, 2.42, 2.328, [(0.74, 1.68, 1.16, 2.067)])
+    cross_wall((end, 3.57, 0), -X, 2.42, 2.328, [], hearth=(4.03, 4.94))
     plaster((end, 0.12, 0), Y, 3.45, 2.328, [(1.096, 2.099, 1.135, 2.056)])
     for y in [0.12, 3.57]:
-        post(end, y, 2.368, 0.091)
+        post(end, y, 2.31, .075, embedded=True)
         if y < 1:
             face([V((W, y, 2.31)), V((end, y, 2.31)), V((end, y, 2.362)), V((W, y, 2.776))], 'split', [(0, 0), (1.65, 0), (1.65, 0.05), (0, 0.4)], 0.633)
         beam((W, y, 2.694), (end, y, 2.3), 0.128, 0.119, wood, 0.55, 0.007)
@@ -223,7 +231,7 @@ def furnish():
     rack()
     brew()
     stove()
-    yard()
+    yard(bench_width=1.26)
     source = groups
     groups, anchors, bounds = scene
 
@@ -269,7 +277,7 @@ def furnish():
     place('Nia_tre', 0, D - 4.41)
     place('Lu_nuoc Gao_dua', 2.494, 1.411)
     place('Chum_nho', -5.002, 0.66)
-    place('Sap_tre Thung_bi', 4.26, 0.108)
+    place('Sap_tre Thung_bi', 4.425, 0.108)
     place('Gio_ca', -0.745, 0.46)
     place('Chau_phai', .184, .184)
     place('Chau_trai', -0.19, 0.493)
