@@ -1,16 +1,17 @@
 """Detail pass for the porch house, independent of the furniture random stream."""
 group('Nen_dap')
-# Close the exposed back edge of the plinth. Mortar is recessed below the nosing.
-for i in range(24):
-    x=(i-11.5)*.267
-    box(x,D+.187,.093,.261,.116,.176,'grit',u(.58,.81),.012)
-# Support the lip of the upper riser all the way back to the compacted bed.
-box(E,-P-.431,.144,2.279,.161,.073,'grit',.47,.006)
-for i in range(21):
-    x=E+(i-10)*.108
-    box(x,-P-.49,.151,.103,.093,.086,'earth:da8854',u(1.05,1.38),.008)
+if 'footings' not in globals():
+    # Close the exposed back edge of the plinth. Mortar is recessed below the nosing.
+    for i in range(24):
+        x=(i-11.5)*.267
+        box(x,D+.187,.093,.261,.116,.176,'grit',u(.58,.81),.012)
+    # Support the lip of the upper riser all the way back to the compacted bed.
+    box(E,-P-.431,.144,2.279,.161,.073,'grit',.47,.006)
+    for i in range(21):
+        x=E+(i-10)*.108
+        box(x,-P-.49,.151,.103,.093,.086,'earth:da8854',u(1.05,1.38),.008)
 # Thin broken courses of brick footing, set below the timber sole plates.
-for a,b in [((-W,0),(E-H-.04,0)),((E+H+.04,0),(W,0)),((-W,D),(W,D)),((-W,0),(-W,D)),((W,0),(W,D))]:
+for a,b in globals().get('footings',[((-W,0),(E-H-.04,0)),((E+H+.04,0),(W,0)),((-W,D),(W,D)),((-W,0),(-W,D)),((W,0),(W,D))]):
     a,b=V((*a,F-.008)),V((*b,F-.008))
     d=b-a;n=round(d.length/.258)
     for j in range(n):
@@ -28,9 +29,9 @@ for side in [-1,1]:
             beam(a,a+X*side*.105+Y*.078,.018,.024,iron,.81,.002)
             rod(a+X*side*.091+.055*Y,a+X*side*.091+.083*Y,.007,bronze,8)
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
-windows=[(V((-2.57,0,1.171)),X,.78,2.061),
+windows=globals().get('window_specs',[(V((-2.57,0,1.171)),X,.78,2.061),
          (V((-W,3.454,1.105)),-Y,1.284,2.045),
-         (V((W,1.182,1.137)),Y,1.408,2.147)]
+         (V((W,1.182,1.137)),Y,1.408,2.147)])
 for o,a,width,head in windows:
     outwards=a.cross(Z)
     p=o+outwards*.173-Z*.024
@@ -38,15 +39,16 @@ for o,a,width,head in windows:
     for t in [.08,.92]:
         q=p+a*width*t
         beam(q-Z*.112-outwards*.08,q-Z*.014,.034,.044,wood,.55,.005)
-    for j in range(1,9):
+    divisions=7 if width<.65 else 9
+    for j in range(1,divisions):
         for level in [o.z+.21,head-.203]:
-            mid=o+a*(width*j/9)+Z*(level-o.z)
+            mid=o+a*(width*j/divisions)+Z*(level-o.z)
             # Two crossed loops passing around both rail and bar.
             for k in [-1,1]:
                 corners=[mid+a*.023*s+Z*.029*k*s+outwards*.036*t for s,t in [(-1,-1),(-1,1),(1,1),(1,-1),(-1,-1)]]
                 tube(corners,.0028,rope,4,.79,False)
 # Knee braces on the end bays and collar dowels at the porch beam.
-for x in [-W+.061,-.911,1.571,W-.061]:
+for x in globals().get('cols',[-W+.061,-.911,1.571,W-.061]):
     for sign in [-1,1]:
         p=V((x+sign*.072,-P-.123,2.319))
         rod(p,p+.055*Y,.013,'rings',10)
@@ -126,9 +128,10 @@ def casements(index,o,a,width,head):
             for z in [.088,height*.5,height-.088]:
                 rod(at(end-.014,z,.207),at(end-.014,z,.214),.0045,bronze,9)
         # Pull rings accessible through the gaps between the interior bars.
-        hook=at(width/18*8,height*.47,.152)
+        radius=min(.029,width*.04)
+        hook=at(width*(3/7 if width<.65 else 4/9),height*.47,.152)
         rod(hook-outward*.02,hook+outward*.012,.009,iron,9)
-        ring(hook-outward*.017-Z*.029,.029,.004,bronze,18,outward)
+        ring(hook-outward*.017-Z*radius,radius,.004,bronze,18,outward)
 for index,window in enumerate(windows,1):
     casements(index,*window)
 

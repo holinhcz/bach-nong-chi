@@ -261,7 +261,12 @@ def sheet(p,a,b,n,m,c,scale,l=1,rough=0,shade=None):
                 strength*=(1-.4*band)*(.99+.042*sin(run*3.8+v.z*1.7))
             elif c=='earth':
                 lane=exp(-((v.x-E-.17*sin(v.y*1.7))/.66)**2)
-                rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
+                if slug=='nha-dat-chai-bep':
+                    edge=W+2.569 if -.10<=v.y<=3.74 else W+.167
+                    rim=min(v.x+W+.167,edge-v.x,D+.186-v.y,v.y+P+.406)
+                    t=(v.x+W+.167)/(2*W+2.736)
+                    s=(v.y+P+.406)/(D+P+.592)
+                else:rim=min(W+.155-abs(v.x),D+.19-v.y,v.y+P+.415)
                 v.z=F-.0015*lane*exp(-.39*v.y*v.y)-.001*abs(sin(7*v.x+v.y*2))
                 # Unique UVs across the whole house, inset for filtered edges.
                 uv[-1]=(.01+.98*t,.01+.98*s)
@@ -385,8 +390,9 @@ def plaster(o,A,w,h,holes,hearth=None):
                 z=l+.098+j*.141
                 beam(o+A*a+Z*z,o+A*b+Z*z,.163,.019,wood,.41,.004,normal*.866-Z*.5)
             continue
-        for i in range(1,9):
-            p=o+A*(a+(b-a)*i/9)
+        divisions=7 if b-a<.65 else 9
+        for i in range(1,divisions):
+            p=o+A*(a+(b-a)*i/divisions)
             bamboo(p+l*Z,p+t*Z,u(.016,.024),.89)
         for z in [l+.21,t-.203]:
             beam(o+A*a+Z*z,o+A*b+Z*z,.063,.043,wood,.66,.004)
