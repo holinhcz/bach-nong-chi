@@ -23,6 +23,8 @@ cols = [-W + 0.11, *[-1.475, 1.475], W - 0.11]
 source = root / 'rear.py'
 exec(compile(source.read_text(), str(source), 'exec'))
 
+exec((root/'washroom.py').read_text())
+
 def masonry():
     group('Nen_dap')
     depth = D + P + 0.616
@@ -330,7 +332,7 @@ def furnish():
             prim[3] = [(r * 1.553, g * 0.65, b * 0.445) for r, g, b in prim[3]]
     place('Dem_ngoi Ruong_ao', -0.991, 0.387)
     place('Khan_treo', -1.27, 0)
-    place(armoire, 1.141, 6.75)
+    place(armoire, 1.141+shift, 6.75)
     obstacle('Giuong_chieu_dong')
     ancestral()
     for k in ['Giuong_chieu', 'Ruong_ao', 'Chan_bat']:
@@ -376,6 +378,7 @@ def furnish():
             mid = (p + tip) * 0.5 + Z * 0.046
             face([p, mid - side, tip, mid + side], pick(['697832', 'adb166', '7b8c38']), light=0.73)
     kitchen_tools(place, obstacle)
+    wash_items()
 
 def shelter():
     edge=W
@@ -392,12 +395,12 @@ bay_windows=[
  (V((-3.61,0,1.126)),X,1.12,2.142),(V((2.49,0,1.126)),X,1.12,2.142),
  (V((-W,D-.956,1.105)),-Y,1.284,2.045),(V((W,2.4,1.186)),Y,1.18,2.124),
  (V((-2.31,D,1.31)),-X,1.24,2.25),(V((3.91,D,1.03)),-X,.68,1.97),
- (V((left+3.58,front,1.243)),X,1.12,2.084),
- (V((left,rear-1.225,1.19)),-Y,1.25,2.13),
+ (V((left+.69,front,1.243)),X,1.04,2.084),
+ (V((left,rear-1.34,1.19)),-Y,1.02,2.13),
  (V((right,front+1.15,1.133)),Y,1.25,2.103)]
 footings=[((-W,0),(-H-.04,0)),((H+.04,0),(W,0)),((-W,0),(-W,D)),((W,0),(W,D)),
           ((-W,D),(opening[0],D)),((opening[1],D),(W,D)),
-          ((left,front),(left+1.28,front)),((left+2.51,front),(right,front)),
+          ((left,front),(left+2.555,front)),((left+3.785,front),(right,front)),
           ((left,front),(left,rear)),((right,front),(right,rear)),((left,rear),(right,rear))]
 
 def prepare():
@@ -409,6 +412,7 @@ def prepare():
     passage()
     cookhouse()
     shelter()
+    washroom()
     exec(compile((shared / 'joinery.py').read_text(), str(shared / 'joinery.py'), 'exec'), globals())
     boundary = len(bounds)
     structure = dict(groups)
@@ -427,7 +431,7 @@ def save_plan():
             if k in keys:keys.extend(f'Chop_{i}_{side}' for i in indices for side in 'LR')
     plan = json.loads((studio / 'plan.json').read_text())
     plan.update(catalog=catalog, center=[0, 1.29, 2.05], span=13.49)
-    plan.update(center=[0.7, 4.52, 2.08], span=18.8, connection=dict(bridge=path_edges, kitchen=[left, front, right, rear]), extraRoofs=['Mai_bep', 'Mai_loi'])
+    plan.update(center=[0, 4.52, 2.08], span=18.8, connection=dict(yard=[-W,D,W,front],bath=[bath_left,front,bath_right,rear], kitchen=[left, front, right, rear]), extraRoofs=['Mai_bep', 'Mai_loi', 'Mai_tam'])
     (studio / 'layout.json').write_text(json.dumps(plan, ensure_ascii=False, separators=(',', ':')))
 if os.getenv('BUILD','1')=='1':
     prepare()

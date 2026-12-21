@@ -1,6 +1,7 @@
 """Rear cookhouse and roofed passage for the three-bay house, in metres."""
 # Coordinates in the same frame as the main house, +Y towards the back garden.
-left,right,front,rear=.16,5.66,7.46,11.16
+left,right,front,rear=W-5.50,W,7.46,11.16
+shift=W-5.66
 path_x=2.04
 opening=(1.632,2.546)
 path_edges=(1.29,2.79)
@@ -18,29 +19,14 @@ def ridge_cap(lo,hi,r):
 
 def passage():
     group('Loi_bep')
-    # Three courses of brickwork carry a continuous, flush terracotta path.
     center=(D+front)*.5
-    box(path_x,center,.094,1.708,front-D-.368,.187,'earth',.68,.008)
-    for i in range(5):
-        for j in range(8):
-            x=path_x+(i-2)*.324;y=center+(j-3.5)*.289
-            box(x,y,.192,.319,.284,.026,'clay:'+pick(['ac593e','c37749','974931','b36842']),u(.68,1),.004)
-    for s,x in zip([-1,1],path_edges):
-        for i in range(8):
-            box(x+s*.071,center+(i-3.5)*.277,.092,.122,.271,.182,'grit',u(.6,.9),.011)
+    for x in path_edges:
         a=D+.323;b=front-.323
         for y in [a,b]:
             post(x,y,2.23,.062)
-            beam((x,y,1.851),(x,center,2.209),.057,.066,wood,.73,.007)
+            beam((x,y,1.851),(x,center,2.38),.057,.066,wood,.73,.007)
             bind((x,y,2.06),Z,.069,3)
         beam((x,D+.12,2.189),(x,front-.12,2.189),.105,.091,wood,.61,.008)
-        for z in [.477,.997]:
-            bamboo((x,a,z),(x,b,z),.043,.82)
-        for j in range(9):
-            y=a+(j+.5)*(b-a)/9
-            bamboo((x,y,.47),(x,y,1.003),.021,.774)
-            for z in [.474,.986]:bind((x,y,z),Z,.043,2)
-        block(x,center,.133,b-a)
     # A timber and woven bamboo screen protects the bed from the walking lane.
     group('Phen_buong_dong')
     x=2.406
@@ -53,24 +39,25 @@ def passage():
     group('Mai_loi')
     a=D+.165;b=front-.174
     # Tuck the two low ends underneath the projecting eaves.
-    roof_plane((path_x-.973,a,2.254),(path_x-.973,b,2.254),(path_x,b,2.465),(path_x,a,2.465),3)
-    roof_plane((path_x+.973,b,2.254),(path_x+.973,a,2.254),(path_x,a,2.465),(path_x,b,2.465),3)
-    ridge_cap((path_x,a,2.498),(path_x,b,2.498),.097)
+    roof_plane((path_x-.973,a,2.32),(path_x-.973,b,2.32),(path_x,b,2.85),(path_x,a,2.85),5)
+    roof_plane((path_x+.973,b,2.32),(path_x+.973,a,2.32),(path_x,a,2.85),(path_x,b,2.85),5)
+    ridge_cap((path_x,a,2.89),(path_x,b,2.89),.151)
     for y in [D+.323,center,front-.323]:
         beam((1.197,y,2.144),(2.883,y,2.144),.081,.084,wood,.59,.006)
-        for x in path_edges:beam((x,y,2.144),(path_x,y,2.318),.071,.086,wood,.62,.007)
+        for x in path_edges:beam((x,y,2.144),(path_x,y,2.68),.071,.086,wood,.62,.007)
+    beam((path_x,a,2.59),(path_x,b,2.59),.11,.12,wood,.67,.008)
     # Opposite the utility window, a short rope supports a bamboo drying pole.
     group('Sao_phoi')
-    for y in [a+.389,b-.389]:
+    for y in [a+.389,b-.89]:
         tube([(1.28,y,2.2),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
-    bamboo((.98,a+.256,1.775),(.98,b-.256,1.775),.026,.884)
-    for y in [a+.389,b-.389]:bind((.98,y,1.775),Y,.028,3)
+    bamboo((.98,a+.256,1.775),(.98,b-.768,1.775),.026,.884)
+    for y in [a+.389,b-.89]:bind((.98,y,1.775),Y,.028,3)
     rows=[]
     for i in range(31):
         t=i/30
         ang=pi*min(1,max(0,(t-.438)/.124))
         z=1.775+.043*sin(ang)-max(0,.438-t)*.886-max(0,t-.562)*1.272
-        rows.append([V((.98+.044*cos(ang)+.012*sin(j*1.31+t)*abs(t-.5)*2,center-.253+j*.023,z+.008*cos(j*1.31))) for j in range(23)])
+        rows.append([V((.98+.044*cos(ang)+.012*sin(j*1.31+t)*abs(t-.5)*2,center-.376+j*.023,z+.008*cos(j*1.31))) for j in range(23)])
     surface(rows,'khan')
     for row in [rows[0],rows[-1]]:
         tube(row,.0029,'d1ae79',6)
@@ -90,12 +77,12 @@ def cookhouse():
             box(x+s*(w/2+.19),y+(i-6)*.315,.091,.113,.31,.173,'grit',u(.49,.91),.011)
     group('Vach_bep_sau')
     # Large openings admit cross-drafts. Louvered smoke vent above the hearth.
-    plaster((left,front,0),X,w,2.656,[(1.28,2.51,F,2.299),(3.58,4.7,1.243,2.084)],hearth=())
-    plaster((right,rear,0),-X,w,2.656,[(.412,2.476,1.994,2.581)],hearth=(3.786,4.699))
-    plaster((left,rear,0),-Y,d,2.656,[(1.225,2.475,1.19,2.13)],hearth=())
+    plaster((left,front,0),X,w,2.656,[(.69,1.73,1.243,2.084),(2.555,3.785,F,2.299)],hearth=())
+    plaster((right,rear,0),-X,w,2.656,[(.412,2.476,1.994,2.581)],hearth=(2.496,3.409))
+    plaster((left,rear,0),-Y,d,2.656,[(1.34,2.36,1.19,2.13)],hearth=())
     plaster((right,front,0),Y,d,2.656,[(1.15,2.4,1.133,2.103)],hearth=())
     for yy in [front,rear]:
-        for xx in [left,2.94,right]:post(xx,yy,2.682,.088)
+        for xx in [left,1.135,right]:post(xx,yy,2.682,.088)
         beam((left-.158,yy,2.612),(right+.158,yy,2.612),.207,.127,wood,.591,.012)
     for xx in [left,right]:
         beam((xx,front-.12,2.596),(xx,rear+.12,2.596),.181,.149,wood,.533,.011)
@@ -105,7 +92,7 @@ def cookhouse():
             yy=front+j*d/10
             bamboo((xx,yy,2.619),(xx,yy,2.645+.656*min(yy-front,rear-yy)),.031,.721)
         bamboo((xx,front+.57,3.003),(xx,rear-.57,3.003),.039,.69)
-    scar(4.92,front-.115,.69,.21,.12,X)
+    scar(3.63,front-.115,.69,.21,.12,X)
     scar(left-.115,8.796,.461,.143,.118,-Y)
     scar(right+.115,10.248,.691,.121,.187,Y)
     group('Mai_bep')
@@ -114,7 +101,7 @@ def cookhouse():
     roof_plane((b,rear+.472,2.586),(a,rear+.472,2.586),(a,y,3.955),(b,y,3.955),8)
     ridge_cap((a-.05,y,3.981),(b+.05,y,3.981),.169)
     beam((a,y,3.718),(b,y,3.718),.149,.164,wood,.58,.011)
-    for xx in [left,2.94,right]:
+    for xx in [left,1.135,right]:
         beam((xx,front-.182,2.523),(xx,rear+.182,2.523),.134,.153,wood,.564,.011)
         rod((xx,y,2.56),(xx,y,3.752),.071,wood,14,.586)
         for yy in [front,rear]:
@@ -129,11 +116,13 @@ def cookhouse():
             lo=max(3.161,3.161+(i-.5*(j%2))*.264)
             hi=min(5.273,3.161+(i+1-.5*(j%2))*.264)
             burnt=sum(exp(-((.5*(lo+hi)-center)*3.94)**2) for center in [3.78,4.69])
-            box((lo+hi)*.5,11.008,F+.058+j*.117,hi-lo-.005,.095,.112,'clay:aa6040',u(.495,.872)*(1-.659*burnt),.006)
-    box(4.217,11.009,F+.94,2.116,.094,.027,'grit',.57,.004)
+            box((lo+hi)*.5+shift,11.008,F+.058+j*.117,hi-lo-.005,.095,.112,'clay:aa6040',u(.495,.872)*(1-.659*burnt),.006)
+    box(4.217+shift,11.009,F+.94,2.116,.094,.027,'grit',.57,.004)
 
 
 def kitchen_tools(place,obstacle):
+    before=set(groups)
+    first=len(bounds)
     place(kitchen+' Gia_treo '+tools,2.258,6.75)
     place('Ke_bep Cui_bep Thot Dao_bep Gia_vi',2.48,6.528)
     place('Lu_nuoc Gao_dua',-1.488,8.871,suffix='_bep')
@@ -165,7 +154,7 @@ def kitchen_tools(place,obstacle):
             tube([p+Z*.0115+v*.026,p+Z*.0116+v*.065+w*.016*h,p+Z*.0115+v*.093],
                  [.001,.002,.001],'glaze:447783',6)
     group('Coi_da')
-    x=4.52;y=7.978
+    x=4.72;y=7.978
     bench(x,y,1.42,.563,.53)
     z=F+.53
     p=V((x-.338,y,z))
@@ -190,7 +179,7 @@ def kitchen_tools(place,obstacle):
     box(x,y,p.z+.078,.179,.054,.023,wood,.706,.006)
     obstacle('Khap_gao')
     group('Den_bep')
-    lantern(2.94,9.29,1.699)
+    lantern(1.135-shift,9.29,1.699)
     for prim in groups['Den_bep'].values():prim[0]=[p+Z*.275 for p in prim[0]]
     group('Cui_kho')
 
@@ -210,18 +199,13 @@ def kitchen_tools(place,obstacle):
     for i in range(13):
         y=8.479+i*.114
         beam((5.75,y,1.131),(6.752,y,.994),.111,.041,wood,u(.48,.779),.006)
-    group('Bui_mon_va_co')
-    for j in range(150):
-        x=pick([-.223,6.051])+u(-.135,.132);y=u(7.336,11.392)
-        if x>5 and 8.24<y<10:continue
-        r=u(.014,.053)
-        lathe((x,y,0),[(r,0),(r*.746,r*.65),(r*.24,r*.85)],'grit',6,light=u(.55,.871))
-        if j%5:continue
-        for i in range(12):
-            a=radial(i*2.4);b=Z.cross(a)*.009
-            p=V((x,y,.001));tip=p+a*u(.053,.154)+Z*u(.07,.247)
-            mid=(p+tip)*.5+Z*.039
-            face([p,mid-b,tip,mid+b],'leaf:738537',light=.81)
+    # All equipment uses a single translation, including the collision boxes.
+    for key in groups.keys()-before:
+        for prim in groups[key].values():
+            prim[0]=[point+shift*X for point in prim[0]]
+    for i in range(first,len(bounds)):
+        x,y,a,b,r=bounds[i]
+        bounds[i]=[x+shift,y,a+shift,b,r]
     # Keep existing rooms and the saved main-house objects independently accessible.
     catalog[0].extend([selection('Lu và gáo trong bếp','Lu_nuoc_bep Gao_dua_bep',-15),
         selection('Phên buồng đông','Phen_buong_dong',60),selection('Kệ úp đĩa','Ke_rua Thau_men',63),selection('Thau men','Thau_men',34),
