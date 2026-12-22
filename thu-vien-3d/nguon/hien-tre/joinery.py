@@ -22,23 +22,14 @@ before=start_frame()
 for side in [-1,1]:
     x=E+side*H
     for z in [.453,1.258,2.157]:
-        if 'bay_windows' in globals():
-            socket(x,side,z)
-            continue
-        box(x+side*.079,-.147,z,.137,.042,.106,wood,.54,.006)
-        for k in [-1,1]:
-            a=V((x,-DOOR_PIN,z+.079*k))
-            rod(a-Z*.016,a+Z*.016,.028,iron,12)
-            rod(a,a-Z*(k*.04),.009,iron,9)
-            beam(a,a+X*side*.105+Y*.078,.018,.024,iron,.81,.002)
-            rod(a+X*side*.091+.055*Y,a+X*side*.091+.083*Y,.007,bronze,8)
+        socket(x,side,z)
 finish_frame(before,"entry")
 # Projecting sills, drip edges, through pegs and lashings at the rail crossings.
-porch_windows=[(V((-2.57,0,1.171)),X,.78,2.061),
-         (V((-W,3.454,1.105)),-Y,1.284,2.045),
-         (V((W,1.182,1.137)),Y,1.408,2.147)]
-windows=porch_windows if 'kitchen_windows' not in globals() else porch_windows[:2]+kitchen_windows
-if 'bay_windows' in globals():windows=bay_windows
+if 'bay_windows' in globals():
+    windows=bay_windows
+else:
+    windows=[window_at((-W,0,0),X,porch_left),window_at((-W,D,0),-Y,west_window)]
+    windows+=globals().get('kitchen_windows',[window_at((W,0,0),Y,east_window)])
 for o,a,width,head in windows:
     before=start_frame()
     outwards=a.cross(Z)
@@ -85,9 +76,7 @@ for sign in [-1,1]:
 # The aperture is inset 64 mm at each jamb and 54 mm at the head and sill.
 # Export closed, with hinges at the local origin and signed travel in radians.
 shutters={}
-from contextlib import nullcontext
 def socket_part(index,pin,outward):
-    if 'bay_windows' not in globals():return nullcontext(True)
     direction={(-1,0):'T',(1,0):'P',(0,-1):'Tr',(0,1):'S'}[tuple(outward[:2])]
     return part(f'Khung_so_{index}','Ban_le_'+direction,pin)
 
@@ -105,35 +94,24 @@ def casements(index,o,a,width,head):
         pivot=edge+outward*.192
         p=edge+inward*.042+outward*.143
         levels=[.157,height-.157]
-        if 'bay_windows' in globals():
-            # Rebate the two clamp seats, leaving a continuous wooden stop.
-            cuts=[.054,levels[0]-.028,levels[0]+.028,levels[1]-.028,levels[1]+.028,height-.054]
-            for j,(lo,hi) in enumerate(zip(cuts,cuts[1:])):
-                recess=.013 if j%2 else 0
-                q=p-outward*(recess/2)
-                beam(q+Z*lo,q+Z*hi,.037,.034-recess,wood,.59,.002,inward)
-        else:
-            beam(p+Z*.054,p+Z*(height-.054),.037,.034,wood,.59,.002,inward)
+        # Rebate the two clamp seats, leaving a continuous wooden stop.
+        cuts=[.054,levels[0]-.028,levels[0]+.028,levels[1]-.028,levels[1]+.028,height-.054]
+        for j,(lo,hi) in enumerate(zip(cuts,cuts[1:])):
+            recess=.013 if j%2 else 0
+            q=p-outward*(recess/2)
+            beam(q+Z*lo,q+Z*hi,.037,.034-recess,wood,.59,.002,inward)
         for z in levels:
             pin=pivot+Z*z
             with socket_part(index,pin,outward) as first:
                 if not first:continue
-                if 'bay_windows' in globals():
-                    shutter_socket(pin,outward)
-                    continue
-                rod(pin-Z*.072,pin+Z*.072,.009,iron,12)
-                for dz in [-.054,.054]:
-                    q=pin+Z*dz
-                    rod(q-Z*.016,q+Z*.016,.016,iron,12)
-                    beam(q,q-outward*.081,.024,.026,iron,.95,.002)
-                    rod(q+Z*.016,q+Z*.021,.011,bronze,10)
+                shutter_socket(pin,outward)
         name='Chop_%d_%s'%(index,'L' if side<0 else 'R')
         group(name,pivot)
         shutters[name]={'windowIndex':index,'angle':side*pi,'lap':side>0}
         def at(x,z,depth):
             return edge+inward*x+Z*z+outward*depth
         # Clear the 18 mm fixed ears throughout the full 180 degree swing.
-        start=.0205 if 'bay_windows' in globals() else .012
+        start=.0205
         end=width/2-.002
         lo=.022;hi=height-.022
         # Continuous backing closes the recessed plank joints and meets the stop.
@@ -148,15 +126,8 @@ def casements(index,o,a,width,head):
         for z in levels:
             beam(at(start,z,.208),at(end-.033,z,.208),.032,.082,wood,.69,.004,outward)
             pin=pivot+Z*z
-            if 'bay_windows' in globals():
-                shutter_clamp(pin,inward,outward)
-                rod(at(end-.067,z,.22),at(end-.067,z,.235),.007,bronze,10)
-                continue
-            rod(pin-Z*.036,pin+Z*.036,.017,iron,12)
-            beam(pin+outward*.014,at(.036,z,.229),.012,.034,iron,.86,.002)
-            beam(at(.035,z,.228),at(.162,z,.228),.009,.04,iron,.93,.002,outward)
-            for x in [.056,.138,end-.067]:
-                rod(at(x,z,.22),at(x,z,.235),.007,bronze,10)
+            shutter_clamp(pin,inward,outward)
+            rod(at(end-.067,z,.22),at(end-.067,z,.235),.007,bronze,10)
         if side>0:
             # The outer astragal opens first and closes last. It bridges both
             # leaves from top to bottom, extending 22 mm beyond the centreline.
@@ -170,14 +141,16 @@ def casements(index,o,a,width,head):
         ring(hook-outward*.017-Z*radius,radius,.004,bronze,18,outward)
 for index,window in enumerate(windows,1):
     before=start_frame()
-    if 'bay_windows' in globals():
-        # Restore the palette after the shutter pass.
-        old_hardware=iron,bronze
-        iron,bronze='iron',brass
-        casements(index,*window)
-        iron,bronze=old_hardware
-    else:casements(index,*window)
+    # Restore the palette after the shutter pass.
+    old_hardware=iron,bronze
+    iron,bronze='iron',brass
+    casements(index,*window)
+    iron,bronze=old_hardware
     finish_frame(before,aperture(window[0]))
+    if 'bay_windows' not in globals():
+        # Include the linked hinge forks when the viewer isolates this pair.
+        opening_spans[aperture(window[0])].extend(
+            [key,-1,0,0] for key in members[f'Khung_so_{index}'])
 
 before=start_frame()
 # Recessed head and threshold stops cover the swing clearances of the main leaves.

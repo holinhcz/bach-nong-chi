@@ -44,9 +44,17 @@ catalog=[
      selection('Giỏ cá','Gio_ca'),selection('Nia tre','Nia_tre',152),
      selection('Guốc mộc','Guoc_moc',-34),selection('Hành tím','Hanh_tim')]
 ]
+def include_window_hardware(plan):
+    for label,keys,angle in catalog[1]:
+        if 'Vach_dat_va_khung' in keys:
+            for i,ranges in enumerate(plan['openingRanges'][1:],1):
+                keys.extend([f'Chop_{i}_L',f'Chop_{i}_R'])
+                keys.extend(key for key,part,*_ in ranges if part==-1)
+
 if __name__=='__main__':
     import os
     studio=Path(os.getenv('STUDIO',Path(__file__).parent/'studio'))
     plan=json.loads((studio/'plan.json').read_text())
+    include_window_hardware(plan)
     plan['catalog']=catalog
     (studio/'hien-tre.json').write_text(json.dumps(plan,ensure_ascii=False,separators=(',',':')))

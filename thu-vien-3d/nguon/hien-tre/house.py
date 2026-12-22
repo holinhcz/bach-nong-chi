@@ -68,7 +68,7 @@ def face(pts,c,uv=None,light=1,n=None):
         period={'iron':.351,'steel':.193,'wood':.67,'grit':.44}.get(c,.305)
         uv=[(v[a]/period,v[b]/period) for v in p]
     if uv is None and len(p)==4:uv=[(0,0),(1,0),(1,1),(0,1)]
-    if c=='iron' and 'bay_windows' in globals() and uv is not None:
+    if c=='iron' and uv is not None:
         uv=[(x*2.65,y*2.65) for x,y in uv]
     emit(p,[(0,i-1,i) for i in range(2,len(p))],c,uv,n,light)
 def surface(rows,c,uv=None,lights=1,rev=False):
@@ -149,7 +149,7 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
         elif mat in ('glaze','iron','clay','metal',weave):
             turns=max(1,round(max(r0[0] for r0 in prof)*tau*1.46))
             scale={'iron':2.74,weave:2.68}.get(mat,1.95)
-            if mat=='iron' and 'bay_windows' in globals():scale=9.0
+            if mat=='iron':scale=9.0
             uv.extend([(i/n*turns,z*scale) for i in range(n+1)])
         elif c==wood:
             uv.extend([(.5+(p-o).dot(a)*1.6,.5+(p-o).dot(b)*1.6+z*.72) for p in rows[-1]])
@@ -501,20 +501,33 @@ def scar(x,y,z,l,h,A):
         beam(origin-A*d+s*Z*h+n*.003,origin+A*d+s*Z*h+n*.003,.012,h*.156,wood,.38)
     for s in [-.54,-.08,.41]:
         beam(origin+s*A*l-Z*h*.654+n*.009,origin+s*A*l+Z*h*.69+n*.009,l*.112,.012,wood,.45,across=A)
+# One aperture definition drives the plaster opening, frame and hinge axis.
+def centered_window(span,width,sill,head):
+    return ((span-width)/2,(span+width)/2,sill,head)
+
+def window_at(origin,axis,hole):
+    lo,hi,sill,head=hole
+    return (V(origin)+axis*lo+Z*sill,axis,hi-lo,head)
+
+# Between the corner and the first wall post. Leave the entry swing clear.
+porch_left=centered_window(W-.911,.65,1.171,2.061)
+west_window=centered_window(D,1.284,1.105,2.045)
+east_window=centered_window(D,1.408,1.137,2.147)
+
 def house(passage=None):
     group('Vach_dat_va_khung')
     saved=rng.getstate()
-    plaster((-W,0,0),X,2*W,2.822,[(W+E-H-.057,W+E+H+.057,F,2.424),(W-2.57,W-1.79,1.171,2.061)])
+    plaster((-W,0,0),X,2*W,2.822,[(W+E-H-.057,W+E+H+.057,F,2.424),porch_left])
     plaster((W,D,0),-X,2*W,2.822,[(W-2.834,W-1.202,1.985,2.595)])
     # Preserve the original V6 random sequence for roof and furnishings.
     rng.setstate(saved)
     for _ in range(4263):u(0,1)
-    plaster((-W,D,0),-Y,D,2.822,[(.956,2.24,1.105,2.045)])
+    plaster((-W,D,0),-Y,D,2.822,[west_window])
     # Isolate the side panel so replacing it never reseeds posts, roof or doors.
     if passage:
         group('_side_panel')
         mark=len(bounds)
-    plaster((W,0,0),Y,D,2.822,[(1.182,2.59,1.137,2.147)])
+    plaster((W,0,0),Y,D,2.822,[east_window])
     if passage:
         del groups['_side_panel'],anchors['_side_panel'],bounds[mark:]
         group('Vach_dat_va_khung')
@@ -524,7 +537,7 @@ def house(passage=None):
     for k in [-1,1]:
         for y in [0,D]:
             post(W*k,y,2.865,.109)
-        if k<0:post(W*k,1.81,2.87,.088)
+        if k<0:post(W*k,.745,2.87,.088)
         beam((k*W,-.102,2.749),(k*W,D+.133,2.749),.27,.157,wood,.44,.01)
         # Woven gable, secured all round with split bamboo.
         half=D/2
@@ -588,42 +601,20 @@ def doors():
         if s>0:box(E,-.103,1.299,.053,.018,2.095,wood,.55,.002)
         for z in [.453,1.258,2.157]:
             for y in [-.197,-.105]:box(x-s*H*.5,y,z,H-(.082 if y>-.15 else .064),.052,.102,wood,.487,.009)
-            if globals().get('kind')=='ba-gian':
-                moving_strap(x,s,z)
-            else:
-                box(x-s*.135,-.228,z,.306,.012,.06,iron)
-                for j in range(3):knot((x-s*(.059+.079*j),-.235,z),-Y)
-                rod((x,-DOOR_PIN,z-.054),(x,-DOOR_PIN,z+.054),.021,iron,9)
-                for k in [-.04,0,.04]:rod((x,-DOOR_PIN,z+k-.012),(x,-DOOR_PIN,z+k+.012),.025,bronze,9)
-                knot((x-s*(H-.065),-.224,z),-Y)
+            moving_strap(x,s,z)
         beam((x-s*.067,-.105,.535),(x-s*(H-.062),-.105,1.176),.044,.073,wood,.59,.004)
-        if globals().get('kind')=='ba-gian':
-            door_pull(E+s*.125)
-        else:
-            at=V((E+s*.125,-.184,1.155))
-            box(*at,.082,.021,.173,iron,1,.008)
-            rod(at,at-.059*Y,.018,bronze)
-            ring(at-.046*Y-.055*Z,.055,.008,'metal:ae8050',32,Y)
-            for i in [-1,1]:
-                for j in [-1,1]:
-                    rod(at+V((.029*i,-.022,.072*j)),at+V((.029*i,-.01,.072*j)),.006,'metal:b49466',8)
+        door_pull(E+s*.125)
         # Rough-cut plank cap above the hinge strap.
         box(x-s*.137,-.198,2.258,.18,.046,.035,wood,.491,.003)
         # Forged staples. The bar is pulled left before the two leaves move.
         for offset in ([.074,.318] if s<0 else [.074]):
             cx=E+s*offset
-            if globals().get('kind')=='ba-gian':
-                staple(cx)
-            else:
-                tube([(cx,-.17,1.353),(cx,-.252,1.353),(cx,-.252,1.447),(cx,-.17,1.447)],.012,'metal:393632',8)
-                for z in [1.349,1.451]:
-                    box(cx,-.188,z,.054,.031,.046,'iron',.69,.006)
-                    rod((cx,-.199,z),(cx,-.209,z),.007,bronze,8)
+            staple(cx)
     group('Then_truot',(E,-.222,1.4))
     box(E-.15,-.222,1.4,.61,.033,.053,wood,.62,.005)
     for dx in [-.411,-.383]:
         box(E+dx,-.222,1.4,.025,.044,.065,'metal:674327',1,.005)
-    rod((E-.383,-.228,1.399),(E-.383,-.282,1.399),.014,'metal:b27f44' if 'bay_windows' in globals() else bronze,12)
+    rod((E-.383,-.228,1.399),(E-.383,-.282,1.399),.014,'metal:b27f44',12)
     lathe((E-.383,-.274,1.399),[(.017,0),(.023,.01),(.009,.026)],'metal:a87438',14,-Y)
 
 def slope(sign,porch=False):

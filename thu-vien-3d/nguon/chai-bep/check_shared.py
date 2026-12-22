@@ -44,3 +44,20 @@ if __name__ == '__main__':
         missing = unique(p) - unique(extended[key])
         assert not missing, (key, len(missing))
         print(key, len(unique(p)), 'shared positions')
+
+    for slug,centres in [
+        ('hien-tre',[(0,-2.0055),(2,-2.205),(2,-2.205)]),
+        ('chai-bep',[(0,-2.0055),(2,-2.205),(0,4.31),(2,-1.845)])
+    ]:
+        glb=(viewer/f'nha-dat-{slug}-chi-nha.glb').read_bytes()
+        nodes=json.loads(glb[20:20+struct.unpack_from('<I',glb,12)[0]])['nodes']
+        hinges=[n for n in nodes if n['name'].startswith('Ban_le_')]
+        assert len(hinges)==4*len(centres)
+        assert len({n['mesh'] for n in hinges})==3
+        for i,(axis,mid) in enumerate(centres,1):
+            pivots=[n['translation'] for n in nodes if n['name'] in (f'Chop_{i}_L',f'Chop_{i}_R')]
+            assert len(pivots)==2
+            np.testing.assert_allclose(np.mean(pivots,axis=0)[axis],mid,atol=1e-5)
+            for pivot in pivots:
+                assert sum(np.allclose(n['translation'][::2],pivot[::2]) for n in hinges)==2
+        print(slug,len(centres),'centred windows',len(hinges),'hinges')

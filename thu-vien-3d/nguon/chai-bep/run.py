@@ -5,6 +5,10 @@ root=Path(__file__).resolve().parent
 shared=root.parent/'hien-tre'
 for script in ('house.py','export.py'):
     exec(compile((shared/script).read_text(),str(shared/script),'exec'))
+# All three houses use the same forged fittings and linked prototypes.
+for script in ('linked.py','hardware.py'):
+    src=root.parent/'ba-gian'/script
+    exec(compile(src.read_text(),str(src),'exec'))
 mats.add('culm');mapped.add('culm')
 slug='nha-dat-chai-bep'
 shell=os.getenv('SHELL_ONLY')=='1'
@@ -14,6 +18,8 @@ props_path=out/(slug+'-do-dac.glb')
 # All main-house dimensions and door pivots come from hien-tre/house.py.
 include_steps=True
 passage=(.699,2.082)
+kitchen_front=centered_window(2.42,.94,1.16,2.067)
+kitchen_side=centered_window(3.45,1.003,1.135,2.056)
 def kitchen_shell():
     group('Nen_dap')
     box(W + 1.389, 1.82, 0.097, 2.404, 3.87, 0.19, 'earth', 0.794, 0.02)
@@ -25,9 +31,9 @@ def kitchen_shell():
 
     group('Vach_chai')
     end = W + 2.42
-    plaster((W, 0.12, 0), X, 2.42, 2.328, [(0.74, 1.68, 1.16, 2.067)])
+    plaster((W, 0.12, 0), X, 2.42, 2.328, [kitchen_front])
     plaster((end, 3.57, 0), -X, 2.42, 2.328, [], hearth=(3.86, 4.77))
-    plaster((end, 0.12, 0), Y, 3.45, 2.328, [(1.096, 2.099, 1.135, 2.056)])
+    plaster((end, 0.12, 0), Y, 3.45, 2.328, [kitchen_side])
     for y in [0.12, 3.57]:
         post(end, y, 2.368, .095)
         if y < 1:
@@ -177,8 +183,8 @@ def furnish():
 
 
 kitchen_windows=[
-    (V((W+.74,.12,1.16)),X,.94,2.067),
-    (V((W+2.42,1.216,1.135)),Y,1.003,2.056)]
+    window_at((W,.12,0),X,kitchen_front),
+    window_at((W+2.42,.12,0),Y,kitchen_side)]
 footings=[((-W,0),(E-H-.04,0)),((E+H+.04,0),(W,0)),((-W,D),(W,D)),
           ((-W,0),(-W,D)),((W,0),(W,.699)),((W,2.082),(W,D)),
           ((W,.12),(W+2.42,.12)),((W,3.57),(W+2.42,3.57)),((W+2.42,.12),(W+2.42,3.57))]

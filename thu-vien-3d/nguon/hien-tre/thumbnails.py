@@ -6,7 +6,9 @@ root=Path(__file__).resolve().parent
 scope={}
 exec((root/'catalog.py').read_text(),scope)
 catalog=scope['catalog']
-dst=Path(os.getenv('STUDIO',root/'studio'))/'items'
+studio=Path(os.getenv('STUDIO',root/'studio'))
+scope['include_window_hardware'](scope['json'].loads((studio/'shell-plan.json').read_text()))
+dst=studio/'items'
 dst.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(root.parents[1]/'tep/nha-dat-hien-tre.blend'))
 sc=bpy.context.scene

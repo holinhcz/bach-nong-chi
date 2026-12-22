@@ -2,6 +2,10 @@ from pathlib import Path
 root=Path(__file__).resolve().parent
 for script in ['house.py','export.py']:
     exec(compile((root/script).read_text(),str(root/script),'exec'))
+# All three houses use the same forged fittings and linked prototypes.
+for script in ('linked.py','hardware.py'):
+    src=root.parent/'ba-gian'/script
+    exec(compile(src.read_text(),str(src),'exec'))
 mats.add('culm');mapped.add('culm')
 shell=os.getenv('SHELL_ONLY')=='1'
 shell_path=root.parents[2]/'nha-dat-360'/(slug+'-chi-nha.glb')
