@@ -256,7 +256,7 @@ def photo():
         for obj in sc.objects:
             if obj.name.startswith("Moc_"):
                 obj.rotation_mode="XYZ"
-                obj.rotation_euler=(0 if os.getenv("SHUT")=="1" else -1.64,0,obj["yaw"])
+                obj.rotation_euler=(0 if os.getenv("SHUT")=="1" else -3.65,0,obj["yaw"])
             if obj.name.startswith('Chop_'):
                 obj.rotation_euler.z=0 if os.getenv('SHUT')=='1' else obj['angle']
             if obj.name.startswith('Cua_'):

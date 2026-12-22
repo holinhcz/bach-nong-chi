@@ -160,39 +160,41 @@ for z,height in [(.25,.038),(2.348,.064)]:
 
 finish_frame(before,"entry")
 
-# A friction hinge on the lower rail holds the hook upright when released.
-# Build the three pieces once in front-wall coordinates. Each window has
-# its own pivot, with the keeper moving on the back of the shutter.
+# Fold the forged hook over the lower rail into the room. The pivot is
+# the crown of a single staple driven into the rail, not a separate pin.
 def catch_piece(key,p):
+    def wire(path,r=.003):
+        tube([p+(X*x-Y*d+Z*z)*.001 for x,d,z in path],r,'iron',12,1.52)
     if key=='Khoen':
-        eye=p-Y*.067-Z*.023
-        ring(eye,.0185,.004,'iron',24,Z,1.45)
-        rod(eye-Y*.018,eye-Y*.105,.005,'iron',12)
-        lathe(eye-Y*.038,[(.016,0),(.016,.003),(.011,.006),(.005,.007)],brass,18,Y)
+        eye=p-Y*.122-Z*.019
+        ring(eye,.011,.0028,'iron',24,Z,1.5)
+        rod(eye-Y*.010,eye-Y*.045,.0031,'iron',12,1.4)
     elif key=='DeMoc':
-        # Twin cheeks above the rail, through pin and peened brass ends.
-        for s in [-1,1]:
-            q=p+X*(s*.012)
-            beam(q+Y*.04-Z*.043,q-Z*.043,.009,.025,'iron',1.34,.002,X)
-            beam(q-Z*.047,q,.009,.019,'iron',1.34,.002,X)
-            rod(q-X*.0045,q+X*.0045,.011,'iron',16)
-            lathe(q+X*(s*.004),[(.007,0),(.007,.002),(.004,.004)],brass,12,X*s)
-        rod(p-X*.017,p+X*.017,.004,'iron',14)
+        wire([(-10,0,-47),(-10,0,-6),(-9,0,-2),(-6,0,0),
+              (6,0,0),(9,0,-2),(10,0,-6),(10,0,-47)])
     else:
-        lathe(p,[(.0043,-.007),(.009,-.007),(.01,-.005),(.01,.005),
-                 (.009,.007),(.0043,.007),(.0043,-.007)],'iron',18,X,1.5,False)
-        path=[(7,0),(31,0),(57,0),(63,-1),(66,-4),(67,-9),(67,-31),(67,-40),(67,-42)]
-        tube([p-Y*(d*.001)+Z*(h*.001) for d,h in path],
-             [.005,.005,.005,.005,.005,.005,.0046,.0038,.002],'iron',12,1.65)
-        # Raised finger tab, accessible from the room between two bars.
-        lathe(p-Y*.036,[(.005,0),(.005,.012),(.009,.015),(.009,.018),(.006,.020)],brass,16,Z)
+        # Rolled eye, slightly bowed shank and tapered return. The point
+        # follows the pivot arc through the keeper instead of scraping it.
+        ring(p,.00655,.003,'iron',24,X,1.53)
+        path=[(0,2,6),(0,15,6),(0,46,7.2),(0,83,6.4),
+              (0,111,6),(0,116,5),(0,120,2),(0,122,-2),
+              (0,122.5,-8),(0,122,-18),(0,120.5,-29),
+              (0,117,-36),(0,115,-37)]
+        wire(path,[.0031,.003,.00295,.003,.0031,.00315,.0032,
+                   .00315,.003,.00295,.0028,.0023,.001])
+    # Keep the pitted iron maps. Add uneven oxide at the bends.
+    colors=cur['iron'][3]
+    for i,(pt,c) in enumerate(zip(cur['iron'][0],colors)):
+        x,y,z=(pt-p)*1000
+        rust=max(0,sin(y*.54+z*.36)+.51*cos(z*1.5-x*1.1)+.4*sin(x*2+y*1.9)-.68)
+        colors[i]=(c[0]*(1+.31*rust),c[1]*(.93-.22*rust),c[2]*(.85-.29*rust))
 
 import math
 catch_yaw={}
 for idx,(origin,axis,width,head) in enumerate(windows,1):
     divisions=7 if width<.65 else 9
     for s,hand in [(-1,'L'),(1,'R')]:
-        p=origin+axis*(width*(.5+s/divisions))+axis.cross(Z)*.055+Z*.253
+        p=origin+axis*(width*(.5+s/divisions))+axis.cross(Z)*.010+Z*.264
         for key in ('Khoen','DeMoc','Moc'):
             name=f'{key}_{idx}_{hand}'
             catch_yaw[name]=math.atan2(axis.y,axis.x)
