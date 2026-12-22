@@ -154,7 +154,7 @@ def furnish():
     obstacle('Ke_bep')
     for k in ['Giuong_chieu', 'Ruong_ao', 'Chan_bat']:
         obstacle(k)
-    place('Choi Den_dau Non_la Hanh_tim Guoc_moc Nia_tre')
+    place('Choi Den_dau Non_la Hanh_tim Bap_kho Guoc_moc Nia_tre')
     place('Lu_nuoc Gao_dua Chum_nho Sap_tre Thung_bi Gio_ca Chau_phai Chau_trai')
     for k in ['Sap_tre', 'Chum_nho', 'Lu_nuoc', 'Gio_ca', 'Chau_phai', 'Chau_trai']:
         obstacle(k)

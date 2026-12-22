@@ -528,6 +528,7 @@ def furnish():
                 point.z += 0.023
     place('Non_la', cols[0] + 3.039, 1.604 - P)
     place('Hanh_tim', cols[1] + 0.911, 1.604 - P)
+    place('Bap_kho', 3.724, 1.604 - P)
     place('Guoc_moc', E - 0.24, 1.604 - P)
     place('Nia_tre', 0, D - 4.41)
     place('Lu_nuoc Gao_dua', .464, -.262)

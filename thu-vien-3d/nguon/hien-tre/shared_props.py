@@ -59,6 +59,7 @@ def offsets(wing):
     move('Den_dau Den_dau_moc',.591,-.026)
     move('Non_la',-1.221,-.026)
     move('Hanh_tim',-.279,-.026)
+    move('Bap_kho',3.724,-.026)
     move('Guoc_moc',-.24,-.026)
     move('Nia_tre',0,.5)
     move('Lu_nuoc Gao_dua',.464,-.262)

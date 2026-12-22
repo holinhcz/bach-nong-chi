@@ -42,7 +42,7 @@ catalog=[
      selection('Mái lá','Mai_thao_roi'),selection('Khung và vách','Vach_dat_va_khung'),
      selection('Nền và bậc','Nen_dap'),
      selection('Giỏ cá','Gio_ca'),selection('Nia tre','Nia_tre',152),
-     selection('Guốc mộc','Guoc_moc',-34),selection('Hành tím','Hanh_tim')]
+     selection('Guốc mộc','Guoc_moc',-34),selection('Hành tím','Hanh_tim'),selection('Chùm bắp khô','Bap_kho',-15)]
 ]
 def include_window_hardware(plan):
     for label,keys,angle in catalog[1]:
