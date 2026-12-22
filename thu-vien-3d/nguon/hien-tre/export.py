@@ -83,6 +83,28 @@ def export(path,parts,obstacles,plan_file):
                     pbr['metallicRoughnessTexture']={'index':ident}
                     pbr['roughnessFactor']=1
                 else:pbr['baseColorTexture']={'index':ident}
+        if 'Ban_tra' in parts:
+            # Tune the physical response only on the furnishings pass.
+            # Preserve high-frequency variations in the existing PBR maps.
+            if m in ('metal','steel','iron'):
+                pbr['metallicFactor']={'metal':.79,'steel':.94,'iron':.52}[m]
+            if m=='glass':pbr['roughnessFactor']=.092
+            if m in ('celadon','su','cloth','wood','weave','leaf','petal','clay'):
+                tint={'celadon':[.88,.90,.84],'su':[.89,.91,.87],
+                      'cloth':[.93,.88,.78],'wood':[.89,.81,.71],
+                      'weave':[.91,.83,.68],'leaf':[.91,1,.82],
+                      'petal':[1,.98,.9],'clay':[.84,.78,.73]}[m]
+                pbr['baseColorFactor']=tint+[1]
+            if 'normalTexture' in spec:
+                spec['normalTexture']['scale']={
+                    'su':.31,'celadon':.38,'glaze':.54,'wood':.61,'steel':.42,
+                    'metal':.56,'skin':.56,'fruit':.51,'petal':.44,'leaf':.65,
+                    'cloth':.58,'khan':.62,'iron':.75,'leather':.68,
+                    'rattan':.93,'cut':.73,'coir':.8}.get(m,.88)
+            if 'roughnessFactor' in pbr:
+                pbr['roughnessFactor']*={'timber':.9,'wood':.89,'rings':.94,
+                    'metal':.96,'steel':.88,'leather':.91,'clay':.95,
+                    'leaf':.95,'coir':.96,'glaze':.94}.get(m,1)
         g['materials'].append(spec)
         return len(g['materials'])-1
     def attr(data,ty='VEC3',code=5126,position=False):

@@ -86,10 +86,10 @@ def surface(rows,c,uv=None,lights=1,rev=False):
                 tris.append(t)
     if uv is None:
         tx,ty=1,1
-        if c in ('muslin','cloth','khan'):
+        if c.split(':')[0] in ('muslin','cloth','khan'):
             span=max(sum((q-p).length for p,q in zip(row,row[1:])) for row in rows)
             height=max(sum((q-p).length for p,q in zip(col,col[1:])) for col in zip(*rows))
-            tile={'muslin':.19,'cloth':.373,'khan':.692}[c]
+            tile={'muslin':.19,'cloth':.373,'khan':.692}[c.split(':')[0]]
             tx=span/tile;ty=height/tile
         uv=[(tx*i/(n-1),ty*j/(m-1)) for j in range(m) for i in range(n)]
     if all((row[-1]-row[0]).length<1e-6 for row in rows):
@@ -112,6 +112,7 @@ def tube(path,r,c,n=8,light=1,cap=True):
             if c.startswith('fruit:'):tex.append((i/n,j/(len(path)-1)))
             elif c=='culm':tex.append((off+i/n,dist*.88+off+.004*sin(6*dist+off*22)))
             elif c=='bark':tex.append((off+i/n,dist*1.1))
+            elif c==wood:tex.append((off+i/n*max(.12,r[0]*tau*1.5),dist*1.08))
             elif c.startswith('coir:'):tex.append((off+i/n,dist*2.45))
             elif c.startswith('metal:') or c=='iron':tex.append((off+i/n,dist*3.58))
             else:tex.append((off+i/n*max(.06,r[0]*4.2),dist*.72))
@@ -137,6 +138,8 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
         mat=c.split(':')[0]
         if mat=='skin':
             uv.extend([(i/n,(z-prof[0][1])/.079) for i in range(n+1)])
+        elif mat=='cut' and cur is groups.get('Thot'):
+            uv.extend([(i/n,z*1.84) for i in range(n+1)])
         elif mat in ('cut','rings'):
             uv.extend([(.5+(p-o).dot(a)*2.93,.5+(p-o).dot(b)*2.93) for p in rows[-1]])
         elif mat=='metal' and prof[0][0]>.2:
@@ -151,6 +154,8 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
             scale={'iron':2.74,weave:2.68}.get(mat,1.95)
             if mat=='iron':scale=9.0
             uv.extend([(i/n*turns,z*scale) for i in range(n+1)])
+        elif c==wood and axis==X:
+            uv.extend([(i/n*.17,z*1.55) for i in range(n+1)])
         elif c==wood:
             uv.extend([(.5+(p-o).dot(a)*1.6,.5+(p-o).dot(b)*1.6+z*.72) for p in rows[-1]])
         else:
@@ -162,6 +167,7 @@ def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
             rr=row[:-1]
             # Match the radial grain on the face and edge of the chopping block.
             if mat in ('cut','rings'):uv=[(.5+(p-o).dot(a)*2.93,.5+(p-o).dot(b)*2.93) for p in rr]
+            elif c==wood:uv=[(.5+(p-o).dot(a)*2.2,.5+(p-o).dot(b)*2.2) for p in rr]
             elif mat=='metal' and prof[0][0]>.2:uv=[(.5+(p-o).dot(a)*2.68,.5+(p-o).dot(b)*2.68) for p in rr]
             else:uv=[(.5+.47*cos(tau*i/n),.5+.47*sin(tau*i/n)) for i in range(n)]
             face(rr[::s],c,uv[::s],light)
@@ -750,7 +756,7 @@ def bench(x,y,w,d,h,style=False,mat=wood):
     n=ceil(d/.17)
     for i in range(n):
         py=y+d*((i+.5)/n-.5)
-        box(x,py,top-.024,w+u(-.009,.005),d/n-u(.002,.005),.048,mat,u(.66,.928),u(.002,.004))
+        box(x,py,top-.024,w+u(-.009,.005),d/n-u(.002,.005),.048,mat,u(.648,.792),u(.002,.004))
         for sign in [-1,1]:
             px=x+sign*(w*.5-.085)
             rod((px,py,top-.009),(px,py,top+.001),.0065,iron,8)
@@ -772,6 +778,21 @@ def bench(x,y,w,d,h,style=False,mat=wood):
                     for t,q in enumerate(profile):
                         p=profile[t-1]
                         face([p+Y*.019,q+Y*.019,q-Y*.019,p-Y*.019],wood,light=.64)
+    # Exposed tenons and two pegged long rails on each low stool.
+    state=rng.getstate()
+    if not style and any(cur is groups.get(k) for k in ('Ghe_ngoai','Ghe_trong')):
+        for side in (-1,1):
+            y0=y+side*(d/2-.068)
+            box(x,y0,F+.115,w-.158,.029,.04,wood,.54,.004)
+            for end in (-1,1):
+                p=V((x+end*(w/2-.079),y0,F+.115))
+                rod(p+X*end*.037,p+X*end*.044,.008,'rings',10,.65)
+    if style:
+        for sx in (-1,1):
+            for sy in (-1,1):
+                p=V((x+sx*(w/2-.079),y+sy*(d/2-.068),top-.158))
+                rod(p+Y*sy*.054,p+Y*sy*.059,.007,'rings',10,.49)
+    rng.setstate(state)
     for i in range(2 if cur is groups.get('Ban_tra') else 0):
         a=V((x-w*.29,y-.15*d,top+.0007))+Z*i*.0002
         for j in range(26):
@@ -807,16 +828,19 @@ def bed():
                     h=(.096+.007*i)*max(0,(1-v*v)*(1-a*a))**.38
                     h*=1-(.373+.12*i)*exp(-6*((v-i*.16)**2+(a+i*.21)**2))+.047*cos(v*25+a*21)
                     q=center+V((a*(.302+.021*v*v),v*(.183+.017*a*a)+.025*a*i,h*sign+.016*sin(5*a+7*v)*(1-h*8)))
-                    q.z=max(q.z,z+.006)
+                    q.z=max(q.z-.003,z+.003)
                     row.append(q)
                 rows.append(row)
-            surface(rows,'cloth',lights=.92,rev=sign<0)
-            if sign==1:
-                for a,b in [(1,2),(12,13)]:
-                    band=[[row[a].lerp(row[b],t)+Z*.0014 for t in [0,.14,.34,.46,.9,1]] for row in rows]
-                    surface(band,'1d4f62',lights=[k for _ in rows for k in (.5,.76,1,.8,.56,.84)])
-                    tube([r[2]+Z*.0007 for r in band],.0018,'bc7741',5)
-        tube(rows[0]+[r[-1]for r in rows[1:]]+rows[-1][-2::-1]+[r[0]for r in rows[-2::-1]],.006,'8d4d32',5)
+            # Sew the blue bands into the cotton itself. Floating overlays
+            # used to intersect the pinched corners at oblique angles.
+            seam=[0,.14,.23,.74,.83,1]
+            for lo,hi in [(0,1),(2,12),(13,14)]:
+                surface([row[lo:hi+1] for row in rows],'cloth',lights=.82,rev=sign<0)
+            for lo in (1,12):
+                for left,right,tint in zip(seam,seam[1:],['23495a','b89b64','1b4654','b89b64','23495a']):
+                    band=[[row[lo].lerp(row[lo+1],v) for v in (left,right)] for row in rows]
+                    surface(band,'cloth:'+tint,rev=sign<0)
+        tube(rows[0]+[r[-1]for r in rows[1:]]+rows[-1][-2::-1]+[r[0]for r in rows[-2::-1]],.0038,'a26039',6)
     group('Chan_vai')
     # A rumpled checked quilt falls over the open long edge of the bed.
     rows=[];uv=[]
@@ -836,9 +860,13 @@ def bed():
             if t<.825:zz=max(zz,z+.018)
             row.append(V((xx,yy,zz)));uv.append((t*2.29,f*1.88))
         rows.append(row)
-    surface(rows,'khan',uv,1)
+    surface(rows,'khan',uv,[.83+.09*sin(i*.82+j*.18)+.035*cos(i*.4-j*.3)
+                             for j in range(len(rows)) for i in range(len(rows[0]))])
     underside=[[p-Z*.007-X*.004*max(0,(i-29)/7) for i,p in enumerate(row)] for row in rows]
     surface(underside,'cloth',uv,.68,rev=True)
+    for a,b in [(rows[0],underside[0]),(rows[-1],underside[-1])]+[
+            ([row[i] for row in rows],[row[i] for row in underside]) for i in (0,-1)]:
+        surface([a,b],'cloth:526167')
     for seam in (rows[0],rows[-1],[r[-1] for r in rows],[r[0]for r in rows]):
         tube([p-Z*.003 for p in seam],.0057,indigo,6)
     edge=[r[-1] for r in rows]
@@ -862,7 +890,7 @@ def bed():
             z0=1.979-abs(2*t-1)**1.16*(.541+.197*t+.026*cos(f*13))
             row.append(V((x0,.68+.432*f,z0)))
         cloth.append(row)
-    surface(cloth,'khan')
+    surface(cloth,'khan',lights=.84)
     for hem in [cloth[0],cloth[-1]]:
         tube(hem,.0029,'ccac71',5)
         for n,q in enumerate(hem):
@@ -979,13 +1007,21 @@ def brew():
         tube(pts,.00086,'metal:755031',4,cap=False)
     ring((x,y,z+.0011),.218,.0011,'metal:845433',48)
     group('Am_tra')
-    teapot(V((x,y,z+.009)))
+    teapot(V((x,y,z+.0087)))
     for i,a in enumerate([.69,1.414,2.327,3.946,5.116]):
         group('Chen_'+str(i+1))
         center=V((x+(.176+.009*sin(i))*cos(a),y+(.176+.009*sin(i))*sin(a),z+.009))
         bowl(*center,.47)
         if i in (1,2,4):
-            lathe(center,[(.029,.0245),(.0314,.0254),(.0316,.026)],'glass:9c4f19',32)
+            # Dark infusion with a raised amber meniscus at the inner glaze.
+            profile=[(.03149,.0263,'b16a22'),(.03105,.02545,'a55a19'),
+                     (.0305,.02515,'814115'),(.023,.0251,'6c3112'),(.009,.0251,'56240d')]
+            surface([[center+radial(tau*j/36)*r+Z*h for j in range(37)]
+                     for r,h,_ in profile],'glass:ffffff',
+                     lights=[1]*(37*len(profile)))
+            colors=cur['glass'][3]
+            colors[:]=[rgb(col) for _,_,col in profile for j in range(37)]
+            face([center+.009*radial(tau*j/36)+Z*.0251 for j in range(36)],'glass:56240d')
     group('Dia_oi')
     fx=x+.424;fy=y-.016
     lathe((fx,fy,z),[(.078,0),(.087,.007),(.113,.016),(.143,.035),(.149,.043),(.148,.048),(.143,.046),(.117,.027),(.086,.016),(.05,.014)],'glaze:dfc59f',40)
@@ -1007,8 +1043,10 @@ def brew():
         rod(stem,stem+Z*.023+X*.005,.003,dark,7)
         v=V((cos(a),sin(a),0));w=v.cross(Z)
         if i!=2:
-            surface([[stem+.018*Z+.071*t*v+sin(pi*t)*(.018*w*j+.019*Z) for j in [-1,0,1]] for t in [0,.24,.53,.76,1]],['496323','325323'][i])
-            tube([stem+.018*Z+.071*t*v+sin(pi*t)*.019*Z for t in [0,.24,.53,.76,1]],.0009,'80904a',4)
+            # Elliptical curved guava leaf and midrib attached to the stem.
+            stem+=X*.004
+            surface([[stem+.018*Z+.071*t*v+sin(pi*t)*(.018*w*j+.019*Z) for j in [-1,0,1]] for t in [0,.13,.3,.5,.7,.86,1]],'leaf:'+['618338','507333'][i])
+            tube([stem+.018*Z+.071*t*v+sin(pi*t)*.019*Z for t in [0,.13,.3,.5,.7,.86,1]],.0009,'80904a',4)
 
 def rack():
     group('Chan_bat')
@@ -1043,7 +1081,7 @@ def rack():
             for j in range(5):
                 group('Bat_'+str(j+1))
                 for k in range([3,2,4,2,3][j]):
-                    bowl(x+(j-2)*.278+u(-.001,.001),y-.05+.015*sin(j*2),z+.021+k*.031,1.08)
+                    bowl(x+(j-2)*.278+u(-.001,.001),y-.05+.015*sin(j*2),z+.021+k*.0304,1.08)
         if i==2:
             for j in range(4):
                 group('Hu_'+str(j+1))
@@ -1058,25 +1096,37 @@ def rack():
         vessel(x+.287+i*.279,y,1.865,.454,'glaze:734128')
     group('Day_ot')
     o=V((x+.804,y-.263,1.767))
-    tube([o,o-Y*.064,o-Y*.122-Z*.427],.0045,'966839',6)
+    # Peg and tied loop on the front upright. One continuous load-bearing cord.
+    state=rng.getstate()
+    rod(o+Y*.04,o-Y*.074,.008,wood,10,.54)
+    ring(o-Y*.05,.012,.003,'coir:a27846',14,Y)
+    tube([o-Y*.05+Z*.012,o-Y*.064,o-Y*.122-Z*.445],.0045,'coir:966839',7)
+    rng.setstate(state)
+    o_start=o
     for i in range(2):
-        base=V((x+.804,.0+y-.263,1.767-.22*i))
-        tube([base,base-Y*.068,base-Y*.113-Z*.229],.005,rope,5)
+        base=o_start-Z*.22*i-Y*.026*i
+        tube([base-Y*.054,base-Y*.068,base-Y*.105-Z*.229],.004,'coir:a27d42',6)
         for j in range(11):
             a=j*2.39
-            o=base-Y*(.069+.004*j)-Z*(j*.019)
+            o=base-Y*(.068+.0031*j)-Z*(j*.019)
             tip=o+V((.072*cos(a+.09*j),-.032+.041*sin(a),-.089-.019*cos(2.14*j)))
             v=radial(a)
-            tube([o,o.lerp(tip,.16)+v*.007,o.lerp(tip,.34)+v*.014,o.lerp(tip,.64)+v*.018,o.lerp(tip,.88)+v*.009,tip],[.006,.014,.0145,.01,.004,.0006],'fruit:'+pick(['ad2111','d43a1b','b8220b','dc431d']),14)
+            tube([o,o.lerp(tip,.16)+v*.007,o.lerp(tip,.34)+v*.014,o.lerp(tip,.64)+v*.018,o.lerp(tip,.88)+v*.009,tip],[.006,.014,.0145,.01,.004,.0006],'fruit:'+pick(['822114','bc421a','961508','c73412']),14)
             tube([o+Z*.012,o,o.lerp(tip,.102)+v*.004],[.0025,.005,.011],'52602c',7)
+            state=rng.getstate()
+            end=o.lerp(tip,.102)+v*.004
+            for k in range(5):
+                d=radial(k*tau/5+a)
+                face([o+d*.004,end+d*.011+Z*.002,end+d*.011-Z*.009],'515523')
+            rng.setstate(state)
 def dishes(x,y,h,sz):
     lathe((x,y,h),[(sz*r,sz*z) for r,z in [(.11,0),(.175,.042),(.206,.091),(.212,.17),(.177,.214),(.171,.236),(.184,.251),(.187,.269),(.173,.271)]],'iron',36,light=.61)
     lathe((x,y,h+.269*sz),[(r*sz,l*sz) for r,l in [(.18,0),(.172,.018),(.088,.057),(.036,.061),(.026,.079),(.041,.097)]],'iron',32,light=.81)
     for k in range(6):
-        r=.196+.004*k
+        r=(.175+.031*((.072+k*.009)/sz-.042)/.049)*sz if k<3 else (.206+.006*((.072+k*.009)/sz-.091)/.079)*sz
         ring((x,y,h+.072+k*.009),r,.0025,pick(['2b211a','2d261f','352b21']),30)
     for s in [-1,1]:
-        tube([(x+s*(.184+.071*sin(i*pi/8))*sz,y+.054*cos(i*pi/8)*sz,h+.195*sz) for i in range(9)],.015,iron,7)
+        tube([(x+s*(.184+.071*sin(i*pi/8))*sz,y+.054*cos(i*pi/8)*sz,h+.195*sz) for i in range(9)],.015,'iron',10,.63)
 def stove():
     group('Bep_cui')
     block(2.019,3.658,1.823,1.222)
@@ -1088,14 +1138,23 @@ def stove():
         x=1.514+.909*i;y=3.797+.058*i
         # Clay horseshoe firebox with arched open mouth, flared rim and three pot rests.
         rows=[];uv=[];lights=[]
-        for r,z,a,l in [(.35,0,.6,.65),(.344,.064,.58,.76),(.319,.259,.561,.9),(.296,.348,.41,.81),(.262,.397,.048,.57),(.229,.392,.043,.25),(.224,.336,.351,.219),(.232,.237,.535,.094),(.237,.019,.65,.13)]:
+        for r,z,a,l in [(.35,0,.6,.65),(.344,.064,.58,.76),(.319,.259,.561,.9),(.296,.348,.41,.81),(.262,.397,0,.57),(.229,.392,0,.25),(.224,.336,.351,.219),(.232,.237,.535,.094),(.237,.019,.65,.13)]:
             row=[]
             for j in range(25):
                 v=-pi/2+a+(tau-2*a)*j/24
                 row.append(V((x+r*cos(v),y+r*sin(v),F+.08+z+u(-.006,.006))))
                 uv.append((j/24,z));lights.append(l*(1-.59*exp(-((z-.37)/.071)**2))*(.853+u(-.19,.14)))
             rows.append(row)
+        for row in rows[4:6]:row[-1]=row[0].copy()
         surface(rows,'earth',uv,lights)
+        # Thin fissures in the outer clay at the smoke-darkened lip. Use barycentric points on the actual clay faces.
+        for k in (0,-2):
+            for row in range(1,4):
+                t=.37+.21*sin(row*5+k)
+                p=rows[row][k].lerp(rows[row][k+1],t)
+                q=rows[row+1][k].lerp(rows[row+1][k+1],.37+.21*sin((row+1)*5+k))
+                v=(p-V((x,y,p.z))).normalized()*.001
+                face([p+v,q+v,p+v+X*.0028],'503424',light=.57)
         # Follow the arch with four bands. A fan would cut across the concave mouth.
         for side in [0,-1]:
             for j in range(4):
@@ -1133,21 +1192,23 @@ def stove():
             lathe((a,b,.287),[(r,0),(.7*r,u(.004,.016))],pick([ash,iron,'362d24','948d7c','aea28d','574230']),5)
         if i==0:
             group('Noi_dat')
-            dishes(x,y,.686,1.046)
+            dishes(x,y,.690,1.046)
         else:
             group('Chao')
-            lathe((x,y,.684),[(.142,0),(.217,.063),(.279,.158),(.313,.226),(.308,.239),(.297,.229),(.275,.186),(.235,.141),(.176,.084),(.115,.025)],'iron',36,light=.52)
-            ring((x,y,.913),.311,.005,'metal:625447',40)
-            rod((x+.268,y,.883),(x+.462,y,.974),.019,iron,12)
-            tube([(x+.348,y,.923),(x+.42,y,.954),(x+.487,y,.985)],[.031,.029,.024],wood,12,.52)
+            lathe((x,y,.701),[(.142,0),(.217,.063),(.279,.158),(.313,.226),(.308,.239),(.297,.229),(.275,.186),(.235,.141),(.176,.084),(.115,.025)],'iron',36,light=.52)
+            ring((x,y,.930),.311,.005,'metal:625447',40)
+            rod((x+.278,y,.900),(x+.462,y,.991),.019,'iron',12)
+            tube([(x+.348,y,.940),(x+.42,y,.971),(x+.487,y,1.002)],[.031,.029,.024],wood,12,.52)
             axis=V((1,0,.438)).normalized()
             for t in [.356,.37,.472]:
-                ring((x+t,y,.923+.438*(t-.348)),.031 if t<.4 else .025,.0026,'metal:ad8040',20,axis)
+                ring((x+t,y,.940+.438*(t-.348)),.031 if t<.4 else .025,.0026,'metal:ad8040',20,axis)
             # Riveted helper handle, opposite the wooden grip.
-            path=[V((x-.288-.071*sin(pi*k/16),y+.071*cos(pi*k/16),.889+.046*sin(pi*k/16))) for k in range(17)]
+            path=[V((x-.288-.071*sin(pi*k/16),y+.071*cos(pi*k/16),.906+.046*sin(pi*k/16))) for k in range(17)]
             tube(path,.009,'iron',9,light=.86)
             for s in [-1,1]:
-                rod((x-.281,y+s*.071,.889),(x-.304,y+s*.071,.889),.013,'metal:846143',14)
+                rod((x-.281,y+s*.071,.906),(x-.304,y+s*.071,.906),.013,'metal:846143',14)
+    for data in groups['Chao'].values():
+        data[0]=[pt+Z*.0009 for pt in data[0]]
     group('Gia_treo')
     beam((1.124,4.198,1.978),(2.863,4.198,1.978),.067,.091,wood,.447)
     for px in (1.206,2.775):
@@ -1205,6 +1266,12 @@ def stove():
             logwood((2.416+u(-.02,.027),y,z),(2.907,y,z),r)
     group('Thot')
     lathe((2.632,2.628,F+.552),[(.157,0),(.166,.012),(.167,.053),(.158,.06)],'cut',56,light=.815)
+    # Shallow, interrupted cross-grain knife marks on the working face.
+    for i in range(31):
+        q=V((2.632+.081*sin(i*7.41),2.628+.067*cos(i*4.8),F+.61216))
+        v=radial(.26*sin(9*i)+.76*(i%3))
+        w=Z.cross(v)*(.00045+.00016*sin(i))
+        face([q-v*.043,q+w,q+v*(.03+.016*sin(i*11)),q-w], '8d5b37',light=.71)
     # Keep the scene seed stable after moving 19 cut marks into the material.
     for _ in range(57):rng.random()
     group('Dao_bep')
@@ -1212,7 +1279,7 @@ def stove():
     x0=2.562;y0=2.621;z0=F+.628
     top=[V((x0+a,y0+b,z0)) for a,b in [(0,.023),(.155,.022),(.186,.009),(.182,-.027),(.16,-.035),(.012,-.036),(0,-.016)]]
     bottom=[p-Z*.005 for p in top]
-    face(top[::-1],'steel',light=.89);face(bottom,'steel',light=.79)
+    face(top[::-1],'steel',light=.74);face(bottom,'steel',light=.65)
     for k in range(len(top)):
         face([top[k-1],top[k],bottom[k],bottom[k-1]],'metal:aaac9e')
     # A continuous cutting edge sharpened on both sides, ferrule and two rivets.
@@ -1220,7 +1287,7 @@ def stove():
     for i in range(3):
         face([top[3+i],edge[i],edge[i+1],top[4+i]],'metal:ced1c8')
         face([bottom[3+i],bottom[4+i],edge[i+1],edge[i]],'metal:a9a99d')
-    h=F+.62582
+    h=F+.6263
     lathe((2.438,2.628,h),[(.01,0),(.0135,.003),(.0135,.018),(.011,.034),
           (.0101,.078),(.0096,.1),(.009,.12)],wood,20,X,.61)
     lathe((2.551,2.628,h),[(.0093,0),(.0096,.005),(.009,.021),(.008,.024)],'metal:926130',20,X)
@@ -1230,14 +1297,14 @@ def stove():
     # The thick grip tilts the blade a little until its toe touches the cutting board.
     for verts,_,normals,_,_ in cur.values():
         for pt in verts:
-            pt.z-=(pt.x-2.448)*.0389
+            pt.z-=(pt.x-2.448)*.03665
         for normal in {id(n):n for n in normals}.values():
-            normal.x+=normal.z*.0389
+            normal.x+=normal.z*.03665
             normal.normalize()
     group('Gia_vi')
     for i in range(3):
         x=2.481+i*.173
-        lathe((x,2.883,F+.552),[(.053,0),(.071,.021),(.073,.028),(.07,.096),(.062,.124),(.051,.13),(.052,.137)],['glaze:534c2a','glaze:9c7036','glaze:446249'][i],18)
+        lathe((x,2.883,F+.552),[(.053,0),(.071,.021),(.073,.028),(.07,.096),(.062,.124),(.051,.13),(.052,.137)],['glaze:534c2a','glaze:9c7036','glaze:446249'][i],32)
         lathe((x,2.883,F+.689),[(.058,0),(.062,.004),(.061,.017),(.057,.021),(.021,.024),(.014,.031),(.014,.04),(.009,.043)],wood,28,light=.72)
         for h,r in [(.108,.067),(.114,.066)]:
             ring((x,2.883,F+.552+h),r,.0017,'glaze:d3a568',32)
@@ -1352,6 +1419,11 @@ def pumpkin(p,r,col):
 def logwood(p,q,r):
     p,q=V(p),V(q)
     a,b,d=basis(q-p);tube([p,q],r,'bark',12,u(.622,1.024))
+    # End grain follows the cut, rather than wrapping bark over the log caps.
+    pts,_,_,_,uv=cur['rings']
+    for idx in range(len(pts)-24,len(pts)):
+        diff=pts[idx]-p
+        uv[idx]=(.49+diff.dot(a)*3.4,.49+diff.dot(b)*3.4)
     # A few tapered checks on the sawn ends. Longitudinal grain lives in the bark map.
     for j in range(3):
         t=u(0,tau)
@@ -1362,9 +1434,54 @@ def logwood(p,q,r):
             tip=pos+v*r*.946
             mid=pos+v*r*.75+e*r*.061
             face([start,mid-e*r*.014,tip,mid+e*r*.014],'402915',light=.63)
+def bamboo_platform(x,y,width):
+    # Split bamboo slats on three transverse bearers. The mat sits at F+.489.
+    top=F+.487
+    dx=width/2-.099
+    def cane(a,b,r):
+        a,b=V(a),V(b)
+        axis=(b-a).normalized()
+        tube([a,b],r,'culm',14,.88,False)
+        for p,s in ((a,-1),(b,1)):
+            lathe(p,[(r*.65,-.017),(r*.71,0),(r,0)],'coir:ba894e',14,s*axis,.81,False)
+            u1,u2,d=basis(s*axis)
+            face([p-.017*d+r*.65*(u1*cos(j*tau/14)+u2*sin(j*tau/14)) for j in range(14)],'coir:65422a')
+        for j in range(round((a-b).length/.36)):
+            mid=a.lerp(b,(j+.51)/round((a-b).length/.36))
+            lathe(mid,[(r,-.01),(r*1.09,-.004),(r*1.06,.004),(r,.011)],
+                  'coir:8f622f',14,axis,.95,False)
+    for s in (-1,1):
+        for t in (-1,1):
+            p=V((x+s*dx,y+t*.317,F))
+            cane(p,p+Z*.397,.049)
+            bind(p+Z*.293,Z,.05,3)
+        cane((x-dx-.067,y+s*.317,top-.109),(x+dx+.067,y+s*.317,top-.109),.041)
+        cane((x+dx*s,y-.36,F+.155),(x+dx*s,y+.36,F+.155),.023)
+    for u0 in [-dx,0,dx]:
+        cane((x+u0,y-.407,top-.049),(x+u0,y+.407,top-.049),.034)
+        for s in [-1,1]:
+            q=V((x+u0,y+.317*s,top-.078))
+            for t in [-1,1]:
+                ring(q,.058,.004,'coir:9c7438',16,(X+t*Y).normalized())
+    for j in range(20):
+        c=y+(j-9.5)*.0406
+        # Slight crown, with pale exposed split faces and staggered nodes.
+        l=.81+.115*cos(j*9.87)
+        beam((x-width/2,c,top-.008),(x+width/2,c,top-.008),
+             .0385,.016,'culm',l,.003,Y)
+        for k in range(4):
+            a=x+(.366*(k-1.5)+.12*cos(j*4.42))
+            box(a,c,top-.0005,.006,.034,.002,'coir:a7793c',l,.0005)
+        for s in (-1,1):
+            a=x+dx*s
+            tube([(a,c-.0203,top-.011),(a,c-.016,top+.001),
+                  (a,c+.016,top+.001),(a,c+.0203,top-.011)],.0019,'coir:986739',5)
+
 def yard(bench_width=1.59):
     group('Sap_tre')
-    bench(-2.16,-.828,bench_width,.816,.487,True)
+    state=rng.getstate()
+    bamboo_platform(-2.16,-.828,bench_width)
+    rng.setstate(state)
     mat_width=bench_width-.205
     sheet((-2.16-mat_width*.5,-1.177,.694),X*mat_width,Y*.695,8,5,'rattan',.64,.894)
     group('Thung_bi')
@@ -1473,7 +1590,14 @@ def veranda():
     for j in range(17):
         v=V((cos(j*tau/17),sin(j*tau/17),0))
         tube([c+v*r+Z*h for h,r in [(.008,.114),(.026,.14),(.116,.174),(.238,.182),(.299,.154),(.353,.094),(.42,.087)]],.004,'88603b',5)
-    lathe(c,[(.114,.004),(.113,.009)],'522f19',24)
+    lathe(c,[(.114,.004),(.113,.009)],weave,24,light=.53)
+    state=rng.getstate()
+    # Inward pointing bamboo fingers form the one-way throat of the creel.
+    for j in range(22):
+        v=radial(j*tau/22)
+        tube([c+v*.064+Z*.36,c+v*.041+Z*.328,c+v*.022+Z*.279],
+             [.0038,.003,.0012],'coir:ae8049',5)
+    rng.setstate(state)
     for s in (-1,1):
         p=c+X*s*.144-Y*.103+Z*.23
         ring(p,.019,.0041,'6d4d33',18,Y)
@@ -1580,6 +1704,12 @@ def flowering_pot(o,right):
             rows.append([center+width*f*w+Z*width*(.28*f*f+.14*f*sin(8*t)) for f in [-1,0,1]])
             lighting.extend([.71+t*.33,1.16,.85+t*.13])
         surface(rows,'leaf:'+col,lights=lighting)
+        # Lateral veins join the centre rib at each leaf lobe.
+        for j in (2,4,7,10):
+            for edge in (0,2):
+                q=rows[j-1][1]+Z*.0006
+                end=rows[j][1].lerp(rows[j][edge],.86)+Z*.00055
+                face([q,end,q+Z.cross(end-q).normalized()*.00092],'8caa52',light=.77)
         tube([row[1]+.00045*Z for row in rows[::2]],[.00145-j*.000197 for j in range(7)],'859641',4,cap=False)
     def bloom_head(p,d,r,bud):
         a,b,d=basis(d)
@@ -1601,16 +1731,21 @@ def flowering_pot(o,right):
                     t=k*tau/count+phase+layer*.513+u(-.06,.06)
                     v=cos(t)*a+sin(t)*b;w=d.cross(v)
                     length=r*u(.88,1.04)*(1-.215*layer)
-                    curve=u(-.144,.031)+.157*layer
+                    curve=u(-.17,.08)+.217*layer
                     rows=[]
                     lateral=(-1,-.38,.28,1)
-                    twist=.018*sin(7*t)
+                    twist=.042*sin(7*t)
                     for f,width in [(0,.23),(.24,.67),(.55,.94),(.79,1),(.91,.94),(.98,.75),(1,.42)]:
-                        center=p+v*(.106*r+length*f)+d*r*(.028*layer+.108*sin(pi*f)+curve*f*f)+w*r*.049*f*f
-                        rows.append([center+w*(q*width*r*.125)+d*r*width*(.041*q*q+twist*f*q-.012*f**6)
-                                     +v*r*(.013*q*q*f**9) for q in lateral])
-                    color=pick(['ffb511','ffca23','ffc224','ffae09'] if right else ['ffe188','fff0b3','ffd957','ffcb42'])
-                    surface(rows,'petal:'+color,lights=[h*v0 for h in [.57,.84,1.04,1.14,1.11,1.05,.98] for v0 in [.95,1.09,1.045,.94]])
+                        center=p+v*(.106*r+length*f)+d*r*(.048*layer+.14*sin(pi*f)+curve*f*f)+w*r*.049*f*f
+                        rows.append([center+w*(q*width*r*(.159-.008*layer))+d*r*width*(.041*q*q+twist*f*q-.012*f**6)
+                                     +v*r*(.038*q*q*f**9) for q in lateral])
+                    color=pick(['ffc436','ffe46a','ffd435','ffb41a'] if right else ['ffe188','fff0b3','ffd957','ffcb42'])
+                    surface(rows,'petal:'+color,lights=[h*v0 for h in [.71,.98,1.24,1.34,1.31,1.26,1.16] for v0 in [.95,1.09,1.045,.94]])
+            for k in range(9):
+                v=a*cos(tau*k/9)+b*sin(tau*k/9)
+                w=d.cross(v)
+                face([p-d*r*.19,p+v*r*.26+w*r*.102-d*r*.09,
+                      p+v*r*.48-d*r*.044,p+v*r*.26-w*r*.102-d*r*.09],'65752d')
             lathe(p,[(r*.181,0),(r*.223,.107*r),(r*.139,.174*r)],'ae5408',14,d)
             # Short tubular florets follow the curved central disc.
             disc_colors=[pick(['d9820a','f3a718','ffbd21']) for _ in range(21)]
@@ -1665,6 +1800,14 @@ def teapot(o):
              (.036,.102),(.032,.105),(.023,.11),(.013,.113),(.008,.114),(.007,.118),
              (.01,.121),(.012,.126),(.0116,.128),(.0104,.1296),(.008,.1312),(.006,.132),(.003,.1328),(.001,.133)],enamel,52)
     ring(o+.119*Z,.008,.001,brass,32)
+    # Hand-painted cobalt bands under the shoulder and above the foot.
+    for h,r in ((.015,.057),(.079,.056)):
+        ring(o+h*Z,r,.00067,'glaze:426075',64)
+    def brush(t,edge):
+        h=.082+.0015*sin(16*t)+edge*.00038
+        return o+Z*h+radial(t)*(.0562-(h-.079)*.010/.006)
+    surface([[brush(tau*j/128,edge) for j in range(129)] for edge in (-1,1)],'glaze:56758e')
+    ring(o+.103*Z,.035,.0007,'glaze:305569',52)
     # Recessed steam vent on the upper slope of the cover.
     p=o+V((.017,-.017,.1096));axis=V((.31,-.31,1)).normalized()
     rod(p-.001*axis,p+.00024*axis,.002,'1e2824',12)
