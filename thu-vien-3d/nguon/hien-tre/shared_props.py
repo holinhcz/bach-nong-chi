@@ -78,7 +78,6 @@ def pack(src, master_file=None):
     if master_file:inputs['ba-gian']=read_glb(master_file)
     master = inputs['ba-gian'][0]
     plans = json.loads(PLANS.read_text())
-    material = {m['name']:i for i,m in enumerate(master['materials'])}
     models = {o['name']:o for o in master['nodes'][1:]}
     common = bytearray()
     common_index = {}
@@ -109,6 +108,26 @@ def pack(src, master_file=None):
             return mapped[token]
         for image in doc['images']:
             image['bufferView']=view('ba-gian',image['bufferView'],True)
+        # A private screen may still use a mat finish absent from the new master.
+        # Preserve the material table across pack/unpack, including its images.
+        material = {m['name']:i for i,m in enumerate(doc['materials'])}
+        for source in ('hien-tre','chai-bep'):
+            original=inputs[source][0]
+            for old in original['materials']:
+                if old['name'] in material:continue
+                extra=deepcopy(old)
+                pbr=extra['pbrMetallicRoughness']
+                for ref in (pbr.get('baseColorTexture'),extra.get('normalTexture'),pbr.get('metallicRoughnessTexture')):
+                    if not ref:continue
+                    texture=deepcopy(original['textures'][ref['index']])
+                    image=deepcopy(original['images'][texture['source']])
+                    image['bufferView']=view(source,image['bufferView'],True)
+                    texture['source']=len(doc['images'])
+                    ref['index']=len(doc['textures'])
+                    doc['images'].append(image)
+                    doc['textures'].append(texture)
+                material[extra['name']]=len(doc['materials'])
+                doc['materials'].append(extra)
         mesh_ids = {}
         def add(source,node,shared,delta=(0,0,0)):
             g,_ = inputs[source]
@@ -116,8 +135,18 @@ def pack(src, master_file=None):
             item['translation']=[round(a+b,7) for a,b in zip(item['translation'],delta)]
             # Drop the vessels onto the three rounded clay seats (Y is vertical in glTF).
             if item['name'] in ('Noi_dat','Chao'):
-                drop=.001396 if item['name']=='Noi_dat' else .000402
+                drop=.002272 if item['name']=='Noi_dat' else .001077
                 item['translation'][1]=round(delta[1]-drop,7)
+            # Ground the tilted tray on the raised courtyard or on bare earth.
+            if item['name']=='Nia_tre':
+                item['translation'][1]=round(delta[1]+(.2063 if k=='ba-gian' else .00169),7)
+                item['translation'][2]=round(delta[2]-(.009 if k=='ba-gian' else .002),7)
+            if item['name']=='Non_la' and k!='ba-gian':
+                item['translation'][2]=round(delta[2]+.002,7)
+            if item['name']=='Choi':
+                item['translation'][1]=round(delta[1]-.0022,7)
+            if item['name']=='Gao_dua':
+                item['translation'][1]=round(delta[1]-.000688,7)
             if item['name']=='Den_dau_moc' and k!='ba-gian':
                 # Shorter porch hanger, same attachment point on the lamp.
                 scale=(2.261-2.193)/(2.284-2.193)

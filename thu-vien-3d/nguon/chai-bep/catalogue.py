@@ -76,7 +76,7 @@ out=web/'thu-vien-3d/tep/chai-bep-v6-58-glb.zip'
 table=io.StringIO()
 w=csv.writer(table)
 w.writerow(['Tên','Tệp','Ngang (cm)','Sâu (cm)','Cao (cm)','Vị trí gốc X (m)','Vị trí gốc Y (m)','Vị trí gốc Z (m)'])
-with ZipFile(out,'w',ZIP_DEFLATED,compresslevel=5) as archive:
+with ZipFile(out,'w',ZIP_DEFLATED,compresslevel=9) as archive:
     for i,(label,keys,_) in enumerate(sum(catalog,[])):
         slug=unicodedata.normalize('NFD',label.lower().replace('đ','d'))
         slug=f'{i+1:02d}-'+re.sub('[^a-z0-9 ]','',slug).replace(' ','-')
@@ -84,7 +84,11 @@ with ZipFile(out,'w',ZIP_DEFLATED,compresslevel=5) as archive:
         blob,dims,center=extract(keys)
         w.writerow([label,path,*dims,*center])
         archive.writestr(path,blob)
-        archive.write(studio/'items'/f'item-{i:02d}.png','Anh/'+slug+'.png')
+        from PIL import Image
+        preview=io.BytesIO()
+        with Image.open(studio/"items"/f"item-{i:02d}.png") as im:
+            im.save(preview,"WEBP",quality=92)
+        archive.writestr("Anh/"+slug+".webp",preview.getvalue())
     archive.writestr('Danh-muc.csv',table.getvalue().encode('utf-8-sig'))
     archive.writestr('Huong-dan.txt','Nhà tranh có chái bếp • Đơn vị mét, trục Y hướng lên. Đặt tâm đáy theo Danh-muc.csv. Chọn bộ hoặc món đơn để tránh trùng. Cánh cửa xoay theo trục Y tại bản lề.')
     archive.write(root.parent/'hien-tre/sources.txt','Nguon-vat-lieu.txt')

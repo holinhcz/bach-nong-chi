@@ -170,3 +170,28 @@ cloth[(u<.025)|(v<.025)]=[186,136,87]
 cloth[(abs(u-.535)<.013)|(abs(v-.535)<.013)]=[83,120,132]
 cloth*=(1+.026*noise(301,30)+.026*noise(21,297)+.022*np.sin(x*2*np.pi*172)*np.cos(y*2*np.pi*171))[:,:,None]
 save('khan',cloth,90)
+
+# Earthenware. Kiln freckles and the ridges from throwing sit under a satin slip.
+grid(512)
+grain=noise(194,222)
+striations=np.sin(2*np.pi*32*y+.22*noise(6,7))+.4*noise(7,102)
+freckles=np.clip((noise(105,113)-2.22)*1.9,0,1)
+slip=1+.018*grain+.017*striations-.24*freckles+.025*noise(6,6)
+save('fired',slip[:,:,None]*[240,225,205],87)
+save('fired-r',146+10*striations+26*freckles+7*grain,80)
+relief('fired',.038*grain+.039*striations-.17*freckles,83)
+# Alternating split bamboo. The pressed edges turn down as a strand passes under.
+grid(512)
+u=x*24+.022*noise(6,8)
+v=y*24+.023*noise(9,5)
+warp=(np.floor(u)+np.floor(v))%2==0
+across=np.where(warp,u,v)%1
+along=np.where(warp,v,u)%1
+edge=np.minimum(across,1-across)
+rounding=np.clip(edge*12,0,1)**.6
+arch=np.sin(along*np.pi)
+fibre=np.where(warp,noise(208,6),noise(7,202))
+tone=1+.035*fibre+.032*noise(14,11)-.21*(1-rounding)-.085*(1-arch)
+save('nia',tone[:,:,None]*[227,210,182],89)
+save('nia-r',178+11*fibre,79)
+relief('nia',rounding*.67+.4*arch+.026*fibre,87)

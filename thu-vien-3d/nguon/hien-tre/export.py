@@ -164,7 +164,7 @@ def export(path,parts,obstacles,plan_file):
             local=BVHTree.FromPolygons(v,t,all_triangles=True)
         for m,(points,tri,ns,cs,uv) in obj.items():
             bounce=(.84 if key=='Am_tra' and m in ('celadon','glaze') else
-                    .68 if m=='khan' else .23 if key in ('Noi_dat','Lo_1','Lo_2','Chao','Ro_tre','Thung_bi') else 0)
+                    .7 if key in ('Chau_phai','Chau_trai') and m in ('leaf','petal','plain') else .48 if key in ('Gio_ca','Choi','Non_la') else .68 if m=='khan' else .23 if key in ('Noi_dat','Lo_1','Lo_2','Chao','Ro_tre','Thung_bi') else 0)
             colors=[];isolated=[]
             for p,n,col in zip(points,ns,cs):
                 sample=tuple(round(float(v),3) for v in (*p,*n))

@@ -15,19 +15,20 @@ Trong trình xem web, chọn từng món rồi nhấn Soi gần hoặc chạm v�
 
     python surfaces.py
     python finish_maps.py
+    python detail_maps.py
     AO=24 RENDER=0 blender -b -t 4 --factory-startup --python-exit-code 1 -P run.py
 
 Nhà gốc nằm ở ../../../nha-dat-360/nha-dat-hien-tre-chi-nha.glb.
-Phần rời ở ../../tep/nha-dat-hien-tre-do-dac.glb chứa 75 nhóm đồ đạc và cảnh trí.
+Đồ dùng trong ../../tep/nha-dat-hien-tre-do-dac.gltf dùng chung tệp nha-tranh-do-chung.bin. Xem shared_props.md để dựng ba nhà từ một nguồn.
 Blender nhập hai lớp cùng gốc tọa độ để tạo tệp .blend. Trang web chỉ ghép GLB khi tải xuống. Dữ liệu va chạm nằm ở studio/plan.json.
 Trong nha-dat-360/mat-bang.json, thay giá trị của khóa nha-dat-hien-tre
 bằng nội dung studio/hien-tre.json sau khi xuất danh mục đồ vật với các lệnh bên dưới.
 
     python catalog.py
     blender -b -t 2 --factory-startup --python-exit-code 1 -P thumbnails.py
-    montage studio/items/item*.png -tile 8x7 -background none -geometry 172x172+0+0 -quality 89 ../../../nha-dat-360/do-dac-hien-tre.webp
+    montage studio/items/item*.png -tile 8x8 -background none -geometry 172x172+0+0 -quality 89 ../../../nha-dat-360/do-dac-hien-tre.webp
 
-Danh mục có 36 lựa chọn nội thất và 20 lựa chọn ngoại thất, gồm cả món đơn và bộ.
+Danh mục có 36 lựa chọn nội thất và 21 lựa chọn ngoại thất, gồm cả món đơn và bộ.
 Thứ tự này khớp với ảnh thu nhỏ. Kích thước theo trục ngang, sâu, cao (cm).
 Trong tệp GLB, Then_truot là một nút riêng. Trình xem gắn nó vào Cua_trai
 và dịch sang trái 0,265 m trước khi xoay cánh quanh bản lề.
@@ -72,7 +73,8 @@ https://polyhaven.com/a/rough_linen
 
 
 Cập nhật bề mặt và kết cấu hiên tre
-Sau surfaces.py, chạy python finish_maps.py trong cùng thư mục. Các lớp vân tre,
+Sau surfaces.py, chạy python finish_maps.py
+    python detail_maps.py trong cùng thư mục. Các lớp vân tre,
 pháp tuyến và độ nhám bổ sung được tạo xác định bằng NumPy và SciPy.
 Một lệnh xuất cả nhà và đồ đạc. Dùng SHELL_ONLY=1 khi chỉ sửa nhà.
 
