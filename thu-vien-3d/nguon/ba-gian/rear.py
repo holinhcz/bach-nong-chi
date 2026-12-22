@@ -82,10 +82,10 @@ def cookhouse():
             box(x+s*(w/2+.19),y+(i-6)*.315,.091,.113,.31,.173,'grit',u(.49,.91),.011)
     group('Vach_bep_sau')
     # Large openings admit cross-drafts. Louvered smoke vent above the hearth.
-    framed_wall((left,front,0),X,w,2.483,[(.69,1.73,1.243,2.084),(opening[0]-left,opening[1]-left,F,2.299)],hearth=())
+    framed_wall((left,front,0),X,w,2.483,[cook_front,(opening[0]-left,opening[1]-left,F,2.299)],hearth=())
     framed_wall((right,rear,0),-X,w,2.598,[(.412,2.476,1.994,2.581)],hearth=(2.496,3.409))
-    framed_wall((left,rear,0),-Y,d,2.557,[(1.34,2.36,1.19,2.13)],hearth=())
-    framed_wall((right,front,0),Y,d,2.557,[(1.15,2.4,1.133,2.103)],hearth=())
+    framed_wall((left,rear,0),-Y,d,2.557,[],hearth=())
+    framed_wall((right,front,0),Y,d,2.557,[cook_side],hearth=())
     for yy in [front,rear]:
         for xx in [left,1.135,right]:
             with part('Vach_bep_sau','Cot_bep_am' if xx==1.135 else 'Cot_bep_goc',(xx,yy,F)) as first:

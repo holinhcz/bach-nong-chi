@@ -166,12 +166,11 @@ def framed_wall(o,axis,width,height,holes,hearth=None):
 
 def frame():
     group('Vach_dat_va_khung')
-    windows = [(-3.05, 1.12), (3.05, 1.12)]
-    framed_wall((-W, 0, 0), X, 2 * W, 2.646, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + [(W + x - w / 2, W + x + w / 2, 1.126, 2.142) for x, w in windows], hearth=())
+    framed_wall((-W, 0, 0), X, 2 * W, 2.646, [(W + E - H - 0.057, W + E + H + 0.057, F, 2.424)] + porch_holes, hearth=())
     back = [(W - opening[1], W - opening[0], F, 2.302)]
     framed_wall((W, D, 0), -X, 2 * W, 2.646, back, hearth=())
-    framed_wall((-W, D, 0), -Y, D, 2.646, [(0.956, 2.24, 1.105, 2.045)])
-    framed_wall((W, 0, 0), Y, D, 2.646, [(2.4, 3.58, 1.186, 2.124)], hearth=())
+    framed_wall((-W, D, 0), -Y, D, 2.646, [west_hole])
+    framed_wall((W, 0, 0), Y, D, 2.646, [east_hole], hearth=())
     for y in [0, D]:
         beam((-W - .108, y, 2.737), (W + .108, y, 2.737), .244, .204, wood, 0.505, 0.013)
         for x in [-W, *cols[1:3], W]:
@@ -540,12 +539,26 @@ def shelter():
         beam((edge + 0.115, y, 0.926), (edge + 1.225, y, 0.772), 0.108, 0.039, wood, 0.613 + 0.08 * sin(2 * j), 0.006)
 
 # Apertures follow the outside view, from the observer's left jamb.
-bay_windows=[
- (V((-3.61,0,1.126)),X,1.12,2.142),(V((2.49,0,1.126)),X,1.12,2.142),
- (V((-W,D-.956,1.105)),-Y,1.284,2.045),(V((W,2.4,1.186)),Y,1.18,2.124),
- (V((left+.69,front,1.243)),X,1.04,2.084),
- (V((left,rear-1.34,1.19)),-Y,1.02,2.13),
- (V((right,front+1.15,1.133)),Y,1.25,2.103)]
+# Each cutout, frame and shutter pair uses the same local wall interval.
+def centered(lo,hi,width,sill,head):
+    mid=(lo+hi)/2
+    return (mid-width/2,mid+width/2,sill,head)
+
+# Leave room for the fully folded entrance doors beside the two front bays.
+porch_holes=[centered(0,W+cols[1],.84,1.126,2.142),
+             centered(W+cols[2],2*W,.84,1.126,2.142)]
+west_hole=centered(0,D,1.284,1.105,2.045)
+east_hole=centered(0,D,1.18,1.186,2.124)
+cook_front=centered(0,opening[0]-left,1.04,1.243,2.084)
+cook_side=centered(0,rear-front,1.25,1.133,2.103)
+
+def aperture_spec(x,y,axis,hole):
+    a,b,sill,head=hole
+    return (V((x,y,sill))+axis*a,axis,b-a,head)
+
+bay_windows=[aperture_spec(-W,0,X,h) for h in porch_holes]+[
+    aperture_spec(-W,D,-Y,west_hole),aperture_spec(W,0,Y,east_hole),
+    aperture_spec(left,front,X,cook_front),aperture_spec(right,front,Y,cook_side)]
 footings=[((-W,0),(-H-.04,0)),((H+.04,0),(W,0)),((-W,0),(-W,D)),((W,0),(W,D)),
           ((-W,D),(opening[0],D)),((opening[1],D),(W,D)),
           ((left,front),(opening[0],front)),((opening[1],front),(right,front)),
