@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'carang21':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'soinet22':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -44,7 +44,14 @@ async function run(){
  const T=await import('../san-lang-360/three-r170.min.js'+(three?'?v=instances1':''));
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.035,120);
  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
- renderer.setPixelRatio(Math.min(devicePixelRatio,timber?1.6:2));
+ const homeRatio=Math.min(devicePixelRatio,timber?1.6:2);
+ renderer.setPixelRatio(homeRatio);
+ function soloResolution(w,h){
+    // Keep the full scene inexpensive. Only spend native pixels on a single item.
+    if(!porch)return;
+    const ratio=Math.max(homeRatio,Math.min(devicePixelRatio,3.5,Math.sqrt(3200000/(w*h))));
+    if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio);
+ }
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  renderer.toneMapping=T.ACESFilmicToneMapping;
@@ -91,7 +98,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'95a3504bb1cf344ce7f6ecaf5bad464a005cda92':'refs/heads/main';
+ const revision=porch?'c799cc7691b569b0aec3fbeba97e720eafbfb02f':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -136,7 +143,7 @@ async function run(){
    return {scene,bytes};
  }
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'carang21':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'soinet22':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?furniture():null
  ]);
@@ -188,7 +195,7 @@ async function run(){
  const covers=[cover,...(plan.extraRoofs||[]).map(k=>house.getObjectByName(k))];
  function setRoof(visible){for(const c of covers)c.visible=visible}
  const leaves=[house.getObjectByName('Cua_trai'),house.getObjectByName('Cua_phai')];
- const anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+ const anisotropy=Math.min(porch?8:4,renderer.capabilities.getMaxAnisotropy());
  function prepare(o){
     if(!o.isMesh)return;
     o.castShadow=o.name!=='Mat_kenh';o.receiveShadow=true;
@@ -500,6 +507,7 @@ async function run(){
     const {size,angle}=current;
     const h=stage.clientHeight,w=stage.clientWidth;
     if(!w||!h)return;
+    soloResolution(w,h);
     renderer.setSize(w,h,false);
     cam.aspect=w/h;cam.fov=34;cam.near=.008;cam.updateProjectionMatrix();
     const center=vec(0,size.y/2,0);
@@ -536,6 +544,33 @@ async function run(){
        soloGeometry.set(source,copy);
     }
     o.geometry=soloGeometry.get(source);
+ }
+ // Reuse a fine repeat of each material's own relief in close-ups. No extra
+ // image requests. The mip chain suppresses this layer when it is subpixel.
+ const closeMaterials=new WeakMap();
+ function detailMaterial(o){
+    if(!o.isMesh||!o.material.normalMap)return;
+    const m=o.material;
+    if(!closeMaterials.has(m)){
+       const copy=m.clone();
+       const fine={
+         steel:[2,4,.52],iron:[3,3,.42],metal:[4,4,.42],wood:[4,3,.46],
+         khan:[2,2,.19],cloth:[2,2,.18],glaze:[4,4,.53],clay:[3,3,.41],
+         celadon:[2,2,.26],su:[2,2,.27],cut:[3,3,.41],coir:[3,3,.48]
+       }[m.name]||[3,3,.31];
+       copy.customProgramCacheKey=()=> 'porch-relief-1';
+       copy.onBeforeCompile=shader=>{
+          shader.uniforms.fineRelief={value:vec(...fine)};
+          shader.fragmentShader='uniform vec3 fineRelief;\n'+shader.fragmentShader.replace(
+            '#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+            #ifdef USE_NORMALMAP_TANGENTSPACE
+              vec2 microSlope = texture2D(normalMap, vNormalMapUv * fineRelief.xy + vec2(.213,.491)).rg * 2.0 - 1.0;
+              normal = normalize(normal + tbn * vec3(microSlope * fineRelief.z, 0.0));
+            #endif`);
+       };
+       closeMaterials.set(m,copy);
+    }
+    o.material=closeMaterials.get(m);
  }
  function isolate(category,idx,variant){
     if(porch&&category===1&&catalog[category][idx][1].includes('Cua_trai')){category=2;idx=0}
@@ -588,6 +623,7 @@ async function run(){
        if(bar)bar.position.x=startX;
        model.add(obj);
     }
+    if(porch&&category===0)model.traverse(detailMaterial);
     model.visible=true;model.updateMatrixWorld(true);
     const lo=vec(Infinity,Infinity,Infinity),hi=lo.clone().negate(),vertex=vec();
     model.traverse(o=>{
@@ -628,6 +664,7 @@ async function run(){
  function restore(){
     if(!current)return;
     swingSolo.hidden=true;delete stage.dataset.solo;
+    if(renderer.getPixelRatio()!==homeRatio)renderer.setPixelRatio(homeRatio);
     scene.remove(model);model=null;current=null;house.visible=true;setItemUrl(null);
     scene.environmentIntensity=courtyardHouse ? .77:.61;renderer.toneMappingExposure=1.035;
     ground.visible=true;ground.position.y=0;
