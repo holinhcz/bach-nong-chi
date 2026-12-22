@@ -113,6 +113,10 @@ def pack(src, master_file=None):
             g,_ = inputs[source]
             item = deepcopy(node)
             item['translation']=[round(a+b,7) for a,b in zip(item['translation'],delta)]
+            # Drop the vessels onto the three rounded clay seats (Y is vertical in glTF).
+            if item['name'] in ('Noi_dat','Chao'):
+                drop=.001396 if item['name']=='Noi_dat' else .000402
+                item['translation'][1]=round(delta[1]-drop,7)
             if item['name']=='Den_dau_moc' and k!='ba-gian':
                 # Shorter porch hanger, same attachment point on the lamp.
                 scale=(2.261-2.193)/(2.284-2.193)

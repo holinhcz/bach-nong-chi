@@ -134,6 +134,14 @@ def tube(path,r,c,n=8,light=1,cap=True):
         face(pts[-n-1:-1],m,enduv,light)
 def rod(a,b,r,c=wood,n=8,l=1):tube([a,b],r,c,n,l)
 def lathe(o,prof,c,n=20,axis=Z,light=1,cap=True):
+    if axis==Z and any(cur is groups.get(key) for key in (
+            'Vo_1','Vo_2','Vo_3','Hu_1','Hu_2','Hu_3','Hu_4','Gia_vi',
+            'Lu_nuoc','Chum_nho','Lop_1','Lop_2','Khap_gao','Lu_tam')):
+        radius=max(p[0] for p in prof)
+        if radius>.026:
+            n=max(n,96 if radius>.12 else 64)
+            if len(prof)>6 and prof[0]!=prof[-1]:
+                prof=rounded_profile(prof,2 if radius>.18 else 1)
     o=V(o);a,b,d=basis(axis)
     rows=[];uv=[];lights=[]
     meridian=0.
@@ -246,7 +254,7 @@ def bind(p,axis,r,num=4,tail=-.039):
     tube([point(-.46,.014,.009),point(-.15,.022,.02),point(.08,.012,.021),point(.15,tail,.008)],.0064,'947043',5)
 def vessel(x,y,z,sz,c):
     lathe((x,y,z),[(a*sz,b*sz,l) for a,b,l in [(.139,.006,.53),(.147,0,.67),(.164,0,.71),(.167,.003,.63),(.171,.016,.42),(.201,.055,.67),(.245,.15,.84),(.285,.319,1),(.283,.445,1),(.266,.512,.98),(.235,.56,.85),(.162,.597,.72),(.148,.619,.55),(.147,.639,.94),(.167,.644,1.05),(.169,.667,.92),(.131,.668,.89),(.128,.61,.31),(.174,.58,.16),(.238,.466,.11),(.249,.321,.11),(.13,.034,.12)]],c,48)
-    for h,r in [(.499,.275),(.517,.267),(.574,.213)]:ring((x,y,z+h*sz),r*sz,.005*sz,'glaze:6f4224',24)
+    for h,r in [(.499,.269),(.517,.262),(.574,.208)]:ring((x,y,z+h*sz),r*sz,.005*sz,'glaze:6f4224',24)
     if cur is groups.get('Lu_nuoc'):
         lathe((x,y,z+.577*sz),[(.174*sz,0),(.172*sz,.003)],'glass:789492',40)
 def bowl(x,y,z,s=1):
@@ -902,26 +910,7 @@ def bed():
         rod((-3.016,y0,1.91),(-2.825,y0,1.945),.016,wood,14,.72)
         rod((-2.851,y0,1.938),(-2.851,y0,1.978),.005,'metal:775539',12)
     rod((-2.851,.499,1.961),(-2.851,1.286,1.961),.015,wood,30,.76)
-    cloth=[]
-    # Arc length around the rail is sampled separately to keep checks square.
-    path=[(-1,j/24) for j in range(24,0,-1)]+[(0,j*pi/20) for j in range(21)]+[(1,j/28) for j in range(1,29)]
-    for side,t in path:
-        row=[]
-        for i in range(55):
-            f=i/54
-            wave=sin(7*pi*f+.47*t)+.43*cos(11*pi*f-1.8*t)
-            if side:
-                dx=side*(.0162+.007*t+.004*t*sin(8*f))+.012*wave*t**.75
-                dz=-t*((.641 if side>0 else .509)+.014*sin(8*f)+.008*wave)
-            else:
-                dx=-.0162*cos(t);dz=.0162*sin(t)
-            row.append(V((-2.851+dx,.663+.455*f,1.961+dz)))
-        cloth.append(row)
-    dist=0;uv=[]
-    for j,row in enumerate(cloth):
-        if j:dist+=(row[27]-cloth[j-1][27]).length
-        uv.extend([(.657*i/54,dist/.692) for i in range(55)])
-    surface(cloth,'khan',uv,lights=.99)
+    cloth=hanging_towel(-2.851,.663,1.961,.015,.455,.509,.641,55)
     for hem in [cloth[0],cloth[-1]]:
         tube(hem,.0017,'cloth:c7b791',6)
         for n,q in enumerate(hem):
@@ -1154,7 +1143,7 @@ def rack():
             rng.setstate(state)
 def rounded_profile(points,steps=2):
     for _ in range(steps):
-        points=[points[0]]+[(a[0]*t+b[0]*(1-t),a[1]*t+b[1]*(1-t))
+        points=[points[0]]+[tuple(x*t+y*(1-t) for x,y in zip(a,b))
                            for a,b in zip(points,points[1:]) for t in (.75,.25)]+[points[-1]]
     return points
 
@@ -1189,9 +1178,9 @@ def ca_rang(x,y):
             z=height*level+offset
             row.append(base+V((a-inset*nx,b-inset*ny,z)))
             uv.append((j*19/(len(outline)-1),7.8*(z if inset<.018 else 2*height-z)+inset*7.8))
-            lights.append(light*(1-.78*level**3*min(1,height/.24)**2)*(.95+.055*sin(j*1.79)))
+            lights.append(light*(1-.67*level**3*min(1,height/.24)**2)*(.93+.04*sin(17*a+11*b+z*9)))
         rows.append(row)
-    surface(rows,'clay:ce6b40',uv,lights)
+    surface(rows,'clay:a46447',uv,lights)
     for rim,rev,tone in [(rows[0],True,'clay:98492b'),(rows[-1],False,'clay:654233')]:
         center=base+V((0,-.116,rim[0].z-base.z))
         for a,b in zip(rim,rim[1:]):
@@ -1201,10 +1190,10 @@ def ca_rang(x,y):
     for k in range(3):
         t=pi/2+k*tau/3
         rows=[];uv=[];light=[]
-        for r,z,w,d,f in [(.261,.176,.047,.016,.47),(.25,.238,.069,.026,.59),
+        for r,z,w,d,f in rounded_profile([(.261,.176,.047,.016,.47),(.25,.238,.069,.026,.59),
                 (.234,.272,.064,.039,.48),(.209,.305,.055,.044,.33),
                 (.19,.327,.044,.037,.21),(.18,.333,.036,.029,.14),
-                (.18,.335,.024,.019,.11),(.18,.335,0,0,.11)]:
+                (.18,.335,.024,.019,.11),(.18,.335,0,0,.11)],1):
             rows.append([base+radial(t)*(r+d*cos(j*pi/18))+radial(t+pi/2)*w*sin(j*pi/18)+Z*z for j in range(37)])
             uv.extend([(j/18,z*8) for j in range(37)])
             light.extend([f]*37)
@@ -1215,16 +1204,22 @@ def dishes(x,y,h):
     profile=rounded_profile([(.067,0),(.09,0),(.122,.013),(.166,.041),(.195,.078),
         (.207,.119),(.205,.161),(.191,.192),(.162,.221),(.159,.24),
         (.178,.248),(.179,.26),(.172,.266),(.157,.266),(.153,.256),(.154,.248)])
-    lathe((x,y,h),[(r,z,.088+.98/(1+exp((.119-z)*38))) for r,z in profile],'clay:9b492d',112)
+    lathe((x,y,h),[(r,z,.088+.98/(1+exp((.119-z)*38))) for r,z in profile],'clay:7d422b',112)
+    # Smoke gathers unevenly around the foot, below the fired shoulder.
+    pts,_,_,colors,_=cur['clay']
+    for j,p in enumerate(pts):
+        a=atan2(p.y-y,p.x-x)
+        soot=1/(1+exp(65*(p.z-h-.068-.011*cos(3*a)-.008*sin(5*a))))
+        colors[j]=tuple(v*(1-soot*k) for v,k in zip(colors[j],(.73,.32,.12)))
     lid=rounded_profile([(.15,0),(.166,.001),(.168,.008),(.163,.013),(.143,.018),
         (.116,.033),(.078,.045),(.04,.051),(.024,.052),(.018,.061),(.024,.072),
         (.035,.079),(.035,.088),(.026,.093),(.012,.095),(.001,.095)])
-    lathe((x,y,h+.266),lid,'glaze:8e4229',112)
+    lathe((x,y,h+.266),lid,'glaze:733a23',112)
     for z,r in [(.256,.179),(.275,.166),(.316,.044)]:
         ring((x,y,h+z),r-.0015,.0018,'glaze:70331d',112)
     for s in [-1,1]:
         path=[V((x+s*(.162+.092*sin(i*pi/32)),y+.059*cos(i*pi/32),h+.182+.022*sin(i*pi/32))) for i in range(33)]
-        tube(path,[.012+.009*cos(i*pi/32)**6 for i in range(33)],'clay:98442a',24,.84)
+        tube(path,[.012+.009*cos(i*pi/32)**6 for i in range(33)],'clay:804129',24,.84)
 
 def shallow_wok(x,y,h):
     # Spun section with a continuous return at the rolled iron rim.
@@ -1237,19 +1232,24 @@ def shallow_wok(x,y,h):
     pts,_,_,col,uv=cur['iron']
     for j,p in enumerate(pts):
         uv[j]=(.5+(p.x-x)*7.8,.5+(p.y-y)*7.8)
-        luminance=.52+.53*min(1,max(0,(p.z-h)/.139))
+        luminance=(.43+.29*exp(-((p.z-h)/.04)**2)+.42*exp(-((p.z-h-.136)/.009)**2))
         col[j]=(luminance,)*3
     ring((x,y,h+.136),.311,.0022,'metal:91877b',112)
     axis=V((1,0,.36)).normalized()
-    base=V((x+.283,y,h+.105))
-    tube([base+axis*t for t in (0,.026,.057,.109)],[.025,.022,.016,.013],'iron',20)
+    base=V((x+.292,y,h+.104))
+    tube([base+axis*t for t in (0,.026,.057,.109)],[.011,.021,.016,.013],'iron',20)
     lathe(base+axis*.068,[(.019,0),(.022,.006),(.021,.026),(.018,.096),(.022,.144),(.021,.156),(.017,.16)],wood,36,axis,.69)
     for t,r in [(.077,.022),(.089,.021),(.216,.022)]:
         ring(base+axis*t,r,.0019,'metal:98683d',28,axis)
-    path=[V((x-.272-.086*sin(pi*k/28),y+.069*cos(pi*k/28),h+.101+.051*sin(pi*k/28))) for k in range(29)]
+    path=[V((x-.281-.077*sin(pi*k/28),y+.069*cos(pi*k/28),h+.101+.051*sin(pi*k/28))) for k in range(29)]
     tube(path,.009,'iron',22,.91)
-    for s in [-1,1]:
-        rod((x-.269,y+s*.069,h+.101),(x-.299,y+s*.069,h+.101),.012,'metal:746b5d',18)
+    rng.random();rng.random()  # Preserve the seed of the two former rod fasteners.
+    for side in (-1,1):
+        for offset in (-1,1):
+            v=radial((pi if side<0 else 0)+offset*(.242 if side<0 else .029))
+            head=V((x,y,h+.105))+v*.278
+            lathe(head,[(.005,-.022),(.005,-.001),(.007,0),(.006,.0016),(.004,.0024)],
+                  'iron',24,(-v+.9*Z).normalized(),1.12)
 
 def stove():
     group('Bep_cui')
@@ -1306,8 +1306,8 @@ def stove():
         if pan:
             c=V((x,y+.013,1.471 if j==1 else 1.536))
             r=.148 if j==1 else .129
-            lathe(c,[(r*.72,.067),(r*.789,.058),(r*.956,.012),(r,.004),(r-.002,-.004),(r*.911,.002),(r*.67,.054),(r*.49,.058)],'iron',32,Y,.74)
-            ring(c,r-.001,.003,'metal:74634a',32,Y)
+            lathe(c,rounded_profile([(r*.72,.067),(r*.789,.058),(r*.956,.012),(r,.004),(r-.002,-.004),(r*.911,.002),(r*.67,.054),(r*.49,.058)],1),'iron',80,Y,.74)
+            ring(c,r-.001,.003,'metal:74634a',80,Y)
             beam((x,y+.014,c.z+r-.011),(x,y+.014,1.909),.032,.022,metal,1,.005)
             tube([(x,y+.014,1.738),(x,y+.014,1.776),(x,y+.014,1.89)],[.021,.017,.022],wood,12,.46)
             for h in [1.752,1.876]:
@@ -1406,21 +1406,61 @@ def stove():
         lathe((x,2.883,F+.689),[(.058,0),(.062,.004),(.061,.017),(.057,.021),(.021,.024),(.014,.031),(.014,.04),(.009,.043)],wood,28,light=.72)
         for h,r in [(.108,.067),(.114,.066)]:
             ring((x,2.883,F+.552+h),r,.0017,'glaze:d3a568',32)
+def hanging_towel(x,y,z,r,width,back,front,count=33):
+    # Offset the same curved mid-surface in both directions and close all four hems.
+    path=[(-1,j/17) for j in range(17,0,-1)]+[(0,j*pi/16) for j in range(17)]+[(1,j/21) for j in range(1,22)]
+    cloth=[];uv=[];dist=0
+    for side,t in path:
+        row=[]
+        for i in range(count):
+            f=i/(count-1)
+            wave=sin(7*pi*f+.47*t)+.43*cos(11*pi*f-1.8*t)
+            if side:
+                dx=side*(r+.0024+.007*t+.004*t*sin(8*f))+.012*wave*t**.8
+                dz=-t*((front if side>0 else back)+.014*sin(8*f)+.008*wave)
+            else:
+                dx=-(r+.0024)*cos(t);dz=(r+.0024)*sin(t)
+            row.append(V((x+dx,y+width*f,z+dz)))
+        if cloth:dist+=(row[count//2]-cloth[-1][count//2]).length
+        cloth.append(row)
+        uv.extend([(width*i/(count-1)/.692,dist/.692) for i in range(count)])
+    sides=[]
+    for sign in (1,-1):
+        layer=[]
+        for j,row in enumerate(cloth):
+            line=[]
+            for i,p in enumerate(row):
+                du=row[min(i+1,count-1)]-row[max(0,i-1)]
+                dv=cloth[min(j+1,len(path)-1)][i]-cloth[max(0,j-1)][i]
+                line.append(p+du.cross(dv).normalized()*(.0021*sign))
+            layer.append(line)
+        surface(layer,'khan',uv,rev=sign<0)
+        sides.append(layer[0]+[row[-1] for row in layer[1:]]+layer[-1][-2::-1]+[row[0] for row in layer[-2::-1]])
+    surface(sides,'cloth:e9d5ae',rev=True)
+    return cloth
+
 def basket(x,y,z,r,h):
-    lathe((x,y,z),[(r*.588,0),(r*.831,h*.248),(r*.947,h*.626),(r,h*.99),(r*.933,h),(r*.859,h*.555),(r*.756,h*.248),(r*.526,.023)],weave,32,light=.851,cap=False)
-    # Give the woven base the same strand pitch as the sides.
-    for h0,r0 in [(0,.588*r),(.023,.526*r)]:
-        face([V((x,y,z+h0))+radial(tau*k/32)*r0 for k in range(32)],
-             weave,[(.5+.388*cos(k*tau/32),.5+.388*sin(k*tau/32)) for k in range(32)],.82)
-    for f,k in [(.032,.63),(.786,.985),(.961,1)]:
-        ring((x,y,z+h*f),r*k,.011,aged,36)
-    for i in range(32):
-        v=radial(i*tau/32)
-        o=V((x,y,z))+v*r+Z*h*.96
-        ring(o,.011,.0021,'d0a76d',9,v.cross(Z))
-    for i in range(13):
-        a=i*tau/13;v=V((cos(a),sin(a),0));o=V((x,y,z))
-        tube([o+v*r*.635+.019*Z,o+v*r*.846+h*.268*Z,o+v*r*.973+h*.672*Z,o+v*r+h*Z],.005,rope,5)
+    # Alternating split bamboo. Each warp passes over and under successive courses.
+    o=V((x,y,z))
+    def point(t,f,shift=0):
+        return o+radial(t)*(r*(.59+.41*(1-(1-f)**2.35))+shift)+Z*h*f
+    lathe(o,[(.58*r,0),(.61*r,.005),(.6*r,.011)],weave,80,light=.83)
+    for i in range(64):
+        rows=[]
+        for j in range(31):
+            f=j/30
+            rows.append([point((i+a)*tau/64,f,.0023*sin(j*pi/2)*(-1)**i) for a in (-.438,.438)])
+        surface(rows,'rattan:c49252',[(u,j/20) for j in range(31) for u in (0,.1)],.83+.062*cos(i*3))
+    for j in range(15):
+        rows=[[point(i*tau/128,(j+a)/15,-.0023*cos(i*pi/2)*(-1)**j) for i in range(129)] for a in (.072,.928)]
+        surface(rows,'rattan:d4a361',[(i/14,v) for v in (0,.09) for i in range(129)],.87)
+    for f,k in [(.038,.63),(.95,1),(1,1)]:
+        ring(o+Z*h*f,r*k,.0075,aged,112)
+    for i in range(48):
+        v=radial(i*tau/48)
+        ring(o+v*r+Z*h*.975,.012,.0021,'d0a76d',16,v.cross(Z))
+    for _ in range(13):rng.random()
+
 def inside():
     bed();rack();brew();stove()
 
@@ -1884,14 +1924,65 @@ def teapot(o):
              (.049,.009),(.057,.015),(.064,.023),(.069,.033),(.071,.044),
              (.0707,.054),(.068,.064),(.063,.072),(.056,.079),(.046,.085),
              (.042,.088),(.042,.092),(.044,.093),(.044,.096),(.04,.096),
-             (.039,.09),(.04,.085),(.056,.073),(.064,.06),(.065,.042),(.059,.026),(.043,.013)]
+             (.039,.09),(.04,.085)]
+    profile.extend((r-.006,h) for r,h in profile[6:14][::-1])
+    profile.append((.037,.009))
     n=96
-    rows=[[o+r*radial(tau*i/n)+Z*h for i in range(n+1)] for r,h in profile]
-    # Keep the brush work on the outside of the stoneware.
-    surface(rows[:20],'celadon',[(i/n,.028+.942*h/.096) for _,h in profile[:20] for i in range(n+1)])
-    surface(rows[19:],enamel)
+    rows=[[o+r*radial(tau*(i%n)/n)+Z*h for i in range(n+1)] for r,h in profile]
+    def patch(lo,hi,start=0,end=n):
+        uv=[(i/n,.028+.942*h/.096) for _,h in profile[lo:hi+1] for i in range(start,end+1)]
+        surface([row[start:end+1] for row in rows[lo:hi+1]],'celadon' if hi<=19 else enamel,uv)
+    # Matched windows through both walls of the porcelain, with a continuous bore.
+    patch(0,6);patch(13,19);patch(19,22);patch(29,30)
+    for a,b in [(6,13),(22,29)]:
+        patch(a,b,0,41);patch(a,b,55,n)
     face(rows[0][:-1][::-1],'glaze:a28663')
     face(rows[-1][:-1],enamel)
+    loop=([(55,j) for j in range(8)]+[(i,7) for i in range(54,40,-1)]+
+          [(41,j) for j in range(6,-1,-1)]+[(i,0) for i in range(42,55)])
+    angles=[atan2((profile[6+j][1]-.044)/.032,(i-48)/7) for i,j in loop]
+    angles.append(angles[0])
+    def collar(t,r,depth,inner):
+        y=-r*cos(t);z=.044+r*sin(t)
+        for (a,b),(c,d) in zip(profile[6:13],profile[7:14]):
+            if b<=z<=d:
+                width=a+(c-a)*(z-b)/(d-b)-inner*.006
+                return o+V((-sqrt(width**2-y**2)-depth,y,z))
+    def curve(t):
+        u=1-t
+        return o+V((-(.073*u**3+.30*t*u*u+.273*u*t*t+.127*t**3),0,
+                      .044*u**3+.132*t*u*u+.291*u*t*t+.103*t**3))
+    sweep=[]
+    for j in range(33):
+        t=j/32
+        d=(curve(t+.001)-curve(t-.001)).normalized()
+        sweep.append((curve(t),.009+.0075*(1-t)**3+.002*t**8,d.cross(Y)*-1))
+    wall=[]
+    for inner in (0,1):
+        grid=rows[22:30][::-1] if inner else rows[6:14]
+        boundary=[grid[j][i] for i,j in loop]
+        fillet=[boundary+boundary[:1]]
+        for radius,depth in [(.024,0),(.020,.0005),(.018,.0017)]:
+            fillet.append([collar(t,radius-.00265*inner,depth,inner) for t in angles])
+        pipe=[[p+(up*sin(t)-Y*cos(t))*(r-.00265*inner) for t in angles] for p,r,up in sweep]
+        if inner:
+            wall.extend(pipe[::-1]+fillet[::-1])
+        else:
+            uv=[(atan2((p-o).y,(p-o).x)/tau%1,.028+.942*(p-o).z/.096) for row in fillet for p in row]
+            surface(fillet,'celadon',uv)
+            wall.extend(fillet[-1:]+pipe)
+            for a in (pi/4,pi/2,3*pi/4):
+                wall.append([curve(1)+d*.001325*sin(a)+(sweep[-1][2]*sin(t)-Y*cos(t))*(.009675+.001325*cos(a)) for t in angles])
+    surface(wall,enamel)
+    # Smooth across UV and glaze splits without averaging their colours.
+    joins=defaultdict(list)
+    for material in ('celadon','glaze'):
+        pts,tri,ns,_,_=cur[material]
+        for i,p in enumerate(pts):joins[tuple(p)].append((ns,i))
+    for refs in joins.values():
+        if len(refs)>1:
+            normal=sum((ns[i] for ns,i in refs),V((0,0,0))).normalized()
+            for ns,i in refs:ns[i]=normal
     for r,h,t in [(.043,.005,.0009),(.043,.091,.0011),(.044,.095,.0008),(.0457,.100,.0009),(.013,.113,.0008)]:
         ring(o+Z*h,r,t,brass,80)
     lathe(o,[(.036,.087),(.038,.088),(.038,.095),(.045,.096),(.046,.098),(.045,.101),
@@ -1912,14 +2003,6 @@ def teapot(o):
     ring(p,.0024,.00059,enamel,24,axis)
     def bez(a,b,c,d,t):
         return a*(1-t)**3+3*b*t*(1-t)**2+3*c*(1-t)*t*t+d*t**3
-    # Swept, open spout with a narrowing bore, dark interior and flared beak.
-    path=[o+V((-bez(.035,.104,.079,.127,t),0,bez(.038,.038,.096,.103,t))) for t in (i/32 for i in range(33))]
-    radii=[.009+.023*(1-t)**3+.002*t**8 for t in (i/32 for i in range(33))]
-    tube(path,radii,enamel,36,cap=False)
-    tube(path[::-1],[r-.00265 for r in radii[::-1]],'glaze:25443c',36,cap=False)
-    d=(path[-1]-path[-2]).normalized()
-    lathe(path[-1],[(.011,-.001),(.0117,0),(.011,.0014),(.0086,.0016),(.00835,0)],enamel,36,d,cap=False)
-    ring(path[-1],.0116,.00072,brass,36,d)
     def handle(t):
         return o+X*bez(.047,.136,.116,.054,t)+Z*bez(.079,.113,.009,.022,t)
     path=[handle(i/44) for i in range(45)]

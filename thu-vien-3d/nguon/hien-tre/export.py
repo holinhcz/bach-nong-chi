@@ -73,7 +73,7 @@ def export(path,parts,obstacles,plan_file):
                     key='bay-split'
                     ext='.png'
                 p=studio/'tex'/(key+suffix+ext)
-                if 'Ban_tra' in parts:
+                if 'Ban_tra' in parts or ('Phen_tam' in parts and m in ('khan','clay','glaze')):
                     close=p.with_name('close-'+p.name)
                     if close.is_file():p=close
                 if not p.is_file():
@@ -92,7 +92,8 @@ def export(path,parts,obstacles,plan_file):
             # Tune the physical response only on the furnishings pass.
             # Preserve high-frequency variations in the existing PBR maps.
             if m in ('metal','steel','iron'):
-                pbr['metallicFactor']={'metal':.79,'steel':.94,'iron':.52}[m]
+                pbr['metallicFactor']={'metal':.79,'steel':.94,'iron':.81}[m]
+            if m=='iron':pbr['roughnessFactor']=.83
             if m=='glass':pbr['roughnessFactor']=.092
             if m in ('celadon','su','cloth','wood','weave','leaf','petal','clay'):
                 tint={'celadon':[.88,.90,.84],'su':[.89,.91,.87],
@@ -162,15 +163,17 @@ def export(path,parts,obstacles,plan_file):
                 v.extend(pts)
             local=BVHTree.FromPolygons(v,t,all_triangles=True)
         for m,(points,tri,ns,cs,uv) in obj.items():
+            bounce=(.84 if key=='Am_tra' and m in ('celadon','glaze') else
+                    .68 if m=='khan' else .23 if key in ('Noi_dat','Lo_1','Lo_2','Chao','Ro_tre','Thung_bi') else 0)
             colors=[];isolated=[]
             for p,n,col in zip(points,ns,cs):
                 sample=tuple(round(float(v),3) for v in (*p,*n))
-                if not shutter:f=ao(*sample)
+                if not shutter:f=bounce+(1-bounce)*ao(*sample)
                 # Keep the reflected floor light on the table frame in the combined scene.
                 if key in ('Ban_tra','Ghe_trong','Ghe_ngoai','Ke_bep') and m=='wood':
                     f=.37+.63*f
                 if local is not None:
-                    factor=ao(*sample,local)
+                    factor=bounce+(1-bounce)*ao(*sample,local)
                     isolated.append([max(1,min(255,round(factor*v*255))) for v in col]+[255])
                 # Hinged leaves move away from the wall. Use only their own
                 # occlusion and one exposure on every side of the house.

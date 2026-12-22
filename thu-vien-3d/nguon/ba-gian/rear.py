@@ -86,13 +86,7 @@ def passage():
         tube([(path_edges[0],y,2.151),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
     bamboo((.98,a+.256,1.775),(.98,b-.768,1.775),.026,.884)
     for y in [a+.389,b-.89]:bind((.98,y,1.775),Y,.028,3)
-    rows=[]
-    for i in range(31):
-        t=i/30
-        ang=pi*min(1,max(0,(t-.438)/.124))
-        z=1.775+.043*sin(ang)-max(0,.438-t)*.886-max(0,t-.562)*1.272
-        rows.append([V((.98+.044*cos(ang)+.012*sin(j*1.31+t)*abs(t-.5)*2,center-.376+j*.023,z+.008*cos(j*1.31))) for j in range(23)])
-    surface(rows,'khan')
+    rows=hanging_towel(.98,center-.376,1.775,.026,.506,.388,.54,23)
     for row in [rows[0],rows[-1]]:
         tube(row,.0029,'d1ae79',6)
         for j,p in enumerate(row):tube([p,p+.002*X-Z*.023,p+Y*.004-Z*(.032+.005*cos(j))],.0016,cream,4)

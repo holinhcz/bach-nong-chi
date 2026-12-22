@@ -59,10 +59,8 @@ grid(768)
 oil=.52*noise(5,6)+.41*noise(17,21)+.18*noise(62,74)
 pepper=noise(374,364)
 carbon=1+.077*oil+.048*pepper+.041*noise(132,137)
-save('iron',carbon[:,:,None]*[68,67,65]+np.maximum(oil-.45,0)[:,:,None]*[12,5,1],89)
 def metallic(name,rough,metal):
     save(name+'-r',np.stack([np.ones_like(x),rough,metal],2)*255,80)
-metallic('iron',.535+.042*oil+.035*pepper,.64-.051*oil)
 metallic('steel',.366-.037*buff+.046*scratch+.056*patina,.938-.062*patina)
 # Cotton ticking. The plain weave is much finer than the printed stripes.
 grid(1024)
@@ -140,3 +138,35 @@ block=.99-.131*latewood+.026*fibres+.049*pit+.031*noise(16,17)-groove*.44
 save('cut',block[:,:,None]*[178,126,78],90)
 height=Image.fromarray((-.12*latewood-.48*groove+.031*pit).astype(np.float32))
 relief('cut',np.asarray(height.resize((768,768),Image.Resampling.LANCZOS)),83)
+
+# Fine-grained finishes. Large scale gradients (soot, wear and burnishing)
+# are carried by the geometry, never by the repeated colour tiles.
+grid(512)
+grains=noise(215,188)
+drag=np.sin(2*np.pi*87*y+.23*noise(7,8))
+mineral=np.maximum(0,grains-2)
+body=1+.017*noise(32,29)+.031*grains-.082*mineral+.009*drag
+save('clay',body[:,:,None]*[232,220,204],86)
+save('clay-r',197+7*grains+3*drag,80)
+relief('clay',.029*grains-.052*mineral+.014*drag,84)
+pores=np.maximum(noise(181,184)-2.12,0)
+save('pottery',(1+.008*drag+.01*grains-.087*pores)[:,:,None]*[243,240,233],88)
+relief('pottery',.009*drag+.006*grains-.062*pores,86)
+save('pottery-r',88+3*drag+4*grains+23*pores,82)
+cast=noise(191,193)
+save('iron',(1+.04*cast+.012*noise(73,62))[:,:,None]*[61,62,63],87)
+metallic('iron',.436+.039*cast,.81-.021*cast)
+relief('iron',.034*cast-.053*np.maximum(0,cast-1.65),84)
+# Yarn-dyed indigo and unbleached cotton. The pale warp stays visible
+# across blue picks in the shadow of the back fold.
+grid(768)
+u=(x*8+.003*noise(6,7))%1
+v=(y*8+.003*noise(9,11))%1
+a=(u<.48).astype(float)
+b=(v<.48).astype(float)
+mix=(a+b)*.5
+cloth=(1-mix[:,:,None])*[242,228,194]+mix[:,:,None]*[72,119,144]
+cloth[(u<.025)|(v<.025)]=[186,136,87]
+cloth[(abs(u-.535)<.013)|(abs(v-.535)<.013)]=[83,120,132]
+cloth*=(1+.026*noise(301,30)+.026*noise(21,297)+.022*np.sin(x*2*np.pi*172)*np.cos(y*2*np.pi*171))[:,:,None]
+save('khan',cloth,90)
