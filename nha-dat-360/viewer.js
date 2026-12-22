@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+'mocso17';
+const shellFile='./'+id+'-chi-nha.glb?v='+'mocj18';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'mocso17':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'mocj18':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'6b2b9a79dfc1cdb9872173c0391999177dff0296':'refs/heads/main';
+ const revision=porch?'c1fbe948e21f9b2fc2ba4d048555008b3e1cd1be':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'mocso17':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'mocj18':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -347,11 +347,11 @@ async function run(){
  }
  function poseWindow(w){
    // Release both hooks before moving the overlap. Reversal retraces the same arc.
-   const release=w.hooks?.every(Boolean) ? .32 : 0;
+   const release=w.hooks?.every(Boolean) ? .39 : 0;
    const swing=Math.max(0,(w.t-release)/(1-release));
    if(release){
      const u=Math.min(1,w.t/release);
-     for(const hook of w.hooks)hook.rotation.set(-1.64*u*u*(3-2*u),hook.userData.yaw,0,'YXZ');
+     for(const hook of w.hooks)hook.rotation.set(-3.65*u*u*(3-2*u),hook.userData.yaw,0,'YXZ');
    }
    for(const o of w.leaves){
      const t=Math.min(1,Math.max(0,(swing-(o.userData.lap?0:.22))/.78));
@@ -966,7 +966,7 @@ async function run(){
    if(v==='aerial')cam.fov=Math.max(39,cam.fov);
  }
  function windowFov(){
-   if(porch&&views.value==='hookDetail')return 2*Math.atan(.33/Math.min(1,cam.aspect))*180/Math.PI;
+   if(porch&&views.value==='hookDetail')return 2*Math.atan(.43/Math.min(1,cam.aspect))*180/Math.PI;
    if(porch&&views.value==='shutterPin')return 2*Math.atan(.276/Math.min(1,cam.aspect))*180/Math.PI;
    return 2*Math.atan(Math.max(.58,(Number(views.value.slice(3))===1 ? .68 : .72)/cam.aspect))*180/Math.PI;
  }
@@ -1056,7 +1056,7 @@ async function run(){
  };
  if(porch&&windows[0].hooks[0]){
     const {x,y,z}=windows[0].hooks[0].position;
-    surfaces.hookDetail=['Móc cài cửa sổ',[x,y+.008,z+.034],[x+.022,y+.218,z-.234]];
+    surfaces.hookDetail=['Móc cài cửa sổ',[x,y-.010,z+.006],[x+.029,y+.252,z-.207]];
  }
  if(porch)surfaces.latchDetail=['Then cài mặt trong',[plan.door-.22,1.4,.066],[plan.door-.32,1.52,-1.59]];
  if(porch&&!three)Object.assign(surfaces,{
