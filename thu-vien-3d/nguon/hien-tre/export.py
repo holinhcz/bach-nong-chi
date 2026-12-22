@@ -160,6 +160,9 @@ def export(path,parts,obstacles,plan_file):
             for p,n,col in zip(points,ns,cs):
                 sample=tuple(round(float(v),3) for v in (*p,*n))
                 if not shutter:f=ao(*sample)
+                # Keep the reflected floor light on the table frame in the combined scene.
+                if key in ('Ban_tra','Ghe_trong','Ghe_ngoai','Ke_bep') and m=='wood':
+                    f=.37+.63*f
                 if local is not None:
                     factor=ao(*sample,local)
                     isolated.append([max(1,min(255,round(factor*v*255))) for v in col]+[255])
