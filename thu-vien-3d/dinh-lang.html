@@ -1,0 +1,71 @@
+<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Đình làng ba gian · Cấp 1</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(#fffef6,#eee8d8);color:#324b36;font:15px system-ui}main{height:100dvh;display:flex;flex-direction:column}section{position:relative;flex:1;min-height:0}canvas{width:100%;height:100%;display:block;touch-action:none}footer{text-align:center;background:#faf6e9;border-top:1px solid #d2c5ae;padding:10px 4px max(10px,env(safe-area-inset-bottom))}button,select{font:600 15px system-ui;color:inherit;background:#fffdf5;border:1px solid #c8ba9d;border-radius:25px;padding:10px 14px;min-height:44px}button[aria-pressed=true]{color:white;background:#37573f}small{display:block;margin-top:7px}aside{position:absolute;inset:40% 8% auto;text-align:center}img{width:100%;height:100%;object-fit:contain}nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}button,select{cursor:pointer}
+</style>
+<main><section id="stage"><canvas></canvas><aside>Đang tải đình làng…</aside></section>
+<footer><nav><select aria-label="Góc nhìn"><option>Toàn cảnh</option><option>Mặt tiền</option><option>Hiên đình</option><option>Gian thờ</option><option>Trống đình</option><option>Vì kèo</option><option>Mái ngói</option><option>Mặt sau</option><option>Mặt bằng</option></select>
+<button id="roof" aria-pressed="false">Tháo mái</button><button id="reset" aria-label="Đặt lại góc nhìn">↺</button></nav>
+<small>Kéo để xoay · Chụm để thu phóng</small></footer></main>
+<script type="module">
+const $=s=>document.querySelector(s),stage=$('section'),canvas=$('canvas'),view=$('select'),roof=$('#roof');
+try{
+ const T=await import('../san-lang-360/three-r170.min.js');
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(36,1,.03,110);
+ const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+ renderer.shadowMap.autoUpdate=false;
+ renderer.toneMapping=T.ACESFilmicToneMapping;
+ const light=new T.DirectionalLight(0xffecd2,2.12);light.position.set(6,13,9);
+ light.castShadow=true;Object.assign(light.shadow.camera,{left:-11,right:11,bottom:-11,top:11,near:.2,far:40});
+ light.shadow.camera.updateProjectionMatrix();light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.00018;light.shadow.normalBias=.016;
+ scene.add(light,new T.HemisphereLight(0xfffaf1,0xffdbb4,1.55));
+ const pm=new T.PMREMGenerator(renderer);scene.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;pm.dispose();scene.environmentIntensity=.58;
+ const plane=new T.Mesh(new T.PlaneGeometry(60,60),new T.ShadowMaterial({opacity:.19}));plane.rotation.x=-Math.PI/2;plane.position.y=-.008;plane.receiveShadow=true;scene.add(plane);
+ const src=location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/bb18618de2620db3f7b64480ec2597981f453d6e/thu-vien-3d/tep/':'./tep/';
+ const model=(await new T.GLTFLoader().loadAsync(src+'dinh-lang.glb')).scene;
+ const tiles=[];
+ model.traverse(o=>{
+   if(o.name.startsWith('Mai_')&&!o.parent.name.startsWith('Mai_'))tiles.push(o);
+   if(!o.isMesh)return;
+   o.castShadow=o.receiveShadow=true;
+   if(o.material.map)o.material.map.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ });
+ scene.add(model);
+ // Batch linked meshes without combining removable roofing with structural timber.
+ model.updateMatrixWorld(true);
+ const sets=new Map();
+ model.traverse(o=>{
+   if(!o.isMesh)return;
+   let root=o;
+   while(root.parent!==model && root.parent)root=root.parent;
+   const key=o.geometry.uuid+o.material.uuid+tiles.includes(root);
+   if(!sets.has(key))sets.set(key,[]);
+   sets.get(key).push([o,tiles.includes(root)]);
+ });
+ for(const rows of sets.values()){
+   if(rows.length<3)continue;
+   const [first,removable]=rows[0],batch=new T.InstancedMesh(first.geometry,first.material,rows.length);
+   rows.forEach(([o],i)=>{batch.setMatrixAt(i,o.matrixWorld);o.userData.batched=true;o.visible=false});
+   batch.receiveShadow=batch.castShadow=true;
+   scene.add(batch);
+   if(removable)tiles.push(batch)
+ }
+ const controls=new T.OrbitControls(cam,canvas);controls.minDistance=.24;controls.maxDistance=60;controls.maxPolarAngle=2.91;
+ const poses=[[9.4,7.1,20,0,2.8,0],[0,4,23,0,3.1,0],[4.7,2.16,3.67,-.3,2.12,2.75],[0,2,1.8,0,1.68,-3.1],[2.55,1.84,2.86,3.8,1.35,.48],[-.9,1.84,.6,2.1,5.1,0],[5.55,6.5,7.2,4.6,4.4,4.3],[-12,7,-19,0,2.8,0],[0,23,.01,0,0,0]];
+ let pending=false;function render(){if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;renderer.render(scene,cam)})}}
+ function cover(hide){
+   tiles.forEach(o=>{if(!o.isMesh||o.isInstancedMesh||!o.userData.batched)o.visible=!hide});roof.textContent=hide?'Lắp mái':'Tháo mái';roof.setAttribute('aria-pressed',String(hide));renderer.shadowMap.needsUpdate=true;render()
+ }
+ function pose(){
+   const i=view.selectedIndex,p=poses[i];controls.target.fromArray(p,3);
+   cam.position.fromArray(p).sub(controls.target).multiplyScalar([0,1,7,8].includes(i)?Math.max(1,1.18/cam.aspect):Math.max(1,.78/cam.aspect)).add(controls.target);
+   controls.update();cover(i===8)
+ }
+ function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();pose()}
+ roof.onclick=()=>cover(roof.getAttribute("aria-pressed")==="false");view.onchange=pose;$('#reset').onclick=()=>{view.selectedIndex=0;pose()};
+ controls.addEventListener('change',render);resize();new ResizeObserver(resize).observe(stage);
+ $('aside').hidden=true;stage.dataset.renderer='webgl';
+}catch(e){console.error(e);stage.innerHTML='<img src="./anh/dinh-lang.webp" alt="Đình làng"><aside>Chưa mở được 3D. Hãy tải lại trang.</aside>'; $('footer').hidden=true}
+</script></html>
