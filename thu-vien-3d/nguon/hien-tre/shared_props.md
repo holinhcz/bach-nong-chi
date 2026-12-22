@@ -10,6 +10,7 @@ Từ thư mục gốc, đặt STUDIO tới thư mục làm việc có tex của 
 
 ```sh
 export STUDIO=/path/to/ba-gian/studio
+python3 thu-vien-3d/nguon/hien-tre/detail_maps.py
 PROPS_ONLY=1 RENDER=0 SAVE=0 blender -b --factory-startup --python-exit-code 1 -P thu-vien-3d/nguon/ba-gian/run.py
 python3 thu-vien-3d/nguon/hien-tre/shared_props.py --master "$STUDIO/nha-dat-ba-gian-do-dac.glb"
 ```

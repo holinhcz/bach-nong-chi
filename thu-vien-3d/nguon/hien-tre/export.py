@@ -45,6 +45,8 @@ def export(path,parts,obstacles,plan_file):
         g['bufferViews'].append({'buffer':0,'byteLength':len(by),'byteOffset':len(buf)})
         buf.extend(by);buf.extend(b'\0'*(-len(buf)%4))
         return i
+    # Pigment layout and physical thread/pore scale are independent.
+    relief_uv={'khan':(6,6),'cloth':(4,4),'celadon':(5,1),'su':(5,2)} if 'Ban_tra' in parts else {}
     @lru_cache(None)
     def material(m):
         base={'glaze':'pottery'}.get(m,m)
@@ -71,6 +73,9 @@ def export(path,parts,obstacles,plan_file):
                     key='bay-split'
                     ext='.png'
                 p=studio/'tex'/(key+suffix+ext)
+                if 'Ban_tra' in parts:
+                    close=p.with_name('close-'+p.name)
+                    if close.is_file():p=close
                 if not p.is_file():
                     if not suffix:raise FileNotFoundError(p)
                     continue
@@ -96,11 +101,12 @@ def export(path,parts,obstacles,plan_file):
                       'petal':[1,.98,.9],'clay':[.84,.78,.73]}[m]
                 pbr['baseColorFactor']=tint+[1]
             if 'normalTexture' in spec:
+                if m in relief_uv:spec['normalTexture']['texCoord']=1
                 spec['normalTexture']['scale']={
-                    'su':.31,'celadon':.38,'glaze':.54,'wood':.61,'steel':.42,
+                    'su':.53,'celadon':.63,'glaze':.54,'wood':.61,'steel':.68,
                     'metal':.56,'skin':.56,'fruit':.51,'petal':.44,'leaf':.65,
-                    'cloth':.58,'khan':.62,'iron':.75,'leather':.68,
-                    'rattan':.93,'cut':.73,'coir':.8}.get(m,.88)
+                    'cloth':.78,'khan':.82,'iron':.91,'leather':.68,
+                    'clay':.97,'rattan':.93,'cut':.73,'coir':.8}.get(m,.88)
             if 'roughnessFactor' in pbr:
                 pbr['roughnessFactor']*={'timber':.9,'wood':.89,'rings':.94,
                     'metal':.96,'steel':.88,'leather':.91,'clay':.95,
@@ -175,6 +181,9 @@ def export(path,parts,obstacles,plan_file):
                 'NORMAL':attr([axis(n if n.length>.9 else Z) for n in ns]),'COLOR_0':attr(colors,'VEC4',5121)}
             if isolated:attrs['_SOLO']=attr(isolated,'VEC4',5121)
             if m in mapped:attrs['TEXCOORD_0']=attr([(x,1-y) for x,y in uv],'VEC2')
+            if m in relief_uv:
+                a,b=relief_uv[m]
+                attrs['TEXCOORD_1']=attr([(u*a,(1-v)*b) for u,v in uv],'VEC2')
             prim={'material':material(m),'attributes':attrs,'indices':attr(np.asarray(tri).ravel(),'SCALAR',5123 if len(points)<65535 else 5125)}
             mesh['primitives'].append(prim)
         print(key,ao.cache_info(),flush=True)
