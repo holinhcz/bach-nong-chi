@@ -159,3 +159,45 @@ for z,height in [(.25,.038),(2.348,.064)]:
     box(E,-.073,z,2*H-.034,.041,height,wood,.55,.003)
 
 finish_frame(before,"entry")
+
+# A friction hinge on the lower rail holds the hook upright when released.
+# Build the three pieces once in front-wall coordinates. Each window has
+# its own pivot, with the keeper moving on the back of the shutter.
+def catch_piece(key,p):
+    if key=='Khoen':
+        eye=p-Y*.067-Z*.023
+        ring(eye,.0185,.004,'iron',24,Z,1.45)
+        rod(eye-Y*.018,eye-Y*.105,.005,'iron',12)
+        lathe(eye-Y*.038,[(.016,0),(.016,.003),(.011,.006),(.005,.007)],brass,18,Y)
+    elif key=='DeMoc':
+        # Twin cheeks above the rail, through pin and peened brass ends.
+        for s in [-1,1]:
+            q=p+X*(s*.012)
+            beam(q+Y*.04-Z*.043,q-Z*.043,.009,.025,'iron',1.34,.002,X)
+            beam(q-Z*.047,q,.009,.019,'iron',1.34,.002,X)
+            rod(q-X*.0045,q+X*.0045,.011,'iron',16)
+            lathe(q+X*(s*.004),[(.007,0),(.007,.002),(.004,.004)],brass,12,X*s)
+        rod(p-X*.017,p+X*.017,.004,'iron',14)
+    else:
+        lathe(p,[(.0043,-.007),(.009,-.007),(.01,-.005),(.01,.005),
+                 (.009,.007),(.0043,.007),(.0043,-.007)],'iron',18,X,1.5,False)
+        path=[(7,0),(31,0),(57,0),(63,-1),(66,-4),(67,-9),(67,-31),(67,-40),(67,-42)]
+        tube([p-Y*(d*.001)+Z*(h*.001) for d,h in path],
+             [.005,.005,.005,.005,.005,.005,.0046,.0038,.002],'iron',12,1.65)
+        # Raised finger tab, accessible from the room between two bars.
+        lathe(p-Y*.036,[(.005,0),(.005,.012),(.009,.015),(.009,.018),(.006,.020)],brass,16,Z)
+
+import math
+catch_yaw={}
+for idx,(origin,axis,width,head) in enumerate(windows,1):
+    divisions=7 if width<.65 else 9
+    for s,hand in [(-1,'L'),(1,'R')]:
+        p=origin+axis*(width*(.5+s/divisions))+axis.cross(Z)*.055+Z*.253
+        for key in ('Khoen','DeMoc','Moc'):
+            name=f'{key}_{idx}_{hand}'
+            catch_yaw[name]=math.atan2(axis.y,axis.x)
+            base_name=key+'_1_L'
+            if name==base_name:
+                group(name,p)
+                catch_piece(key,p)
+            else:link(name,base_name,p-anchors[base_name])

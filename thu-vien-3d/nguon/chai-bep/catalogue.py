@@ -17,6 +17,7 @@ for path in [web/'nha-dat-360/nha-dat-chai-bep-chi-nha.glb',web/'thu-vien-3d/tep
         layers[node['name']]=(node,doc,memoryview(raw)[28+length:])
 
 def extract(keys):
+    keys=keys+[part+key[4:] for key in keys if key.startswith("Chop_") for part in ("Moc","Khoen","DeMoc") if part+key[4:] not in keys]
     g={'asset':{'version':'2.0'},'scene':0,'scenes':[{'nodes':list(range(len(keys)))}]}
     data=bytearray()
     seen={}

@@ -3,7 +3,7 @@ def export(path,parts,obstacles,plan_file):
     # Samples of short and long rays capture creases as well as shade under the canopy.
     verts=[];tris=[]
     for key,obj in obstacles.items():
-        if key.startswith(('Cua_','Chop_')) or key=='Then_truot':continue
+        if key.startswith(('Cua_','Chop_','Khoen_','Moc_','DeMoc_')) or key=='Then_truot':continue
         for m,(points,tri,ns,cs,uv) in obj.items():
             off=len(verts)
             tris.extend((a+off,b+off,c+off) for a,b,c in tri)
@@ -101,6 +101,10 @@ def export(path,parts,obstacles,plan_file):
         if key.startswith('Cua_'):node['extras']={'hinge':1 if key.endswith('phai') else -1,'travel':pi}
         if key.startswith('Chop_'):
             node['extras']=shutters[key]
+        if key in globals().get('catch_yaw',{}):
+            yaw=catch_yaw[key]
+            node['rotation']=[0,sin(yaw/2),0,cos(yaw/2)]
+            node['extras']={'windowIndex':int(key.split('_')[1]),'yaw':yaw}
         g['nodes'][0]['children'].append(len(g['nodes']));g['nodes'].append(node)
         if key in globals().get('batches',{}):
             node['extras']={'batch':batches[key]}
@@ -164,6 +168,10 @@ def load_house():
     for path in ([shell_path] if shell else [shell_path,props_path]):
         bpy.ops.import_scene.gltf(filepath=str(path),merge_vertices=True,import_pack_images=True)
     for name,obj in bpy.data.objects.items():
+        if name.startswith('Khoen_'):
+            matrix=obj.matrix_world.copy()
+            obj.parent=bpy.data.objects[name.replace('Khoen_','Chop_')]
+            obj.matrix_world=matrix
         if name.startswith('Chop_'):
             obj.rotation_mode='XYZ'
         if name=='Then_truot':
@@ -246,6 +254,9 @@ def photo():
         eye,target,f=views[name]
         bpy.data.objects['Mai_thao_roi'].hide_render=name=='plan'
         for obj in sc.objects:
+            if obj.name.startswith("Moc_"):
+                obj.rotation_mode="XYZ"
+                obj.rotation_euler=(0 if os.getenv("SHUT")=="1" else -1.64,0,obj["yaw"])
             if obj.name.startswith('Chop_'):
                 obj.rotation_euler.z=0 if os.getenv('SHUT')=='1' else obj['angle']
             if obj.name.startswith('Cua_'):

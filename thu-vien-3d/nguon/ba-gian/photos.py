@@ -62,6 +62,9 @@ def render_views():
         for key in (['Mai_thao_roi','Mai_loi','Mai_bep','Mai_tam'] if three else ['Mai_thao_roi']):
             bpy.data.objects[key].hide_render=name=='plan'
         for obj in sc.objects:
+            if obj.name.startswith("Moc_"):
+                obj.rotation_mode="XYZ"
+                obj.rotation_euler=(-1.64,0,obj["yaw"])
             if obj.name.startswith('Chop_'):obj.rotation_euler.z=obj['angle']
             if obj.name.startswith('Cua_'):
                 obj.rotation_mode='XYZ';obj.rotation_euler.z=obj['hinge']*(0 if name in ('door','lock') else pi)
