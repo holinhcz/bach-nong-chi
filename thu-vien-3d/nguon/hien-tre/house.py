@@ -383,7 +383,8 @@ def post(x,y,height,radius=.08,exposed=False,*,embedded=False,wall_role=None,por
         for s in [-1,1]:
             if abs(x+s*.49)<W:
                 beam(q-Z*.474,q+X*.43*s-Z*.071,.071,.093,wood,.56,.008)
-                knot(q-Y*r-Z*.36,-Y)
+                if not (porch_base and abs(x)<1.3 and s>0):
+                    knot(q-Y*r-Z*.36,-Y)
         # Leave the main door's full swing clear below the inner braces.
         if porch_base and abs(x)<1.3:
             beam(q-Z*.398,q+Y*.361+.015*Z,.065,.08,wood,.582,.009)
@@ -422,6 +423,12 @@ def plaster(o,A,w,h,holes,hearth=None,*,framed=False):
             if side<0 and hearth and v.x>min(hearth)-.84 and v.y>smoke_y-1.06:
                 stain=sum(exp(-((v.x-k-.049*sin(v.z*8))**2*5+(v.y-smoke_y)**2*2)) for k in hearth)
                 dirt*=max(.187,1-(.69*stain+.127*sin(8*v.x+v.z)*stain)*min(1,v.z)*exp(-.4*(v.z-1.306)**2))
+            if side>0 and 'bay_windows' in globals():
+                # Short rain streaks below the sill, and damp at the plinth.
+                dirt*=1-.13*exp(-max(0,v.z-F)*5)*(1+.36*sin(v.x*9+v.y*8))
+                if l==F and 1<t<1.4:
+                    along=(v-p).dot(A)
+                    dirt*=1-.17*exp(-6*(t-v.z))*(.6+exp(-40*min(along,b-a-along)**2))
             return dirt
         for side in [1,-1]:
             sheet(p+normal*side*.104+(L if side<0 else zero),side*L,B,max(2,round(L.length*6)),max(2,round(B.length*6)),'daub',2.38,1,.016,paint)

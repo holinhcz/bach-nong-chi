@@ -67,6 +67,9 @@ def export(path,parts,obstacles,plan_file):
                     key={'wood':'timber','daub':'lime','earth':'soil'}.get(base,base)
                     if base=='earth' and 'Nen_dap' in parts:key='packed'
                     if suffix and base=='straw':key='reed'
+                if m=='split' and suffix and 'bay_windows' in globals():
+                    key='bay-split'
+                    ext='.png'
                 p=studio/'tex'/(key+suffix+ext)
                 if not p.is_file():
                     if not suffix:raise FileNotFoundError(p)

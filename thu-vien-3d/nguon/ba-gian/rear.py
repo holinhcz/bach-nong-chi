@@ -20,41 +20,70 @@ def ridge_cap(lo,hi,r):
         ring(p,r+.003,.009,dark,15,axis)
         ring(p+.024*axis,r+.004,.006,rope,15,axis)
 
+def apron(y,z,top,rise):
+    # Continuous woven closure between lintel and flared eave.
+    def edge(i):
+        x=path_x+(i-12)*.125
+        return V((x,y,top+rise*eave_lift(x)))
+    rim=[edge(i) for i in range(25)]
+    for i,(p,q) in enumerate(zip(rim,rim[1:])):
+        face([(p.x,y,z),(q.x,y,z),q,p],'split',
+             [(p.x,0),(q.x,0),(q.x,q.z-z),(p.x,p.z-z)],.72)
+        if i%3==0:rod((p.x,y,z-.015),p,.021,wood,8,.69)
+    tube(rim,.028,wood,9,.66)
+
+def gable_trim(a,b,peak,out):
+    # Split bamboo infill is captured between outer and inner edge strips.
+    for side in (-1,1):
+        off=out*(.047*side)
+        for p in (a,b):
+            beam(V(p)+off,V(peak)+off,.044,.062,wood,.77,.006)
+        for j in range(1,6):
+            t=j/6
+            p=V(a).lerp(V(peak),t)+off*.52
+            q=V(b).lerp(V(peak),t)+off*.52
+            rod(p,q,.013,'culm',8,.72)
+
 def passage():
     group('Loi_bep')
     center=(D+front)*.5
     for x in path_edges:
-        a=D+.323;b=front-.323
+        a=D+.39;b=front-.39
         for y in [a,b]:
             with part('Loi_bep','Cot_loi',(x,y,F)) as first:
                 if first:post(x,y,2.23,.062)
                 else:block(x,y,.22,.22)
-            beam((x,y,1.851),(x,center,2.38),.057,.066,wood,.73,.007)
+            beam((x,y,1.851),(x,center,2.195),.057,.066,wood,.73,.007)
             bind((x,y,2.06),Z,.069,3)
         beam((x,D+.12,2.189),(x,front-.12,2.189),.105,.091,wood,.61,.008)
     # A timber and woven bamboo screen protects the bed from the walking lane.
     group('Phen_buong_dong')
     x=path_x+clear_width/2+.075
     for y in [2.28,4.557]:
-        bamboo((x,y,F),(x,y,2.357),.037)
+        # Pegged hardwood sockets on the bedroom side, clear of the lane.
+        box(x+.028,y,F+.035,.149,.28,.07,wood,.61,.008)
+        box(x,y,F+.107,.112,.116,.172,wood,.68,.009)
+        rod((x-.062,y,F+.14),(x+.062,y,F+.14),.009,teak,9)
+        bamboo((x,y,F+.16),(x,y,2.357),.037)
+        beam((x,y,.53),(x+.091,y,F+.062),.038,.04,wood,.61,.004)
         for z in [.457,1.197,2.17]:bind((x,y,z),Z,.046)
     for z in [.462,1.201,2.183]:bamboo((x,2.241,z),(x,4.595,z),.036,.74)
     sheet((x,2.276,.423),Y*2.284,Z*1.781,19,16,'reedmat',.85,.769,.006)
     block(x,3.42,.085,2.35)
     group('Mai_loi')
-    a=D+.165;b=front-.174
+    a=D+.252;b=front-.252
     # Tuck the two low ends underneath the projecting eaves.
-    roof_plane((path_x-.973,a,2.32),(path_x-.973,b,2.32),(path_x,b,2.85),(path_x,a,2.85),5)
-    roof_plane((path_x+.973,b,2.32),(path_x+.973,a,2.32),(path_x,a,2.85),(path_x,b,2.85),5)
-    ridge_cap((path_x,a,2.89),(path_x,b,2.89),.151)
-    for y in [D+.323,center,front-.323]:
+    roof_plane((path_x-.973,a,2.312),(path_x-.973,b,2.312),(path_x,b,2.565),(path_x,a,2.565),5)
+    roof_plane((path_x+.973,b,2.312),(path_x+.973,a,2.312),(path_x,a,2.565),(path_x,b,2.565),5)
+    ridge_cap((path_x,a,2.605),(path_x,b,2.605),.103)
+    for y in [D+.39,center,front-.39]:
         beam((path_edges[0]-.093,y,2.144),(path_edges[1]+.093,y,2.144),.081,.084,wood,.59,.006)
-        for x in path_edges:beam((x,y,2.144),(path_x,y,2.68),.071,.086,wood,.62,.007)
-    beam((path_x,a,2.59),(path_x,b,2.59),.11,.12,wood,.67,.008)
+        for x in path_edges:beam((x,y,2.144),(path_x,y,2.375),.071,.086,wood,.62,.007)
+    beam((path_x,a,2.37),(path_x,b,2.37),.11,.12,wood,.67,.008)
     # Opposite the utility window, a short rope supports a bamboo drying pole.
     group('Sao_phoi')
     for y in [a+.389,b-.89]:
-        tube([(path_edges[0],y,2.2),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
+        tube([(path_edges[0],y,2.151),(.98,y,1.933),(.98,y,1.771)],.011,rope,7)
     bamboo((.98,a+.256,1.775),(.98,b-.768,1.775),.026,.884)
     for y in [a+.389,b-.89]:bind((.98,y,1.775),Y,.028,3)
     rows=[]
@@ -98,6 +127,7 @@ def cookhouse():
         beam((xx,front+.106,2.613),(xx,rear-.106,2.613),.244,.134,wood,.533,.011)
         face([V((xx,front,2.625)),V((xx,rear,2.625)),V((xx,y,3.832))],
              'split',[(0,0),(2,0),(1,.81)],.744)
+        gable_trim((xx,front,2.625),(xx,rear,2.625),(xx,y,3.832),X)
         for j in range(1,10):
             yy=front+j*d/10
             bamboo((xx,yy,2.619),(xx,yy,2.645+.656*min(yy-front,rear-yy)),.031,.721)
@@ -106,8 +136,9 @@ def cookhouse():
     scar(left-.115,8.796,.461,.143,.118,-Y)
     scar(right+.115,10.248,.691,.121,.187,Y)
     group('Mai_bep')
+    apron(front,2.656,2.764,.281)
     a=left-.428;b=right+.427
-    roof_plane((a,front-.465,2.586),(b,front-.465,2.586),(b,y,3.955),(a,y,3.955),8)
+    roof_plane((a,front-.465,2.586),(b,front-.465,2.586),(b,y,3.955),(a,y,3.955),8,saddle=.39)
     roof_plane((b,rear+.472,2.586),(a,rear+.472,2.586),(a,y,3.955),(b,y,3.955),8)
     ridge_cap((a-.05,y,3.981),(b+.05,y,3.981),.169)
     beam((a,y,3.718),(b,y,3.718),.149,.164,wood,.58,.011)

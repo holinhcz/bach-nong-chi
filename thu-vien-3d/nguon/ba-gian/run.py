@@ -51,6 +51,24 @@ def fired_tile():
     png=bytes.fromhex('89504e470d0a1a0a')+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,0,0,0,0))
     (studio/'tex/terracotta.png').write_bytes(png+chunk(b'IDAT',zlib.compress(rows))+chunk(b'IEND',b''))
     mapped.add('terracotta')
+    # Tangent normals and packed roughness, periodic across UV seams.
+    def relief(key,height,rough,gain):
+        dx,dy=[(np.roll(height,1,k)-np.roll(height,-1,k))*gain for k in (1,0)]
+        normal=np.stack([dx,dy,np.ones_like(dx)],2)
+        normal/=np.linalg.norm(normal,axis=2,keepdims=True)
+        packed=np.stack([np.full_like(dx,255),rough,np.zeros_like(dx)],2)
+        for suffix,data in [('-n',127.5*(1+normal)),('-r',packed)]:
+            header=png[:8]+chunk(b'IHDR',struct.pack('>IIBBBBB',n,n,8,2,0,0,0))
+            raw=b''.join(bytes(1)+row.tobytes() for row in np.clip(data,0,255).astype('uint8'))
+            (studio/'tex'/(key+suffix+'.png')).write_bytes(header+chunk(b'IDAT',zlib.compress(raw,8))+chunk(b'IEND',b''))
+    pores=np.maximum(0,rand.normal(size=v.shape)-1.72)
+    relief('terracotta',v-24*pores,np.clip(213-.83*v+18*pores,179,248),.006)
+    # Follow the real split bamboo image so highlights track the painted fibres.
+    img=bpy.data.images.load(str(studio/'tex/split.jpg'),check_existing=False)
+    img.scale(n,n)
+    grain=np.array(img.pixels[:]).reshape(n,n,4)[::-1,:,:3].mean(2)
+    bpy.data.images.remove(img)
+    relief('bay-split',grain,219-52*grain,.56)
 
 def tread(x,y,kind):
     # Sweep the nosing with a broken bevel on selected bricks. Each
@@ -252,7 +270,12 @@ def frame():
     for x, y, d in [(-W - 0.116, 1.426, -Y), (W - 0.53, -0.115, X), (-W + 0.32, -0.115, X)]:
         scar(x, y, 0.62, 0.131, 0.158, d)
 
-def roof_plane(a, b, c, d, layers):
+def eave_lift(x):
+    # A raised, gently splayed apron over the lower connector.
+    f=max(0,min(1,(1.53-abs(x-path_x))/1.02))
+    return f*f*(3-2*f)
+
+def roof_plane(a, b, c, d, layers, saddle=0):
     a, b, c, d = map(V, (a, b, c, d))
     # Flip the winding of the whole thatch strip, including its outer skin.
     if (b-a).cross(d-a).z < 0:
@@ -264,6 +287,8 @@ def roof_plane(a, b, c, d, layers):
     def pt(x, t):
         r = a.lerp(b, x).lerp(d.lerp(c, x), t)
         r.z -= 0.055 * sin(t * pi) + 0.032 * sin(pi * x) + 0.008 * sin(17 * r.x + 5 * r.y)
+        if saddle:
+            r.z+=saddle*eave_lift(r.x)*max(0,1-t)**1.64
         return r
     surface([[pt(i / 24, j / 8) - up * 0.078 for i in range(25)] for j in range(9)], reed, [(i * width / 48, j * 0.22) for j in range(9) for i in range(25)], 0.56)
     steps = ceil(width / 0.435)
@@ -280,9 +305,9 @@ def roof_plane(a, b, c, d, layers):
         n = max(9, round((pt(1, j / layers) - pt(0, j / layers)).length * 19))
 
         def point(x, h):
-            wav = 0.079 * sin(x * width * 6 + j) + 0.035 * cos(13 * width * x - 2 * j) + 0.031 * sin(41 * x * width)
+            wav = 0.116 * sin(x * width * 6 + j) + .056*sin(2.7*x*width+3.4*j) + 0.035 * cos(13 * width * x - 2 * j) + 0.031 * sin(41 * x * width)
             t = min(1.002, (j + wav + h) / layers)
-            return pt(x, t) + up * (0.034 + 0.094 * exp(-max(0, h) * 1.1) + 0.018 * cos(9 * x * width + j) + 0.006 * sin(31 * width * x))
+            return pt(x, t) + up * (0.034 + (.093+.012*sin(12*x*width+j*4)) * exp(-max(0, h) * 1.1) + 0.018 * cos(9 * x * width + j) + 0.006 * sin(31 * width * x))
         uv = []
         rows = []
         lights = []
@@ -308,7 +333,7 @@ def roof_plane(a, b, c, d, layers):
     for x in [0, 1]:
         tube([pt(x, i / 9) + up * 0.036 for i in range(10)], 0.086, reed, 9, 0.83)
     for x in [0.093, 0.335, 0.665, 0.907]:
-        path = [pt(x, 0.043 + j * 0.074) + up * 0.141 for j in range(14)]
+        path = [pt(x+.007*sin(j*.65+x*32), 0.043 + j * 0.074) + up * 0.141 for j in range(14)]
         tube(path, 0.019, wood, 9, 0.56)
         for j in [1, 5, 10]:
             bind(path[j], path[j + 1] - path[j], 0.022, 2)
@@ -326,7 +351,7 @@ def rafters():
     c = (w, D + 0.54, 2.694)
     d = (-w, D + 0.54, 2.694)
     roof_plane(a, b, r, l, 10)
-    roof_plane(c, d, l, r, 10)
+    roof_plane(c, d, l, r, 10, saddle=.24)
     roof_plane(b, c, r, r, 10)
     roof_plane(d, a, l, l, 10)
     roof_plane((-w + 0.066, -P - 0.49, 2.44), (w - 0.066, -P - 0.49, 2.44), (w - 0.066, -0.036, 2.973), (-w + 0.066, -0.036, 2.973), 6)
@@ -337,12 +362,20 @@ def rafters():
         width = 0.201 if not j else 0.141
         n = ceil((v - q).length / 0.39)
         pts = [v.lerp(q, i / n) + Z * (0.048 - 0.038 * sin(pi * i / n)) for i in range(n + 1)]
-        tube(pts, width, reed, 14, 0.863)
+        tube(pts,[width*(.943+.023*sin(i*3.7)) for i in range(n+1)],reed,14,.863,cap=False)
+        # Irregular interleaved rings of cut straw at the exposed end.
+        for end,direction in [(v+Z*.048,-axis),(q+Z*.048,axis)]:
+            e1,e2,_=basis(direction)
+            for k in range(3):
+                rim=[end+direction*(.004*k+.003*sin(7*i))+
+                     (e1*cos(i*tau/14)+e2*sin(i*tau/14))*width*(.98-.255*k+.025*sin(5*i+k))
+                     for i in range(14)]
+                face(rim,reed,[(.5+.41*cos(i*tau/14),.5+.41*sin(i*tau/14)) for i in range(14)],.49+.14*k,direction)
         for sign in [-1, 1]:
             tube([p + sign * Z.cross(axis) * width * 0.73 + Z * width * 0.67 for p in pts], 0.028, wood, 8, 0.78)
         for p in pts:
-            ring(p, width + 0.006, 0.013, dark, 16, axis)
-            ring(p + axis * 0.024, width + 0.008, 0.008, rope, 14, axis)
+            ring(p, width*.96, 0.013, dark, 16, axis)
+            ring(p + axis * 0.024, width*.96, 0.008, rope, 14, axis)
         if j:
             beam(v - Z * 0.208, q - Z * 0.218, 0.117, 0.149, wood, 0.635, 0.007)
     beam((-t, y, h - 0.253), (t, y, h - 0.253), 0.173, 0.172, wood, 0.57, 0.012)
@@ -357,9 +390,11 @@ def rafters():
                 beam((x, end, 2.621), (x, y, apex), 0.134, 0.139, wood, 0.672, 0.012)
                 if apex > 3.4:
                     beam((x, 0.476 * end + 0.524 * y, 2.64), (x, y, 3.562), 0.088, 0.092, wood, 0.65, 0.007)
-                    bind((x, y, 3.53), Z, 0.079)
+                    if end==0:bind((x, y, 3.53), Z, 0.079)
                 if abs(x)<t:
                     bind((x, .206 if end==0 else D-.239, 2.596), Y, 0.113)
+    # Close the raised eave above the wall plate with a woven transom.
+    apron(D,2.82,2.947,.18)
     for s in [-1, 1]:
         beam((s * W, y, 2.794), (s * t, y, h - 0.266), 0.158, 0.136, wood, 0.641, 0.008)
 

@@ -5,11 +5,29 @@ def washroom():
     a,b=bath_left,bath_right
     x=(a+b)/2
     group('San_dat')
-    box(0,(D+rear+.18)/2,.095,2*W+.36,rear+.18-D,.19,'earth',.76,.014)
+    # Open stone-lined runnel between the two drip lines, falling to the rear.
+    y0,y1=front-.181,rear+.18
+    mid=(left+b)/2
+    lo,hi=mid-.116,mid+.116
+    def base(l,r,start,level):
+        box((l+r)/2,(start+y1)/2,level/2,r-l,y1-start,level,'earth',.76,.007)
+    base(-W-.18,lo,D,.19)
+    base(hi,W+.18,D,.19)
+    base(lo,hi,D,.096)
+    box(mid,(D+y0)/2,.143,hi-lo,y0-D,.094,'earth',.73,.005)
     def slab(l,r,y,t):
         sheet((l,y,.2047),X*(r-l),Y*(t-y),round((r-l)*9),round((t-y)*9),'earth',1.76,.797,.0015)
     slab(-W-.18,W+.18,D+.186,front-.181)
-    slab(b-.05,left-.181,front-.181,rear+.18)
+    slab(b-.05,lo,y0,y1)
+    slab(hi,left-.181,y0,y1)
+    for j in range(14):
+        p=y0+(y1-y0)*j/14
+        q=p+(y1-y0)/14
+        for xx in (lo,hi):
+            box(xx,(p+q)/2,.151,.057,q-p-.003,.108,'grit',.52+.06*sin(j),.006)
+        beam((mid,p,.15-.003*j),(mid,q,.147-.003*j),.185,.026,'grit',.365+.042*cos(j),.003)
+    for xx in (mid-.077,mid+.077):
+        beam((xx,y0,.17),(xx,y1,.128),.021,.018,'earth:707344',.63,.004)
     group('Nha_tam')
     slab(a-.18,b-.05,front-.181,rear+.18)
     framed_wall((a,front,0),X,b-a,2.424,[(.38,1.29,F,2.26)],hearth=())
@@ -26,7 +44,7 @@ def washroom():
         beam((a-.11,yy,2.483),(b+.11,yy,2.483),.244,.14,wood,.64,.008)
         peak=(x,yy,3.32)
         face([(a,yy,2.5),(b,yy,2.5),peak],'split',[(0,0),(1.3,0),(.65,.54)],.7)
-        for xx in (a,b):beam((xx,yy,2.5),peak,.086,.111,wood,.6,.006)
+        gable_trim((a,yy,2.5),(b,yy,2.5),peak,Y)
     # Removable split-bamboo duckboard in the washing area.
     for xx in [-3.65,-3.035]:
         beam((xx,7.908,.232),(xx,9.266,.232),.059,.051,wood,.62,.005)
