@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+(three?'keomai13':'cuatre14');
+const shellFile='./'+id+'-chi-nha.glb?v='+(three?'keomai13':'maugo15');
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -25,7 +25,7 @@ if(porch&&window===window.top){
  $('#saveHouse').href=shellFile;
  $('#saveHouse').download=id+'-chi-nha.glb';
  if(three)$('#saveHouse').textContent='Tải GLB · 24,52 MB';
- else if(wing)$('#saveHouse').textContent='Tải GLB · 14,48 MB';
+ else if(wing)$('#saveHouse').textContent='Tải GLB · 14,55 MB';
  $('#saveHouse').hidden=!shell;
  $('#standaloneHouse').hidden=false;
 }
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'keomai13':porch?'cuatre14':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'keomai13':porch?'maugo15':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=three?'40f4dbb2d38548b9e178b67a7a141fc25f9ea71e':porch?'00cd0c7f21513c21633ce8272bb75af9584b1bc2':'refs/heads/main';
+ const revision=three?'40f4dbb2d38548b9e178b67a7a141fc25f9ea71e':porch?'1dc8f21a7b6882f1753113547772d59fe7cc5063':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(three?'keomai13':porch?'cuatre14':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(three?'keomai13':porch?'maugo15':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
