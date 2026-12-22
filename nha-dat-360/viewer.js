@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+'mocj18';
+const shellFile='./'+id+'-chi-nha.glb?v=mocj18';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'mocj18':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'dochung19':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'c1fbe948e21f9b2fc2ba4d048555008b3e1cd1be':'refs/heads/main';
+ const revision=porch?'1049a248f282f213d1e900c61e755f7d4e194aeb':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -101,11 +101,44 @@ async function run(){
    const {scene}=await loader.parseAsync(bytes,'');
    return {scene,bytes};
  }
- const propsURL=assetBase+'-do-dac.glb?v='+version;
+ // All three layouts reference the same immutable geometry and texture buffer.
+ // Rejoin the two buffers in memory to keep the full-house GLB self-contained.
+ async function furniture(){
+   const base=new URL(assetBase+'-do-dac.gltf',location.href);
+   const get=async url=>{
+     const response=await fetch(url,{cache:'force-cache'});
+     if(!response.ok)throw new Error(url+' '+response.status);
+     return response;
+   };
+   const [doc,common,local]=await Promise.all([
+     get(base).then(r=>r.json()),
+     get(new URL('nha-tranh-do-chung.bin',base)).then(r=>r.arrayBuffer()),
+     get(new URL(id+'-do-dac.bin',base)).then(r=>r.arrayBuffer())
+   ]);
+   const buffers=[common,local];
+   if(doc.buffers.length!==2||buffers.some((b,i)=>b.byteLength!==doc.buffers[i].byteLength))
+     throw new Error('Dung lượng dữ liệu đồ đạc không khớp');
+   for(const view of doc.bufferViews){
+     if(view.buffer===1)view.byteOffset+=common.byteLength;
+     view.buffer=0;
+   }
+   const size=common.byteLength+local.byteLength;
+   doc.buffers=[{byteLength:size}];
+   const json=new TextEncoder().encode(JSON.stringify(doc));
+   const length=(json.length+3)&~3;
+   const bytes=new ArrayBuffer(28+length+size);
+   new Uint32Array(bytes,0,5).set([0x46546c67,2,bytes.byteLength,length,0x4e4f534a]);
+   new Uint8Array(bytes,20,length).fill(32).set(json);
+   new Uint32Array(bytes,20+length,2).set([size,0x004e4942]);
+   new Uint8Array(bytes,28+length).set(new Uint8Array(common));
+   new Uint8Array(bytes,28+length+common.byteLength).set(new Uint8Array(local));
+   const {scene}=await loader.parseAsync(bytes,'');
+   return {scene,bytes};
+ }
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'mocj18':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'dochung19':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
-   porch&&!shell?layer(propsURL):null
+   porch&&!shell?furniture():null
  ]);
  const plan=plans[id],house=glb.scene,cover=house.getObjectByName('Mai_thao_roi');
  let props=initialProps;
@@ -648,8 +681,8 @@ async function run(){
      if(!itemByName.has(base))continue;
      for(const key of keys)itemByName.set(key,[...itemByName.get(base),key]);
    }
-   if(three){
-     if(itemByName.has('Chan_cot_01'))for(let n=2;n<=8;n++)itemByName.set('Chan_cot_0'+n,itemByName.get('Chan_cot_01'));
+   if(porch){
+     if(three&&itemByName.has('Chan_cot_01'))for(let n=2;n<=8;n++)itemByName.set('Chan_cot_0'+n,itemByName.get('Chan_cot_01'));
      for(const [base,keys] of Object.entries(plan.related||{})){
        if(itemByName.has(base))for(const key of keys)itemByName.set(key,itemByName.get(base));
      }
@@ -1410,7 +1443,7 @@ async function run(){
      if(!empty&&!props){
        hint.textContent='Đang tải nội ngoại thất…';
        try{
-         pending??=layer(propsURL);
+         pending??=furniture();
          props=await pending;
          props.scene.traverse(prepare);batchStatic(props.scene);
        }catch(error){
