@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v=mocj18';
+const shellFile='./'+id+'-chi-nha.glb?v=men23';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -24,7 +24,7 @@ if(porch&&window===window.top){
  $('#switchHouse').textContent=shell?'Bản đầy đủ':'Chỉ nhà';
  $('#saveHouse').href=shellFile;
  $('#saveHouse').download=id+'-chi-nha.glb';
- if(three)$('#saveHouse').textContent='Tải GLB · 24,52 MB';
+ if(three)$('#saveHouse').textContent='Tải GLB · 25,35 MB';
  else if(wing)$('#saveHouse').textContent='Tải GLB · 14,55 MB';
  $('#saveHouse').hidden=!shell;
  $('#standaloneHouse').hidden=false;
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'soinet22':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'men23':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -98,7 +98,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'c799cc7691b569b0aec3fbeba97e720eafbfb02f':'refs/heads/main';
+ const revision=porch?'7ee3e0e3fff81db5c0887da2594bf424a83fe467':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -143,7 +143,7 @@ async function run(){
    return {scene,bytes};
  }
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'soinet22':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'men23':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?furniture():null
  ]);
@@ -647,7 +647,8 @@ async function run(){
     scene.add(model);
     const pale=parts.some(name=>/^(Am_tra|Chau_|Chen_|Bat_|Khay_dong|Non_la|Man_tuyn|Goi_)/.test(name));
     scene.environmentIntensity=pale ? .63:.81;
-    renderer.toneMappingExposure=pale ? .91:1.25;
+    const fired=porch&&parts.some(name=>/^(Noi_dat|Lo_|Chao|Bep_cui)/.test(name));
+    renderer.toneMappingExposure=pale ? .91 : fired ? 1.04 : 1.25;
     current={category,idx,size:size.multiplyScalar(scale),angle:deg*Math.PI/180,
              elevation:parts.includes('Mai_thao_roi')? .34:(size.y<.53? .78:.432)};
     if(category===2){
