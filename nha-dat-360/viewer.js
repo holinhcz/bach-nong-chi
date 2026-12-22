@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+'thentrong16';
+const shellFile='./'+id+'-chi-nha.glb?v='+'mocso17';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'thentrong16':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'mocso17':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=porch?'444448644d0d27ca84ba6aedd181d2388e858bb5':'refs/heads/main';
+ const revision=porch?'6b2b9a79dfc1cdb9872173c0391999177dff0296':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(porch?'thentrong16':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'mocso17':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -272,7 +272,15 @@ async function run(){
  const windows=porch?Array.from({length:plan.openingRanges.length-1},(_,i)=>({
    t:1,open:true,leaves:['L','R'].map(side=>house.getObjectByName('Chop_'+(i+1)+'_'+side))
  })):[];
- const activeWindow=()=>porch&&views.value==="shutterPin"?windows[0]:windows[Number(views.value.match(/^win([1-9])$/)?.[1])-1];
+ const hookNames=i=>['Moc_'+i+'_L','Moc_'+i+'_R'];
+ for(const [i,w] of windows.entries()){
+   w.hooks=hookNames(i+1).map(k=>house.getObjectByName(k));
+   for(const leaf of w.leaves){
+     const eye=house.getObjectByName(leaf.name.replace('Chop_','Khoen_'));
+     if(eye)leaf.attach(eye);
+   }
+ }
+ const activeWindow=()=>porch&&['shutterPin','hookDetail'].includes(views.value)?windows[0]:windows[Number(views.value.match(/^win([1-9])$/)?.[1])-1];
  const windowViews=three?[
     ['Hiên trái',[-2.78,1.63,.16],[-2.78,1.63,2.06]],
     ['Hiên phải',[2.78,1.63,.16],[2.78,1.63,2.06]],
@@ -338,8 +346,15 @@ async function run(){
    stage.dataset.solo=t===0?'closed':t===1?'open':'moving';
  }
  function poseWindow(w){
+   // Release both hooks before moving the overlap. Reversal retraces the same arc.
+   const release=w.hooks?.every(Boolean) ? .32 : 0;
+   const swing=Math.max(0,(w.t-release)/(1-release));
+   if(release){
+     const u=Math.min(1,w.t/release);
+     for(const hook of w.hooks)hook.rotation.set(-1.64*u*u*(3-2*u),hook.userData.yaw,0,'YXZ');
+   }
    for(const o of w.leaves){
-     const t=Math.min(1,Math.max(0,(w.t-(o.userData.lap?0:.22))/.78));
+     const t=Math.min(1,Math.max(0,(swing-(o.userData.lap?0:.22))/.78));
      o.rotation.y=o.userData.angle*t*t*(3-2*t);
    }
    renderer.shadowMap.needsUpdate=true;
@@ -505,9 +520,25 @@ async function run(){
     model=house.clone(false);
     const [label,defaultParts,deg]=catalog[category][idx];
     const parts=variant?[variant,...(plan.related?.[variant]||[])]:defaultParts;
+    if(porch&&category===1)for(const key of parts.filter(k=>k.startsWith("Chop_"))){
+       const end=key.slice(4);
+       for(const name of ["Moc"+end,"DeMoc"+end]){
+          const obj=house.getObjectByName(name)?.clone();
+          if(!obj)continue;
+          obj.rotation.set(0,obj.userData.yaw,0);model.add(obj);
+       }
+    }
     if(category===2){
        const frame=fixedFrame(idx);
        model.add(frame);
+       if(idx)for(const key of hookNames(idx)){
+          for(const name of [key,'De'+key]){
+             const obj=house.getObjectByName(name)?.clone();
+             if(!obj)continue;
+             obj.rotation.set(0,obj.userData.yaw,0);
+             model.add(obj);
+          }
+       }
        const left=house.getObjectByName(parts[0]),right=house.getObjectByName(parts[1]);
        model.rotation.y=Math.atan2(right.position.z-left.position.z,right.position.x-left.position.x);
     }
@@ -518,7 +549,7 @@ async function run(){
        if(name==='Canh_tam')obj.position.x=0;
        if(parts.length===1 || (timber&&['Nen_dap','Vach_dat_va_khung'].includes(parts[0])))obj.traverse(useSoloLighting);
        obj.visible=true;
-       if(category===2||name.startsWith('Cua_'))obj.rotation.set(0,0,0);
+       if(category===2||name.startsWith('Chop_')||name.startsWith('Cua_'))obj.rotation.set(0,0,0);
        if(hinges.has(name))obj.position.copy(hinges.get(name).rest);
        const bar=obj.getObjectByName('Then_truot');
        if(bar)bar.position.x=startX;
@@ -551,6 +582,7 @@ async function run(){
     current={category,idx,size:size.multiplyScalar(scale),angle:deg*Math.PI/180,
              elevation:parts.includes('Mai_thao_roi')? .34:(size.y<.53? .78:.432)};
     if(category===2){
+       if(idx)current.hooks=hookNames(idx).map(k=>model.getObjectByName(k));
        current.leaves=parts.slice(0,2).map(k=>model.getObjectByName(k));
        current.t=0;current.open=false;current.elevation=.13;
        swingSolo.textContent='Mở cửa';
@@ -782,7 +814,7 @@ async function run(){
    if(current?.category===2){
      const delta=Number(current.open)-current.t;
      if(delta){
-       current.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*(current.idx?1.14:.78));
+       current.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*.78);
        poseSolo();
        // Widen the view as the two leaves unfold. Keep the user's orbit.
        const k=1+.78*Math.max(0,(current.t-.5)*2);
@@ -805,7 +837,7 @@ async function run(){
      for(const w of windows){
        const delta=Number(w.open)-w.t;
        if(!delta)continue;
-       w.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*1.14);
+       w.t+=Math.sign(delta)*Math.min(Math.abs(delta),elapsed*.78);
        poseWindow(w);draw();
      }
      stage.dataset.shutters=windows.map(w=>w.t===0?'0':w.t===1?'1':'-').join('');
@@ -934,6 +966,7 @@ async function run(){
    if(v==='aerial')cam.fov=Math.max(39,cam.fov);
  }
  function windowFov(){
+   if(porch&&views.value==='hookDetail')return 2*Math.atan(.33/Math.min(1,cam.aspect))*180/Math.PI;
    if(porch&&views.value==='shutterPin')return 2*Math.atan(.276/Math.min(1,cam.aspect))*180/Math.PI;
    return 2*Math.atan(Math.max(.58,(Number(views.value.slice(3))===1 ? .68 : .72)/cam.aspect))*180/Math.PI;
  }
@@ -1021,6 +1054,10 @@ async function run(){
     joint:['Mộng và dây buộc',[1.57,2.226,1.61],[.76,1.56,1.93]],
     panel:['Vách sau',[0,1.62,-4.5],[0,2.1,-10.8]]
  };
+ if(porch&&windows[0].hooks[0]){
+    const {x,y,z}=windows[0].hooks[0].position;
+    surfaces.hookDetail=['Móc cài cửa sổ',[x,y+.008,z+.034],[x+.022,y+.218,z-.234]];
+ }
  if(porch)surfaces.latchDetail=['Then cài mặt trong',[plan.door-.22,1.4,.066],[plan.door-.32,1.52,-1.59]];
  if(porch&&!three)Object.assign(surfaces,{
     pullDetail:['Tay nắm cửa',[.445,1.117,.22],[.548,1.158,.542]],
@@ -1209,7 +1246,10 @@ async function run(){
      if(v==='home'||v==='inside'){mode(v==='inside');return}
      if(v==='top'){mode(false);roof.click();return}
      if(porch&&activeWindow()){
-       const [,target,eye]=v==='shutterPin'?surfaces[v]:windowViews[windows.indexOf(activeWindow())];
+       if(v==='hookDetail'){
+         const w=activeWindow();w.t=0;w.open=false;poseWindow(w);
+       }
+       const [,target,eye]=surfaces[v]||windowViews[windows.indexOf(activeWindow())];
        mode(false);views.value=v;closeup=true;labelWindows();
        cam.near=.019;cam.fov=windowFov();cam.updateProjectionMatrix();
        orbit.target.set(...target);cam.position.set(...eye);
