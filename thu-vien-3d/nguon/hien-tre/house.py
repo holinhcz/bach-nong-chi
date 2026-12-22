@@ -537,7 +537,9 @@ def house(passage=None):
     for k in [-1,1]:
         for y in [0,D]:
             post(W*k,y,2.865,.109)
-        if k<0:post(W*k,.745,2.87,.088)
+        if k<0:
+            # Keep the original grain and thatch sequence after removing the intermediate post.
+            for _ in range(7):rng.random()
         beam((k*W,-.102,2.749),(k*W,D+.133,2.749),.27,.157,wood,.44,.01)
         # Woven gable, secured all round with split bamboo.
         half=D/2
