@@ -69,13 +69,24 @@ def door_pull(x):
     pull_ring(eye,X,.015,.0048)
     pull_ring(eye-Z*.059,Y,.054,.007)
 
+# The inside of a closed door faces +Y. Standoff clears the centre rebate
+# and keeps both guides on the left leaf engaged over the 265 mm travel.
+BOLT_Y=-.067
 def staple(cx):
-    # Lower saddle touches the underside of the sliding timber.
-    tube([(cx,-.175,1.365),(cx,-.247,1.365),(cx,-.253,1.371),
-          (cx,-.253,1.433),(cx,-.247,1.439),(cx,-.175,1.439)],.0085,'iron',12,1.22)
+    tube([(cx,-.109,1.3648),(cx,-.042,1.3648),(cx,-.035,1.3718),
+          (cx,-.035,1.432),(cx,-.042,1.439),(cx,-.109,1.439)],.0085,'iron',12,1.22)
     for z,d in [(1.365,-1),(1.439,1)]:
-        box(cx,-.187,z+d*.008,.042,.030,.046,'iron',1.25,.005)
-        stud((cx,-.201,z+d*.019))
+        box(cx,-.104,z+d*.008,.042,.022,.046,'iron',1.25,.005)
+        lathe((cx,-.094,z+d*.019),[(.006,0),(.006,.002),(.0047,.004),(.002,.005)],brass,12,Y)
+
+def inside_bolt():
+    y=BOLT_Y
+    group('Then_truot',(E,y,1.4))
+    box(E-.15,y,1.4,.61,.033,.053,wood,.62,.005)
+    for dx in [-.411,-.383]:
+        box(E+dx,y,1.4,.025,.044,.065,'metal:674327',1,.005)
+    rod((E-.383,y+.006,1.399),(E-.383,y+.060,1.399),.014,'metal:b27f44',12)
+    lathe((E-.383,y+.052,1.399),[(.017,0),(.023,.01),(.009,.026)],'metal:a87438',14,Y)
 
 # Window hardware. A forked strap clamps the shutter from both sides.
 # The front leaf lands on the cross rail, the return on the plank itself.

@@ -609,15 +609,10 @@ def doors():
         # Rough-cut plank cap above the hinge strap.
         box(x-s*.137,-.198,2.258,.18,.046,.035,wood,.491,.003)
         # Forged staples. The bar is pulled left before the two leaves move.
-        for offset in ([.074,.318] if s<0 else [.074]):
+        for offset in ([.168,.318] if s<0 else [.074]):
             cx=E+s*offset
             staple(cx)
-    group('Then_truot',(E,-.222,1.4))
-    box(E-.15,-.222,1.4,.61,.033,.053,wood,.62,.005)
-    for dx in [-.411,-.383]:
-        box(E+dx,-.222,1.4,.025,.044,.065,'metal:674327',1,.005)
-    rod((E-.383,-.228,1.399),(E-.383,-.282,1.399),.014,'metal:b27f44',12)
-    lathe((E-.383,-.274,1.399),[(.017,0),(.023,.01),(.009,.026)],'metal:a87438',14,-Y)
+    inside_bolt()
 
 def slope(sign,porch=False):
     # Irregular shell plus individually bent and torn blades, grouped into sheaves.

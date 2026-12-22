@@ -56,6 +56,7 @@ def render_views():
           hearth=((2.986,8.671,1.49),(4.177,10.53,.974),34),
           sink=((1.019,8.227,1.65),(-.526,9.43,.959),30))
     views.update(yard=((-9.7,12.9,10.8),(0,6.33,1.13),28),bath=((-3.57,7.79,1.75),(-3.12,9.65,.93),20))
+    views['lock']=((E-.32,1.34,1.52),(E-.22,-.067,1.4),44)
     for name in os.getenv('VIEWS','home').split(','):
         eye,target,f=views[name]
         for key in (['Mai_thao_roi','Mai_loi','Mai_bep','Mai_tam'] if three else ['Mai_thao_roi']):
