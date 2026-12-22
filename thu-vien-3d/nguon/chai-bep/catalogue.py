@@ -7,9 +7,12 @@ import numpy as np
 root=Path(__file__).resolve().parent
 web=root.parents[2]
 studio=Path(os.environ['STUDIO'])
-catalog=json.loads((studio/'layout.json').read_text())['catalog']
+catalog=json.loads((web/'nha-dat-360/mat-bang.json').read_text())['nha-dat-chai-bep']['catalog']
+from runpy import run_path
+shared=run_path(str(root.parent/'hien-tre/shared_props.py'))
+shared['materialize']('chai-bep',studio)
 layers={}
-for path in [web/'nha-dat-360/nha-dat-chai-bep-chi-nha.glb',web/'thu-vien-3d/tep/nha-dat-chai-bep-do-dac.glb']:
+for path in [web/'nha-dat-360/nha-dat-chai-bep-chi-nha.glb',studio/'nha-dat-chai-bep-do-dac.glb']:
     raw=path.read_bytes()
     length=struct.unpack_from('<I',raw,12)[0]
     doc=json.loads(raw[20:20+length])
@@ -42,9 +45,6 @@ def extract(keys):
         elif table=='meshes':
             for prim in item['primitives']:
                 a=prim['attributes']
-                pos=src['accessors'][a['POSITION']]
-                lo.append(np.array(pos['min'])+node['translation'])
-                hi.append(np.array(pos['max'])+node['translation'])
                 solo=a.pop('_SOLO',None)
                 if solo is not None and len(keys)==1:a['COLOR_0']=solo
                 prim['attributes']={k:copy_ref('accessors',v) for k,v in a.items()}
@@ -58,6 +58,10 @@ def extract(keys):
     for name in keys:
         node,src,binary=layers[name]
         assert src is layers[keys[0]][1]
+        for prim in src['meshes'][node['mesh']]['primitives']:
+            pos=src['accessors'][prim['attributes']['POSITION']]
+            lo.append(np.array(pos['min'])*node.get('scale',1)+node['translation'])
+            hi.append(np.array(pos['max'])*node.get('scale',1)+node['translation'])
         g['nodes'].append(dict(node,mesh=copy_ref('meshes',node['mesh'])))
     a,b=np.min(lo,axis=0),np.max(hi,axis=0)
     center=(a+b)/2;center[1]=a[1]

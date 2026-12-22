@@ -17,7 +17,7 @@ slug = 'nha-dat-' + kind
 mats.add('culm');mapped.add('culm')
 shell=False
 shell_path=root.parents[2]/'nha-dat-360'/(slug+'-chi-nha.glb')
-props_path=out/(slug+'-do-dac.glb')
+props_path=(studio if os.getenv('PROPS_ONLY') else out)/(slug+'-do-dac.glb')
 W, D, P, E, H = (4.37, 4.91, 1.63, 0, 0.922)
 cols = [-W + 0.11, *[-1.19, 1.19], W - 0.11]
 source = root / 'rear.py'
@@ -613,7 +613,8 @@ def prepare():
     split_windows()
     boundary = len(bounds)
     structure = dict(groups)
-    export(shell_path, structure, structure, 'shell-plan.json')
+    if not os.getenv('PROPS_ONLY'):
+        export(shell_path, structure, structure, 'shell-plan.json')
     furnish()
     link_contents()
     export(props_path, {k: v for k, v in groups.items() if k not in structure}, groups, 'plan.json')

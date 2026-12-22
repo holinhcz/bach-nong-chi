@@ -7,9 +7,12 @@ import numpy as np
 root=Path(__file__).resolve().parent
 web=root.parents[2]
 studio=Path(os.environ['STUDIO'])
-catalog=json.loads((studio/'layout.json').read_text())['catalog']
+catalog=json.loads((web/'nha-dat-360/mat-bang.json').read_text())['nha-dat-ba-gian']['catalog']
+from runpy import run_path
+shared=run_path(str(root.parent/'hien-tre/shared_props.py'))
+shared['materialize']('ba-gian',studio)
 layers={}
-for path in [web/'nha-dat-360/nha-dat-ba-gian-chi-nha.glb',web/'thu-vien-3d/tep/nha-dat-ba-gian-do-dac.glb']:
+for path in [web/'nha-dat-360/nha-dat-ba-gian-chi-nha.glb',studio/'nha-dat-ba-gian-do-dac.glb']:
     raw=path.read_bytes()
     length=struct.unpack_from('<I',raw,12)[0]
     doc=json.loads(raw[20:20+length])

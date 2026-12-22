@@ -6,7 +6,7 @@ root=Path(__file__).resolve().parent
 import json
 kind='chai-bep'
 studio=Path(os.environ['STUDIO'])
-catalog=json.loads((studio/'layout.json').read_text())['catalog']
+catalog=json.loads((root.parents[2]/'nha-dat-360/mat-bang.json').read_text())['nha-dat-'+kind]['catalog']
 dst=Path(os.getenv('STUDIO',root/'studio'))/'items'
 dst.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.open_mainfile(filepath=str(root.parents[1]/('tep/nha-dat-'+kind+'.blend')))

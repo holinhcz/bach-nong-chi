@@ -165,7 +165,10 @@ def load_house():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.filepaths.save_version=0
     bpy.context.scene.unit_settings.system='METRIC'
-    for path in ([shell_path] if shell else [shell_path,props_path]):
+    furnishings=props_path
+    if os.getenv('BUILD')=='0' and props_path.with_suffix('.gltf').exists():
+        furnishings=props_path.with_suffix('.gltf')
+    for path in ([shell_path] if shell else [shell_path,furnishings]):
         bpy.ops.import_scene.gltf(filepath=str(path),merge_vertices=True,import_pack_images=True)
     for name,obj in bpy.data.objects.items():
         if name.startswith('Khoen_'):
