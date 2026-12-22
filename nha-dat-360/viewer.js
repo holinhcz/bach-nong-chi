@@ -15,7 +15,7 @@ const id=names.has(slug)?slug:'nha-dat-hien-tre';
 const wing=id==='nha-dat-chai-bep';
 const porch=id==='nha-dat-ba-gian'||wing||id==='nha-dat-hien-tre', three=id==='nha-dat-ba-gian', views=$('#views');
 let shell=porch&&new URLSearchParams(location.search).get('ban')==='chi-nha';
-const shellFile='./'+id+'-chi-nha.glb?v='+(three?'keomai13':'maugo15');
+const shellFile='./'+id+'-chi-nha.glb?v='+'thentrong16';
 if(porch&&window===window.top){
  const link=new URL(location.href);
  link.searchParams.delete('vat');
@@ -34,7 +34,7 @@ const hue=id==='nha-dat-ruong-hue';
 const south=id==='nha-dat-co-nam-bo';
 const timber=hue||south;
 const courtyardHouse=timber||id==='nha-dat-ngoi-bac';
-const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':three?'keomai13':porch?'maugo15':'hai6';
+const version=hue?'hue4':south?'nambo5':courtyardHouse?'ngoi5':canal?'kenh2':porch?'thentrong16':'hai6';
 document.title=names.get(id)+' · Nông Bách Chí';
 if(shell)still.hidden=true;else still.src='../thu-vien-3d/anh/'+id+'.webp?v='+version;
 still.alt=names.get(id);
@@ -91,7 +91,7 @@ async function run(){
  }
  const ground=new T.Mesh(new T.PlaneGeometry(80,80),new T.ShadowMaterial({opacity:.158,color:0x412910}));
  ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
- const revision=three?'40f4dbb2d38548b9e178b67a7a141fc25f9ea71e':porch?'1dc8f21a7b6882f1753113547772d59fe7cc5063':'refs/heads/main';
+ const revision=porch?'444448644d0d27ca84ba6aedd181d2388e858bb5':'refs/heads/main';
  const loader=new T.GLTFLoader();
  const assetBase=(location.hostname==='holinhcz.github.io'?'https://raw.githubusercontent.com/holinhcz/bach-nong-chi/'+revision+'/':'../')+'thu-vien-3d/tep/'+id;
  async function layer(url){
@@ -103,7 +103,7 @@ async function run(){
  }
  const propsURL=assetBase+'-do-dac.glb?v='+version;
  const [plans,glb,initialProps]=await Promise.all([
-   fetch('./mat-bang.json?v='+(three?'keomai13':porch?'maugo15':'noithat8')).then(r=>r.json()),
+   fetch('./mat-bang.json?v='+(porch?'thentrong16':'noithat8')).then(r=>r.json()),
    porch?layer(shellFile):loader.loadAsync(assetBase+'.glb?v='+version),
    porch&&!shell?layer(propsURL):null
  ]);
@@ -1021,6 +1021,7 @@ async function run(){
     joint:['Mộng và dây buộc',[1.57,2.226,1.61],[.76,1.56,1.93]],
     panel:['Vách sau',[0,1.62,-4.5],[0,2.1,-10.8]]
  };
+ if(porch)surfaces.latchDetail=['Then cài mặt trong',[plan.door-.22,1.4,.066],[plan.door-.32,1.52,-1.59]];
  if(porch&&!three)Object.assign(surfaces,{
     pullDetail:['Tay nắm cửa',[.445,1.117,.22],[.548,1.158,.542]],
     shutterPin:['Bản lề cửa sổ',[-2.3305,1.328,.192],[-2.4,1.388,.924]],
@@ -1219,7 +1220,7 @@ async function run(){
        if(v==='bamboo'){
          const w=windows[0];w.open=true;w.t=1;poseWindow(w);
        }
-       if(['boards','pullDetail','hingeDetail'].includes(v)){opened=false;progress=0;pose(0)}
+       if(['boards','pullDetail','hingeDetail','latchDetail'].includes(v)){opened=false;progress=0;pose(0)}
        mode(false);views.value=v;closeup=true;labelWindows();
        const [,target,eye]=surfaces[v];
        cam.near=.019;
