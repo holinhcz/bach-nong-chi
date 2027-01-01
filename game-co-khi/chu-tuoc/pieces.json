@@ -1,0 +1,40 @@
+[
+ {
+  "id": "01",
+  "name": "01-Mu-Chu-Tuoc",
+  "unit": 0.12051282051282051,
+  "poses": [
+   [
+    0,
+    0,
+    9.020626779449126
+   ],
+   [
+    42,
+    7,
+    9.368991488431963
+   ],
+   [
+    90,
+    6,
+    9.194668290422545
+   ],
+   [
+    147,
+    12,
+    10.994863007476091
+   ]
+  ],
+  "tri": 102192,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/5900020a8b3d20f12ea1f793c73eaf10c7dbce77/thu-vien-3d/tep/chu-tuoc/01-Mu-Chu-Tuoc.glb",
+  "vis": "visibility.dat",
+  "images": [
+   "front.png",
+   "main.png",
+   "side.png",
+   "back.png"
+  ],
+  "title": "Mũ Chu Tước",
+  "size": 12745408
+ }
+]

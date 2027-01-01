@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100d10">
+<title>Mũ Chu Tước · Cơ giáp 3D</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}html{color-scheme:dark;background:#0d0b0d;color:#fff0db;font:15px Arial,sans-serif}
+body{margin:0;display:grid;grid-template-rows:auto 1fr auto;height:100vh;height:100dvh;min-height:435px;background:radial-gradient(ellipse 48% 60% at 50% 48%,#512525 0%,#2a1519 48%,#120e11 86%,#0d0b0d 100%);overflow-x:hidden}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px max(4vw,20px);background:#120e10de;z-index:3}
+header{border-bottom:1px solid #e5b18133}
+section,article,nav,label{display:flex;align-items:center;gap:9px}
+section{gap:16px}
+svg{width:54px;fill:#fcba70}
+h1{font:normal clamp(25px,2.25vw,38px) Georgia,serif;letter-spacing:.02em;margin:0 0 4px}
+#meta{font-size:13px;color:#c1a797}
+button,a{font:inherit;font-size:14px;color:#f0dcc7;padding:12px 19px;background:#201718;border:1px solid #bc856955;border-radius:25px;text-decoration:none;cursor:pointer;white-space:nowrap;transition:background .16s,border-color .16s}
+button:hover,a:hover,button:focus-visible,a:focus-visible{border-color:#ffc88b;background:#3b2321}
+button.on,#compare[aria-pressed=true]{color:#ffce91;border-color:#e59d5e;background:#4d271e}
+#source{background:#f4c284;color:#271009;border-color:#f8d1a1;font-weight:bold}#source:hover{background:#ffdb9a}button:disabled{opacity:.57;cursor:wait}
+main{position:relative;min-height:0;overflow:hidden}
+main img,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;user-select:none}canvas{cursor:grab}canvas:active{cursor:grabbing}
+#status{position:absolute;z-index:2;bottom:10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:13px;border-radius:20px;background:#130d0ef0;color:#f0c497;padding:10px 15px}
+footer{border-top:1px solid #e5b18133;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+label{font-size:14px;color:#e6c7ab;gap:14px}input{cursor:pointer;accent-color:#f6b772;width:clamp(145px,17vw,280px)}
+@media(max-width:860px){
+body{background:radial-gradient(ellipse 78% 46% at center,#4d2424 0%,#2c161a 45%,#100d10 90%)}
+header,footer{flex-direction:column;padding:14px 8px;gap:12px}section{gap:11px}svg{width:43px}
+footer{padding-bottom:max(14px,env(safe-area-inset-bottom))}article,nav{gap:6px}
+button,a{font-size:clamp(12px,3.55vw,15px);padding:10px clamp(8px,2.8vw,14px)}
+#meta{font-size:12px}label{font-size:13px}input{width:46vw}h1{margin-bottom:2px}}
+@media(max-height:520px) and (orientation:landscape){
+body{min-height:285px}header,footer{padding:6px 12px;flex-direction:row;gap:6px}svg{width:32px}h1{font-size:19px}#meta{font-size:10px}
+button,a{font-size:12px;padding:8px 10px}input{width:16vw}label{gap:5px;font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+<section><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 56 28 36 8 22 1 4 22 21 32 34 42 21 63 4 56 22 36 36ZM32 27 25 15 32 2 39 15ZM13 31 25 39 27 53 21 44ZM51 31 39 39 37 53 43 44Z"/></svg>
+<div><h1 id="name">Mũ Chu Tước</h1><div id="meta">Cơ giáp · PBR 4K</div></div></section>
+<article><button id="compare" disabled>Ảnh Blender</button><button id="reset">Đặt lại</button><a id="source" download="01-Mu-Chu-Tuoc.glb">Tải GLB</a></article>
+</header>
+<main aria-label="Kéo để xoay mũ, cuộn hoặc chụm hai ngón để thu phóng"><img id="poster" src="main.png" alt="Mũ Chu Tước · Góc ¾" fetchpriority="high"><div id="status" role="status">Đang tải 3D…</div></main>
+<footer><nav aria-label="Góc nhìn"></nav><label>Hướng sáng<input type="range" min="-180" max="180" value="0" disabled></label></footer>
+<script defer src="viewer.js?v=ct1"></script>
+</body>
+</html>
