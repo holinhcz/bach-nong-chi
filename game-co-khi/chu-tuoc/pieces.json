@@ -7,34 +7,34 @@
    [
     0,
     0,
-    9.020626779449126
+    9.020617962105536
    ],
    [
     42,
     7,
-    9.368991488431963
+    9.364486669671699
    ],
    [
     90,
     6,
-    9.194668290422545
+    9.195854834055869
    ],
    [
-    147,
-    12,
-    10.994863007476091
+    171,
+    5,
+    9.286576271057129
    ]
   ],
-  "tri": 102192,
-  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/5900020a8b3d20f12ea1f793c73eaf10c7dbce77/thu-vien-3d/tep/chu-tuoc/01-Mu-Chu-Tuoc.glb",
-  "vis": "visibility.dat",
+  "tri": 137848,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/45582b6c2d60cee41540b8b849e5c78dd0dd74b1/thu-vien-3d/tep/chu-tuoc/01-Mu-Chu-Tuoc.glb",
+  "vis": "visibility.dat?v=ct2",
   "images": [
-   "front.png",
-   "main.png",
-   "side.png",
-   "back.png"
+   "front.png?v=ct2",
+   "main.png?v=ct2",
+   "side.png?v=ct2",
+   "back.png?v=ct2"
   ],
   "title": "Mũ Chu Tước",
-  "size": 12745408
+  "size": 13760660
  }
 ]
