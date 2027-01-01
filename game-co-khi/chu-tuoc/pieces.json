@@ -35,6 +35,460 @@
    "back.png?v=ct2"
   ],
   "title": "Mũ Chu Tước",
-  "size": 13760660
+  "size": 13760660,
+  "label": "Mũ",
+  "thumb": "t01.png?v=ct12",
+  "res": "4K"
+ },
+ {
+  "id": "02",
+  "name": "02-Chien-Giap",
+  "unit": 0.21538461538461537,
+  "poses": [
+   [
+    0,
+    0,
+    7.773365483298426
+   ],
+   [
+    18,
+    10,
+    8.159710163222583
+   ],
+   [
+    90,
+    6,
+    7.471317747330959
+   ],
+   [
+    171,
+    5,
+    8.154952762132575
+   ]
+  ],
+  "tri": 138812,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/02-Chien-Giap.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/02/back.png"
+  ],
+  "title": "Chiến giáp Chu Tước",
+  "label": "Chiến giáp",
+  "thumb": "t02.png?v=ct12",
+  "size": 14421956,
+  "res": "4K"
+ },
+ {
+  "id": "03",
+  "name": "03-Phuong-Dao",
+  "unit": 0.31794871794871793,
+  "poses": [
+   [
+    0,
+    0,
+    7.879863776302417
+   ],
+   [
+    9,
+    6,
+    8.020244378643119
+   ],
+   [
+    90,
+    6,
+    10.16393664778936
+   ],
+   [
+    171,
+    5,
+    8.047971945362674
+   ]
+  ],
+  "tri": 151868,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/03-Phuong-Dao.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/03/back.png"
+  ],
+  "title": "Phượng Đao",
+  "label": "Phượng Đao",
+  "thumb": "t03.png?v=ct12",
+  "size": 11171672,
+  "res": "3K"
+ },
+ {
+  "id": "04",
+  "name": "04-Day-Chuyen",
+  "unit": 0.06358974358974359,
+  "poses": [
+   [
+    0,
+    0,
+    8.022710299885917
+   ],
+   [
+    17,
+    5,
+    8.099095818350525
+   ],
+   [
+    90,
+    6,
+    8.235592680155778
+   ],
+   [
+    171,
+    5,
+    8.094930714431406
+   ]
+  ],
+  "tri": 59448,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/04-Day-Chuyen.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/04/back.png"
+  ],
+  "title": "Dây chuyền Chu Tước",
+  "label": "Dây chuyền",
+  "thumb": "t04.png?v=ct12",
+  "size": 7620592,
+  "res": "3K"
+ },
+ {
+  "id": "05",
+  "name": "05-Nhan-Phuong-Thu",
+  "unit": 0.00923076923076923,
+  "poses": [
+   [
+    0,
+    0,
+    6.027934381045739
+   ],
+   [
+    48,
+    -36,
+    7.944607661638148
+   ],
+   [
+    90,
+    6,
+    8.185288951494675
+   ],
+   [
+    171,
+    5,
+    7.052442187696229
+   ]
+  ],
+  "tri": 68120,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/05-Nhan-Phuong-Thu.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/789409d8314e705cf8bf60265e272bb04a4271c2/thu-vien-3d/tep/chu-tuoc/05/back.png"
+  ],
+  "title": "Nhẫn Phượng Thủ",
+  "label": "Phượng Thủ",
+  "thumb": "t05.png?v=ct12",
+  "size": 6445824,
+  "res": "2,5K"
+ },
+ {
+  "id": "06",
+  "name": "06-Nhan-Hoa-Tam",
+  "unit": 0.00871794871794872,
+  "poses": [
+   [
+    0,
+    0,
+    7.276329660030864
+   ],
+   [
+    -24,
+    -28,
+    7.904858760231355
+   ],
+   [
+    90,
+    6,
+    8.260755091224235
+   ],
+   [
+    171,
+    5,
+    7.194708548317548
+   ]
+  ],
+  "tri": 44132,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/06-Nhan-Hoa-Tam.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/06/back.png"
+  ],
+  "title": "Nhẫn Hỏa Tâm",
+  "label": "Hỏa Tâm",
+  "thumb": "t06.png?v=ct12",
+  "size": 5311520,
+  "res": "2,5K"
+ },
+ {
+  "id": "07",
+  "name": "07-Ngoc-Boi",
+  "unit": 0.031025641025641027,
+  "poses": [
+   [
+    0,
+    0,
+    7.951131455669634
+   ],
+   [
+    16,
+    5,
+    8.056807310513559
+   ],
+   [
+    90,
+    6,
+    8.103015149567105
+   ],
+   [
+    171,
+    5,
+    8.044096585982789
+   ]
+  ],
+  "tri": 58744,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/07-Ngoc-Boi.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/ebdf4be466ab03474b28b66e2951b3565005ba13/thu-vien-3d/tep/chu-tuoc/07/back.png"
+  ],
+  "title": "Ngọc bội Chu Tước",
+  "label": "Ngọc bội",
+  "thumb": "t07.png?v=ct12",
+  "size": 7953896,
+  "res": "3K"
+ },
+ {
+  "id": "08",
+  "name": "08-Phuong-Trao",
+  "unit": 0.10871794871794872,
+  "poses": [
+   [
+    0,
+    0,
+    7.8729129173150625
+   ],
+   [
+    -23,
+    -16,
+    8.086469491427708
+   ],
+   [
+    90,
+    6,
+    7.608699953394858
+   ],
+   [
+    171,
+    5,
+    8.24749893365474
+   ]
+  ],
+  "tri": 70804,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/08-Phuong-Trao.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/08/back.png"
+  ],
+  "title": "Găng Phượng Trảo",
+  "label": "Phượng Trảo",
+  "thumb": "t08.png?v=ct12",
+  "size": 7804624,
+  "res": "3K"
+ },
+ {
+  "id": "09",
+  "name": "09-Dai-Lung",
+  "unit": 0.1064102564102564,
+  "poses": [
+   [
+    0,
+    0,
+    7.68779961269957
+   ],
+   [
+    24,
+    22,
+    8.100485448889472
+   ],
+   [
+    90,
+    6,
+    6.916829592602147
+   ],
+   [
+    171,
+    5,
+    8.146571670960524
+   ]
+  ],
+  "tri": 79296,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/09-Dai-Lung.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/52a14961778042ffb7b511aa2b616e61bbdefb14/thu-vien-3d/tep/chu-tuoc/09/back.png"
+  ],
+  "title": "Đai lưng Chu Tước",
+  "label": "Đai lưng",
+  "thumb": "t09.png?v=ct12",
+  "size": 8711892,
+  "res": "3K"
+ },
+ {
+  "id": "10",
+  "name": "10-Chien-Ngoa",
+  "unit": 0.12205128205128205,
+  "poses": [
+   [
+    0,
+    0,
+    9.470852405887298
+   ],
+   [
+    49,
+    6,
+    8.74852886713834
+   ],
+   [
+    90,
+    6,
+    8.565224959881904
+   ],
+   [
+    171,
+    5,
+    8.78541461945267
+   ]
+  ],
+  "tri": 104882,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/10-Chien-Ngoa.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/39e66f540de0c92aec11be1291b22024925443dc/thu-vien-3d/tep/chu-tuoc/10/back.png"
+  ],
+  "title": "Chiến ngoa Chu Tước",
+  "label": "Chiến ngoa",
+  "thumb": "t10.png?v=ct12",
+  "size": 9302520,
+  "res": "3K"
+ },
+ {
+  "id": "11",
+  "name": "11-Quan-Giap",
+  "unit": 0.26153846153846155,
+  "poses": [
+   [
+    0,
+    0,
+    8.207929262920317
+   ],
+   [
+    19,
+    8,
+    8.256615170815833
+   ],
+   [
+    90,
+    6,
+    8.650659994025755
+   ],
+   [
+    171,
+    5,
+    8.367084303273547
+   ]
+  ],
+  "tri": 131232,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/11-Quan-Giap.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/back.png"
+  ],
+  "title": "Quần giáp Chu Tước",
+  "label": "Quần giáp",
+  "thumb": "t11.png?v=ct12",
+  "size": 13478660,
+  "res": "4K"
+ },
+ {
+  "id": "12",
+  "name": "12-Phi-Duc",
+  "unit": 0.6358974358974359,
+  "poses": [
+   [
+    0,
+    0,
+    7.540264790488059
+   ],
+   [
+    10,
+    5,
+    7.969102186047836
+   ],
+   [
+    90,
+    6,
+    7.248549117489208
+   ],
+   [
+    171,
+    5,
+    8.166474040827223
+   ]
+  ],
+  "tri": 117252,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/12-Phi-Duc.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/f51c1efb994fb194b5bcd878d0c7d6974cfb6576/thu-vien-3d/tep/chu-tuoc/12/back.png"
+  ],
+  "title": "Phi Dực Chu Tước",
+  "label": "Phi Dực",
+  "thumb": "t12.png?v=ct12",
+  "size": 13830388,
+  "res": "4K"
  }
 ]
