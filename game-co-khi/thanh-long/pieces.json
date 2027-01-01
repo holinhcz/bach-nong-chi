@@ -36,7 +36,7 @@
   "size": 13618948,
   "label": "Mũ",
   "title": "Mũ Thanh Long",
-  "thumb": "t01.png?v=ngoc3",
+  "thumb": "t01.png?v=long12",
   "res": 4096
  },
  {
@@ -76,7 +76,7 @@
   "size": 14682836,
   "label": "Chiến giáp",
   "title": "Chiến giáp Thanh Long",
-  "thumb": "t02.png?v=ngoc3",
+  "thumb": "t02.png?v=long12",
   "res": 4096
  },
  {
@@ -116,7 +116,7 @@
   "size": 9966796,
   "label": "Long đao",
   "title": "Long đao",
-  "thumb": "t03.png?v=ngoc3",
+  "thumb": "t03.png?v=long12",
   "res": 3072
  },
  {
@@ -156,7 +156,7 @@
   "size": 9387804,
   "label": "Dây chuyền",
   "title": "Dây chuyền Thanh Long",
-  "thumb": "t04.png?v=ngoc3",
+  "thumb": "t04.png?v=long12",
   "res": 3072
  },
  {
@@ -196,7 +196,7 @@
   "size": 5747944,
   "label": "Long Thủ",
   "title": "Nhẫn Long Thủ",
-  "thumb": "t05.png?v=ngoc3",
+  "thumb": "t05.png?v=long12",
   "res": 2560
  },
  {
@@ -237,7 +237,7 @@
   "size": 5719360,
   "label": "Long Tâm",
   "title": "Nhẫn Long Tâm",
-  "thumb": "t06.png?v=ngoc3"
+  "thumb": "t06.png?v=long12"
  },
  {
   "id": "07",
@@ -276,7 +276,7 @@
   "size": 8840340,
   "label": "Ngọc bội",
   "title": "Ngọc bội Thanh Long",
-  "thumb": "t07.png?v=ngoc3",
+  "thumb": "t07.png?v=long12",
   "res": 3072
  },
  {
@@ -316,7 +316,7 @@
   "size": 9005944,
   "label": "Long Trảo",
   "title": "Găng Long Trảo",
-  "thumb": "t08.png?v=ngoc3",
+  "thumb": "t08.png?v=long12",
   "res": 3072
  },
  {
@@ -356,7 +356,7 @@
   "size": 9603176,
   "label": "Đai lưng",
   "title": "Đai lưng Thanh Long",
-  "thumb": "t09.png?v=ngoc3",
+  "thumb": "t09.png?v=long12",
   "res": 3072
  },
  {
@@ -396,7 +396,87 @@
   "size": 8159248,
   "label": "Chiến ngoa",
   "title": "Chiến ngoa Thanh Long",
-  "thumb": "t10.png?v=ngoc3",
+  "thumb": "t10.png?v=long12",
   "res": 3072
+ },
+ {
+  "id": "11",
+  "unit": 0.26153846153846155,
+  "poses": [
+   [
+    0,
+    0,
+    8.1949728820762
+   ],
+   [
+    19,
+    8,
+    8.251362915156532
+   ],
+   [
+    90,
+    6,
+    8.650659992640389
+   ],
+   [
+    147,
+    12,
+    8.408277850964934
+   ]
+  ],
+  "tri": 120952,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/11/11-Quan-Giap.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/11/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/11/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/11/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/11/back.png"
+  ],
+  "res": 3072,
+  "size": 9975804,
+  "label": "Quần giáp",
+  "title": "Quần giáp Thanh Long",
+  "thumb": "t11.png?v=long12"
+ },
+ {
+  "id": "12",
+  "unit": 0.6358974358974359,
+  "poses": [
+   [
+    0,
+    0,
+    7.561177233262953
+   ],
+   [
+    14,
+    7,
+    8.021129213375215
+   ],
+   [
+    90,
+    6,
+    6.912480838516736
+   ],
+   [
+    147,
+    12,
+    7.069761681011022
+   ]
+  ],
+  "tri": 113976,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/12/12-Phi-Duc.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/12/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/12/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/12/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/8a9ef2c2ac8d012c701850f9945c11bc88e6df63/thu-vien-3d/tep/thanh-long-v3/12/back.png"
+  ],
+  "res": 3072,
+  "size": 10270680,
+  "label": "Phi Dực",
+  "title": "Phi Dực Thanh Long",
+  "thumb": "t12.png?v=long12"
  }
 ]
