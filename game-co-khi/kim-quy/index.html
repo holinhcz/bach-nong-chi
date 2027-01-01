@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kim Quy · Nón cơ giáp 3D</title>
 <meta name="theme-color" content="#100d10">
-<meta property="og:image" content="https://holinhcz.github.io/bach-nong-chi/game-co-khi/kim-quy/helmet.png">
+<meta property="og:image" content="https://holinhcz.github.io/bach-nong-chi/game-co-khi/kim-quy/helmet.png?v=mai2">
 <meta name="description" content="Khám phá nón cơ giáp Kim Quy. Xoay mô hình 3D, đổi hướng sáng, xem ảnh Blender và tải từng món GLB.">
-<link rel="icon" href="helmet.png">
+<link rel="icon" href="helmet.png?v=mai2">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#100d10;color:#f8ebd9;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:490px}
 header,footer,nav,.row,.tools,button,a,label{display:flex;align-items:center;gap:10px}
@@ -117,13 +117,13 @@ body>header{flex-wrap:wrap;gap:9px 12px}
 </head>
 <body>
 <header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M32 1 59 16v32L32 63 5 48V16ZM32 6 10 19v26l22 13 22-13V19ZM32 17l13 7v16l-13 7-13-7V24Zm-2-2V8h4v7zm0 34h4v7h-4zM13 19l6 4-2 3-6-4zm38 0 2 3-6 4-2-3zM11 42l6-4 2 3-6 4zm36-4 6 4-2 3-6-4z"/></svg><div><h1>KIM QUY</h1><small>CƠ GIÁP · 1 MÓN</small></div></div>
-<div class="armor" role="navigation" aria-label="Chọn bộ giáp"><span>Chọn bộ giáp</span><div><a href="../thanh-long/?v=giap1">Thanh Long</a><a href="../chu-tuoc/?v=giap1">Chu Tước</a><a href="../kim-quy/?v=giap1" aria-current="page">Kim Quy</a></div></div>
-<div class="tools"><button disabled id="compare">Ảnh Blender</button><button id="reset">Đặt lại</button><a id="source" href="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d930ab6caa7c6d421010d33c07a1322cf3a41ff5/thu-vien-3d/tep/kim-quy/01/Mu-Kim-Quy.glb" download="Mu-Kim-Quy.glb">Tải GLB</a></div></header>
+<div class="armor" role="navigation" aria-label="Chọn bộ giáp"><span>Chọn bộ giáp</span><div><a href="../thanh-long/?v=giap1">Thanh Long</a><a href="../chu-tuoc/?v=giap1">Chu Tước</a><a href="../kim-quy/?v=mai2" aria-current="page">Kim Quy</a></div></div>
+<div class="tools"><button disabled id="compare">Ảnh Blender</button><button id="reset">Đặt lại</button><a id="source" href="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/56772c50e173cc0e78376f1e87049110d23c1ddb/thu-vien-3d/tep/kim-quy/01/Mu-Kim-Quy.glb" download="Mu-Kim-Quy.glb">Tải GLB</a></div></header>
 <div class="shell">
-<aside><div class="eyebrow">TRANG BỊ &nbsp; / &nbsp; 1 MÓN</div><div class="items" aria-label="Trang bị"><button class="on" id="home" aria-label="Nón Kim Quy"><b>01</b><img src="helmet.png" alt="">Nón</button></div></aside>
+<aside><div class="eyebrow">TRANG BỊ &nbsp; / &nbsp; 1 MÓN</div><div class="items" aria-label="Trang bị"><button class="on" id="home" aria-label="Nón Kim Quy"><b>01</b><img src="helmet.png?v=mai2" alt="">Nón</button></div></aside>
 <section>
-<div class="row"><div><h2 id="name">Nón Kim Quy</h2><div id="meta">202.996 tam giác · PBR 4K · 16,2 MB</div></div></div>
-<main><img id="poster" src="helmet.png" alt="Nón Kim Quy"><div id="status" role="status">Đang tải mô hình 3D…</div></main>
+<div class="row"><div><h2 id="name">Nón Kim Quy</h2><div id="meta">276.172 tam giác · PBR 4K · 17,8 MB</div></div></div>
+<main><img id="poster" src="helmet.png?v=mai2" alt="Nón Kim Quy"><div id="status" role="status">Đang tải mô hình 3D…</div></main>
 <nav aria-label="Góc nhìn"><button disabled>Góc mẫu</button><button disabled>Trước</button><button disabled>Bên</button><button disabled>Sau</button><button disabled>Đỉnh</button></nav>
 <footer><button id="refOpen" aria-haspopup="dialog">So với mẫu</button><label>Hướng sáng <input id="angle" type="range" min="-180" max="180" value="0"></label><span class="tip">Kéo để xoay · Chụm để thu phóng</span></footer>
 </section></div>
@@ -131,9 +131,9 @@ body>header{flex-wrap:wrap;gap:9px 12px}
  <header><h2 id="pairTitle">Nón Kim Quy</h2><form method="dialog"><button>Đóng</button></form></header>
  <div class="comparison">
    <figure><figcaption>Concept gốc</figcaption><svg id="drawing" viewBox="1.5 -7.7 363 363" role="img" aria-label="Mẫu gốc" xmlns="http://www.w3.org/2000/svg"><svg width="330" height="350" overflow="hidden"><image width="1448" height="1086" href="concept.png"/></svg></svg></figure>
-   <figure><figcaption>Render Blender</figcaption><img id="finished" alt="Nón Kim Quy trong Blender" loading="lazy" src="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d930ab6caa7c6d421010d33c07a1322cf3a41ff5/thu-vien-3d/tep/kim-quy/01/main.png"></figure>
+   <figure><figcaption>Render Blender</figcaption><img id="finished" alt="Nón Kim Quy trong Blender" loading="lazy" src="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/56772c50e173cc0e78376f1e87049110d23c1ddb/thu-vien-3d/tep/kim-quy/01/main.png"></figure>
  </div>
  <div class="pairNav"><a href="concept.png" target="_blank" rel="noopener">Mở ảnh gốc</a></div>
 </dialog>
-<script src="viewer.js?v=giap1"></script>
+<script src="viewer.js?v=mai2"></script>
 </body></html>
