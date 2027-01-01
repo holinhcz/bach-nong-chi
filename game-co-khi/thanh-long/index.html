@@ -38,10 +38,41 @@ nav,footer{justify-content:center;flex-wrap:wrap}nav{padding:8px 2px}footer{colo
 @media(max-width:385px){header{flex-wrap:wrap;justify-content:center}.brand{display:flex;gap:8px;align-items:center}.items button{height:68px}.tip{display:none}}
 @media(max-width:385px) and (min-height:700px){.tip{display:block}.items button{height:84px}}
 @media(max-height:540px) and (min-width:580px){body{min-height:310px}.shell{display:grid;grid-template-columns:135px 1fr}.items{display:grid;grid-template-columns:1fr}aside{padding:7px}.items button{height:83px}header,.row,nav,footer{padding:4px 10px}h1,h2{font-size:18px}.tip,small,#meta{display:none}button,a{font-size:11px;padding:6px 10px}}
+
+body>header{flex-wrap:wrap;gap:9px 12px}
+.armor,.armor>div{display:flex;align-items:center}
+.armor{gap:12px;justify-content:center}
+.armor>span{font-size:13px;color:#e4c69c;white-space:nowrap}
+.armor>div{padding:3px;gap:2px;border:1px solid #d6b68540;border-radius:12px;background:#0003}
+.armor a{min-height:34px;font-size:13px;font-weight:500;line-height:1.1;white-space:nowrap;border:0;background:transparent;border-radius:8px;padding:8px 13px;color:#e8decf}
+.armor a:hover{background:#ffe4b51c;color:#fff}
+.armor a[aria-current]{background:#edca91;color:#241910;box-shadow:0 1px 4px #0003}
+@media(max-width:1060px){
+ .armor{order:3;width:100%}
+ body>header{padding:8px 3%;justify-content:space-between}
+}
+@media(max-width:580px){
+ .armor{gap:7px}.armor>span{font-size:12px}.armor>div{flex:1}
+ .armor a{padding:7px 2px;min-height:33px;font-size:12px;flex:auto}
+ body>header{gap:7px 4px}
+ body>header .brand{gap:3px;flex-direction:column;align-items:start}
+ body>header .brand svg{display:none}
+ body>header .tools{gap:4px}
+ body>header .tools>*{font-size:12px;padding:8px}
+}
+@media(max-width:360px){
+ body>header h1{font-size:14px}body>header .tools>*{font-size:11px;padding:7px 6px}
+ .armor>span{font-size:11px}.armor a{font-size:11px}
+}
+@media(max-height:540px) and (min-width:670px){
+ body>header{padding:4px 1%;gap:4px}
+ .armor{order:0;width:auto}.armor>span{display:none}.armor a{padding:5px 8px;min-height:29px;font-size:11px}
+}
 </style>
 </head>
 <body>
 <header><div class="brand"><h1>THANH LONG</h1><small>CƠ GIÁP · V3 · PBR</small></div>
+<div class="armor" role="navigation" aria-label="Chọn bộ giáp"><span>Chọn bộ giáp</span><div><a href="../thanh-long/?v=giap1" aria-current="page">Thanh Long</a><a href="../chu-tuoc/?v=giap1">Chu Tước</a><a href="../kim-quy/?v=giap1">Kim Quy</a></div></div>
 <div class="tools"><button disabled id="compare">Ảnh Blender</button><button id="reset">Đặt lại</button><a id="source" href="#">Tải GLB</a></div></header>
 <div class="shell">
 <aside><div class="eyebrow">TRANG BỊ &nbsp; / &nbsp; 12 MÓN</div><div class="items" aria-label="Trang bị"></div></aside>
