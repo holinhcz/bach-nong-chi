@@ -13,7 +13,15 @@
    const image = document.createElementNS(ns,'image')
    for(const [key,value] of Object.entries({x:-x,y:-y,width:iw,height:ih,href:url})) image.setAttribute(key,value)
    cut.appendChild(image)
-   svg.replaceChildren(cut)
+   if(svg.id==='drawing' && (x===369 || x===730)){
+     const clip = document.createElementNS(ns,'clipPath')
+     clip.setAttribute('id','trim')
+     const polygon = document.createElementNS(ns,'polygon')
+     polygon.setAttribute('points',x===369 ? '0,0 371,0 371,243 349,243 349,342 0,342' : '20,0 352,0 352,344 0,344 0,229 20,229')
+     clip.appendChild(polygon)
+     cut.setAttribute('clip-path','url(#trim)')
+     svg.replaceChildren(clip,cut)
+   }else svg.replaceChildren(cut)
  }
  function show(index){
    pos = (index+items.length)%items.length
