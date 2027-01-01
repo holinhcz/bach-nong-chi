@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>8 bộ giáp · Sư tử và Đại bàng</title>
+<link rel="icon" href="./leo.svg"><link rel="stylesheet" href="./fonts/fonts.css"><link rel="stylesheet" href="./tam-bo.css">
+</head>
+<body>
+<header>
+ <div class="brand"><a href="./" aria-label="Về Đại bàng" title="Về Đại bàng" data-i="back"></a><span class="crests"><img alt="" src="./leo.svg"><img alt="" src="./ung.svg"></span><h1>8 bộ giáp</h1></div>
+ <nav aria-label="Chọn nhóm mô hình">
+   <button data-mode="0" aria-pressed="true">Cả đội</button><button data-mode="1">Nhân vật</button><button data-mode="2">Linh thú</button><button data-mode="3">Vũ khí</button>
+ </nav>
+ <div class="tools">
+   <button id="mono" aria-pressed="false" title="Bật hoặc tắt màu giáp"><i data-i="half"></i><span>Bỏ màu</span></button>
+   <button data-i="fit" id="fit" aria-label="Toàn màn hình" title="Toàn màn hình"></button>
+ </div>
+</header>
+<main>
+ <canvas aria-label="Tám mô hình 3D chung tỉ lệ. Kéo để xoay, chụm hai ngón để thu phóng. Chọn tên để xem riêng."></canvas>
+ <div id="labels"></div>
+ <div id="focus" hidden><button id="all"><i data-i="tiles"></i>Cả 8</button><strong id="current"></strong><div><button id="prev" data-i="back" aria-label="Bộ trước"></button><button id="next" data-i="next" aria-label="Bộ tiếp theo"></button></div></div>
+ <div id="issue" hidden role="alert"><span></span><button id="retry">Tải lại</button></div>
+</main>
+<footer>
+ <div id="views" role="group" aria-label="Góc nhìn">
+   <button data-angle="front" aria-pressed="true">Trước</button><button data-angle="angle">Góc ¾</button><button data-angle="side">Ngang</button><button data-angle="rear">Sau</button><button data-angle="top">Trên</button>
+ </div>
+ <div id="zoom">
+   <button id="less" data-i="less" aria-label="Thu nhỏ"></button><button id="more" data-i="more" aria-label="Phóng to"></button><button id="reset" data-i="reset" aria-label="Đặt lại góc nhìn" title="Đặt lại góc nhìn"></button>
+ </div>
+ <div id="player">
+   <button id="play" data-i="play" title="Phát" aria-label="Phát" disabled></button>
+   <input type="range" min="0" max="360" value="0" step="1" id="seek" aria-label="Thời gian chuyển động">
+   <output for="seek" id="clock">0,00 / 12 s</output>
+   <select id="speed" aria-label="Tốc độ"><option value=".25">¼×</option><option value=".5">½×</option><option selected value="1">1×</option><option value="1.5">1,5×</option><option value="2">2×</option></select>
+   <div id="progress" role="status"><i></i><span>Đang tải 3D</span></div>
+ </div>
+</footer>
+<script src="./tam-bo.js?v=48"></script>
+</body>
+</html>

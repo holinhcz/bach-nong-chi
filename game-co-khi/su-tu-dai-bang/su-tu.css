@@ -1,0 +1,91 @@
+:root{--p:#1c487f;--on:#edf2fa}
+#sets{display:flex;align-items:center;justify-content:center;gap:5px;background:#fff;padding:7px 5px;border-bottom:1px solid var(--line)}
+#sets button{height:33px;padding:0 14px;color:#546277;font-size:14px;border-radius:8px;font-weight:650}
+#sets button[aria-pressed=true]{background:var(--p);color:white}
+header{border-bottom:1px solid #f0f2f6}
+
+#grid.single article button span,body[data-mode=dao] article button span{display:inline-flex;color:#68758b;font-size:.85em;font-weight:500}
+article button{border-radius:9px}
+body[data-mode=dao] article button{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px}
+body[data-mode=dao] article button span{grid-column:2;grid-row:2}
+#play:hover{background:var(--p);filter:brightness(.92)}
+
+
+
+
+
+
+
+@media(min-width:980px) and (min-aspect-ratio:13/10){body:is([data-mode=dao],[data-mode=tuong]) #grid{grid-template-columns:repeat(4,1fr);grid-template-rows:1fr}}
+@media(max-width:700px){
+ #sets{gap:2px;padding:6px 3px;justify-content:space-evenly}
+ #sets button{font-size:clamp(10px,3.12vw,14px);padding:0 1.65vw;height:29px}
+ header{padding:0 9px;gap:7px}header img{width:24px;height:24px}
+ #finish button{padding:0 8px;font-size:12px}
+ 
+ #times{gap:4px;width:100%;max-width:470px}
+ #times button{font-size:clamp(10px,3vw,13px);padding:0 2vw}
+ body[data-mode=dao] #times{justify-content:center;gap:12px}
+ body[data-mode=doi] #grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ body[data-mode=doi] #grid article{flex-direction:column}
+ body[data-mode=doi] #grid article button{align-self:flex-start;display:flex;margin:5px 0 0 6px;width:auto;gap:5px;padding:4px 7px;font-size:12px}
+ #grid.single article button{max-width:97%;flex-wrap:wrap}
+}
+@media(max-height:590px){#sets{padding:2px}#sets button{height:24px;font-size:12px}#times{display:none}}
+[hidden]{display:none!important}
+@media(max-width:365px){h1{font-size:14px}#finish button{font-size:11px;padding:0 6px}header{gap:4px}#sets button{padding:0 1.2vw}}
+@media(max-height:510px){nav button{height:29px}header{height:35px}#views{padding-block:2px}footer{padding-block:4px}#player{max-width:490px}}
+
+/* All six pairs retain equal viewports at either orientation. */
+body #grid:not(.single){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+
+@media(max-aspect-ratio:1/1){
+ body #grid:not(.single){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:760px){
+ #sets{display:grid;grid-template-columns:auto 1.12fr 1fr 1fr;gap:2px;padding:3px 7px}
+ #sets button{width:100%;padding:0 3px;font-size:clamp(11px,3.25vw,14px);height:28px;white-space:nowrap}
+ #sets button:first-child{grid-row:span 2;height:100%;padding:0 10px}
+ #sets button[data-set="4"]{grid-column:3;grid-row:2}
+ #sets button[data-set="3"]{grid-column:2;grid-row:2}
+ #grid:not(.single) article button{font-size:clamp(10px,3.1vw,13px);border:0;background:none;box-shadow:none;margin:3px 5px 0;padding:2px 3px}
+ body[data-mode=dao] #grid:not(.single) article button{display:flex;gap:5px}
+ body[data-mode=dao] #grid:not(.single) article button span{display:none}
+ #grid.single article button span{white-space:nowrap}
+}
+@media(max-height:520px){
+ #sets{display:flex;gap:1px;padding:2px}
+ #sets button,#sets button:first-child{padding:0 4px;height:23px;font-size:11px}
+ #grid:not(.single) article button{font-size:10px;margin:1px 2px;padding:2px}
+}
+@media(min-aspect-ratio:2/1){
+ body:is([data-mode=dao],[data-mode=tuong]) #grid:not(.single){grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:1fr}
+}
+
+body #grid:not(.single) article{min-width:0;min-height:0}
+body[data-mode=dao] #grid.single article button{display:flex}
+@media(max-width:760px){
+ nav button{padding-inline:1.1vw;font-size:clamp(10px,3.12vw,14px)}
+ #grid:not(.single) article button{display:inline-flex;align-self:flex-start;gap:4px}
+ #grid.single article button{max-width:98%}
+}
+
+
+
+
+
+
+/* Three sword and three dao silhouettes, on the same scale within each row. */
+body[data-mode=dao] #grid:not(.single) article button{max-width:100%;line-height:1.24}
+body[data-mode=dao] #grid:not(.single) article button i{flex-shrink:0}
+@media(max-width:760px){
+ body[data-mode=dao] #grid:not(.single) article button{display:inline-flex;align-self:center;flex-wrap:nowrap;white-space:nowrap;margin:3px 0 0;padding:2px 1px;gap:3px}
+ body[data-mode=dao] #grid:not(.single) article button i svg{width:13px;height:13px}
+ body[data-mode=dao] #times{gap:5px}
+}
+@media(max-aspect-ratio:1/1){
+ body[data-mode=dao] #grid:not(.single){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:355px){
+ body[data-mode=dao] #grid:not(.single) article button i{display:none}
+}

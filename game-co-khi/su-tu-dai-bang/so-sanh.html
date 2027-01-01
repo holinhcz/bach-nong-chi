@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Sư tử · Ba đại kiếm và ba đại đao</title>
+<link rel="icon" href="./leo.svg"><link rel="stylesheet" href="./fonts/fonts.css"><link rel="stylesheet" href="./so-sanh.css">
+<link rel="stylesheet" href="./su-tu.css?v=48">
+</head>
+<body>
+<header>
+  <a href="../" aria-label="Về Game cơ khí" title="Về Game cơ khí"><i data-icon="back"></i><img src="./leo.svg" alt=""></a>
+  <details id="families"><summary><h1>Sư tử</h1></summary><div><a href="./">Đại bàng</a><a href="./so-sanh.html" aria-current="page">Sư tử</a><a href="./tam-bo.html">8 bộ giáp</a></div></details>
+  <div id="finish" aria-label="Chất liệu" role="group"><button aria-pressed="true" data-clay="0">Màu gốc</button><button aria-pressed="false" data-clay="1">Bỏ màu</button></div>
+</header>
+<nav aria-label="Đối tượng">
+  <button data-id="doi">Cả đôi</button><button data-id="tuong">Thành Đồng</button><button data-id="su-tu">Hùng Sư</button><button data-id="bom">Bờm gáy</button><button data-id="dao">Vũ khí</button><button data-id="tay">Cận tay</button>
+</nav>
+<div id="sets" role="group" aria-label="Trang phục"><button data-set="-1">Cả 6</button><button data-set="0">Nguyên bản</button><button data-set="1">Việt Nam</button><button data-set="2">Bạch Ngọc</button><button data-set="3">Hắc Ngục</button><button data-set="4">Trấn Hải</button><button data-set="5">Xích Sa</button></div>
+<main>
+  <canvas aria-label="Sáu mẫu 3D đồng bộ. Kéo để xoay, chụm hoặc lăn chuột để thu phóng."></canvas>
+  <div id="grid"></div>
+  <output id="status" role="status">Đang nạp mô hình…</output>
+</main>
+<section id="views" aria-label="Góc nhìn">
+ <div id="camera"><button data-angle="front">Trước</button><button data-angle="three">Góc ¾</button><button data-angle="side">Ngang</button><button data-angle="rear">Sau</button><button data-angle="top">Trên</button></div>
+ <div class="zoom"><button id="less" data-icon="minus" aria-label="Thu nhỏ"></button><button id="more" data-icon="plus" aria-label="Phóng to"></button><button id="reset" data-icon="undo" aria-label="Đặt lại góc nhìn"></button></div>
+</section>
+<footer>
+  <div id="times"><button data-at="0">Đứng</button><button data-at="2.9">Nâng</button><button data-at="4.8">Gầm</button><button data-at="9.23">Thủ thế</button></div>
+  <div id="player">
+    <button id="play" aria-label="Phát"></button>
+    <input type="range" min="0" max="360" step="1" value="0" id="seek" aria-label="Khung hình chung">
+    <span id="clock">0,00 / 12 s</span>
+    <select id="speed" aria-label="Tốc độ"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option></select>
+  </div>
+</footer>
+
+<script src="./so-sanh.js?v=48"></script>
+</body></html>
