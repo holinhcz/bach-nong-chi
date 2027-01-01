@@ -417,37 +417,37 @@
    [
     0,
     0,
-    8.207929262920317
+    8.228323222261123
    ],
    [
-    19,
-    8,
-    8.256615170815833
+    15,
+    6,
+    8.172830458490402
    ],
    [
     90,
     6,
-    8.650659994025755
+    8.468851870138543
    ],
    [
     171,
     5,
-    8.367084303273547
+    8.201128639066514
    ]
   ],
-  "tri": 131232,
-  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/11-Quan-Giap.glb",
-  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/visibility.dat",
+  "tri": 127140,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/11-Quan-Giap.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/visibility.dat",
   "images": [
-   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/front.png",
-   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/main.png",
-   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/side.png",
-   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/77ffb5013820c9094de2c92b290352f407b089b6/thu-vien-3d/tep/chu-tuoc/11/back.png"
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/main.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/side.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25460dfbcde2d2705afc0d39f0447b080d61af0d/thu-vien-3d/tep/chu-tuoc/11/back.png"
   ],
   "title": "Quần giáp Chu Tước",
   "label": "Quần giáp",
-  "thumb": "t11.png?v=ct12",
-  "size": 13478660,
+  "thumb": "t11.png?v=ct11b",
+  "size": 12034400,
   "res": "4K"
  },
  {
