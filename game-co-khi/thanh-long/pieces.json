@@ -1,0 +1,392 @@
+[
+ {
+  "id": "01",
+  "unit": 0.112,
+  "tri": 121576,
+  "poses": [
+   [
+    0,
+    2,
+    8.86
+   ],
+   [
+    32,
+    6,
+    8.86
+   ],
+   [
+    90,
+    5,
+    8.86
+   ],
+   [
+    142,
+    10,
+    8.86
+   ]
+  ],
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/24fc28a50c374c8a14c6ea909db1f7b63b6f9cd9/thu-vien-3d/tep/mu-thanh-long-v2.glb",
+  "vis": "visibility.dat",
+  "images": [
+   "front.png",
+   "mu.png",
+   null,
+   "back.png"
+  ],
+  "size": 54448336,
+  "label": "Mũ",
+  "title": "Mũ Thanh Long",
+  "thumb": "t01.png"
+ },
+ {
+  "id": "02",
+  "unit": 0.21538461538461537,
+  "poses": [
+   [
+    0,
+    0,
+    7.961091449603318
+   ],
+   [
+    18,
+    10,
+    7.939550504457185
+   ],
+   [
+    90,
+    6,
+    9.039682826128793
+   ],
+   [
+    147,
+    12,
+    9.1435720233311
+   ]
+  ],
+  "tri": 131672,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a56249a8fe9247ff95278df6cc3806c51f389770/thu-vien-3d/tep/thanh-long-v2/02/02-Chien-Giap.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a56249a8fe9247ff95278df6cc3806c51f389770/thu-vien-3d/tep/thanh-long-v2/02/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a56249a8fe9247ff95278df6cc3806c51f389770/thu-vien-3d/tep/thanh-long-v2/02/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a56249a8fe9247ff95278df6cc3806c51f389770/thu-vien-3d/tep/thanh-long-v2/02/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/a56249a8fe9247ff95278df6cc3806c51f389770/thu-vien-3d/tep/thanh-long-v2/02/back.png"
+  ],
+  "size": 65299364,
+  "label": "Chiến giáp",
+  "title": "Chiến giáp Thanh Long",
+  "thumb": "t02.png"
+ },
+ {
+  "id": "03",
+  "unit": 0.31794871794871793,
+  "poses": [
+   [
+    0,
+    0,
+    7.869832291576663
+   ],
+   [
+    20,
+    3,
+    8.456352080780132
+   ],
+   [
+    90,
+    6,
+    10.01366537815677
+   ],
+   [
+    147,
+    12,
+    8.965608209708822
+   ]
+  ],
+  "tri": 121004,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/c1efbb071a24c46c2fb1400a64f0d5620d0e073f/thu-vien-3d/tep/thanh-long-v2/03/03-Long-Dao.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/c1efbb071a24c46c2fb1400a64f0d5620d0e073f/thu-vien-3d/tep/thanh-long-v2/03/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/c1efbb071a24c46c2fb1400a64f0d5620d0e073f/thu-vien-3d/tep/thanh-long-v2/03/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/c1efbb071a24c46c2fb1400a64f0d5620d0e073f/thu-vien-3d/tep/thanh-long-v2/03/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/c1efbb071a24c46c2fb1400a64f0d5620d0e073f/thu-vien-3d/tep/thanh-long-v2/03/back.png"
+  ],
+  "size": 57510848,
+  "label": "Long đao",
+  "title": "Long đao",
+  "thumb": "t03.png"
+ },
+ {
+  "id": "04",
+  "unit": 0.06358974358974359,
+  "poses": [
+   [
+    0,
+    0,
+    7.781531209626751
+   ],
+   [
+    17,
+    5,
+    7.948931372674749
+   ],
+   [
+    90,
+    6,
+    8.119075593338442
+   ],
+   [
+    147,
+    12,
+    8.114213182846647
+   ]
+  ],
+  "tri": 93360,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d26076f11600a36970198f03d324b61a5e3b8425/thu-vien-3d/tep/thanh-long-v2/04/04-Day-Chuyen.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d26076f11600a36970198f03d324b61a5e3b8425/thu-vien-3d/tep/thanh-long-v2/04/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d26076f11600a36970198f03d324b61a5e3b8425/thu-vien-3d/tep/thanh-long-v2/04/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d26076f11600a36970198f03d324b61a5e3b8425/thu-vien-3d/tep/thanh-long-v2/04/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/d26076f11600a36970198f03d324b61a5e3b8425/thu-vien-3d/tep/thanh-long-v2/04/back.png"
+  ],
+  "size": 62729640,
+  "label": "Dây chuyền",
+  "title": "Dây chuyền Thanh Long",
+  "thumb": "t04.png"
+ },
+ {
+  "id": "05",
+  "unit": 0.00923076923076923,
+  "poses": [
+   [
+    0,
+    0,
+    5.854324723681184
+   ],
+   [
+    -29,
+    34,
+    7.7931316631396905
+   ],
+   [
+    90,
+    6,
+    8.03931325876316
+   ],
+   [
+    147,
+    12,
+    7.609506506582062
+   ]
+  ],
+  "tri": 49816,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/234f3c93808d9578559239ed7a7b2b6e17bdfd9a/thu-vien-3d/tep/thanh-long-v2/05/05-Nhan-Long-Thu.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/234f3c93808d9578559239ed7a7b2b6e17bdfd9a/thu-vien-3d/tep/thanh-long-v2/05/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/234f3c93808d9578559239ed7a7b2b6e17bdfd9a/thu-vien-3d/tep/thanh-long-v2/05/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/234f3c93808d9578559239ed7a7b2b6e17bdfd9a/thu-vien-3d/tep/thanh-long-v2/05/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/234f3c93808d9578559239ed7a7b2b6e17bdfd9a/thu-vien-3d/tep/thanh-long-v2/05/back.png"
+  ],
+  "size": 55617660,
+  "label": "Long Thủ",
+  "title": "Nhẫn Long Thủ",
+  "thumb": "t05.png"
+ },
+ {
+  "id": "06",
+  "unit": 0.008205128205128205,
+  "poses": [
+   [
+    0,
+    0,
+    6.32334746809793
+   ],
+   [
+    -24,
+    -32,
+    7.752631567165206
+   ],
+   [
+    90,
+    6,
+    8.40645925472555
+   ],
+   [
+    147,
+    12,
+    7.616956017475873
+   ]
+  ],
+  "tri": 37840,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/06/06-Nhan-Long-Tam.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/06/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/06/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/06/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/06/back.png"
+  ],
+  "size": 56792208,
+  "label": "Long Tâm",
+  "title": "Nhẫn Long Tâm",
+  "thumb": "t06.png"
+ },
+ {
+  "id": "07",
+  "unit": 0.031025641025641027,
+  "poses": [
+   [
+    0,
+    0,
+    7.655874889341664
+   ],
+   [
+    16,
+    5,
+    7.877927005294228
+   ],
+   [
+    90,
+    6,
+    8.033954357510913
+   ],
+   [
+    147,
+    12,
+    8.12902561530166
+   ]
+  ],
+  "tri": 80208,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3c56766021cf5f31436d8e377f4d44e03671406b/thu-vien-3d/tep/thanh-long-v2/07/07-Ngoc-Boi.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3c56766021cf5f31436d8e377f4d44e03671406b/thu-vien-3d/tep/thanh-long-v2/07/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3c56766021cf5f31436d8e377f4d44e03671406b/thu-vien-3d/tep/thanh-long-v2/07/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3c56766021cf5f31436d8e377f4d44e03671406b/thu-vien-3d/tep/thanh-long-v2/07/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3c56766021cf5f31436d8e377f4d44e03671406b/thu-vien-3d/tep/thanh-long-v2/07/back.png"
+  ],
+  "size": 58296268,
+  "label": "Ngọc bội",
+  "title": "Ngọc bội Thanh Long",
+  "thumb": "t07.png"
+ },
+ {
+  "id": "08",
+  "unit": 0.10871794871794872,
+  "poses": [
+   [
+    0,
+    0,
+    7.832693434645861
+   ],
+   [
+    -23,
+    -16,
+    8.099401005083642
+   ],
+   [
+    90,
+    6,
+    7.608384940518025
+   ],
+   [
+    147,
+    12,
+    8.093298716962387
+   ]
+  ],
+  "tri": 90764,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/1386531e5c0aafe4f990601f97175578187c5bdc/thu-vien-3d/tep/thanh-long-v2/08/08-Long-Trao.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/1386531e5c0aafe4f990601f97175578187c5bdc/thu-vien-3d/tep/thanh-long-v2/08/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/1386531e5c0aafe4f990601f97175578187c5bdc/thu-vien-3d/tep/thanh-long-v2/08/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/1386531e5c0aafe4f990601f97175578187c5bdc/thu-vien-3d/tep/thanh-long-v2/08/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/1386531e5c0aafe4f990601f97175578187c5bdc/thu-vien-3d/tep/thanh-long-v2/08/back.png"
+  ],
+  "size": 64710196,
+  "label": "Long Trảo",
+  "title": "Găng Long Trảo",
+  "thumb": "t08.png"
+ },
+ {
+  "id": "09",
+  "unit": 0.1064102564102564,
+  "poses": [
+   [
+    0,
+    0,
+    7.5016319178262165
+   ],
+   [
+    24,
+    22,
+    8.239360637673247
+   ],
+   [
+    90,
+    6,
+    7.6149376109099345
+   ],
+   [
+    147,
+    12,
+    8.23613306463335
+   ]
+  ],
+  "tri": 96788,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/09/09-Dai-Lung.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/09/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/09/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/09/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/25b164ebd1ff48a5c5f0de06921b6c5afe6a76e8/thu-vien-3d/tep/thanh-long-v2/09/back.png"
+  ],
+  "size": 62334752,
+  "label": "Đai lưng",
+  "title": "Đai lưng Thanh Long",
+  "thumb": "t09.png"
+ },
+ {
+  "id": "10",
+  "unit": 0.12205128205128205,
+  "poses": [
+   [
+    0,
+    0,
+    8.9757550112732
+   ],
+   [
+    -48,
+    10,
+    8.324396795021627
+   ],
+   [
+    90,
+    6,
+    8.414610106874921
+   ],
+   [
+    147,
+    12,
+    9.670447858677885
+   ]
+  ],
+  "tri": 71732,
+  "model": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/06b5bf4d6c950e8ee47b1979b51a1c0836f0c893/thu-vien-3d/tep/thanh-long-v2/10/10-Chien-Ngoa.glb",
+  "vis": "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/06b5bf4d6c950e8ee47b1979b51a1c0836f0c893/thu-vien-3d/tep/thanh-long-v2/10/visibility.dat",
+  "images": [
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/06b5bf4d6c950e8ee47b1979b51a1c0836f0c893/thu-vien-3d/tep/thanh-long-v2/10/front.png",
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/06b5bf4d6c950e8ee47b1979b51a1c0836f0c893/thu-vien-3d/tep/thanh-long-v2/10/main.png",
+   null,
+   "https://raw.githubusercontent.com/holinhcz/bach-nong-chi/06b5bf4d6c950e8ee47b1979b51a1c0836f0c893/thu-vien-3d/tep/thanh-long-v2/10/back.png"
+  ],
+  "size": 60718768,
+  "label": "Chiến ngoa",
+  "title": "Chiến ngoa Thanh Long",
+  "thumb": "t10.png"
+ }
+]
