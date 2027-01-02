@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kim Quy · Nón cơ giáp 3D</title>
+<title>Kim Quy · Bộ cơ giáp 3D</title>
 <meta name="theme-color" content="#100d10">
 <meta property="og:image" content="https://holinhcz.github.io/bach-nong-chi/game-co-khi/kim-quy/helmet.png?v=mai2">
-<meta name="description" content="Khám phá nón cơ giáp Kim Quy. Xoay mô hình 3D, đổi hướng sáng, xem ảnh Blender và tải từng món GLB.">
+<meta name="description" content="Khám phá nón, áo giáp và quần Kim Quy. Xoay mô hình 3D, đổi hướng sáng, xem ảnh Blender và tải từng món GLB.">
 <link rel="icon" href="helmet.png?v=mai2">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#100d10;color:#f8ebd9;font:14px system-ui,sans-serif;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:490px}
@@ -113,14 +113,15 @@ body>header{flex-wrap:wrap;gap:9px 12px}
  body>header{padding:4px 1%;gap:4px}
  .armor{order:0;width:auto}.armor>span{display:none}.armor a{padding:5px 8px;min-height:29px;font-size:11px}
 }
+@media(max-width:820px) and (min-height:541px){.items button{flex:1;min-width:0}} .items b{padding:2px 3px;border-radius:3px;background:#0b1919dc;color:#f7d290}.items button.on{box-shadow:inset 0 0 0 1px #cdaf70}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M32 1 59 16v32L32 63 5 48V16ZM32 6 10 19v26l22 13 22-13V19ZM32 17l13 7v16l-13 7-13-7V24Zm-2-2V8h4v7zm0 34h4v7h-4zM13 19l6 4-2 3-6-4zm38 0 2 3-6 4-2-3zM11 42l6-4 2 3-6 4zm36-4 6 4-2 3-6-4z"/></svg><div><h1>KIM QUY</h1><small>CƠ GIÁP · 1 MÓN</small></div></div>
-<div class="armor" role="navigation" aria-label="Chọn bộ giáp"><span>Chọn bộ giáp</span><div><a href="../thanh-long/?v=giap1">Thanh Long</a><a href="../chu-tuoc/?v=giap1">Chu Tước</a><a href="../kim-quy/?v=mai2" aria-current="page">Kim Quy</a></div></div>
+<header><div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill-rule="evenodd" d="M32 1 59 16v32L32 63 5 48V16ZM32 6 10 19v26l22 13 22-13V19ZM32 17l13 7v16l-13 7-13-7V24Zm-2-2V8h4v7zm0 34h4v7h-4zM13 19l6 4-2 3-6-4zm38 0 2 3-6 4-2-3zM11 42l6-4 2 3-6 4zm36-4 6 4-2 3-6-4z"/></svg><div><h1>KIM QUY</h1><small>CƠ GIÁP · 3 MÓN</small></div></div>
+<div class="armor" role="navigation" aria-label="Chọn bộ giáp"><span>Chọn bộ giáp</span><div><a href="../thanh-long/?v=giap1">Thanh Long</a><a href="../chu-tuoc/?v=giap1">Chu Tước</a><a href="../kim-quy/?v=mai3&amp;mon=02" aria-current="page">Kim Quy</a></div></div>
 <div class="tools"><button disabled id="compare">Ảnh Blender</button><button id="reset">Đặt lại</button><a id="source" href="https://raw.githubusercontent.com/holinhcz/bach-nong-chi/56772c50e173cc0e78376f1e87049110d23c1ddb/thu-vien-3d/tep/kim-quy/01/Mu-Kim-Quy.glb" download="Mu-Kim-Quy.glb">Tải GLB</a></div></header>
 <div class="shell">
-<aside><div class="eyebrow">TRANG BỊ &nbsp; / &nbsp; 1 MÓN</div><div class="items" aria-label="Trang bị"><button class="on" id="home" aria-label="Nón Kim Quy"><b>01</b><img src="helmet.png?v=mai2" alt="">Nón</button></div></aside>
+<aside><div class="eyebrow">TRANG BỊ &nbsp; / &nbsp; 3 MÓN</div><div class="items" aria-label="Trang bị"><button data-id="01" aria-label="Nón Kim Quy"><b>01</b><img src="helmet.png?v=mai2" alt="">Nón</button><button data-id="02" aria-label="Áo giáp Kim Quy"><b>02</b><img src="ao.png" alt="">Áo giáp</button><button data-id="11" aria-label="Quần Kim Quy"><b>11</b><img src="quan.png" alt="">Quần</button></div></aside>
 <section>
 <div class="row"><div><h2 id="name">Nón Kim Quy</h2><div id="meta">276.172 tam giác · PBR 4K · 17,8 MB</div></div></div>
 <main><img id="poster" src="helmet.png?v=mai2" alt="Nón Kim Quy"><div id="status" role="status">Đang tải mô hình 3D…</div></main>
@@ -135,5 +136,6 @@ body>header{flex-wrap:wrap;gap:9px 12px}
  </div>
  <div class="pairNav"><a href="concept.png" target="_blank" rel="noopener">Mở ảnh gốc</a></div>
 </dialog>
-<script src="viewer.js?v=mai2"></script>
+<script>window.pieces={"01":null,"02":{"title":"Áo giáp Kim Quy","root":"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3e45f38919f7318df2f862baaefd8e16c9a566fa/thu-vien-3d/tep/kim-quy/02/","file":"Ao-Kim-Quy.glb","meta":"462.638 tam giác · PBR 4K · 24,1 MB","views":[[-18,5,4.154246392250061],[0,0,4.48],[-90,4,4.51],[180,4,4.53],[31,51,4.9]],"crop":[352,4,396,385,352,0,22],"thumb":"ao.png"},"11":{"title":"Quần Kim Quy","root":"https://raw.githubusercontent.com/holinhcz/bach-nong-chi/3e45f38919f7318df2f862baaefd8e16c9a566fa/thu-vien-3d/tep/kim-quy/11/","file":"Quan-Kim-Quy.glb","meta":"263.580 tam giác · PBR 4K · 18,0 MB","views":[[0,0,4.244636178016663],[-32,5,4.59],[-90,4,4.51],[180,4,4.53],[31,51,4.9]],"crop":[746,690,380,282,380,47,0],"thumb":"quan.png"}}</script>
+<script src="viewer.js?v=mai3"></script>
 </body></html>
